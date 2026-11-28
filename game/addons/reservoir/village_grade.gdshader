@@ -5,7 +5,7 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform vec2 v_per_px = vec2(0.0037, 0.0015);
 uniform float blur_px = 1.7;
 uniform float bloom = 0.32;
-uniform float vignette = 0.20;
+uniform float vignette = 0.26;
 vec3 disk(vec2 uv, float r, int n){
 	vec3 sum = vec3(0.0);
 	for (int i = 0; i < n; i++){
@@ -28,7 +28,8 @@ void fragment(){
 	col += wide * smoothstep(0.6, 1.0, lum) * bloom;
 	float l = dot(col, vec3(0.3, 0.59, 0.11));
 	col = mix(vec3(l), col, 1.10);
-	col *= vec3(1.035, 1.0, 0.93);
+	col *= vec3(1.12, 0.98, 0.84);
+	col += vec3(0.07, 0.03, -0.02) * l;
 	col = (col - 0.5) * 1.07 + 0.5;
 	float d = length((UV - 0.5) * vec2(1.25, 1.0));
 	col *= 1.0 - vignette * smoothstep(0.35, 0.8, d);
