@@ -17,16 +17,22 @@ func _ready() -> void:
 	shimmer.material = mat
 	add_child(shimmer)
 
+func _sky(k: float) -> Color:
+	k = clampf(k, 0.0, 1.0)
+	return Color("2f3f86").lerp(Color("c9739a"), smoothstep(0.0, 0.62, k)).lerp(Color("ffb870"), smoothstep(0.55, 1.0, k))
+
 func _draw() -> void:
 	if v == null or s.is_empty(): return
 	var ox: float = s.ox;var vw: float = s.vw;var h: float = s.h;var o: Vector2 = s.o;var t: float = s.t;var cam: float = s.cam
 	var art: Dictionary = v.art
 	draw_rect(Rect2(-ox, 0, vw + 2 * ox, h), Color("7eb9cb"))
-	# 노을 하늘: 위는 짙은 남보라, 가운데는 분홍, 수평선 쪽은 주황
+	# 노을 하늘: 위는 짙은 남보라, 가운데는 분홍, 수평선 쪽은 주황. 띠 사이를 꼭짓점 색으로 이어 경계 없이 부드럽게 만든다.
+	var sky_h: float = 24 * 18.0
 	for band in 24:
-		var k: float = band / 23.0
-		var sky := Color("2f3f86").lerp(Color("c9739a"), smoothstep(0.0, 0.62, k)).lerp(Color("ffb870"), smoothstep(0.55, 1.0, k))
-		draw_rect(Rect2(-ox, band * 18, vw + 2 * ox, 18), sky)
+		var y0: float = band * 18.0
+		var c0: Color = _sky(y0 / sky_h)
+		var c1: Color = _sky((y0 + 19.0) / sky_h)
+		draw_polygon(PackedVector2Array([Vector2(-ox, y0), Vector2(vw + ox, y0), Vector2(vw + ox, y0 + 19.0), Vector2(-ox, y0 + 19.0)]), PackedColorArray([c0, c0, c1, c1]))
 	var shore: float = o.y - 22
 	# 수평선의 해와 빛번짐(산 뒤)
 	var sun := Vector2(roundf(vw * 0.72 - cam * 0.03), shore - 34)
