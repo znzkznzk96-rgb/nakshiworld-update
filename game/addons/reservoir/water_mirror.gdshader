@@ -30,12 +30,16 @@ void fragment() {
 	float a = fade * strength * (0.7 + 0.3 * ripple);
 
 	// 물가 거품: 맨 위 몇 픽셀, 끊어지며 출렁
-	float line = smoothstep(7.0, 3.5, d + wob * 1.8 + sin(lp.x * 0.09 + t * 0.7) * 1.5);
-	float gap = 0.65 + 0.35 * sin(lp.x * 0.23 - t * 0.9 + sin(lp.x * 0.05) * 3.0);
-	float foam = line * gap;
-	float foam2 = smoothstep(0.55, 0.0, abs(d - 11.0 - wob * 2.0 - sin(t * 0.6 + lp.x * 0.07) * 2.0)) * step(0.4, 0.5 + 0.5 * sin(lp.x * 0.15 + t * 0.5)) * 0.55;
-	col = mix(col, vec3(0.95, 0.99, 1.0), clamp(foam + foam2, 0.0, 1.0));
-	a = max(a, clamp(foam + foam2, 0.0, 1.0) * 0.9);
+	// 거품: 가는 가로 줄 두 겹. 끊김은 일정한 길이의 조각으로, 가장자리는 또렷하게.
+	float edge = d + wob * 1.4 + sin(lp.x * 0.07 + t * 0.6) * 1.2;
+	float seg1 = step(0.28, 0.5 + 0.5 * sin(lp.x * 0.16 - t * 0.7 + sin(lp.x * 0.04) * 2.5));
+	float line1 = smoothstep(3.6, 2.4, edge) * smoothstep(-0.5, 0.5, edge) * seg1;
+	float edge2 = d - 9.0 + wob * 2.0 + sin(lp.x * 0.05 - t * 0.5) * 1.5;
+	float seg2 = step(0.55, 0.5 + 0.5 * sin(lp.x * 0.11 + t * 0.55 + 1.7));
+	float line2 = smoothstep(1.6, 0.8, abs(edge2)) * seg2 * 0.8;
+	float foam = clamp(line1 + line2, 0.0, 1.0);
+	col = mix(col, vec3(0.96, 0.99, 1.0), foam);
+	a = max(a, foam * 0.95);
 
 	COLOR = vec4(col, a);
 }

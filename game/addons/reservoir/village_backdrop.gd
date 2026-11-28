@@ -32,6 +32,10 @@ func _draw() -> void:
 	for row in ceili((h - shore - 110) / 46.0) + 1:
 		var near_drift: float = sin(t * (0.42 + row * 0.02) + row) * 1.4
 		v.life.water_texture(self, art.water_near, Vector2(roundf(-cam * 0.22 - 90 + near_drift), roundf(shore) + 110 + row * 46), Color(0.7, 0.9, 0.96, 0.48), t, true, row * 0.6)
+	# 깊이 색: 물가는 그대로 두고 아래로 갈수록 짙은 청록을 얇게 덮는다.
+	var wy: float = roundf(shore)
+	for gi in 10:
+		draw_rect(Rect2(-ox, wy + (h - wy) * gi / 10.0, vw + 2 * ox, (h - wy) / 10.0 + 1), Color(0.02, 0.2, 0.36, 0.035 * gi))
 	v.life.water_back(self, v, art.forest, shore, t)
 	v.life.water_front(self, v, o, h, t)
 	if shimmer != null:
