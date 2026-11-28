@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "0be2f2f1a29d7043cfa447f177e55bc7e8d7fc17",
-  "reason": "v1.74 전체 검증 재요청(옛 마을 코드 호환)",
-  "requested_at": "2026-11-28T19:53:47Z"
+  "source_before_request": "cfb860e5682eb99763f1af1e76a2b1617ba2e7bb",
+  "reason": "v1.74 검증 재요청(타일 플레이트 자식 수 5)",
+  "requested_at": "2026-11-28T20:11:29Z"
 }
