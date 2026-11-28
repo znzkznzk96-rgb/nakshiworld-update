@@ -6,8 +6,9 @@ static func make(rect: Rect2, waves: float = 5.0) -> ColorRect:
 	r.position = rect.position;r.size = rect.size
 	var mat := ShaderMaterial.new();mat.shader = load("res://addons/reservoir/water_reflect.gdshader")
 	mat.set_shader_parameter("wave_count", waves)
+	mat.set_shader_parameter("alpha_strength", 0.5)
 	r.material = mat
 	return r
 ## 밤에는 은은하게
 static func set_night(r: ColorRect, night: float) -> void:
-	if is_instance_valid(r): (r.material as ShaderMaterial).set_shader_parameter("alpha_strength", lerpf(0.3, 0.16, night))
+	if is_instance_valid(r): (r.material as ShaderMaterial).set_shader_parameter("alpha_strength", lerpf(0.5, 0.26, night))
