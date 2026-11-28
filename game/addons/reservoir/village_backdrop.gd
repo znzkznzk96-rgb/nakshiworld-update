@@ -49,11 +49,11 @@ func _draw() -> void:
 	# 깊이 색: 물가는 그대로 두고 아래로 갈수록 짙은 청록을 얇게 덮는다.
 	var wy: float = roundf(shore)
 	for gi in 10:
-		draw_rect(Rect2(-ox, wy + (h - wy) * gi / 10.0, vw + 2 * ox, (h - wy) / 10.0 + 1), Color(0.02, 0.2, 0.36, 0.035 * gi))
+		draw_rect(Rect2(-ox, wy + (h - wy) * gi / 10.0, vw + 2 * ox, (h - wy) / 10.0 + 1), Color(0.16, 0.1, 0.34, 0.04 * gi))
 	# 물에 노을빛: 물가는 따뜻한 분홍·주황, 아래로 갈수록 보랏빛으로 사라진다
 	var warm_h: float = h - wy
 	draw_polygon(PackedVector2Array([Vector2(-ox, wy), Vector2(vw + ox, wy), Vector2(vw + ox, wy + warm_h * 0.75), Vector2(-ox, wy + warm_h * 0.75)]),
-		PackedColorArray([Color(1.0, 0.58, 0.42, 0.38), Color(1.0, 0.58, 0.42, 0.38), Color(0.6, 0.3, 0.6, 0.0), Color(0.6, 0.3, 0.6, 0.0)]))
+		PackedColorArray([Color(1.0, 0.52, 0.38, 0.56), Color(1.0, 0.52, 0.38, 0.56), Color(0.6, 0.3, 0.6, 0.0), Color(0.6, 0.3, 0.6, 0.0)]))
 	# 해 빛길: 해 아래로 넓어지는 부드러운 금빛 띠(선이 아니라 번짐)
 	var sx: float = roundf(vw * 0.72 - cam * 0.03)
 	var rows: int = 18
@@ -61,7 +61,7 @@ func _draw() -> void:
 		var ry: float = wy + warm_h * 0.8 * r / rows
 		var rh: float = warm_h * 0.8 / rows + 1.0
 		var rw: float = 22.0 + r * 9.0
-		var ra: float = 0.26 * (1.0 - float(r) / rows)
+		var ra: float = 0.42 * (1.0 - float(r) / rows)
 		var edge := Color(1.0, 0.7, 0.45, 0.0)
 		var mid := Color(1.0, 0.8, 0.52, ra)
 		draw_polygon(PackedVector2Array([Vector2(sx - rw, ry), Vector2(sx, ry), Vector2(sx, ry + rh), Vector2(sx - rw, ry + rh)]), PackedColorArray([edge, mid, mid, edge]))
@@ -70,7 +70,7 @@ func _draw() -> void:
 		var ky: float = wy + 6 + k * 15.0
 		var kw: float = 12.0 + k * 6.5 + sin(t * 0.8 + k * 1.9) * 3.0
 		var kx: float = sx + sin(t * 0.5 + k * 2.3) * (2.0 + k * 0.8)
-		draw_rect(Rect2(roundf(kx - kw), ky, kw * 2, 2), Color(1.0, 0.85, 0.58, 0.20 * (1.0 - k / 10.0)))
+		draw_rect(Rect2(roundf(kx - kw), ky, kw * 2, 2), Color(1.0, 0.85, 0.58, 0.34 * (1.0 - k / 10.0)))
 	v.life.water_back(self, v, art.forest, shore, t)
 	v.life.water_front(self, v, o, h, t)
 	if shimmer != null:

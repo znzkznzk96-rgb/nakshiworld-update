@@ -5,6 +5,16 @@ var pouch_error: String=""
 const MAP_W: = 1800
 const MAP_H: = 480
 
+# 건물 그림 안에서 흔들리는 물건 [x, y, w, h, 흔들림(라디안)]: 시장의 매달린 생선과 랜턴들. 위쪽 끝을 중심으로 흔들린다.
+const SWAY: = {
+	"market": [[21, 89, 9, 16, 0.10], [32, 89, 8, 16, 0.10], [41, 89, 8, 16, 0.10], [80, 89, 9, 16, 0.10], [88, 89, 8, 16, 0.10], [4, 87, 9, 17, 0.06], [115, 87, 9, 17, 0.06]],
+	"tackle": [[5, 83, 9, 17, 0.06], [111, 76, 9, 17, 0.06]],
+	"forge": [[28, 86, 9, 17, 0.06], [88, 86, 9, 17, 0.06]],
+	"aquarium": [[65, 93, 9, 17, 0.06], [143, 93, 9, 17, 0.06]],
+	"hall": [[5, 96, 9, 17, 0.06], [126, 96, 9, 17, 0.06]],
+	"museum": [[5, 71, 9, 17, 0.06], [114, 71, 9, 17, 0.06]],
+	"pet": [[16, 78, 9, 17, 0.06]],
+}
 const BUILD: = [
 	["여객 선착장", "harbor", Rect2(0, -113, 220, 142), Vector2(95, -122)], 
 	["어시장", "work", Rect2(370, -128, 128, 128), Vector2(434, -140)], 
@@ -48,6 +58,7 @@ var foreground: Node2D
 var backdrop: Node2D
 var mirror: ColorRect
 var grade: ColorRect
+var sway_images: Dictionary = {}
 var base_xf: Transform2D = Transform2D.IDENTITY
 var ground: = preload("res://addons/reservoir/town_ground.gd").new()
 var life := preload("res://addons/reservoir/village_life.gd").new()
@@ -242,8 +253,41 @@ func _sprite(m, n: String, p: Vector2, w: float = -1.0) -> void :
 		for delta in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]: m.draw_texture_rect(t, Rect2(rect.position + delta, rect.size), false, Color("080706"))
 	if n in ["tree", "hedge"]:
 		life.foliage(m, t, rect, town_time, p.x * 0.031)
+	elif SWAY.has(n) and t.get_size() == rect.size:
+		_sprite_sway(m, t, rect.position, n)
 	else:
 		m.draw_texture_rect(t, rect, false)
+
+# 흔들리는 물건 자리는 비워 두고 건물을 그린 뒤, 그 조각만 위쪽 끝을 중심으로 살짝 흔들어 따로 그린다.
+func _sprite_sway(m, t: Texture2D, pos: Vector2, n: String) -> void :
+	var holes: Array = SWAY[n]
+	var w: int = t.get_width()
+	var h: int = t.get_height()
+	var ys: Array = [0, h]
+	for hl in holes:
+		ys.append(hl[1]);ys.append(hl[1] + hl[3])
+	ys.sort()
+	for i in ys.size() - 1:
+		var y0: int = ys[i]
+		var y1: int = ys[i + 1]
+		if y1 <= y0: continue
+		var cov: Array = holes.filter(func(hl): return hl[1] <= y0 and hl[1] + hl[3] >= y1)
+		cov.sort_custom(func(a, b): return a[0] < b[0])
+		var xs: int = 0
+		for hl in cov:
+			if hl[0] > xs: m.draw_texture_rect_region(t, Rect2(pos + Vector2(xs, y0), Vector2(hl[0] - xs, y1 - y0)), Rect2(xs, y0, hl[0] - xs, y1 - y0))
+			xs = hl[0] + hl[2]
+		if xs < w: m.draw_texture_rect_region(t, Rect2(pos + Vector2(xs, y0), Vector2(w - xs, y1 - y0)), Rect2(xs, y0, w - xs, y1 - y0))
+	if not sway_images.has(n): sway_images[n] = t.get_image()
+	var img: Image = sway_images[n]
+	for hl in holes:
+		var wall: Color = img.get_pixel(maxi(hl[0] - 2, 0), hl[1] + hl[3] / 2)
+		if wall.a < 0.9: wall = Color(0.2, 0.12, 0.07)
+		m.draw_rect(Rect2(pos + Vector2(hl[0], hl[1]), Vector2(hl[2], hl[3])), wall)
+		var angle: float = sin(town_time * 1.25 + hl[0] * 0.7) * hl[4]
+		m.draw_set_transform_matrix(base_xf * Transform2D(angle, Vector2.ONE, 0.0, pos + Vector2(hl[0] + hl[2] / 2.0, hl[1])))
+		m.draw_texture_rect_region(t, Rect2(-hl[2] / 2.0, 0, hl[2], hl[3]), Rect2(hl[0], hl[1], hl[2], hl[3]))
+		m.draw_set_transform_matrix(base_xf)
 
 func draw(m, h: float) -> void :
 	var o = map_origin(m, h)
