@@ -1,12 +1,12 @@
-extends ColorRect
-# 하늘 차원 균열: 셰이더 한 장으로 찢김·성운·발광·안개·파편을 그린다. 절반 해상도 격자를 정확히 2배 확대.
+extends Sprite2D
+# 하늘 차원 균열: PixelLab 승인 그림 1장(성운 내부·핑크/시안 가장자리)을 정확히 2배로 깐다. 발광만 천천히 일렁인다.
 var environment:RefCounted
 func _ready()->void:
-	scale=Vector2.ONE*2
-	position=Vector2.ZERO
-	size=Vector2(540,430)
-	color=Color.WHITE
-	mouse_filter=Control.MOUSE_FILTER_IGNORE
-	material=ShaderMaterial.new();material.shader=load("res://addons/reservoir/rift_tear.gdshader")
+	var image:=Image.new()
+	var error:Error=image.load_png_from_buffer(Marshalls.base64_to_raw(FileAccess.get_file_as_string("res://art/rift_layers/sky_rift.png.b64.txt")))
+	assert(error==OK,"sky rift PNG data")
+	texture=ImageTexture.create_from_image(image)
+	centered=false;scale=Vector2.ONE*2;position=Vector2(4,150)
 func sync(t:float)->void:
-	if material!=null:material.set_shader_parameter("elapsed",t)
+	var pulse:float=1.0+.08*sin(t*1.3)
+	self_modulate=Color(pulse,pulse,pulse,1)

@@ -9,7 +9,7 @@ func _initialize()->void:
 	assert(load("res://art/rift/boat.png").get_size()==Vector2(360,450),"separate transparent boat packed")
 	assert(load("res://art/rift/cloud_bank.png").get_size()==Vector2(1080,440),"concept cloud packed")
 	assert(load("res://addons/reservoir/rift_scenery.gd") is GDScript,"scenery layers packed")
-	assert(load("res://addons/reservoir/rift_tear.gdshader") is Shader,"open tear interior shader packed")
+	assert(FileAccess.file_exists("res://art/rift_layers/sky_rift.png.b64.txt"),"sky rift art packed")
 	assert(load("res://addons/reservoir/rift_underwater.gd") is GDScript,"underwater decorations packed")
 	var p=load("res://addons/reservoir/regional_progress.gd").new()
 	assert(p.bundle_targets(3,0).size()==6 and p.reward_gold(3,1)==3015000 and p.reward_gold(3,2)==9045000,"rift bundles and next-fee rewards packed")

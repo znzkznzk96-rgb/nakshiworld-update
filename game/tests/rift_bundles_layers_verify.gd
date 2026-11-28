@@ -47,7 +47,7 @@ func run():
 	check(load("res://art/rift/cloud_bank.png").get_size()==Vector2(1080,440),"half-grid cloud exported at nearest2x")
 	for kind in ["sky","clouds","reflection","cliffs"]:check(e.layers.has("scenery_"+kind),"independent concept scenery layer "+kind)
 	var tears=e.layers["open_tears"]
-	check(tears is ColorRect and tears.material is ShaderMaterial and tears.size.x>=540 and tears.size.y>=400,"sky tear is a shader surface with nebula interior, not a polyline")
+	check(tears is Sprite2D and tears.texture!=null and tears.texture.get_width()>=500,"sky tear is the approved nebula rift art, not a polyline")
 	var bubbles=e.layers["underwater_bubbles"]
 	for i in 28:
 		for seconds in [0.0,12.0,45.0,95.0]:
