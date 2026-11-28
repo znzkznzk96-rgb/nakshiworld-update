@@ -39,6 +39,8 @@ jobs:
           sudo apt-get install -y xvfb > /dev/null
           XDG_DATA_HOME="$RUNNER_TEMP/isolated-water" timeout 120 xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64" --audio-driver Dummy --rendering-method gl_compatibility --path "$RUNNER_TEMP/project" --script tests/village_water_preview.gd -- "$GITHUB_WORKSPACE/evidence/screens" > evidence/render.log 2>&1 || { cat evidence/render.log; exit 1; }
           grep -F VILLAGE_WATER_PREVIEW evidence/render.log
+          XDG_DATA_HOME="$RUNNER_TEMP/isolated-fish" timeout 120 xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64" --audio-driver Dummy --rendering-method gl_compatibility --path "$RUNNER_TEMP/project" --script tests/fishing_water_preview.gd -- "$GITHUB_WORKSPACE/evidence/fish" > evidence/fish.log 2>&1 || { cat evidence/fish.log; exit 1; }
+          grep -F FISHING_WATER_PREVIEW evidence/fish.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
