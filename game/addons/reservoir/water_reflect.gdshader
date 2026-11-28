@@ -6,7 +6,6 @@ uniform float speed : hint_range(0.1, 3.0) = 0.55;
 uniform float alpha_strength : hint_range(0.0, 1.0) = 0.3;
 uniform float wave_count : hint_range(3.0, 20.0) = 9.0;
 uniform float sway_x : hint_range(0.0, 0.06) = 0.015;
-uniform float left_fade : hint_range(0.0, 1.0) = 0.0;   // 왼쪽 가장자리를 부드럽게(0이면 사용 안 함)
 uniform vec4 wave_color : source_color = vec4(0.65, 0.92, 1.0, 1.0);
 
 void fragment() {
@@ -23,7 +22,6 @@ void fragment() {
 	// 하단 버튼 영역에서 너무 밝아지지 않도록 위쪽 중심 페이드
 	float y_fade = smoothstep(0.0, 0.12, UV.y) * mix(1.0, 0.45, UV.y);
 
-	float x_fade = left_fade > 0.0 ? smoothstep(0.0, left_fade, UV.x) : 1.0;
-	float m = clamp((layer1 + layer2) * y_fade * x_fade * alpha_strength, 0.0, 0.65);
+	float m = clamp((layer1 + layer2) * y_fade * alpha_strength, 0.0, 0.65);
 	COLOR = vec4(wave_color.rgb * m, m);
 }
