@@ -47,6 +47,7 @@ var locals: = []
 var foreground: Node2D
 var backdrop: Node2D
 var mirror: ColorRect
+var light: Node2D
 var ground: = preload("res://addons/reservoir/town_ground.gd").new()
 var life := preload("res://addons/reservoir/village_life.gd").new()
 var visitors: = preload("res://addons/reservoir/visitors.gd").new()
@@ -247,7 +248,11 @@ func draw(m, h: float) -> void :
 	foreground.position = Vector2(135, map_y) + (o - Vector2(135, map_y)) * zoom
 	foreground.scale = Vector2.ONE * zoom
 	foreground.queue_redraw()
-
+	if not is_instance_valid(light):
+		light = Node2D.new();light.set_script(preload("res://addons/reservoir/village_light.gd"));light.v = self;m.add_child(light)
+	light.visible = m.scene == "village" and shop == ""
+	light.position = foreground.position;light.scale = foreground.scale;light.cam = camera_x
+	light.queue_redraw()
 
 	if not is_instance_valid(backdrop):
 		backdrop = Node2D.new();backdrop.set_script(preload("res://addons/reservoir/village_backdrop.gd"));backdrop.v = self;m.add_child(backdrop)

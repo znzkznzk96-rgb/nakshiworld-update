@@ -1606,7 +1606,7 @@ func _switch_scene(to: String) -> void :
 	if is_instance_valid(title_screen.root): title_screen.root.hide()
 	V.visitors.hide_all(V.res + V.locals)
 	if is_instance_valid(V.foreground): V.foreground.hide()
-	for water_node in [V.get("backdrop"), V.get("mirror")]:
+	for water_node in [V.get("backdrop"), V.get("mirror"), V.get("light")]:
 		if is_instance_valid(water_node): water_node.hide()
 	scene = to;V.shop = "";market_open = false
 	inventory.selected = -1;V.commerce.pending = {};parts.clear();aura = {};judge_t = 0;toast_t = 0;star_hist.clear()

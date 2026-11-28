@@ -45,3 +45,19 @@ func _draw() -> void:
 		var tx: Texture2D = art[["cloud_wisp", "cloud_cumulus", "cloud_far"][i]]
 		var xx: float = fposmod(i * 173 + t * (1.2 + i * 0.45) - cam * 0.07, 550) - 180
 		draw_texture(tx, Vector2(roundf(xx), roundf(70 + i * 49)), Color(0.95, 0.98, 0.96, 0.5 - i * 0.08))
+	# 하늘 빛기둥: 왼쪽 위에서 비스듬히 내려오는 아주 연한 빛줄기 세 개
+	for i in 3:
+		var bx: float = fposmod(30 + i * 120 + sin(t * 0.17 + i * 2.0) * 12.0 - cam * 0.05, vw + 160) - 80 - ox
+		var by: float = shore - 6
+		var wd: float = 22.0 + i * 8.0
+		var a: float = 0.09 + 0.03 * sin(t * 0.4 + i * 1.7)
+		draw_polygon(PackedVector2Array([Vector2(bx, 0), Vector2(bx + wd, 0), Vector2(bx + wd + 80, by), Vector2(bx + 80, by)]),
+			PackedColorArray([Color(1, 0.95, 0.75, a), Color(1, 0.95, 0.75, a), Color(1, 0.95, 0.75, 0), Color(1, 0.95, 0.75, 0)]))
+	# 구름 그림자: 물 위를 천천히 지나가는 어둡고 납작한 번짐
+	for i in 2:
+		var cx: float = fposmod(t * 4.0 + i * 250 - cam * 0.1, vw + 400) - 200
+		var cy: float = shore + 55 + i * 70
+		for layer in 3:
+			draw_set_transform(Vector2(cx, cy), 0, Vector2(1, 0.28))
+			draw_circle(Vector2.ZERO, 70 - layer * 16, Color(0.02, 0.1, 0.22, 0.035))
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
