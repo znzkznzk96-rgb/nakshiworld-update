@@ -10,8 +10,8 @@ const SWAY: = {
 	"market": [[21, 89, 9, 16, 0.10], [32, 89, 8, 16, 0.10], [41, 89, 8, 16, 0.10], [80, 89, 9, 16, 0.10], [88, 89, 8, 16, 0.10], [4, 87, 9, 17, 0.06], [115, 87, 9, 17, 0.06]],
 	"tackle": [[5, 83, 9, 17, 0.06], [111, 76, 9, 17, 0.06]],
 	"forge": [[28, 86, 9, 17, 0.06], [88, 86, 9, 17, 0.06]],
-	"aquarium": [[65, 93, 9, 17, 0.06], [143, 93, 9, 17, 0.06]],
-	"hall": [[5, 96, 9, 17, 0.06], [126, 96, 9, 17, 0.06]],
+	"aquarium": [[65, 93, 9, 17, 0.06], [143, 93, 9, 17, 0.06], [6, 79, 15, 32, 0.05], [188, 79, 15, 32, 0.05]],
+	"hall": [[5, 96, 9, 17, 0.06], [126, 96, 9, 17, 0.06], [66, 35, 9, 12, 0.14]],
 	"museum": [[5, 71, 9, 17, 0.06], [114, 71, 9, 17, 0.06]],
 	"pet": [[16, 78, 9, 17, 0.06]],
 }
@@ -369,6 +369,12 @@ func draw(m, h: float) -> void :
 			m.draw_style_box(m.hud_reference_style, Rect2(c.x - w / 2, c.y - 10, w, 23))
 			m._text(b[0], c + Vector2(0, 3), 10, Color("fff0d1"), true, w - 8)
 
+		var chimney: Dictionary = {0: Vector2(24, -130), 1: Vector2(26, -128), 5: Vector2(-29, -119), 6: Vector2(16, -83)}
+		if chimney.has(i):
+			for n in 3:
+				var cage: float = fposmod(t * 0.12 + n / 3.0 + i * 0.3, 1.0)
+				var cpos: Vector2 = building_base + chimney[i] + Vector2(sin(t * 0.5 + n + i) * 4 + cage * 6, - cage * 22)
+				m.draw_texture(art.smoke, cpos.round(), Color(0.85, 0.89, 0.88, (1 - cage) * 0.24))
 		if i == 2:
 			for n in 3:
 				var age: float = fposmod(t * 0.14 + n / 3.0, 1.0)
