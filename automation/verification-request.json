@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "af3105d7d7bcdcca4c5f511655af9373b38e7f53",
-  "reason": "v1.72 마을 반사 물 셰이더",
-  "requested_at": "2026-11-28T18:33:51Z"
+  "source_before_request": "9b0c686d5ba0932cfd6b54e2179bc01a05103844",
+  "reason": "v1.73 마을 물 파도·반짝임 재작성",
+  "requested_at": "2026-11-28T18:49:29Z"
 }
