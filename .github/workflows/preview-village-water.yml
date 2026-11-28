@@ -1,0 +1,48 @@
+name: Preview village water without publishing
+on:
+  push:
+    branches: [work/forge-138]
+    paths: ['automation/preview-request.json']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore verified source and overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dl" evidence
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-pil > /dev/null
+          curl -fL --retry 2 https://github.com/znzkznzk96-rgb/nakshiworld-update/releases/download/v1.45/game-source.zip -o "$RUNNER_TEMP/dl/source.zip"
+          echo "e069c20cd38ee491d0ef2e6c88d01353bee7b038b4628cfb8ecc1ccc39813c62  $RUNNER_TEMP/dl/source.zip" | sha256sum -c -
+          python3 automation/restore_source.py "$RUNNER_TEMP/dl/source.zip" "$RUNNER_TEMP/project"
+          curl -fL --retry 2 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o "$RUNNER_TEMP/dl/godot.zip"
+          unzip -q "$RUNNER_TEMP/dl/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64"
+      - name: Import resources
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64"
+          timeout 240 "$GODOT" --headless --path "$RUNNER_TEMP/project" --import > evidence/import.log 2>&1 || true
+          timeout 240 "$GODOT" --headless --editor --path "$RUNNER_TEMP/project" --import >> evidence/import.log 2>&1 || true
+          if grep -E 'SCRIPT ERROR:|Parse Error' evidence/import.log; then exit 1; fi
+      - name: Render village water preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb > /dev/null
+          XDG_DATA_HOME="$RUNNER_TEMP/isolated-water" timeout 120 xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64" --audio-driver Dummy --rendering-method gl_compatibility --path "$RUNNER_TEMP/project" --script tests/village_water_preview.gd -- "$GITHUB_WORKSPACE/evidence/screens" > evidence/render.log 2>&1 || { cat evidence/render.log; exit 1; }
+          grep -F VILLAGE_WATER_PREVIEW evidence/render.log
+          XDG_DATA_HOME="$RUNNER_TEMP/isolated-fish" timeout 120 xvfb-run -a "$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64" --audio-driver Dummy --rendering-method gl_compatibility --path "$RUNNER_TEMP/project" --script tests/fishing_water_preview.gd -- "$GITHUB_WORKSPACE/evidence/fish" > evidence/fish.log 2>&1 || { cat evidence/fish.log; exit 1; }
+          grep -F FISHING_WATER_PREVIEW evidence/fish.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: village-water-preview
+          path: evidence/

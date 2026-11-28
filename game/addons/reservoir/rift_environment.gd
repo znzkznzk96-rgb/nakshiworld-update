@@ -10,6 +10,7 @@ var plate:Sprite2D
 var boat:Sprite2D
 var glow:Sprite2D
 var light:Node2D
+var sea_surface:ColorRect
 var native_canvas:CanvasLayer
 var map_rect:=Rect2()
 var elapsed:=0.0
@@ -26,6 +27,7 @@ func setup(m)->void:
 		m.tree_exiting.connect(dispose,CONNECT_ONE_SHOT)
 	else:m.add_child(root)
 	plate=Sprite2D.new();plate.centered=false;plate.texture=load("res://art/rift/base.png");root.add_child(plate)
+	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,1100,1080,214),0.46,Color(1.0,0.78,0.88));plate.add_child(sea_surface)
 	glow=Sprite2D.new();glow.centered=false;glow.texture=load("res://art/rift/glow_mask.png")
 	var material:=ShaderMaterial.new();material.shader=load("res://addons/reservoir/rift_glow.gdshader");glow.material=material;plate.add_child(glow)
 	add_scenery("sky")

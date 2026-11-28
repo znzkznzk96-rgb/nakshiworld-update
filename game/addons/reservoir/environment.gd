@@ -28,6 +28,7 @@ var canvas_height := 585.0
 var layer: Node2D
 var front: Sprite2D
 var water_layers: Array[Node2D] = []
+var sea_surface: ColorRect
 var light_layer: Node2D
 var moon: Sprite2D
 var atmosphere_layers: Array[Node2D] = []
@@ -70,6 +71,7 @@ func setup(m) -> void:
 	layer=layers.fish;light_layer=layers.underwater_light
 	water_layers.assign([layers.surface_water,layers.post_ripples,layers.bubbles])
 	atmosphere_layers.assign([layers.clouds,layers.plants,layers.birds,layers.fireflies])
+	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,0,413,263),0.72,Color(1.0,0.96,0.82),0.6);sea_surface.z_index=-25;m.add_child(sea_surface)
 	valley.setup(m);tile.setup(m);rift.setup(m)
 
 func layout(m) -> void:
@@ -82,6 +84,7 @@ func layout(m) -> void:
 	map_rect=Rect2((view-SOURCE*scale)*0.5,SOURCE*scale)
 	backplate.texture=texture;backplate.material=material;backplate.position=map_rect.position;backplate.scale=Vector2.ONE*scale
 	front.position=backplate.position;front.scale=backplate.scale
+	if is_instance_valid(sea_surface): sea_surface.position=point(Vector2(390,735));sea_surface.scale=backplate.scale
 	moon.position=point(Vector2(615,325));moon.scale=Vector2.ONE*(342.0*scale/moon.texture.get_width())
 	show_scene(scene_visible);update(0.0)
 
@@ -110,6 +113,8 @@ func update(dt: float) -> void:
 	valley.update(dt);rift.update(dt);elapsed+=dt;day_seconds+=dt
 	var h:float=hour()
 	valley.update_atmosphere(night_strength())
+	for ss in [sea_surface,tile.sea_surface,rift.sea_surface]:
+		if is_instance_valid(ss): ss.set_night(night_strength())
 	tile.update_atmosphere(night_strength())
 	if active_region in [1,2]:
 		var ground=valley if active_region==1 else tile
@@ -137,6 +142,7 @@ func show_scene(is_fishing: bool) -> void:
 	if is_instance_valid(backplate):backplate.visible=show
 	front.visible=show;moon.visible=show
 	for kind in layers:layers[kind].visible=show
+	if is_instance_valid(sea_surface): sea_surface.visible=show
 
 func hour() -> float:
 	return fposmod(8.0+day_seconds*24.0/DAY_LENGTH,24.0)

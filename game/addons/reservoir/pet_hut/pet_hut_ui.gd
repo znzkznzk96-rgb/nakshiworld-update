@@ -359,7 +359,7 @@ func _process(delta: float) -> void:
 func _draw_pets_tab(body: Rect2) -> void:
 	var scene := Rect2(body.position + Vector2(0, 5), SCENE)
 	draw_texture_rect_region(_t("bg_sea"), scene, Rect2(1, 0, SCENE.x, SCENE.y))
-	var props := [["coral", Vector2(8, 118), 5.0], ["pearls", Vector2(56, 126), 6.0], ["star", Vector2(176, 124), 4.0], ["chest", Vector2(198, 112), 7.0]]
+	var props := [["pearls", Vector2(56, 126), 6.0]]
 	for pr in props:
 		var tex: Texture2D = _t("prop_" + pr[0])
 		var fi := int(_clock * 6.0 + pr[2]) % 9
