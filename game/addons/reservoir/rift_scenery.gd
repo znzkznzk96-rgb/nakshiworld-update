@@ -12,11 +12,11 @@ func _draw()->void:
 			var p:=Vector2(fposmod(i*137.7,536),fposmod(i*79.3,470))
 			var a:float=(.24+.20*sin(t*.6+i))*clampf((490-p.y)/200,0,1)
 			draw_rect(Rect2(p,Vector2.ONE*(2 if i%11==0 else 1)),Color(.72,.55,1,a))
-	elif kind=="clouds":
+	elif kind=="clouds" or kind=="clouds_front":
 		if cloud==null:cloud=load("res://art/rift/cloud_bank.png")
 		# Separate cloud banks drift slowly without wrapping visibly within the shot.
 		var positions:Array=[Vector2(-120,74),Vector2(155,203),Vector2(322,320),Vector2(-142,356)]
-		for i in 4:
+		for i in ([0,1] if kind=="clouds" else [2,3]):
 			var w:float=[365,310,300,325][i]
 			var p:Vector2=positions[i]+Vector2(sin(t*.028+i*1.7)*22,sin(t*.05+i)*2)
 			var h:float=w*cloud.get_height()/cloud.get_width()

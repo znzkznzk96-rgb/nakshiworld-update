@@ -33,6 +33,7 @@ func setup(m)->void:
 	add_scenery("sky")
 	add_scenery("clouds")
 	var tear=load("res://addons/reservoir/rift_tear.gd").new();tear.name="RiftOpenTears";tear.environment=self;plate.add_child(tear);layers["open_tears"]=tear
+	add_scenery("clouds_front")
 	for kind in ["reflection","cliffs"]:add_scenery(kind)
 	for kind in ["fish","kelp","jellies","motes","bubbles"]:add_underwater(kind)
 	for kind in ["rocks","surface"]:add_layer(kind)
