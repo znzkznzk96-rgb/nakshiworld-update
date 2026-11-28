@@ -89,3 +89,31 @@ func _draw() -> void:
 		var tx: Texture2D = art[["cloud_wisp", "cloud_cumulus", "cloud_far"][i]]
 		var xx: float = fposmod(i * 173 + t * (1.2 + i * 0.45) - cam * 0.07, 550) - 180
 		draw_texture(tx, Vector2(roundf(xx), roundf(70 + i * 49)), Color(1.0, 0.76, 0.7, 0.62 - i * 0.08))
+	_birds(vw, shore, t, cam)
+
+# 하늘을 나는 새 5마리: [높이비율, 속도, 크기, 날갯짓 빠르기, 색, 시작 위치]. 갈매기 둘, 까마귀, 제비 둘.
+const BIRDS: = [
+	[0.30, 22.0, 1.0, 5.0, Color(1.0, 0.93, 0.9, 0.95), 0.0],
+	[0.42, 17.0, 0.8, 4.2, Color(1.0, 0.9, 0.88, 0.9), 0.45],
+	[0.22, 12.0, 1.3, 2.6, Color(0.17, 0.1, 0.24, 0.92), 0.7],
+	[0.52, 38.0, 0.55, 9.0, Color(0.2, 0.1, 0.26, 0.85), 0.2],
+	[0.58, 34.0, 0.5, 8.0, Color(0.24, 0.12, 0.28, 0.8), 0.85],
+]
+
+func _birds(vw: float, shore: float, t: float, cam: float) -> void:
+	var span: float = vw + 160.0
+	for i in BIRDS.size():
+		var b: Array = BIRDS[i]
+		var x: float = fposmod(b[5] * span + t * b[1] - cam * 0.1, span) - 80.0
+		var y: float = 90.0 + (shore - 150.0) * b[0] + sin(t * 0.7 + i * 2.0) * 6.0
+		var f: float = sin(t * b[3] + i * 1.7)
+		var k: float = b[2]
+		var p := Vector2(roundf(x), roundf(y))
+		var lift: float = f * 5.0 * k
+		var c: Color = b[4]
+		# 몸통과 양 날개 (오른쪽으로 날아감)
+		draw_line(p + Vector2(-3, 0) * k, p + Vector2(4, 0) * k, c, maxf(1.0, roundf(2.0 * k)))
+		draw_line(p + Vector2(-1, 0) * k, p + Vector2(-6, -3 - lift).round() * k * 1.0, c, maxf(1.0, roundf(1.6 * k)))
+		draw_line(p + Vector2(-6, -3 - lift).round() * k, p + Vector2(-10, 1 - lift * 1.4).round() * k, c, maxf(1.0, roundf(1.6 * k)))
+		draw_line(p + Vector2(0, 0), p + Vector2(5, -3 - lift).round() * k, c, maxf(1.0, roundf(1.6 * k)))
+		draw_line(p + Vector2(5, -3 - lift).round() * k, p + Vector2(9, 1 - lift * 1.4).round() * k, c, maxf(1.0, roundf(1.6 * k)))
