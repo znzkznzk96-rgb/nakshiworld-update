@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "a0ee9a0b0109960dc09595402ea184501eb64a8d",
-  "reason": "v1.74 마을·낚시터 물, 펫 오두막 소품 정리",
-  "requested_at": "2026-11-28T19:44:57Z"
+  "source_before_request": "0be2f2f1a29d7043cfa447f177e55bc7e8d7fc17",
+  "reason": "v1.74 전체 검증 재요청(옛 마을 코드 호환)",
+  "requested_at": "2026-11-28T19:53:47Z"
 }
