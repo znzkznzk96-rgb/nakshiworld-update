@@ -12,6 +12,7 @@ var native_canvas: CanvasLayer
 var map_rect := Rect2()
 var light:Node2D
 var surface_water:Node2D
+var sea_surface:ColorRect
 var scenery:Node2D
 var night_glow:Node2D
 func setup(m) -> void:
@@ -26,6 +27,7 @@ func setup(m) -> void:
  plate=Sprite2D.new();plate.centered=false;plate.texture=load(PLATE_PATH)
  root.add_child(plate)
  var tone=ShaderMaterial.new();tone.shader=load("res://addons/reservoir/tile_dream_tone.gdshader");plate.material=tone
+ sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(330,835,471,142),0.6,Color(1.0,0.97,0.85),0.3);plate.add_child(sea_surface)
  light=load("res://addons/reservoir/vertical_water_light.gd").new();light.name="TileVerticalWaterLight"
  plate.add_child(light)
  surface_water=load("res://addons/reservoir/tile_surface_water.gd").new()
