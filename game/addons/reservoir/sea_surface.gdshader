@@ -6,8 +6,8 @@ uniform vec2 v_per_px = vec2(0.001, 0.001);      // 로컬 1px이 화면 UV에�
 uniform float band_px = 250.0;                   // 수면 띠 높이(로컬 px)
 uniform float sun_x = 0.6;                       // 반짝임이 몰리는 가로 위치(0~1)
 uniform vec4 glint_color : source_color = vec4(1.0, 0.95, 0.8, 1.0);
-uniform float cell_w = 16.0;
-uniform float cell_h = 5.0;
+uniform float cell_w = 22.0;
+uniform float cell_h = 8.0;
 uniform float reflect_amount : hint_range(0.0, 1.0) = 0.5;
 uniform float glint_amount : hint_range(0.0, 1.0) = 1.0;
 uniform float night : hint_range(0.0, 1.0) = 0.0;
@@ -45,16 +45,18 @@ void fragment() {
 	float band = sin(d * 0.35 + wob * 1.3 - t * 0.9);
 	col += (band * 0.5 + 0.5 - 0.5) * 0.05;
 
-	// 햇빛 반짝임: 짧은 가로 조각이 깜빡. 해 위치 근처에 촘촘, 밤에는 줄어듦.
-	vec2 cell = vec2(floor((lp.x + 3.0 * sin(d * 0.2 + t * 0.4)) / cell_w), floor(d / cell_h));
+	// 햇빛 반짝임: 부드러운 가로 반짝(양끝이 가늘어지고 천천히 켜졌다 꺼짐). 해 쪽에 촘촘, 가까울수록 크게.
+	float size = 1.0 + depth * 0.8;
+	vec2 cell = vec2(floor((lp.x + 4.0 * sin(d * 0.15 + t * 0.35)) / (cell_w * size)), floor(d / (cell_h * size)));
 	float r = hash(cell);
-	float sun = exp(-pow((UV.x - sun_x) * 3.0, 2.0));
-	float on = step(1.0 - (0.025 + 0.2 * sun) * (1.0 - depth * 0.35), r);
-	float tw = 0.5 + 0.5 * sin(t * (1.8 + r * 3.0) + r * 60.0);
-	float within = fract((lp.x) / cell_w + r * 3.0);
-	float dash = step(0.15, within) * step(within, 0.8);
-	float glint = on * tw * dash * glint_amount * (1.0 - night * 0.85);
-	col = mix(col, glint_color.rgb, clamp(glint, 0.0, 1.0));
+	float sun = exp(-pow((UV.x - sun_x) * 2.6, 2.0));
+	float on = step(1.0 - (0.03 + 0.17 * sun) * (1.0 - depth * 0.3), r);
+	float tw = smoothstep(0.35, 1.0, 0.5 + 0.5 * sin(t * (0.9 + r * 1.6) + r * 60.0));
+	float u = fract((lp.x + 4.0 * sin(d * 0.15 + t * 0.35)) / (cell_w * size) + r * 0.35);
+	float v = fract(d / (cell_h * size));
+	float shape = smoothstep(0.0, 0.3, u) * smoothstep(1.0, 0.6, u) * smoothstep(0.5, 0.05, abs(v - 0.5));
+	float glint = on * tw * shape * glint_amount * (1.0 - night * 0.85);
+	col += glint_color.rgb * glint * 0.85;
 
 	float x_fade = left_fade > 0.0 ? smoothstep(0.0, left_fade, UV.x) : 1.0;
 	float y_top = smoothstep(0.0, 0.06, UV.y);
