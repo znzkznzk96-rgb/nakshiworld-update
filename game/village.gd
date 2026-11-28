@@ -47,6 +47,7 @@ var locals: = []
 var foreground: Node2D
 var backdrop: Node2D
 var mirror: ColorRect
+var grade: ColorRect
 var ground: = preload("res://addons/reservoir/town_ground.gd").new()
 var life := preload("res://addons/reservoir/village_life.gd").new()
 var visitors: = preload("res://addons/reservoir/visitors.gd").new()
@@ -263,6 +264,15 @@ func draw(m, h: float) -> void :
 	var screen: Vector2 = m.get_viewport_rect().size
 	(mirror.material as ShaderMaterial).set_shader_parameter("shore_v", mirror.get_global_transform_with_canvas().origin.y / screen.y)
 	(mirror.material as ShaderMaterial).set_shader_parameter("v_per_px", Vector2(1.0 / screen.x, 1.0 / screen.y))
+	if not is_instance_valid(grade):
+		grade = ColorRect.new();grade.mouse_filter = Control.MOUSE_FILTER_IGNORE;grade.z_index = 3
+		var grade_mat := ShaderMaterial.new();grade_mat.shader = preload("res://addons/reservoir/village_grade.gdshader");grade.material = grade_mat
+		m.add_child(grade)
+	var grade_top: float = m.top_y + 157.0
+	var grade_bottom: float = screen.y - m.bot_pad - 137.0
+	grade.visible = m.scene == "village" and shop == "" and grade_bottom - grade_top > 120.0
+	grade.position = Vector2( - m.ox, grade_top);grade.size = Vector2(m.VW + 2 * m.ox, maxf(0.0, grade_bottom - grade_top))
+	(grade.material as ShaderMaterial).set_shader_parameter("v_per_px", Vector2(1.0 / screen.x, 1.0 / screen.y))
 	var world_text_start: int = m.text_items.size()
 	var zoom_anchor: = Vector2(135, o.y)
 	m.draw_set_transform(zoom_anchor * (1.0 - zoom), 0, Vector2(zoom, zoom))
