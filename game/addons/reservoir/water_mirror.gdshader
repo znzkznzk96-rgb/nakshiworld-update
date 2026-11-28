@@ -37,19 +37,6 @@ void fragment() {
 	float ripple = 0.5 + 0.5 * sin(d * 1.9 + wob * 2.0 - t * 1.2);
 	float a = fade * strength * (0.7 + 0.3 * ripple);
 
-	// 물가 거품: 맨 위 몇 픽셀, 끊어지며 출렁
-	// 거품: 물가를 따라 굽이치는 얇은 띠. 길이·두께가 제각각이라 끊김이 자연스럽다.
-	float n1 = vn(lp.x * 0.045 + t * 0.18);
-	float n2 = vn(lp.x * 0.11 - t * 0.3 + 9.0);
-	float thick1 = max(n1 - 0.32, 0.0) * 8.0;                       // 0이면 끊김, 클수록 두꺼움
-	float e1 = d + (vn(lp.x * 0.06 + t * 0.25) - 0.5) * 6.0 + wob * 0.8;
-	float line1 = smoothstep(thick1 + 1.0, thick1 * 0.35, e1) * smoothstep(-1.2, 0.3, e1);
-	float thick2 = max(n2 - 0.5, 0.0) * 5.0;
-	float e2 = d - 9.0 - n1 * 5.0 + wob * 1.6;
-	float line2 = smoothstep(thick2 + 0.8, thick2 * 0.3, abs(e2)) * 0.75;
-	float foam = clamp(line1 + line2, 0.0, 1.0);
-	col = mix(col, vec3(0.96, 0.99, 1.0), foam);
-	a = max(a, foam * 0.92);
 
 	COLOR = vec4(col, a);
 }
