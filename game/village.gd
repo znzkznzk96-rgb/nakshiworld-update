@@ -259,7 +259,7 @@ func draw(m, h: float) -> void :
 		var mirror_mat := ShaderMaterial.new();mirror_mat.shader = preload("res://addons/reservoir/water_mirror.gdshader");mirror.material = mirror_mat
 		m.add_child(mirror)
 	mirror.visible = m.scene == "village" and shop == "" and absf(zoom - 1.0) < 0.01
-	mirror.position = Vector2( - m.ox, roundf(o.y - 22));mirror.size = Vector2(m.VW + 2 * m.ox, 64)
+	mirror.position = Vector2( - m.ox, roundf(o.y - 22));mirror.size = Vector2(m.VW + 2 * m.ox, 100)
 	var screen: Vector2 = m.get_viewport_rect().size
 	(mirror.material as ShaderMaterial).set_shader_parameter("shore_v", mirror.get_global_transform_with_canvas().origin.y / screen.y)
 	(mirror.material as ShaderMaterial).set_shader_parameter("v_per_px", Vector2(1.0 / screen.x, 1.0 / screen.y))
