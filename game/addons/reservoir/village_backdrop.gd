@@ -31,16 +31,12 @@ func _draw() -> void:
 	v.life.water_texture(self, art.water, Vector2(roundf(-cam * 0.22 - 90 + drift), roundf(shore)), Color(0.85, 0.95, 0.98, 1), t, false)
 	for row in ceili((h - shore - 110) / 46.0) + 1:
 		var near_drift: float = sin(t * (0.42 + row * 0.02) + row) * 1.4
-		v.life.water_texture(self, art.water_near, Vector2(roundf(-cam * 0.22 - 90 + near_drift), roundf(shore) + 110 + row * 46), Color(0.7, 0.9, 0.96, 0.18), t, true, row * 0.6)
+		v.life.water_texture(self, art.water_near, Vector2(roundf(-cam * 0.22 - 90 + near_drift), roundf(shore) + 110 + row * 46), Color(0.7, 0.9, 0.96, 0.48), t, true, row * 0.6)
 	v.life.water_back(self, v, art.forest, shore, t)
 	v.life.water_front(self, v, o, h, t)
 	if shimmer != null:
 		shimmer.position = Vector2(-ox, roundf(shore))
 		shimmer.size = Vector2(vw + 2 * ox, maxf(0.0, h - roundf(shore)))
-		var mat := shimmer.material as ShaderMaterial
-		mat.set_shader_parameter("scroll", roundf(cam * 0.22))
-		mat.set_shader_parameter("depth_px", maxf(60.0, h - shore))
-		mat.set_shader_parameter("width_px", vw + 2 * ox)
 	for i in 3:
 		var tx: Texture2D = art[["cloud_wisp", "cloud_cumulus", "cloud_far"][i]]
 		var xx: float = fposmod(i * 173 + t * (1.2 + i * 0.45) - cam * 0.07, 550) - 180
