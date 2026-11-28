@@ -6,7 +6,7 @@ func _ready()->void:
 	var error:Error=image.load_png_from_buffer(Marshalls.base64_to_raw(FileAccess.get_file_as_string("res://art/rift_layers/sky_rift.png.b64.txt")))
 	assert(error==OK,"sky rift PNG data")
 	texture=ImageTexture.create_from_image(image)
-	centered=false;scale=Vector2.ONE*2;position=Vector2(4,150)
+	centered=false;scale=Vector2.ONE*2;position=Vector2(4,260)
 func sync(t:float)->void:
 	var pulse:float=1.0+.08*sin(t*1.3)
 	self_modulate=Color(pulse,pulse,pulse,1)
