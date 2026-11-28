@@ -7,9 +7,9 @@ func _ready()->void:
 	assert(error==OK,"sky rift PNG data")
 	texture=ImageTexture.create_from_image(image)
 	centered=false;scale=Vector2.ONE*2;position=Vector2(4,260)
-	# 먼 하늘의 작은 균열: 같은 그림을 1/4로 줄여 흐리고 푸르게 수평선 가까이에 둔다.
-	for far in [[Vector2(150,285),false,.8],[Vector2(372,318),true,.62]]:
-		var s:=Sprite2D.new();s.texture=texture;s.centered=false;s.scale=Vector2.ONE*.25;s.position=far[0];s.flip_h=far[1];s.modulate=Color(.62,.55,.95,far[2]);add_child(s)
+	# 먼 하늘의 작은 균열 2개: 같은 그림의 다른 조각을 줄이고 돌려서 서로 다른 모양으로 보이게 한다.
+	for far in [[Vector2(140,292),Rect2(95,40,200,195),.36,-.22,false,.8],[Vector2(372,315),Rect2(250,40,190,195),.3,.35,true,.65]]:
+		var s:=Sprite2D.new();s.texture=texture;s.region_enabled=true;s.region_rect=far[1];s.centered=false;s.scale=Vector2.ONE*far[2];s.rotation=far[3];s.flip_v=far[4];s.position=far[0];s.modulate=Color(.62,.55,.95,far[5]);add_child(s)
 func sync(t:float)->void:
 	var pulse:float=1.0+.08*sin(t*1.3)
 	self_modulate=Color(pulse,pulse,pulse,1)
