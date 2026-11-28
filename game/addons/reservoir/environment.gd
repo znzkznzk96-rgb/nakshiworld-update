@@ -71,7 +71,7 @@ func setup(m) -> void:
 	layer=layers.fish;light_layer=layers.underwater_light
 	water_layers.assign([layers.surface_water,layers.post_ripples,layers.bubbles])
 	atmosphere_layers.assign([layers.clouds,layers.plants,layers.birds,layers.fireflies])
-	sea_waves=preload("res://addons/reservoir/sea_waves.gd").make(Rect2(0,0,803,263));sea_waves.z_index=-27;m.add_child(sea_waves)
+	sea_waves=preload("res://addons/reservoir/sea_waves.gd").make(Rect2(0,0,413,263));sea_waves.z_index=-25;m.add_child(sea_waves)
 	valley.setup(m);tile.setup(m);rift.setup(m)
 
 func layout(m) -> void:
@@ -84,7 +84,7 @@ func layout(m) -> void:
 	map_rect=Rect2((view-SOURCE*scale)*0.5,SOURCE*scale)
 	backplate.texture=texture;backplate.material=material;backplate.position=map_rect.position;backplate.scale=Vector2.ONE*scale
 	front.position=backplate.position;front.scale=backplate.scale
-	if is_instance_valid(sea_waves): sea_waves.position=point(Vector2(0,735));sea_waves.scale=backplate.scale
+	if is_instance_valid(sea_waves): sea_waves.position=point(Vector2(390,735));sea_waves.scale=backplate.scale
 	moon.position=point(Vector2(615,325));moon.scale=Vector2.ONE*(342.0*scale/moon.texture.get_width())
 	show_scene(scene_visible);update(0.0)
 
