@@ -21,6 +21,7 @@ void fragment(){
 	// 맨 가장자리는 효과를 0으로 되돌려 위·아래 UI와 이음새가 보이지 않게 한다.
 	float fade = smoothstep(0.0, 0.07, UV.y) * (1.0 - smoothstep(0.93, 1.0, UV.y));
 	float amt = max(smoothstep(0.5, 0.88, ey) * (1.0 - smoothstep(0.88, 1.0, ey)), smoothstep(0.85, 1.0, ex) * 0.5);
+	if (UV.y > 0.5) amt *= 0.4;  // 아래쪽 물 반사는 살린다
 	vec3 col = amt > 0.02 ? disk(SCREEN_UV, blur_px * amt, 12) : texture(screen_tex, SCREEN_UV).rgb;
 	vec3 wide = disk(SCREEN_UV, 3.2, 10);
 	float lum = dot(wide, vec3(0.3, 0.59, 0.11));
