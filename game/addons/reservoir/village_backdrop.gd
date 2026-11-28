@@ -53,11 +53,19 @@ func _draw() -> void:
 	# 물에 노을빛: 물가는 따뜻한 분홍·주황, 아래로 갈수록 보랏빛으로 사라진다
 	var warm_h: float = h - wy
 	draw_polygon(PackedVector2Array([Vector2(-ox, wy), Vector2(vw + ox, wy), Vector2(vw + ox, wy + warm_h * 0.75), Vector2(-ox, wy + warm_h * 0.75)]),
-		PackedColorArray([Color(1.0, 0.6, 0.45, 0.22), Color(1.0, 0.6, 0.45, 0.22), Color(0.6, 0.3, 0.6, 0.0), Color(0.6, 0.3, 0.6, 0.0)]))
+		PackedColorArray([Color(1.0, 0.58, 0.42, 0.38), Color(1.0, 0.58, 0.42, 0.38), Color(0.6, 0.3, 0.6, 0.0), Color(0.6, 0.3, 0.6, 0.0)]))
 	# 해 빛길: 해 아래로 넓어지는 부드러운 금빛 띠(선이 아니라 번짐)
 	var sx: float = roundf(vw * 0.72 - cam * 0.03)
-	draw_polygon(PackedVector2Array([Vector2(sx - 14, wy), Vector2(sx + 14, wy), Vector2(sx + 70, wy + warm_h * 0.8), Vector2(sx - 70, wy + warm_h * 0.8)]),
-		PackedColorArray([Color(1.0, 0.82, 0.5, 0.30), Color(1.0, 0.82, 0.5, 0.30), Color(1.0, 0.6, 0.4, 0.0), Color(1.0, 0.6, 0.4, 0.0)]))
+	var rows: int = 18
+	for r in rows:
+		var ry: float = wy + warm_h * 0.8 * r / rows
+		var rh: float = warm_h * 0.8 / rows + 1.0
+		var rw: float = 22.0 + r * 9.0
+		var ra: float = 0.26 * (1.0 - float(r) / rows)
+		var edge := Color(1.0, 0.7, 0.45, 0.0)
+		var mid := Color(1.0, 0.8, 0.52, ra)
+		draw_polygon(PackedVector2Array([Vector2(sx - rw, ry), Vector2(sx, ry), Vector2(sx, ry + rh), Vector2(sx - rw, ry + rh)]), PackedColorArray([edge, mid, mid, edge]))
+		draw_polygon(PackedVector2Array([Vector2(sx, ry), Vector2(sx + rw, ry), Vector2(sx + rw, ry + rh), Vector2(sx, ry + rh)]), PackedColorArray([mid, edge, edge, mid]))
 	for k in 9:
 		var ky: float = wy + 6 + k * 15.0
 		var kw: float = 12.0 + k * 6.5 + sin(t * 0.8 + k * 1.9) * 3.0
