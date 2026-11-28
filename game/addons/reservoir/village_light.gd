@@ -16,7 +16,7 @@ const SPOTS := {
 }
 
 func _init() -> void:
-	z_index = 3
+	z_index = 2
 	var mat := CanvasItemMaterial.new();mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	material = mat
 	var g := Gradient.new();g.set_color(0, Color(1, 1, 1, 1));g.set_color(1, Color(1, 1, 1, 0))
@@ -49,4 +49,4 @@ func _draw() -> void:
 					var y: float = 40.0 + k * 9.0
 					var sway: float = sin(t * 2.1 + k * 1.3 + p.x * 0.21) * (0.8 + k * 0.45)
 					var w: float = 7.0 - k * 0.5 + sin(t * 1.4 + k) * 0.9
-					draw_texture_rect(glow, Rect2(Vector2(roundf(p.x + sway - w), y), Vector2(w * 2, 12)), false, Color(1.0, 0.8, 0.5, 0.30 * s * (1.0 - k / 7.5)))
+					draw_texture_rect(glow, Rect2(Vector2(roundf(p.x + sway - w), y), Vector2(w * 2, 12)), false, Color(1.0, 0.8, 0.5, 0.20 * s * (1.0 - k / 7.5)))

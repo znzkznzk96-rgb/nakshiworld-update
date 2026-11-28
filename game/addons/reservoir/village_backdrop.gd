@@ -50,7 +50,7 @@ func _draw() -> void:
 		var bx: float = fposmod(30 + i * 120 + sin(t * 0.17 + i * 2.0) * 12.0 - cam * 0.05, vw + 160) - 80 - ox
 		var by: float = shore - 6
 		var wd: float = 22.0 + i * 8.0
-		var a: float = 0.13 + 0.03 * sin(t * 0.4 + i * 1.7)
+		var a: float = 0.09 + 0.03 * sin(t * 0.4 + i * 1.7)
 		draw_polygon(PackedVector2Array([Vector2(bx, 0), Vector2(bx + wd, 0), Vector2(bx + wd + 80, by), Vector2(bx + 80, by)]),
 			PackedColorArray([Color(1, 0.95, 0.75, a), Color(1, 0.95, 0.75, a), Color(1, 0.95, 0.75, 0), Color(1, 0.95, 0.75, 0)]))
 	# 구름 그림자: 물 위를 천천히 지나가는 어둡고 납작한 번짐
