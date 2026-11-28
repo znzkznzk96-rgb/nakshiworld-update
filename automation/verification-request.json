@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "cfb860e5682eb99763f1af1e76a2b1617ba2e7bb",
-  "reason": "v1.74 검증 재요청(타일 플레이트 자식 수 5)",
-  "requested_at": "2026-11-28T20:11:29Z"
+  "source_before_request": "10f70c90d58398c262bf8986fafe933460751ff3",
+  "reason": "v1.75 균열해협 새 균열 전체 검증",
+  "requested_at": "2026-11-28T21:50:17Z"
 }
