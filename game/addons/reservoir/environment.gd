@@ -71,7 +71,7 @@ func setup(m) -> void:
 	layer=layers.fish;light_layer=layers.underwater_light
 	water_layers.assign([layers.surface_water,layers.post_ripples,layers.bubbles])
 	atmosphere_layers.assign([layers.clouds,layers.plants,layers.birds,layers.fireflies])
-	sea_waves=preload("res://addons/reservoir/sea_waves.gd").make(Rect2(0,0,413,263));sea_waves.z_index=-25;m.add_child(sea_waves)
+	sea_waves=preload("res://addons/reservoir/sea_waves.gd").make(Rect2(0,0,413,263),5.0,0.3);sea_waves.z_index=-25;m.add_child(sea_waves)
 	valley.setup(m);tile.setup(m);rift.setup(m)
 
 func layout(m) -> void:
