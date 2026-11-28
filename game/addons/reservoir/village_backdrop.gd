@@ -38,11 +38,9 @@ func _draw() -> void:
 		shimmer.position = Vector2(-ox, roundf(shore))
 		shimmer.size = Vector2(vw + 2 * ox, maxf(0.0, h - roundf(shore)))
 		var mat := shimmer.material as ShaderMaterial
-		var vp: Vector2 = get_viewport_rect().size
 		mat.set_shader_parameter("scroll", roundf(cam * 0.22))
-		mat.set_shader_parameter("shore_v", (get_global_transform_with_canvas() * Vector2(0, roundf(shore))).y / vp.y)
-		mat.set_shader_parameter("v_per_px", Vector2(1.0 / vp.x, 1.0 / vp.y))
 		mat.set_shader_parameter("depth_px", maxf(60.0, h - shore))
+		mat.set_shader_parameter("width_px", vw + 2 * ox)
 	for i in 3:
 		var tx: Texture2D = art[["cloud_wisp", "cloud_cumulus", "cloud_far"][i]]
 		var xx: float = fposmod(i * 173 + t * (1.2 + i * 0.45) - cam * 0.07, 550) - 180
