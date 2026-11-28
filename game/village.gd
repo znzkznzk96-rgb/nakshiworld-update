@@ -48,6 +48,7 @@ var foreground: Node2D
 var backdrop: Node2D
 var mirror: ColorRect
 var grade: ColorRect
+var base_xf: Transform2D = Transform2D.IDENTITY
 var ground: = preload("res://addons/reservoir/town_ground.gd").new()
 var life := preload("res://addons/reservoir/village_life.gd").new()
 var visitors: = preload("res://addons/reservoir/visitors.gd").new()
@@ -232,6 +233,11 @@ func _sprite(m, n: String, p: Vector2, w: float = -1.0) -> void :
 	if n == "chief": p.y += t.get_height() - float(visitors.textures[6].frames[0].foot)
 	var sz: Vector2 = t.get_size() if w < 0 else t.get_size() * (w / t.get_width())
 	var rect: = Rect2((p - Vector2(sz.x / 2, sz.y)).round(), sz.round())
+	if n in ["market", "tackle", "forge", "aquarium", "hall", "museum", "pet", "tree", "bench"]:
+		# 노을 그림자: 해가 오른쪽 뒤에 있어 그림자가 왼쪽 앞으로 눕는다
+		m.draw_set_transform_matrix(base_xf * Transform2D(Vector2(1, 0), Vector2(0.55, -0.16), p.round()))
+		m.draw_texture_rect(t, Rect2(Vector2(-sz.x / 2, -sz.y), sz), false, Color(0.06, 0.03, 0.16, 0.34))
+		m.draw_set_transform_matrix(base_xf)
 	if n == "chief":
 		for delta in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]: m.draw_texture_rect(t, Rect2(rect.position + delta, rect.size), false, Color("080706"))
 	if n in ["tree", "hedge"]:
@@ -276,6 +282,7 @@ func draw(m, h: float) -> void :
 	var world_text_start: int = m.text_items.size()
 	var zoom_anchor: = Vector2(135, o.y)
 	m.draw_set_transform(zoom_anchor * (1.0 - zoom), 0, Vector2(zoom, zoom))
+	base_xf = Transform2D(0.0, Vector2(zoom, zoom), 0.0, zoom_anchor * (1.0 - zoom))
 
 
 	for i in 3:
@@ -347,6 +354,12 @@ func draw(m, h: float) -> void :
 			m.draw_style_box(m.hud_reference_style, Rect2(c.x - 46, c.y - 10, 92, 23))
 			m._text("여객 선착장", c + Vector2(0, 3), 10, Color("fff0d1"), true)
 	m.draw_set_transform(Vector2.ZERO)
+	for i in 16:
+		var dx: float = fposmod(i * 97.3 + t * (1.6 + (i % 4) * 0.5), m.VW + 24.0) - 12.0
+		var dy: float = o.y - 150.0 + fposmod(i * 53.7 + sin(t * 0.3 + i) * 10.0 - t * (0.8 + (i % 3) * 0.3), 170.0)
+		var da: float = (0.20 + 0.12 * sin(t * 0.9 + i * 1.7)) * smoothstep(o.y - 150.0, o.y - 120.0, dy) * (1.0 - smoothstep(o.y + 5.0, o.y + 20.0, dy))
+		m.draw_circle(Vector2(roundf(dx), roundf(dy)), 3.0, Color(1.0, 0.85, 0.6, da * 0.35))
+		m.draw_circle(Vector2(roundf(dx), roundf(dy)), 1.0, Color(1.0, 0.92, 0.75, da))
 	for i in range(world_text_start, m.text_items.size()):
 		m.text_items[i][1] = zoom_anchor + (m.text_items[i][1] - zoom_anchor) * zoom
 		m.text_items[i][7] *= zoom

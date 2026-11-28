@@ -50,11 +50,33 @@ func _draw() -> void:
 	var wy: float = roundf(shore)
 	for gi in 10:
 		draw_rect(Rect2(-ox, wy + (h - wy) * gi / 10.0, vw + 2 * ox, (h - wy) / 10.0 + 1), Color(0.02, 0.2, 0.36, 0.035 * gi))
+	# 물에 노을빛: 물가는 따뜻한 분홍·주황, 아래로 갈수록 보랏빛으로 사라진다
+	var warm_h: float = h - wy
+	draw_polygon(PackedVector2Array([Vector2(-ox, wy), Vector2(vw + ox, wy), Vector2(vw + ox, wy + warm_h * 0.75), Vector2(-ox, wy + warm_h * 0.75)]),
+		PackedColorArray([Color(1.0, 0.6, 0.45, 0.22), Color(1.0, 0.6, 0.45, 0.22), Color(0.6, 0.3, 0.6, 0.0), Color(0.6, 0.3, 0.6, 0.0)]))
+	# 해 빛길: 해 아래로 넓어지는 부드러운 금빛 띠(선이 아니라 번짐)
+	var sx: float = roundf(vw * 0.72 - cam * 0.03)
+	draw_polygon(PackedVector2Array([Vector2(sx - 14, wy), Vector2(sx + 14, wy), Vector2(sx + 70, wy + warm_h * 0.8), Vector2(sx - 70, wy + warm_h * 0.8)]),
+		PackedColorArray([Color(1.0, 0.82, 0.5, 0.30), Color(1.0, 0.82, 0.5, 0.30), Color(1.0, 0.6, 0.4, 0.0), Color(1.0, 0.6, 0.4, 0.0)]))
+	for k in 9:
+		var ky: float = wy + 6 + k * 15.0
+		var kw: float = 12.0 + k * 6.5 + sin(t * 0.8 + k * 1.9) * 3.0
+		var kx: float = sx + sin(t * 0.5 + k * 2.3) * (2.0 + k * 0.8)
+		draw_rect(Rect2(roundf(kx - kw), ky, kw * 2, 2), Color(1.0, 0.85, 0.58, 0.20 * (1.0 - k / 10.0)))
 	v.life.water_back(self, v, art.forest, shore, t)
 	v.life.water_front(self, v, o, h, t)
 	if shimmer != null:
 		shimmer.position = Vector2(-ox, roundf(shore))
 		shimmer.size = Vector2(vw + 2 * ox, maxf(0.0, h - roundf(shore)))
+	# 원경 실루엣: 먼 섬과 천천히 지나가는 돛단배(노을에 묻힌 보랏빛)
+	draw_colored_polygon(PackedVector2Array([Vector2(-60 - roundf(cam * 0.05), shore), Vector2(-30 - roundf(cam * 0.05), shore - 7), Vector2(10 - roundf(cam * 0.05), shore - 5), Vector2(40 - roundf(cam * 0.05), shore)]), Color(0.36, 0.26, 0.48, 0.75))
+	for b in 2:
+		var bx: float = fposmod(b * 260 + t * (1.4 + b * 0.5) - cam * 0.08, vw + 120) - 60
+		var by: float = shore - 1
+		var sil := Color(0.30, 0.2, 0.4, 0.85)
+		draw_colored_polygon(PackedVector2Array([Vector2(bx - 5, by), Vector2(bx + 5, by), Vector2(bx + 3, by + 2), Vector2(bx - 3, by + 2)]), sil)
+		draw_colored_polygon(PackedVector2Array([Vector2(bx, by - 9), Vector2(bx + 4, by - 1), Vector2(bx, by - 1)]), sil)
+		draw_colored_polygon(PackedVector2Array([Vector2(bx - 1, by - 7), Vector2(bx - 4, by - 1), Vector2(bx - 1, by - 1)]), sil)
 	for i in 3:
 		var tx: Texture2D = art[["cloud_wisp", "cloud_cumulus", "cloud_far"][i]]
 		var xx: float = fposmod(i * 173 + t * (1.2 + i * 0.45) - cam * 0.07, 550) - 180
