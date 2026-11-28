@@ -9,6 +9,14 @@ uniform float band_px = 100.0;
 
 varying vec2 lp;
 
+float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+float vn(float x) {
+	float i = floor(x);
+	float f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(hash(i), hash(i + 1.0), f);
+}
+
 void vertex() {
 	lp = VERTEX;
 }
@@ -30,16 +38,18 @@ void fragment() {
 	float a = fade * strength * (0.7 + 0.3 * ripple);
 
 	// 물가 거품: 맨 위 몇 픽셀, 끊어지며 출렁
-	// 거품: 가는 가로 줄 두 겹. 끊김은 일정한 길이의 조각으로, 가장자리는 또렷하게.
-	float edge = d + wob * 1.4 + sin(lp.x * 0.07 + t * 0.6) * 1.2;
-	float seg1 = step(0.28, 0.5 + 0.5 * sin(lp.x * 0.16 - t * 0.7 + sin(lp.x * 0.04) * 2.5));
-	float line1 = smoothstep(3.6, 2.4, edge) * smoothstep(-0.5, 0.5, edge) * seg1;
-	float edge2 = d - 9.0 + wob * 2.0 + sin(lp.x * 0.05 - t * 0.5) * 1.5;
-	float seg2 = step(0.55, 0.5 + 0.5 * sin(lp.x * 0.11 + t * 0.55 + 1.7));
-	float line2 = smoothstep(1.6, 0.8, abs(edge2)) * seg2 * 0.8;
+	// 거품: 물가를 따라 굽이치는 얇은 띠. 길이·두께가 제각각이라 끊김이 자연스럽다.
+	float n1 = vn(lp.x * 0.045 + t * 0.18);
+	float n2 = vn(lp.x * 0.11 - t * 0.3 + 9.0);
+	float thick1 = max(n1 - 0.32, 0.0) * 8.0;                       // 0이면 끊김, 클수록 두꺼움
+	float e1 = d + (vn(lp.x * 0.06 + t * 0.25) - 0.5) * 6.0 + wob * 0.8;
+	float line1 = smoothstep(thick1 + 1.0, thick1 * 0.35, e1) * smoothstep(-1.2, 0.3, e1);
+	float thick2 = max(n2 - 0.5, 0.0) * 5.0;
+	float e2 = d - 9.0 - n1 * 5.0 + wob * 1.6;
+	float line2 = smoothstep(thick2 + 0.8, thick2 * 0.3, abs(e2)) * 0.75;
 	float foam = clamp(line1 + line2, 0.0, 1.0);
 	col = mix(col, vec3(0.96, 0.99, 1.0), foam);
-	a = max(a, foam * 0.95);
+	a = max(a, foam * 0.92);
 
 	COLOR = vec4(col, a);
 }
