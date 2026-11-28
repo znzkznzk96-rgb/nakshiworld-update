@@ -45,7 +45,7 @@ func setup(m)->void:
 	root.hide()
 func load_png_data(n:String)->Texture2D:
 	var image:=Image.new()
-	var error:Error=image.load_png_from_buffer(Marshalls.base64_to_raw(FileAccess.get_file_as_string("res://art/rift_layers/"+n+".png.b64.txt")))
+	var error:Error=image.load_png_from_buffer(Marshalls.base64_to_raw(FileAccess.get_file_as_string("res://art/rift/"+n+".json")))
 	assert(error==OK,"Rift PNG data: "+n)
 	return ImageTexture.create_from_image(image)
 func add_scenery(kind:String)->void:

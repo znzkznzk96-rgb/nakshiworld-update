@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "02bd1308664fb180df2c02d3920bdd1bcbf9f96d",
-  "reason": "v1.75 균열 레이어 수 14 반영 재검증",
-  "requested_at": "2026-11-28T21:53:24Z"
+  "source_before_request": "eb4cab2646232c520fe43b96c6196f0f09430973",
+  "reason": "v1.75 균열 그림 내보내기 경로 수정 재검증",
+  "requested_at": "2026-11-28T22:15:36Z"
 }
