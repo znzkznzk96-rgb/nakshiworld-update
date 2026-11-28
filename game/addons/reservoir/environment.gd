@@ -28,6 +28,7 @@ var canvas_height := 585.0
 var layer: Node2D
 var front: Sprite2D
 var water_layers: Array[Node2D] = []
+var sea_waves: ColorRect
 var light_layer: Node2D
 var moon: Sprite2D
 var atmosphere_layers: Array[Node2D] = []
@@ -70,6 +71,7 @@ func setup(m) -> void:
 	layer=layers.fish;light_layer=layers.underwater_light
 	water_layers.assign([layers.surface_water,layers.post_ripples,layers.bubbles])
 	atmosphere_layers.assign([layers.clouds,layers.plants,layers.birds,layers.fireflies])
+	sea_waves=preload("res://addons/reservoir/sea_waves.gd").make(Rect2(0,735,803,263));backplate.add_child(sea_waves)
 	valley.setup(m);tile.setup(m);rift.setup(m)
 
 func layout(m) -> void:
@@ -110,6 +112,7 @@ func update(dt: float) -> void:
 	valley.update(dt);rift.update(dt);elapsed+=dt;day_seconds+=dt
 	var h:float=hour()
 	valley.update_atmosphere(night_strength())
+	for sw in [sea_waves,tile.sea_waves,rift.sea_waves]: preload("res://addons/reservoir/sea_waves.gd").set_night(sw,night_strength())
 	tile.update_atmosphere(night_strength())
 	if active_region in [1,2]:
 		var ground=valley if active_region==1 else tile
@@ -137,6 +140,7 @@ func show_scene(is_fishing: bool) -> void:
 	if is_instance_valid(backplate):backplate.visible=show
 	front.visible=show;moon.visible=show
 	for kind in layers:layers[kind].visible=show
+	if is_instance_valid(sea_waves): sea_waves.visible=show
 
 func hour() -> float:
 	return fposmod(8.0+day_seconds*24.0/DAY_LENGTH,24.0)
