@@ -20,5 +20,11 @@ func run():
    for i in 3:
     m.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
    root.get_texture().get_image().save_png(output.path_join('village-%d-%d.png'%[x,frame]))
+ m.V.open_shop(m,'aqua')
+ for k in [0,1,2]:
+  m.ui_clock=1.0+k*1.1
+  for i in 3:
+   m.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
+  root.get_texture().get_image().save_png(output.path_join('aquarium-%d.png'%k))
  m.V.visitors.hide_all(m.V.res+m.V.locals);m.audio_feedback.dispose();m.queue_free();await process_frame
  print('VILLAGE_WATER_PREVIEW');quit()
