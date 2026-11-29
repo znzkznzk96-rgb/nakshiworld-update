@@ -313,7 +313,7 @@ func draw(m, h: float) -> void :
 	bird_layer.s = {"vw": m.VW, "top": m.top_y + 165.0, "shore": o.y - 22, "t": t, "cam": camera_x}
 	bird_layer.queue_redraw()
 	if not is_instance_valid(mirror):
-		mirror = ColorRect.new();mirror.mouse_filter = Control.MOUSE_FILTER_IGNORE;mirror.z_index = 2
+		mirror = ColorRect.new();mirror.mouse_filter = Control.MOUSE_FILTER_IGNORE;mirror.z_index = 4
 		var mirror_mat := ShaderMaterial.new();mirror_mat.shader = preload("res://addons/reservoir/water_mirror.gdshader");mirror.material = mirror_mat
 		m.add_child(mirror)
 	mirror.visible = m.scene == "village" and shop == "" and absf(zoom - 1.0) < 0.01
