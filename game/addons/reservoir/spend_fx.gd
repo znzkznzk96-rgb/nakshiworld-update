@@ -151,8 +151,8 @@ func apply(m) -> void:
 func _coins(m, f: Dictionary, age: float) -> void:
 	var end: Vector2 = f.rect.get_center()
 	for i in f.n:
-		var t0 := 0.05 + i * COIN_GAP
-		var u := (age - t0) / FLY_T
+		var t0: float = 0.05 + i * COIN_GAP
+		var u: float = (age - t0) / FLY_T
 		if u < 0.0: continue
 		if u >= 1.0:
 			if f.played <= i:
@@ -160,8 +160,8 @@ func _coins(m, f: Dictionary, age: float) -> void:
 				m.audio_feedback.sound(m, "spend_coin_%d" % (i % 3 + 1), -7.0, 1.0 + 0.035 * i)
 				if i == f.n - 1 and f.big: m.audio_feedback.sound(m, "spend_done", -7.0, 1.0)
 			continue
-		var e := u * u * (1.2 - 0.2 * u)
-		var mid := (f.from + end) * 0.5 + Vector2((i - f.n * 0.5) * 9.0, -26.0)
+		var e: float = u * u * (1.2 - 0.2 * u)
+		var mid: Vector2 = (f.from + end) * 0.5 + Vector2((i - f.n * 0.5) * 9.0, -26.0)
 		var p: Vector2 = f.from.lerp(mid, e).lerp(mid.lerp(end, e), e)
 		_coin(m, p.round(), f.cur)
 
