@@ -4,10 +4,8 @@ extends RefCounted
 const SKY: = [
 	# [종류, 높이비율, 속도(음수=왼쪽), 크기, 날갯짓, 시작]
 	["gull", 0.30, 22.0, 1.0, 2.2, 0.0],
-	["gull", 0.44, -17.0, 0.8, 1.9, 0.45],
 	["crow", 0.12, 12.0, 1.0, 1.8, 0.7],
 	["swallow", 0.54, 38.0, 1.0, 4.0, 0.2],
-	["swallow", 0.62, -34.0, 0.85, 3.6, 0.85],
 ]
 const FLOCKS: = [[4, 11.0], [6, 7.0], [3, 15.0]]  # [마리 수, 한 번 날아가는 데 걸리는 초 조절]
 var tex: = {}
@@ -30,13 +28,19 @@ func _bird(c, n: String, pos: Vector2, k: float, t: float, cycles: float, phase:
 	c.draw_texture_rect_region(tx, Rect2(-fw / 2.0, -fh / 2.0, fw, fh), Rect2(f * fw, 0, fw, fh))
 
 func draw_sky(c, vw: float, top: float, shore: float, t: float, cam: float) -> void:
-	var span: float = vw + 160.0
+	var span: float = vw + 400.0
 	for i in SKY.size():
 		var b: Array = SKY[i]
 		var sp: float = b[2]
-		var x: float = fposmod(b[5] * span + t * sp, span) - 80.0
+		# 마을 하늘에 묶여 있어서, 화면을 밀면 멀리 있는 것처럼 천천히 같이 밀려난다.
+		var raw: float = b[5] * span + t * sp - cam * 0.6 + 120.0
+		var x: float = fposmod(raw, span) - 120.0
 		var y: float = top + (shore - 50.0 - top) * b[1] + sin(t * 0.7 + i * 2.0) * 6.0
-		_bird(c, b[0], Vector2(roundf(x), roundf(y)), b[3], t, b[4], i * 0.37, -1.0 if sp < 0 else 1.0)
+		var dir: float = -1.0 if sp < 0 else 1.0
+		_bird(c, b[0], Vector2(roundf(x), roundf(y)), b[3], t, b[4], i * 0.37, dir)
+		# 한 번 지나갈 때마다 1마리 또는 2마리(두 번째는 조금 뒤에서 날아온다)
+		if hash(Vector2i(i * 13 + 5, floori(raw / span))) % 2 == 0:
+			_bird(c, b[0], Vector2(roundf(x - dir * 64.0), roundf(y + 14.0)), b[3] * 0.85, t, b[4], i * 0.37 + 0.5, dir)
 	_far_flocks(c, vw, top, shore, t)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 

@@ -311,7 +311,7 @@ func draw(m, h: float) -> void :
 	if not is_instance_valid(bird_layer):
 		bird_layer = Node2D.new();bird_layer.set_script(preload("res://addons/reservoir/village_bird_layer.gd"));bird_layer.v = self;bird_layer.z_index = 5;m.add_child(bird_layer)
 	bird_layer.visible = m.scene == "village" and shop == ""
-	bird_layer.s = {"vw": m.VW, "top": m.top_y + 165.0, "shore": o.y - 22, "t": t, "cam": camera_x, "water": o.y + 64.0}
+	bird_layer.s = {"vw": m.VW, "top": m.top_y + 165.0, "shore": o.y - 22, "t": t, "cam": camera_x, "water": o.y + 64.0, "ox": o.x, "base": base_xf}
 	bird_layer.queue_redraw()
 	if not is_instance_valid(mirror):
 		mirror = ColorRect.new();mirror.mouse_filter = Control.MOUSE_FILTER_IGNORE;mirror.z_index = 4

@@ -148,13 +148,22 @@ func _effects(m, r: Rect2, front: bool) -> void:
 			m._ui_polygon(pts,PackedColorArray([col,col,Color(col,0),Color(col,0)]))
 
 	else:
-		# Bubble positions wrap inside the water and never touch the frame.
-		for i in 12:
-			var x: float=r.position.x+5+fposmod(i*37.0,r.size.x-10)+sin(t+i)*1.5
-			var y: float=r.end.y-fposmod(t*(6+i%3)+i*19,r.size.y-4)
-			var p:=Vector2(roundf(x),roundf(y))
-			m._ui_rect(Rect2(p,Vector2(1,2)),Color(.7,.96,.96,.5))
-			m._ui_rect(Rect2(p+Vector2(1,-1),Vector2(2,1)),Color(.7,.96,.96,.35))
+		# 공기방울: 크기·속도가 제각각이고, 올라가며 좌우로 살랑거린다. 물 안에서만 보이고 맨 위에서 사라진다.
+		for i in 14:
+			var big: int = 2 + i % 3
+			var spd: float = 7.0 + float(i * 5 % 9)
+			var travel: float = r.size.y - 8.0
+			var rise: float = fposmod(t * spd + i * 23.0, travel)
+			var x: float = r.position.x + 8.0 + fposmod(i * 41.0, r.size.x - 16.0) + sin(t * 1.1 + i * 1.7) * 3.0
+			var y: float = r.end.y - 6.0 - rise
+			var fade: float = clampf(rise / 14.0, 0.0, 1.0) * clampf((travel - rise) / 18.0, 0.0, 1.0)
+			var p: = Vector2(roundf(x), roundf(y))
+			var ring: = Color(0.78, 0.97, 1.0, 0.55 * fade)
+			m._ui_rect(Rect2(p + Vector2(1, 0), Vector2(big - 2, 1)), ring)
+			m._ui_rect(Rect2(p + Vector2(1, big - 1), Vector2(big - 2, 1)), ring)
+			m._ui_rect(Rect2(p + Vector2(0, 1), Vector2(1, big - 2)), ring)
+			m._ui_rect(Rect2(p + Vector2(big - 1, 1), Vector2(1, big - 2)), ring)
+			m._ui_rect(Rect2(p + Vector2(1, 1), Vector2(1, 1)), Color(1, 1, 1, 0.85 * fade))
 
 func draw(v, m, r: Rect2, y: float) -> void:
 	v.commerce.feedback_rect=Rect2(18,r.end.y-25,234,18);v.commerce.feedback_dark=false
