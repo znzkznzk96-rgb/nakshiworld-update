@@ -185,7 +185,7 @@ func _bolt_path(seed_v: int, from: Vector2, to: Vector2, jitter: float) -> Packe
 	return pts
 func _bolt_draw(n: Node2D, pts: PackedVector2Array, a: float, w: int) -> void :
 	for k in 6:
-		n.draw_polyline(pts, Color(0.35, 0.62, 1, a * 0.028), w + 22 - k * 3.5)
+		n.draw_polyline(pts, Color(0.35, 0.62, 1, a * 0.06), w + 26 - k * 4.0)
 	n.draw_polyline(pts, Color(0.30, 0.60, 1, a * 0.22), w + 4)
 	n.draw_polyline(pts, Color(0.62, 0.82, 1, a * 0.7), w + 1)
 	n.draw_polyline(pts, Color(1, 1, 1, a), w)
