@@ -9,6 +9,11 @@ func run():
  var ui:=CanvasLayer.new();ui.layer=10;root.add_child(ui)
  var txt:=Node2D.new();txt.set_script(load('res://text_layer.gd'));ui.add_child(txt)
  var m=load('res://main.gd').new();m.text_layer=txt;m.SET.music=0;m.SET.sfx=0;root.add_child(m);await process_frame;m.set_process(false)
+ for k in [[0,0.46],[2,0.5],[2,1.23],[3,1.27],[2,1.5],[2,1.8]]:
+  m.title_screen.elapsed=k[0]*4.6+k[1]-0.016;m.title_screen.update(m,0.016)
+  for i in 3:
+   m.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
+  root.get_texture().get_image().save_png(output.path_join('title-%d-%d.png'%[k[0],int(k[1]*100)]))
  m.title_open=false;m.title_screen.leaving=false;m.title_screen.root.hide();m.lesson_open=false;m.guide.opened=false;m.mailbox.opened=false;m.trans={};m.TUT.done=true;m.tip_t=0
  root.content_scale_size=Vector2i(270,660);root.size=Vector2i(810,1980);await process_frame
  m.position=Vector2(m.ox,0)

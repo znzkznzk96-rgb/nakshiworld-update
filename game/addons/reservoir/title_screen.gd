@@ -173,20 +173,55 @@ func _bubbles(n: Node2D, h: float, near: bool) -> void :
 		var alpha: float = (0.19 if near else 0.09) + float(last_flash.glow) * 0.08
 		n.draw_arc(Vector2(roundf(x), roundf(y)), radius, 0, TAU, 8, Color(0.4, 0.78, 0.88, alpha), 1)
 		if near: n.draw_rect(Rect2(roundf(x) - 1, roundf(y) - radius, 1, 1), Color(0.75, 0.94, 1, alpha))
+# 번개: 위에서 아래로 내려오며 갈라지는 줄기. 같은 번개(주기·순서)는 항상 같은 모양이 나오도록 hash로 만든다.
+func _bolt_path(seed_v: int, from: Vector2, to: Vector2, jitter: float) -> PackedVector2Array:
+	var pts: = PackedVector2Array([from])
+	var steps: int = maxi(4, int(from.distance_to(to) / 7.0))
+	for k in range(1, steps + 1):
+		var u: float = float(k) / steps
+		var r: float = float(hash(Vector2i(seed_v, k)) % 2001) / 1000.0 - 1.0
+		var pt: Vector2 = from.lerp(to, u) + Vector2(r * jitter * sin(u * PI + 0.35), 0)
+		pts.append(Vector2(roundf(pt.x), roundf(pt.y)))
+	return pts
+func _bolt_draw(n: Node2D, pts: PackedVector2Array, a: float, w: int) -> void :
+	for k in 6:
+		n.draw_polyline(pts, Color(0.35, 0.62, 1, a * 0.06), w + 26 - k * 4.0)
+	n.draw_polyline(pts, Color(0.30, 0.60, 1, a * 0.22), w + 4)
+	n.draw_polyline(pts, Color(0.62, 0.82, 1, a * 0.7), w + 1)
+	n.draw_polyline(pts, Color(1, 1, 1, a), w)
 func _lightning(n: Node2D, h: float) -> void :
 	var pulse: float = last_flash.pulse
-	if pulse < 0.035: return
 	var index: int = maxi(0, int(last_flash.event)); var cycle: int = last_flash.cycle
-	var origin: float = 185 + fposmod(cycle * 41 + index * 23, 64)
-	var length: float = h * (0.29 if index == 2 else 0.19)
-	var points: = PackedVector2Array()
-	for k in 12: points.append(Vector2(roundf(origin + sin(k * 2.7 + index) * 8 - k * 2.1), roundf(k * length / 11)))
-	n.draw_polyline(points, Color(0.35, 0.65, 1, pulse * 0.28), 5)
-	n.draw_polyline(points, Color(0.7, 0.85, 1, pulse * 0.75), 2)
-	n.draw_polyline(points, Color(1, 1, 1, pulse), 1)
-	for branch in [4, 7]:
-		var c: Vector2 = points[branch]
-		n.draw_polyline(PackedVector2Array([c, c + Vector2(12, 8), c + Vector2(5, 16), c + Vector2(20, 26)]), Color(0.68, 0.84, 1, pulse * 0.7), 1)
+	var age: float = last_flash.age
+	var a: float = pulse
+	if age > 0.1 and age < 0.2 and last_flash.event >= 0: a = maxf(a, POWER[index] * 0.55 * (1.0 - absf(age - 0.15) / 0.05))
+	var ghost: float = 0.0
+	if last_flash.event >= 0 and age > 0.18 and age < 0.9: ghost = clampf(POWER[index] * 1.1, 0.35, 1.0) * pow(1.0 - (age - 0.18) / 0.72, 1.5)
+	if a < 0.035 and ghost < 0.02: return
+	var sv: int = cycle * 31 + index * 7
+	var top: Vector2 = Vector2(roundf(150 + fposmod(cycle * 41 + index * 23, 90)), 0)
+	var bottom_y: float = h * (0.30 if index == 2 else 0.20)
+	var trunk: = _bolt_path(sv, top, Vector2(top.x + float(hash(Vector2i(sv, 99)) % 41) - 20.0, bottom_y), 14.0)
+	if a >= 0.035:
+		_bolt_draw(n, trunk, a, 2 if index == 2 else 1)
+	elif ghost > 0.0:
+		for k in 4:
+			n.draw_polyline(trunk, Color(0.35, 0.55, 1, ghost * 0.06), 16 - k * 4)
+		n.draw_polyline(trunk, Color(0.8, 0.9, 1, ghost), 1)
+	var count: int = 5 if index == 2 else 2
+	for b in count:
+		var at: int = int(trunk.size() * (0.32 + 0.6 * float(b) / count))
+		at = clampi(at, 1, trunk.size() - 2)
+		var o: Vector2 = trunk[at]
+		var side: float = 1.0 if hash(Vector2i(sv, 200 + b)) % 2 == 0 else -1.0
+		var len: float = (bottom_y - o.y) * (0.45 + float(hash(Vector2i(sv, 300 + b)) % 40) / 100.0)
+		var branch: = _bolt_path(sv * 5 + b, o, o + Vector2(side * (14.0 + len * 0.35), len), 8.0)
+		if a >= 0.035: _bolt_draw(n, branch, a * 0.85, 1)
+		elif ghost > 0.0: n.draw_polyline(branch, Color(0.7, 0.82, 1, ghost * 0.7), 1)
+		if index == 2 and branch.size() > 3 and b % 2 == 0:
+			var o2: Vector2 = branch[branch.size() / 2]
+			var twig: = _bolt_path(sv * 11 + b, o2, o2 + Vector2(-side * 10.0, len * 0.4), 5.0)
+			n.draw_polyline(twig, Color(0.75, 0.88, 1, maxf(a * 0.6, ghost * 0.5)), 1)
 	n.draw_rect(Rect2(0, 0, 270, h * 0.36), Color(0.65, 0.8, 1, pulse * 0.095))
 func paint(kind: String, n: Node2D, m) -> void :
 	var h: float = m.get_viewport_rect().size.y; var water: float = h * 0.36
