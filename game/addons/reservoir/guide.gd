@@ -34,7 +34,6 @@ func draw_button(m) -> void:
 	m._ui_texture_rect(m.e_slots.slot,button)
 	m._ui_texture_rect(preload("res://art/guide64/book_btn24.png"),Rect2(button.position+Vector2(7,6),Vector2(24,24)))
 	m._text("가이드",button.position+Vector2(19,45),8,Color("fff0d1"),true,42,true)
-	m._text("?",button.position+Vector2(19,21),10,Color("fff0d1"),true,12,true)
 
 func content(m) -> Array:
 	match "%d:%d" % [tab, topic]:
