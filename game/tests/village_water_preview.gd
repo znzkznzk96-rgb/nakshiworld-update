@@ -31,6 +31,12 @@ func run():
   for i in 3:
    m.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
   root.get_texture().get_image().save_png(output.path_join('aquarium-%d.png'%k))
+ for sk in ['harbor','work','up','forge','hall','museum','bait']:
+  m.V.open_shop(m,sk)
+  for i in 3:
+   m.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
+  root.get_texture().get_image().save_png(output.path_join('shop-%s.png'%sk))
+ m.V.open_shop(m,'aqua')
  m.gold=20000;m.spend_fx.update(m,0.0)
  m.spend_fx.btn=Rect2(137,508,116,32);m.spend_fx.tap_t=m.ui_clock;m.gold-=7500;m.spend_fx.update(m,0.0)
  var t0:float=m.ui_clock
