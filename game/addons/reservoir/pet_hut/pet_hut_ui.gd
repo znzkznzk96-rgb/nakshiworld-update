@@ -143,14 +143,9 @@ func _close_btn(box: Rect2) -> void:
 	if not _tex.has("shop_close"): _tex["shop_close"] = load("res://art/shop_repair/header.png")
 	var art: Texture2D = _tex["shop_close"]
 	var r := Rect2(box.position.round(), Vector2(22, 23))
-	var src := art.get_size()
-	var xs := [0.0, 24.0, src.x - 24.0, src.x]
-	var ys := [0.0, 24.0, src.y - 24.0, src.y]
-	var dx := [r.position.x, r.position.x + 4.0, r.end.x - 4.0, r.end.x]
-	var dy := [r.position.y, r.position.y + 4.0, r.end.y - 4.0, r.end.y]
-	for iy in 3:
-		for ix in 3:
-			draw_texture_rect_region(art, Rect2(dx[ix], dy[iy], dx[ix + 1] - dx[ix], dy[iy + 1] - dy[iy]), Rect2(xs[ix], ys[iy], xs[ix + 1] - xs[ix], ys[iy + 1] - ys[iy]))
+	draw_texture_rect_region(art, r, Rect2(16, 14, 224, 48))
+	draw_rect(r, Color("2e1a0f"), false, 1.0)
+	draw_rect(Rect2(r.position + Vector2(1, 1), r.size - Vector2(2, 2)), Color(0.95, 0.7, 0.3, 0.55), false, 1.0)
 	var o := (r.get_center() - Vector2(5, 5)).floor()
 	var pts := [Vector2i(0, 0), Vector2i(4, 0), Vector2i(1, 1), Vector2i(3, 1), Vector2i(2, 2), Vector2i(1, 3), Vector2i(3, 3), Vector2i(0, 4), Vector2i(4, 4)]
 	for q in pts: draw_rect(Rect2(o + Vector2(q) * 2.0 + Vector2.ONE, Vector2(2, 2)), Color("392316"))
@@ -194,8 +189,13 @@ func _paint() -> void:
 	var r := panel_rect()
 	_art("panel", r)
 	var header := Rect2(r.position + Vector2(5, 5), Vector2(r.size.x - 10, 39))
-	_art("header", header)
-	draw_texture(_t("badge"), (header.position + Vector2(5, 6)).round())
+	draw_texture_rect_region(_t("header"), header, Rect2(16, 14, 224, 48))
+	draw_rect(header, Color("2e1a0f"), false, 1.0)
+	draw_rect(Rect2(header.position + Vector2(1, 1), header.size - Vector2(2, 2)), Color(0.95, 0.7, 0.3, 0.55), false, 1.0)
+	var plate := Rect2(header.position, Vector2(39, 39))
+	draw_rect(plate, Color(0.02, 0.1, 0.12, 0.55))
+	draw_rect(plate, Color(0.79, 0.6, 0.29, 0.9), false, 1.0)
+	draw_texture(_t("badge"), (plate.position + Vector2(4, 6)).round())
 	_txt("펫 오두막", Vector2(header.get_center().x, header.position.y + 23), 14, CREAM, true, header.size.x - 82)
 	var cr := Rect2(header.end.x - 28, header.position.y + 7, 22, 23)
 	_close_btn(cr)
