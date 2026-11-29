@@ -62,6 +62,7 @@ var sway_images: Dictionary = {}
 var base_xf: Transform2D = Transform2D.IDENTITY
 var ground: = preload("res://addons/reservoir/town_ground.gd").new()
 var life := preload("res://addons/reservoir/village_life.gd").new()
+var birds := preload("res://addons/reservoir/village_birds.gd").new()
 var visitors: = preload("res://addons/reservoir/visitors.gd").new()
 var chief_say: = ""
 var chief_t: = -10.0
@@ -386,6 +387,7 @@ func draw(m, h: float) -> void :
 		var x: float = 400 + n * 245
 		if _visible(x, 35): _sprite(m, "hedge", o + Vector2(x, ground.STREET_FOOT_Y), 38)
 
+	birds.draw_sparrows(m, o, t, base_xf)
 	for r in res + locals:
 		visitors.sync(self, m, r, o)
 		if r.state != 1 and _visible(r.x, 24):
