@@ -1,6 +1,6 @@
 extends RefCounted
 # View-only grouping. The original bag specimens and their individual values stay intact.
-const PITCH := 50.0
+const PITCH := 54.0
 var scroll := 0.0
 var detail_scroll := 0.0
 var viewport := Rect2()
@@ -39,14 +39,33 @@ func refresh_groups(items: Array) -> void:
 	groups_cache=groups(items);grouped_hash=fingerprint;grouped_valid=true;regroup_count+=1
 func weight(m,g: Dictionary) -> String:
 	return m._wtxt(g.min_weight) if is_equal_approx(g.min_weight,g.max_weight) else "%s~%s"%[m._wtxt(g.min_weight),m._wtxt(g.max_weight)]
-func badge(m, grade: int, r: Rect2) -> void:
-	m._ui_style_box(m.sb_chip,r)
-	m._ui_rect(Rect2(r.position+Vector2(7,5),Vector2(2,r.size.y-10)),m.GRADE_C[grade])
+const GRADE_TEXT: = [Color("9aa5a9"), Color("4fa3ff"), Color("b06cff"), Color("ffb340"), Color("ff6fa8")]
+func badge(m, grade: int, r: Rect2, left: bool = false) -> void:
 	var font: Font=m.fonts[0]
 	var baseline: float=roundf(r.get_center().y+(font.get_ascent(10)-font.get_descent(10))/2.0)
-	var center:=Vector2(r.get_center().x,baseline)
-	m._text(m.GRADE_N[grade],center,10,Color("513b29"),true,r.size.x-18)
-	badge_bounds.append({"rect":r,"text_center":center,"grade":grade})
+	var text: String=m.GRADE_N[grade]
+	var w: float=m._text_w(text,10)
+	var x: float=r.position.x if left else roundf(r.get_center().x-w/2.0)
+	var cx: float=x
+	for i in text.length():
+		var ch: String=text[i]
+		var col: Color=GRADE_TEXT[grade]
+		var dy: float=0.0
+		if grade>=2:
+			var wave: float=pow(maxf(0.0,sin(m.ui_clock*3.0-i*0.9)),6.0)
+			if grade==2: col=col.lerp(Color.WHITE,wave*0.5)
+			elif grade==3: col=col.lerp(Color("fff2b0"),wave*0.85)
+			else:
+				col=col.lerp(Color.from_hsv(fmod(m.ui_clock*0.25+i*0.14,1.0),0.5,1.0),0.7).lerp(Color.WHITE,wave*0.5)
+				dy=roundf(sin(m.ui_clock*4.0+i*1.3))
+		var p:=Vector2(cx,baseline+dy)
+		for o in [Vector2(-1,0),Vector2(1,0),Vector2(0,1),Vector2(0,-1)]: m._text(ch,p+o,10,Color("2a1a10"),false,16)
+		m._text(ch,p,10,col,false,16)
+		cx+=m._text_w(ch,10)
+	if grade==4 and fmod(m.ui_clock,1.6)<0.35:
+		var sx: float=x+roundf(w*fmod(m.ui_clock,1.6)/0.35)
+		m._ui_rect(Rect2(sx,baseline-11,2,2),Color.WHITE)
+	badge_bounds.append({"rect":r,"text_center":Vector2(x+w/2.0,baseline),"grade":grade})
 func max_scroll(detail: bool=false) -> float:
 	return maxf(0,detail_indices.size()*PITCH-detail_viewport.size.y) if detail else maxf(0,groups_cache.size()*PITCH-viewport.size.y)
 func scrollbar(m, area: Rect2, offset: float, maximum: float, count: int) -> void:
@@ -84,17 +103,17 @@ func draw(m) -> void:
 	if groups_cache.is_empty(): m._text("보관통이 비었어요",viewport.get_center(),11,Color("7c6448"),true,210)
 	for i in groups_cache.size():
 		var yy: float=viewport.position.y+i*PITCH-roundf(scroll)
-		var row:=Rect2(viewport.position.x,yy,230,46)
+		var row:=Rect2(viewport.position.x,yy,230,50)
 		if row.position.y<viewport.position.y or row.end.y>viewport.end.y: continue
 		var g: Dictionary=groups_cache[i]
 		m._ui_style_box(m.sb_chip,row)
-		var image_box:=Rect2(row.position+Vector2(12,6),Vector2(34,34))
+		var image_box:=Rect2(row.position+Vector2(12,8),Vector2(34,34))
 		var actual: Rect2=m._ui_fish(int(g.sp),image_box)
 		image_bounds.append({"row":row,"box":image_box,"image":actual})
-		m._text(m.FISH_NAME[int(g.sp)],row.position+Vector2(54,16),11,Color("382619"),false,166)
-		badge(m,int(g.grade),Rect2(row.position+Vector2(54,22),Vector2(58,20)))
-		m._text("%d마리"%g.indices.size(),row.position+Vector2(121,36),9,Color("513b29"),false,38)
-		m._text(weight(m,g),Vector2(row.end.x-34,row.position.y+36),9,Color("7c6448"),true,64)
+		m._text(m.FISH_NAME[int(g.sp)],row.position+Vector2(54,18),11,Color("382619"),false,166)
+		badge(m,int(g.grade),Rect2(row.position+Vector2(54,24),Vector2(58,20)),true)
+		m._text("%d마리"%g.indices.size(),row.position+Vector2(104,40),9,Color("513b29"),false,38)
+		m._text(weight(m,g),Vector2(row.end.x-34,row.position.y+40),9,Color("7c6448"),true,64)
 		rows.append({"rect":row,"sp":int(g.sp),"grade":int(g.grade)})
 	scrollbar(m,viewport,scroll,max_scroll(),groups_cache.size())
 	m._text("%s / %s"%[m._wtxt(m.bag_weight()),m._wtxt(m.bag_cap())],Vector2(135,r.end.y-27),10,Color("513b29"),true,226)
@@ -126,13 +145,13 @@ func draw_detail(m) -> void:
 	detail_scroll=clampf(detail_scroll,0,max_scroll(true))
 	for i in detail_indices.size():
 		var yy: float=detail_viewport.position.y+i*PITCH-roundf(detail_scroll)
-		var row:=Rect2(detail_viewport.position.x,yy,210,45)
+		var row:=Rect2(detail_viewport.position.x,yy,210,49)
 		if row.position.y<detail_viewport.position.y or row.end.y>detail_viewport.end.y: continue
 		var f: Dictionary=m.bag[int(detail_indices[i])]
 		m._ui_style_box(m.sb_chip,row)
-		m._text("%d번 · %.1fcm"%[i+1,float(f.get("len",0))],row.position+Vector2(8,16),10,Color("513b29"),false,122)
-		m._text(m._wtxt(float(f.w)),row.position+Vector2(172,16),10,Color("513b29"),true,58)
-		m._text("판매가 %d 비늘"%int(f.get("price",0)),row.position+Vector2(8,34),9,Color("7c6448"),false,192)
+		m._text("%d번 · %.1fcm"%[i+1,float(f.get("len",0))],row.position+Vector2(8,18),10,Color("513b29"),false,122)
+		m._text(m._wtxt(float(f.w)),row.position+Vector2(172,18),10,Color("513b29"),true,58)
+		m._text("판매가 %d 비늘"%int(f.get("price",0)),row.position+Vector2(8,37),9,Color("7c6448"),false,192)
 	scrollbar(m,detail_viewport,detail_scroll,max_scroll(true),detail_indices.size())
 	var stats:=Rect2(31,r.end.y-43,102,27);var close:=Rect2(139,r.end.y-43,99,27)
 	for button in [stats,close]: m._ui_style_box(m.sb_btn,button)

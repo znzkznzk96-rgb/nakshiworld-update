@@ -25,6 +25,21 @@ func run():
    for i in 3:
     m.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
    root.get_texture().get_image().save_png(output.path_join('village-%d-%d.png'%[x,frame]))
+ m.bag=[]
+ for gg in 5: m.bag.append({"sp":gg%2,"grade":gg,"w":1.2,"len":20.0,"price":30})
+ m.protection_tickets=3;m.bait=5
+ m.market_open=true;m.market_sell=false
+ for tb in ['fish','inventory','equipment']:
+  m.inventory.tab=tb
+  for i in 4:
+   m.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
+  root.get_texture().get_image().save_png(output.path_join('bag-%s.png'%tb))
+ m.market_open=false;m.inventory.displayed=false
+ m.mailbox.opened=true;m.mailbox.page=0
+ for i in 4:
+  m.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
+ root.get_texture().get_image().save_png(output.path_join('mailbox.png'))
+ m.mailbox.opened=false
  m.V.open_shop(m,'aqua')
  for k in [0,1,2]:
   m.ui_clock=1.0+k*1.1

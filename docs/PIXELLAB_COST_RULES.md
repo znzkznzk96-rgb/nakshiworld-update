@@ -23,7 +23,8 @@
 - 키는 저장소·문서·채팅·로그에 쓰지 않는다. 임시 파일(umask 077)에 쓰고 쓴 뒤 shred한다.
 
 ## 모델 선택·프롬프트 (2026-11-30 조사, 호출 전에 반드시 읽는다)
-- 작은 아이콘(약 32px 이하)은 bitforge가 가장 약하다. 공개 벤치마크 순위는 Pro > Pixen > PixFlux > BitForge다(github.com/Shilo/pixellab-pip 의 model-benchmark-results). bitforge를 기본값으로 쓰지 않는다.
+- 작은 아이콘(약 32px 이하)은 bitforge가 가장 약하다. 공개 벤치마크 순위는 Pro > Pixen > PixFlux > BitForge다(github.com/Shilo/pixellab-pip 의 model-benchmark-results). bitforge와 pixflux는 쓰지 않는다.
+- **[중요 지침] 기본 모델은 Pixen이다(사용자 결정 2026-11-30). Pixen보다 아래 단계 모델(PixFlux, BitForge)은 절대 쓰지 않는다. 사용자가 이름을 말해도 먼저 확인한다.** Pixen은 1회 1 generation, 1장 생성이다. 더 위 단계인 Pro Flash(32px 1장, 5 generations)와 Pro(`generate-image-v2`, 32px 이하 1회 10 generations에 64장 격자, 장수 조절 불가)는 사용자가 지정할 때만 쓰고, 호출 전에 비용·장수를 먼저 알린다.
 - 크기 제한: pixflux 최소 32x32, Pro Flash 수정·덧그리기 최소 32x32, bitforge 최대 200x200, Pixen은 32px 미만이면 정사각으로 맞춰진다. 24px는 사실상 Pixen/bitforge뿐이라, 24px를 고집하지 말고 32px로 만든 뒤 정수 배율 nearest로만 쓴다.
 - 글만으로 모양을 잡지 않는다. 화살표·+ 같은 구성 요소가 있는 아이콘은 글 설명만으로 나오지 않는다. 내가 정수 격자로 밑그림(init_image)을 만들어 넣거나, 선체만 생성하고 표식은 코드로 얹는다.
 - 한 아이콘에는 문장을 하나로 고정한다. 호출마다 문장을 바꿔서 서로 다른 그림을 받지 않는다.
@@ -34,3 +35,4 @@
 ## 사고 기록
 - 2026-11-30: 상점 제목 아이콘 8개를 비용 안내 없이 192px로 만들어 24px로 줄임. 차감 110, 예상은 80. 도트가 깨졌고 사용자가 화냄. 위 규칙의 원인이다.
 - 2026-11-30(2차): 배 확장 24px 아이콘을 bitforge로 글 설명만 넣어 6회(3+1+2) 호출했으나 전부 못 쓰는 그림이었고, 내가 보기도 전에 사용자에게 보냈다. 원인: 작은 아이콘에 가장 약한 모델 선택, 문장 매번 변경, 밑그림 없음, 사전 검수 없음. 위 "모델 선택·프롬프트" 규칙의 원인이다.
+- 2026-11-30(3차): 우편·가이드 아이콘 Pro 2회(20)+Pixen 2회(2) 시험. Pro 비용·64장 출력을 호출 전에 확인해 알리지 않았다. 사용자 결정: 앞으로 기본 모델은 Pixen.

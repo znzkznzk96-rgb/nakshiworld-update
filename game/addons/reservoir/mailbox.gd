@@ -82,6 +82,12 @@ func unread() -> int:
 	return visible_letters().filter( func(l): return l.id not in read_ids).size()
 func mark(m, id: String) -> void :
 	if id not in read_ids: read_ids.append(id);m._save_game()
+func _ellipsis(m, value: String, size: int, width: float) -> String:
+	var line: = value.replace("\n", " ")
+	if m._text_w(line, size) <= width: return line
+	while not line.is_empty() and m._text_w(line + "...", size) > width: line = line.left(-1)
+	return line.rstrip(" ") + "..."
+
 func envelope(m, r: Rect2, col: Color) -> void :
 	m._ui_texture_rect(preload("res://art/guide64/mail.png"),Rect2(r.get_center()-Vector2(12,12),Vector2(24,24)))
 func draw_button(m) -> void:
@@ -116,14 +122,14 @@ func draw(m, h: float) -> void :
 		var row: = Rect2(r.position.x + 10, r.position.y + 67 + i * 55, 224, 50)
 		m._ui_style_box(m.sb_chip, row)
 		if deleting:
-			var check: = Rect2(row.position + Vector2(6, 8), Vector2(13, 13));m._ui_rect(check, Color("6e6048"));m._ui_rect(check.grow(-2), Color("faf0d8"))
+			var check: = Rect2(row.position + Vector2(6, 18), Vector2(13, 13));m._ui_rect(check, Color("6e6048"));m._ui_rect(check.grow(-2), Color("faf0d8"))
 			if letter.id in checked: m._text("✓", check.get_center() + Vector2(0, 4), 10, Color("3c654a"), true, 13)
-		else: envelope(m, Rect2(row.position + Vector2(6, 9), Vector2(22, 16)), Color("e7d29c"))
+		else: envelope(m, Rect2(row.position + Vector2(6, 17), Vector2(22, 16)), Color("e7d29c"))
 		var x: float = row.position.x + 35
-		m._text(letter.get("label", "v" + letter.id), Vector2(x, row.position.y + 15), 10, Color("513b29"), false, 60)
+		m._text(_ellipsis(m, str(letter.get("label", "v" + letter.id)), 10, 56), Vector2(x, row.position.y + 15), 10, Color("513b29"), false, 60)
 		if letter.id not in read_ids:
 			m._text("NEW", Vector2(row.end.x - 28, row.position.y + 15), 9, Color(0.85, 0.32, 0.12, 0.7 + 0.3 * sin(m.ui_clock * 5)), true, 46)
-		m._text(m._ui_wrap(letter.title,9,174,1),Vector2(x,row.position.y+35),9,Color("513b29"),false,174)
+		m._text(_ellipsis(m, str(letter.title), 9, 174), Vector2(x, row.position.y + 35),9,Color("513b29"),false,174)
 		rects.rows.append([row, letter.id])
 	if letters.is_empty(): m._text("우편함이 비었어요", Vector2(135, r.position.y + 150), 12, Color("796b58"), true, 218)
 	m._text("%d / %d" % [page + 1, pages], Vector2(135, r.end.y - 64), 9, Color("513b29"), true, 80)
