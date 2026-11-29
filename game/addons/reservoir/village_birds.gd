@@ -34,7 +34,7 @@ func draw_sky(c, vw: float, top: float, shore: float, t: float, cam: float) -> v
 	for i in SKY.size():
 		var b: Array = SKY[i]
 		var sp: float = b[2]
-		var x: float = fposmod(b[5] * span + t * sp - cam * 0.1, span) - 80.0
+		var x: float = fposmod(b[5] * span + t * sp, span) - 80.0
 		if sp < 0: x = span - 160.0 - x
 		var y: float = top + (shore - 50.0 - top) * b[1] + sin(t * 0.7 + i * 2.0) * 6.0
 		_bird(c, b[0], Vector2(roundf(x), roundf(y)), b[3], t, b[4], i * 0.37, -1.0 if sp < 0 else 1.0)
@@ -55,7 +55,7 @@ func draw_sparrows(m, o: Vector2, t: float, base: Transform2D) -> void:
 			var ph: float = f * 5.0 + j * 1.9
 			var off: Vector2 = Vector2(sin(t * 0.9 + ph) * 16.0 + (j - FLOCKS[f][0] / 2.0) * 7.0, cos(t * 1.3 + ph * 1.3) * 9.0)
 			var p: Vector2 = o + center + off
-			var tx: Texture2D = _t("sparrow")
+			var tx: Texture2D = _t("sparrow" if f % 2 == 0 else "sparrow2")
 			var fw: float = tx.get_width() / float(FRAMES)
 			var fh: float = tx.get_height()
 			var fr: int = int((t * 7.0 + ph) * FRAMES / 2.0) % FRAMES

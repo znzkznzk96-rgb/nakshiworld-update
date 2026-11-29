@@ -42,28 +42,41 @@ func draw_animals(m, o: Vector2, t: float, base: Transform2D, visible_fn: Callab
 		m.draw_texture(tx, Vector2(-sz.x / 2.0, -sz.y))
 	m.draw_set_transform_matrix(base)
 
-# 물 위로 가끔 뛰어오르는 물고기. 화면 좌표(c)에 그린다. wy는 물 표면 높이.
+# 물 위로 가끔 뛰어오르는 물고기(은빛 물고기, 비단잉어). 화면 좌표(c)에 그린다. wy는 물 표면 높이.
+# 뛰어오르는 모습은 픽셀랩 연속 그림 9장, 떨어지면 물보라가 퍼진다.
+func _sheet(n: String, frames: int) -> Array:
+	var tx: Texture2D = _tex_json(n)
+	return [tx, tx.get_width() / float(frames), tx.get_height()]
+
+func _tex_json(n: String) -> Texture2D:
+	if not tex.has(n):
+		var img: = Image.new()
+		img.load_png_from_buffer(Marshalls.base64_to_raw(FileAccess.get_file_as_string("res://art/rift/pet_" + n + ".json")))
+		tex[n] = ImageTexture.create_from_image(img)
+	return tex[n]
+
 func draw_fish(c, vw: float, wy: float, t: float) -> void:
-	var tx: Texture2D = _t("fish_0")
-	var sz: Vector2 = tx.get_size()
 	for slot in 2:
 		var period: float = 6.5 + slot * 2.3
 		var tt: float = t + slot * 3.1
 		var cyc: int = int(tt / period)
-		var s: float = fposmod(tt, period) / 1.15
+		var s: float = fposmod(tt, period) / 1.2
+		if s > 1.5: continue
 		var h: int = hash(Vector2i(cyc * 17 + slot, 91))
-		var x0: float = 36.0 + float(h % 1000) / 1000.0 * (vw - 150.0)
+		var x0: float = 40.0 + float(h % 1000) / 1000.0 * (vw - 110.0)
 		var y: float = wy + float((h / 1000) % 1000) / 1000.0 * 44.0
-		if s > 1.9: continue
-		if s <= 1.0:
-			var p: Vector2 = Vector2(x0 + s * 64.0, y - sin(PI * s) * 40.0).round()
-			c.draw_set_transform_matrix(Transform2D(-0.35 + s * 2.1, Vector2.ONE, 0.0, p))
-			c.draw_texture(tx, -sz / 2.0)
-		c.draw_set_transform_matrix(Transform2D(0.0, Vector2(1.0, 0.32), 0.0, Vector2.ZERO))
-		for ring in 2:
-			var rs: float = s if ring == 0 else s - 1.0
-			var ox: float = x0 if ring == 0 else x0 + 64.0
-			if rs < 0.0 or rs > 0.9: continue
-			var r: float = 3.0 + rs * 15.0
-			c.draw_arc(Vector2(ox, y / 0.32).round(), r, 0.0, TAU, 20, Color(1.0, 0.95, 0.9, 0.5 * (1.0 - rs / 0.9)), 1.0)
+		var sh: Array = _sheet("jump" + str(slot + 1), 9)
+		var fw: float = sh[1]
+		var fh: float = sh[2]
+		if s < 1.0:
+			var fr: int = mini(int(s * 9.0), 8)
+			c.draw_set_transform_matrix(Transform2D.IDENTITY)
+			c.draw_texture_rect_region(sh[0], Rect2(Vector2(roundf(x0 - fw / 2.0), roundf(y - fh)), Vector2(fw, fh)), Rect2(fr * fw, 0, fw, fh))
+		else:
+			# 떨어진 자리에 물보라: 커지면서 옅어진다
+			var u: float = (s - 1.0) / 0.5
+			var sp: Texture2D = _tex_json("splash")
+			var k: float = 0.7 + 0.5 * u
+			var sz: Vector2 = sp.get_size() * k
+			c.draw_texture_rect(sp, Rect2(Vector2(roundf(x0 + 4.0 - sz.x / 2.0), roundf(y - sz.y + 2.0)), sz.round()), false, Color(1, 1, 1, 1.0 - u))
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
