@@ -40,12 +40,13 @@ func refresh_groups(items: Array) -> void:
 func weight(m,g: Dictionary) -> String:
 	return m._wtxt(g.min_weight) if is_equal_approx(g.min_weight,g.max_weight) else "%s~%s"%[m._wtxt(g.min_weight),m._wtxt(g.max_weight)]
 func badge(m, grade: int, r: Rect2) -> void:
-	m._ui_style_box(m.sb_chip,r)
-	m._ui_rect(Rect2(r.position+Vector2(7,5),Vector2(2,r.size.y-10)),m.GRADE_C[grade])
 	var font: Font=m.fonts[0]
 	var baseline: float=roundf(r.get_center().y+(font.get_ascent(10)-font.get_descent(10))/2.0)
 	var center:=Vector2(r.get_center().x,baseline)
-	m._text(m.GRADE_N[grade],center,10,Color("513b29"),true,r.size.x-18)
+	if r.size.y>=32:
+		m._ui_texture(load("res://art/ui/grade/g%d.png"%grade),r.position)
+		center=Vector2(r.position.x+38+(r.size.x-38)/2.0,baseline)
+	m._text(m.GRADE_N[grade],center,10,Color("513b29"),true,r.size.x)
 	badge_bounds.append({"rect":r,"text_center":center,"grade":grade})
 func max_scroll(detail: bool=false) -> float:
 	return maxf(0,detail_indices.size()*PITCH-detail_viewport.size.y) if detail else maxf(0,groups_cache.size()*PITCH-viewport.size.y)
@@ -91,9 +92,9 @@ func draw(m) -> void:
 		var image_box:=Rect2(row.position+Vector2(12,8),Vector2(34,34))
 		var actual: Rect2=m._ui_fish(int(g.sp),image_box)
 		image_bounds.append({"row":row,"box":image_box,"image":actual})
-		m._text(m.FISH_NAME[int(g.sp)],row.position+Vector2(54,18),11,Color("382619"),false,166)
-		badge(m,int(g.grade),Rect2(row.position+Vector2(54,24),Vector2(58,20)))
-		m._text("%d마리"%g.indices.size(),row.position+Vector2(121,40),9,Color("513b29"),false,38)
+		m._text(m.FISH_NAME[int(g.sp)],row.position+Vector2(92,18),11,Color("382619"),false,128)
+		badge(m,int(g.grade),Rect2(row.position+Vector2(54,9),Vector2(74,32)))
+		m._text("%d마리"%g.indices.size(),row.position+Vector2(132,40),9,Color("513b29"),false,38)
 		m._text(weight(m,g),Vector2(row.end.x-34,row.position.y+40),9,Color("7c6448"),true,64)
 		rows.append({"rect":row,"sp":int(g.sp),"grade":int(g.grade)})
 	scrollbar(m,viewport,scroll,max_scroll(),groups_cache.size())
