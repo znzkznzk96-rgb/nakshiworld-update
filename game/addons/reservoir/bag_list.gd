@@ -45,8 +45,9 @@ func badge(m, grade: int, r: Rect2) -> void:
 	var center:=Vector2(r.get_center().x,baseline)
 	if r.size.y>=32:
 		m._ui_texture(load("res://art/ui/grade/g%d.png"%grade),r.position)
-		center=Vector2(r.position.x+38+(r.size.x-38)/2.0,baseline)
-	m._text(m.GRADE_N[grade],center,10,Color("513b29"),true,r.size.x)
+		center=Vector2(r.position.x+38,r.position.y+31)
+		m._text(m.GRADE_N[grade],center,10,Color("513b29"),false,r.size.x-38)
+	else: m._text(m.GRADE_N[grade],center,10,Color("513b29"),true,r.size.x)
 	badge_bounds.append({"rect":r,"text_center":center,"grade":grade})
 func max_scroll(detail: bool=false) -> float:
 	return maxf(0,detail_indices.size()*PITCH-detail_viewport.size.y) if detail else maxf(0,groups_cache.size()*PITCH-viewport.size.y)

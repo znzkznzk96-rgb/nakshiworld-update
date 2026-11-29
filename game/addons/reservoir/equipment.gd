@@ -153,8 +153,8 @@ func draw_inventory(m, r: Rect2, tab: String) -> void:
 		if d.icon: m._ui_texture_rect(d.icon, Rect2(row.position + Vector2(7, 8), Vector2(24, 24)))
 		m._text(d.name, row.position + Vector2(40, 16), 10, Color("513b29"), false, 124)
 		m._text(d.desc, row.position + Vector2(40, 31), 8, Color("77644d"), false, 124)
-		if d.key=="pouch": button(m,Rect2(row.end.x-51,row.position.y+7,45,26),"열기","pouch")
-		if ":" in str(d.key): button(m, Rect2(row.end.x - 51, row.position.y + 7, 45, 26), "탈착" if equipped else "장착", ("off:" if equipped else "on:") + d.key)
+		if d.key=="pouch": button(m,Rect2(row.end.x-50,row.position.y+8,43,24),"열기","pouch")
+		if ":" in str(d.key): button(m, Rect2(row.end.x - 50, row.position.y + 8, 43, 24), "탈착" if equipped else "장착", ("off:" if equipped else "on:") + d.key)
 	if list.is_empty(): m._text("장착한 장비가 없어요", Vector2(135, r.position.y + 170), 12, Color("77644d"), true, 210)
 	var maximum: float=inventory_max_scroll()
 	if maximum>0:
