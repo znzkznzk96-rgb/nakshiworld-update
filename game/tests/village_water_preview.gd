@@ -27,6 +27,7 @@ func run():
    root.get_texture().get_image().save_png(output.path_join('village-%d-%d.png'%[x,frame]))
  m.bag=[]
  for gg in 5: m.bag.append({"sp":gg%2,"grade":gg,"w":1.2,"len":20.0,"price":30})
+ m.protection_tickets=3;m.bait=5
  m.market_open=true;m.market_sell=false
  for tb in ['fish','inventory','equipment']:
   m.inventory.tab=tb

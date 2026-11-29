@@ -148,22 +148,23 @@ func draw_inventory(m, r: Rect2, tab: String) -> void:
 	var equipped := tab == "equipment"
 	var list := entries(m, equipped)
 	if not equipped:
-		list.push_front({"key":"pouch","name":"어혼 주머니","icon":preload("res://addons/reservoir/soul_pouch_shop.gd").icon(),"desc":"보유 %d개 · 눌러서 열기"%m.expedition.data.pouches})
-		list.append({"key": "bait", "name": "지렁이", "icon": m.V.tool_icons.worm, "desc": "보유 %d개" % m.bait})
+		if int(m.expedition.data.pouches)>0: list.push_front({"key":"pouch","name":"어혼 주머니","icon":preload("res://addons/reservoir/soul_pouch_shop.gd").icon(),"desc":"보유 %d개 · 눌러서 열기"%m.expedition.data.pouches})
+		if int(m.bait)>0: list.append({"key": "bait", "name": "지렁이", "icon": m.V.tool_icons.worm, "desc": "보유 %d개" % m.bait})
 		for i in range(1,6):
 			if m.region_shop.stock(m,i)>0:
 				list.append({"key":"bait%d" % i,"name":m.region_shop.BAIT_NAMES[i],"icon":null,"desc":"보유 %d개 · 상점에서 선택" % m.region_shop.stock(m,i)})
-		list.append({"key": "ticket", "name": "하락 보호권", "icon": m.V.tool_icons.soul, "desc": "보유 %d장" % m.protection_tickets})
+		if int(m.protection_tickets)>0: list.append({"key": "ticket", "name": "하락 보호권", "icon": preload("res://art/ui/ticket_32.png"), "desc": "보유 %d장" % m.protection_tickets})
 	inventory_tab=tab;inventory_count=list.size()
 	inventory_viewport=Rect2(r.position+Vector2(11,96),Vector2(218,r.size.y-154))
 	inventory_scroll[tab]=clampf(float(inventory_scroll[tab]),0,inventory_max_scroll())
 	m._text("현재 장착 중인 장비 · 탈착하면 인벤토리로" if equipped else "어혼 주머니 · 장비 · 파츠 · 미끼", Vector2(135, r.position.y + 86), 9, Color("6c5843"), true, 218)
+	if list.is_empty(): m._text("비어 있어요", Vector2(135, r.position.y + 150), 10, Color("796b58"), true, 218)
 	for i in list.size():
 		var d: Dictionary = list[i]
 		var row := Rect2(inventory_viewport.position+Vector2(0,i*44-roundf(float(inventory_scroll[tab]))),Vector2(218,40))
 		if row.position.y<inventory_viewport.position.y or row.end.y>inventory_viewport.end.y: continue
 		m._ui_style_box(m.sb_chip, row)
-		if d.icon: m._ui_texture_rect(d.icon, Rect2(row.position + Vector2(7, 8), Vector2(24, 24)))
+		if d.icon: m._ui_texture_rect(d.icon, Rect2(row.position + Vector2(4, 4), Vector2(32, 32)) if d.key == "ticket" else Rect2(row.position + Vector2(7, 8), Vector2(24, 24)))
 		m._text(d.name, row.position + Vector2(40, 16), 10, Color("513b29"), false, 124)
 		m._text(d.desc, row.position + Vector2(40, 31), 8, Color("77644d"), false, 124)
 		if d.key=="pouch": button(m,Rect2(row.end.x-50,row.position.y+8,43,24),"열기","pouch")
