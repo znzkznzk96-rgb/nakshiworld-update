@@ -5,6 +5,16 @@ var pouch_error: String=""
 const MAP_W: = 1800
 const MAP_H: = 480
 
+# 건물 그림 안에서 흔들리는 물건 [x, y, w, h, 흔들림(라디안)]: 시장의 매달린 생선과 랜턴들. 위쪽 끝을 중심으로 흔들린다.
+const SWAY: = {
+	"market": [[21, 89, 9, 16, 0.10], [32, 89, 8, 16, 0.10], [41, 89, 8, 16, 0.10], [80, 89, 9, 16, 0.10], [88, 89, 8, 16, 0.10], [4, 87, 9, 17, 0.06], [115, 87, 9, 17, 0.06]],
+	"tackle": [[5, 83, 9, 17, 0.06], [111, 76, 9, 17, 0.06]],
+	"forge": [[28, 86, 9, 17, 0.06], [88, 86, 9, 17, 0.06]],
+	"aquarium": [[65, 93, 9, 17, 0.06], [143, 93, 9, 17, 0.06], [6, 79, 15, 32, 0.05], [188, 79, 15, 32, 0.05]],
+	"hall": [[5, 96, 9, 17, 0.06], [126, 96, 9, 17, 0.06], [66, 35, 9, 12, 0.14]],
+	"museum": [[5, 71, 9, 17, 0.06], [114, 71, 9, 17, 0.06]],
+	"pet": [[16, 78, 9, 17, 0.06]],
+}
 const BUILD: = [
 	["여객 선착장", "harbor", Rect2(0, -113, 220, 142), Vector2(95, -122)], 
 	["어시장", "work", Rect2(370, -128, 128, 128), Vector2(434, -140)], 
@@ -47,8 +57,12 @@ var locals: = []
 var foreground: Node2D
 var backdrop: Node2D
 var mirror: ColorRect
+var grade: ColorRect
+var sway_images: Dictionary = {}
+var base_xf: Transform2D = Transform2D.IDENTITY
 var ground: = preload("res://addons/reservoir/town_ground.gd").new()
 var life := preload("res://addons/reservoir/village_life.gd").new()
+var birds := preload("res://addons/reservoir/village_birds.gd").new()
 var visitors: = preload("res://addons/reservoir/visitors.gd").new()
 var chief_say: = ""
 var chief_t: = -10.0
@@ -231,12 +245,50 @@ func _sprite(m, n: String, p: Vector2, w: float = -1.0) -> void :
 	if n == "chief": p.y += t.get_height() - float(visitors.textures[6].frames[0].foot)
 	var sz: Vector2 = t.get_size() if w < 0 else t.get_size() * (w / t.get_width())
 	var rect: = Rect2((p - Vector2(sz.x / 2, sz.y)).round(), sz.round())
+	if n in ["market", "tackle", "forge", "aquarium", "hall", "museum", "pet", "tree", "bench"]:
+		# 노을 그림자: 해가 오른쪽 뒤에 있어 그림자가 왼쪽 앞으로 눕는다
+		m.draw_set_transform_matrix(base_xf * Transform2D(Vector2(1, 0), Vector2(0.55, -0.16), p.round()))
+		m.draw_texture_rect(t, Rect2(Vector2(-sz.x / 2, -sz.y), sz), false, Color(0.06, 0.03, 0.16, 0.34))
+		m.draw_set_transform_matrix(base_xf)
 	if n == "chief":
 		for delta in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]: m.draw_texture_rect(t, Rect2(rect.position + delta, rect.size), false, Color("080706"))
 	if n in ["tree", "hedge"]:
 		life.foliage(m, t, rect, town_time, p.x * 0.031)
+	elif SWAY.has(n) and t.get_size() == rect.size:
+		_sprite_sway(m, t, rect.position, n)
 	else:
 		m.draw_texture_rect(t, rect, false)
+
+# 흔들리는 물건 자리는 비워 두고 건물을 그린 뒤, 그 조각만 위쪽 끝을 중심으로 살짝 흔들어 따로 그린다.
+func _sprite_sway(m, t: Texture2D, pos: Vector2, n: String) -> void :
+	var holes: Array = SWAY[n]
+	var w: int = t.get_width()
+	var h: int = t.get_height()
+	var ys: Array = [0, h]
+	for hl in holes:
+		ys.append(hl[1]);ys.append(hl[1] + hl[3])
+	ys.sort()
+	for i in ys.size() - 1:
+		var y0: int = ys[i]
+		var y1: int = ys[i + 1]
+		if y1 <= y0: continue
+		var cov: Array = holes.filter(func(hl): return hl[1] <= y0 and hl[1] + hl[3] >= y1)
+		cov.sort_custom(func(a, b): return a[0] < b[0])
+		var xs: int = 0
+		for hl in cov:
+			if hl[0] > xs: m.draw_texture_rect_region(t, Rect2(pos + Vector2(xs, y0), Vector2(hl[0] - xs, y1 - y0)), Rect2(xs, y0, hl[0] - xs, y1 - y0))
+			xs = hl[0] + hl[2]
+		if xs < w: m.draw_texture_rect_region(t, Rect2(pos + Vector2(xs, y0), Vector2(w - xs, y1 - y0)), Rect2(xs, y0, w - xs, y1 - y0))
+	if not sway_images.has(n): sway_images[n] = t.get_image()
+	var img: Image = sway_images[n]
+	for hl in holes:
+		var wall: Color = img.get_pixel(maxi(hl[0] - 2, 0), hl[1] + hl[3] / 2)
+		if wall.a < 0.9: wall = Color(0.2, 0.12, 0.07)
+		m.draw_rect(Rect2(pos + Vector2(hl[0], hl[1]), Vector2(hl[2], hl[3])), wall)
+		var angle: float = sin(town_time * 1.25 + hl[0] * 0.7) * hl[4]
+		m.draw_set_transform_matrix(base_xf * Transform2D(angle, Vector2.ONE, 0.0, pos + Vector2(hl[0] + hl[2] / 2.0, hl[1])))
+		m.draw_texture_rect_region(t, Rect2(-hl[2] / 2.0, 0, hl[2], hl[3]), Rect2(hl[0], hl[1], hl[2], hl[3]))
+		m.draw_set_transform_matrix(base_xf)
 
 func draw(m, h: float) -> void :
 	var o = map_origin(m, h)
@@ -263,9 +315,19 @@ func draw(m, h: float) -> void :
 	var screen: Vector2 = m.get_viewport_rect().size
 	(mirror.material as ShaderMaterial).set_shader_parameter("shore_v", mirror.get_global_transform_with_canvas().origin.y / screen.y)
 	(mirror.material as ShaderMaterial).set_shader_parameter("v_per_px", Vector2(1.0 / screen.x, 1.0 / screen.y))
+	if not is_instance_valid(grade):
+		grade = ColorRect.new();grade.mouse_filter = Control.MOUSE_FILTER_IGNORE;grade.z_index = 3
+		var grade_mat := ShaderMaterial.new();grade_mat.shader = preload("res://addons/reservoir/village_grade.gdshader");grade.material = grade_mat
+		m.add_child(grade)
+	var grade_top: float = m.top_y + 157.0
+	var grade_bottom: float = screen.y - m.bot_pad - 137.0
+	grade.visible = m.scene == "village" and shop == "" and grade_bottom - grade_top > 120.0
+	grade.position = Vector2( - m.ox, grade_top);grade.size = Vector2(m.VW + 2 * m.ox, maxf(0.0, grade_bottom - grade_top))
+	(grade.material as ShaderMaterial).set_shader_parameter("v_per_px", Vector2(1.0 / screen.x, 1.0 / screen.y))
 	var world_text_start: int = m.text_items.size()
 	var zoom_anchor: = Vector2(135, o.y)
 	m.draw_set_transform(zoom_anchor * (1.0 - zoom), 0, Vector2(zoom, zoom))
+	base_xf = Transform2D(0.0, Vector2(zoom, zoom), 0.0, zoom_anchor * (1.0 - zoom))
 
 
 	for i in 3:
@@ -308,6 +370,12 @@ func draw(m, h: float) -> void :
 			m.draw_style_box(m.hud_reference_style, Rect2(c.x - w / 2, c.y - 10, w, 23))
 			m._text(b[0], c + Vector2(0, 3), 10, Color("fff0d1"), true, w - 8)
 
+		var chimney: Dictionary = {0: Vector2(24, -130), 1: Vector2(26, -128), 5: Vector2(-29, -119), 6: Vector2(16, -83)}
+		if chimney.has(i):
+			for n in 3:
+				var cage: float = fposmod(t * 0.12 + n / 3.0 + i * 0.3, 1.0)
+				var cpos: Vector2 = building_base + chimney[i] + Vector2(sin(t * 0.5 + n + i) * 4 + cage * 6, - cage * 22)
+				m.draw_texture(art.smoke, cpos.round(), Color(0.85, 0.89, 0.88, (1 - cage) * 0.24))
 		if i == 2:
 			for n in 3:
 				var age: float = fposmod(t * 0.14 + n / 3.0, 1.0)
@@ -319,6 +387,7 @@ func draw(m, h: float) -> void :
 		var x: float = 400 + n * 245
 		if _visible(x, 35): _sprite(m, "hedge", o + Vector2(x, ground.STREET_FOOT_Y), 38)
 
+	birds.draw_sparrows(m, o, t, base_xf)
 	for r in res + locals:
 		visitors.sync(self, m, r, o)
 		if r.state != 1 and _visible(r.x, 24):
@@ -337,6 +406,12 @@ func draw(m, h: float) -> void :
 			m.draw_style_box(m.hud_reference_style, Rect2(c.x - 46, c.y - 10, 92, 23))
 			m._text("여객 선착장", c + Vector2(0, 3), 10, Color("fff0d1"), true)
 	m.draw_set_transform(Vector2.ZERO)
+	for i in 16:
+		var dx: float = fposmod(i * 97.3 + t * (1.6 + (i % 4) * 0.5), m.VW + 24.0) - 12.0
+		var dy: float = o.y - 150.0 + fposmod(i * 53.7 + sin(t * 0.3 + i) * 10.0 - t * (0.8 + (i % 3) * 0.3), 170.0)
+		var da: float = (0.20 + 0.12 * sin(t * 0.9 + i * 1.7)) * smoothstep(o.y - 150.0, o.y - 120.0, dy) * (1.0 - smoothstep(o.y + 5.0, o.y + 20.0, dy))
+		m.draw_circle(Vector2(roundf(dx), roundf(dy)), 3.0, Color(1.0, 0.85, 0.6, da * 0.35))
+		m.draw_circle(Vector2(roundf(dx), roundf(dy)), 1.0, Color(1.0, 0.92, 0.75, da))
 	for i in range(world_text_start, m.text_items.size()):
 		m.text_items[i][1] = zoom_anchor + (m.text_items[i][1] - zoom_anchor) * zoom
 		m.text_items[i][7] *= zoom
