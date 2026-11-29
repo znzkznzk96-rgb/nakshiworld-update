@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "3d019228fda26b4e4adc451a806b56dc9012fd5e",
-  "reason": "v1.77 마을 동물·물 반사 전체 검증",
-  "requested_at": "2026-11-29T01:37:09.348987+00:00"
+  "source_before_request": "281f46332f8610e0a17a4979f39ac961c7f81dbe",
+  "reason": "v1.78 새·동물·물고기 모션 전체 검증",
+  "requested_at": "2026-11-29T02:34:28.873500+00:00"
 }
