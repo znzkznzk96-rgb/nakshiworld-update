@@ -562,10 +562,10 @@ func draw_shop(m, h: float) -> void :
 	else:m._ui_style_box(active_style.panel, r)
 	var header: = Rect2(r.position + Vector2(5, 5), Vector2(r.size.x - 10, 39))
 	preload("res://addons/reservoir/shop_restyle.gd").header(m,header)
-	var plate: = Rect2(header.position + Vector2(4, 2), Vector2(35, 35))
+	var plate: = Rect2(header.position, Vector2(39, 39))
 	m._ui_rect(plate, Color(0.02, 0.1, 0.12, 0.55))
 	m._ui_rect(plate, Color(0.79, 0.6, 0.29, 0.9), false, 1.0)
-	m._ui_texture(_shop_badge(shop), plate.position + Vector2(1.5, 1.5).floor())
+	m._ui_texture(_shop_badge(shop), plate.position + Vector2(4, 4))
 	var title: String = ""
 	for b in BUILD:
 		if b[1] == shop: title = b[0]
