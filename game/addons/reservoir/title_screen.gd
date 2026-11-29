@@ -194,21 +194,21 @@ func _lightning(n: Node2D, h: float) -> void :
 	var a: float = pulse
 	if age > 0.1 and age < 0.2 and last_flash.event >= 0: a = maxf(a, POWER[index] * 0.55 * (1.0 - absf(age - 0.15) / 0.05))
 	var ghost: float = 0.0
-	if last_flash.event >= 0 and age > 0.18 and age < 0.9: ghost = POWER[index] * 0.5 * pow(1.0 - (age - 0.18) / 0.72, 2.0)
+	if last_flash.event >= 0 and age > 0.18 and age < 0.9: ghost = clampf(POWER[index] * 1.1, 0.35, 1.0) * pow(1.0 - (age - 0.18) / 0.72, 1.5)
 	if a < 0.035 and ghost < 0.02: return
 	var sv: int = cycle * 31 + index * 7
 	var top: Vector2 = Vector2(roundf(150 + fposmod(cycle * 41 + index * 23, 90)), 0)
 	var bottom_y: float = h * (0.30 if index == 2 else 0.20)
 	var trunk: = _bolt_path(sv, top, Vector2(top.x + float(hash(Vector2i(sv, 99)) % 41) - 20.0, bottom_y), 14.0)
 	if a >= 0.035:
-		for q in range(2, trunk.size(), 3):
+		for q in range(1, trunk.size(), 2):
 			var gp: Vector2 = trunk[q]
-			n.draw_circle(gp, 26.0, Color(0.45, 0.7, 1, a * 0.045))
-			n.draw_circle(gp, 14.0, Color(0.6, 0.82, 1, a * 0.07))
-			n.draw_circle(gp, 6.0, Color(0.9, 0.96, 1, a * 0.1))
+			n.draw_circle(gp, 34.0, Color(0.4, 0.65, 1, a * 0.12))
+			n.draw_circle(gp, 20.0, Color(0.55, 0.78, 1, a * 0.18))
+			n.draw_circle(gp, 9.0, Color(0.9, 0.96, 1, a * 0.28))
 		_bolt_draw(n, trunk, a, 2 if index == 2 else 1)
 	elif ghost > 0.0:
-		n.draw_polyline(trunk, Color(0.45, 0.62, 0.95, ghost * 0.5), 3)
+		n.draw_polyline(trunk, Color(0.45, 0.62, 0.95, ghost * 0.45), 4)
 		n.draw_polyline(trunk, Color(0.8, 0.9, 1, ghost), 1)
 	var count: int = 5 if index == 2 else 2
 	for b in count:
