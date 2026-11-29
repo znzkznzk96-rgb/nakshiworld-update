@@ -89,4 +89,3 @@ func _draw() -> void:
 		var tx: Texture2D = art[["cloud_wisp", "cloud_cumulus", "cloud_far"][i]]
 		var xx: float = fposmod(i * 173 + t * (1.2 + i * 0.45) - cam * 0.07, 550) - 180
 		draw_texture(tx, Vector2(roundf(xx), roundf(70 + i * 49)), Color(1.0, 0.76, 0.7, 0.62 - i * 0.08))
-	v.birds.draw_sky(self, vw, shore, t, cam)

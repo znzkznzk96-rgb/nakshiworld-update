@@ -58,6 +58,7 @@ var foreground: Node2D
 var backdrop: Node2D
 var mirror: ColorRect
 var grade: ColorRect
+var bird_layer: Node2D
 var sway_images: Dictionary = {}
 var base_xf: Transform2D = Transform2D.IDENTITY
 var ground: = preload("res://addons/reservoir/town_ground.gd").new()
@@ -306,6 +307,11 @@ func draw(m, h: float) -> void :
 	backdrop.visible = m.scene == "village"
 	backdrop.s = {"ox": m.ox, "vw": m.VW, "h": h, "o": o, "t": t, "cam": camera_x}
 	backdrop.queue_redraw()
+	if not is_instance_valid(bird_layer):
+		bird_layer = Node2D.new();bird_layer.set_script(preload("res://addons/reservoir/village_bird_layer.gd"));bird_layer.v = self;bird_layer.z_index = 4;m.add_child(bird_layer)
+	bird_layer.visible = m.scene == "village" and shop == ""
+	bird_layer.s = {"vw": m.VW, "top": m.top_y + 165.0, "shore": o.y - 22, "t": t, "cam": camera_x}
+	bird_layer.queue_redraw()
 	if not is_instance_valid(mirror):
 		mirror = ColorRect.new();mirror.mouse_filter = Control.MOUSE_FILTER_IGNORE;mirror.z_index = 2
 		var mirror_mat := ShaderMaterial.new();mirror_mat.shader = preload("res://addons/reservoir/water_mirror.gdshader");mirror.material = mirror_mat
@@ -405,13 +411,14 @@ func draw(m, h: float) -> void :
 		if o.y + (c.y - o.y) * zoom > m.top_y + 157:
 			m.draw_style_box(m.hud_reference_style, Rect2(c.x - 46, c.y - 10, 92, 23))
 			m._text("여객 선착장", c + Vector2(0, 3), 10, Color("fff0d1"), true)
-	m.draw_set_transform(Vector2.ZERO)
-	for i in 16:
-		var dx: float = fposmod(i * 97.3 + t * (1.6 + (i % 4) * 0.5), m.VW + 24.0) - 12.0
+	m.draw_set_transform_matrix(base_xf)
+	for i in 36:
+		var dx: float = o.x + fposmod(i * 113.7 + t * (1.6 + (i % 4) * 0.5), float(MAP_W))
 		var dy: float = o.y - 150.0 + fposmod(i * 53.7 + sin(t * 0.3 + i) * 10.0 - t * (0.8 + (i % 3) * 0.3), 170.0)
 		var da: float = (0.20 + 0.12 * sin(t * 0.9 + i * 1.7)) * smoothstep(o.y - 150.0, o.y - 120.0, dy) * (1.0 - smoothstep(o.y + 5.0, o.y + 20.0, dy))
 		m.draw_circle(Vector2(roundf(dx), roundf(dy)), 3.0, Color(1.0, 0.85, 0.6, da * 0.35))
 		m.draw_circle(Vector2(roundf(dx), roundf(dy)), 1.0, Color(1.0, 0.92, 0.75, da))
+	m.draw_set_transform(Vector2.ZERO)
 	for i in range(world_text_start, m.text_items.size()):
 		m.text_items[i][1] = zoom_anchor + (m.text_items[i][1] - zoom_anchor) * zoom
 		m.text_items[i][7] *= zoom
