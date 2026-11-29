@@ -125,10 +125,15 @@ func act(m, action: String) -> bool:
 	return false
 
 func button(m, r: Rect2, text: String, action: String) -> void:
-	m._ui_rect(r, Color("6e4a2a"))
-	m._ui_rect(r.grow(-1), Color("e2cf9f"))
-	m._ui_rect(Rect2(r.position + Vector2(1, r.size.y - 3), Vector2(r.size.x - 2, 2)), Color("c9b27c"))
-	m._text(text, r.get_center() + Vector2(0, 3), 9, Color("513b29"), true, r.size.x - 5)
+	var p: = r.position
+	var w: = r.size.x
+	var h: = r.size.y
+	m._ui_rect(Rect2(p + Vector2(1, 0), Vector2(w - 2, h)), Color("2b1a0e"))
+	m._ui_rect(Rect2(p + Vector2(0, 1), Vector2(w, h - 2)), Color("2b1a0e"))
+	m._ui_rect(Rect2(p + Vector2(2, 1), Vector2(w - 4, h - 3)), Color("6b4526"))
+	m._ui_rect(Rect2(p + Vector2(2, 1), Vector2(w - 4, 2)), Color("9a6a3a"))
+	m._ui_rect(Rect2(p + Vector2(2, h - 4), Vector2(w - 4, 2)), Color("4a2e18"))
+	m._text(text, r.get_center() + Vector2(0, 4), 10, Color("f6e7bf"), true, w - 5)
 	rects.rows.append([r, action])
 
 func draw_inventory(m, r: Rect2, tab: String) -> void:
