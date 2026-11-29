@@ -791,27 +791,27 @@ func _draw_plans_tab(body: Rect2) -> void:
 	var lv := Rect2(b.x + 4, b.y + 26, body.size.x - 8, 196)
 	rects["list"] = lv
 	_clip = lv
-	_plan_max = maxf(0.0, list.size() * 42.0 + 8.0 - lv.size.y)
+	_plan_max = maxf(0.0, list.size() * 48.0 + 8.0 - lv.size.y)
 	plan_scroll = clampf(plan_scroll, 0.0, _plan_max)
 	for n in list.size():
 		var k: String = list[n]
-		var cr := Rect2(lv.position.x + 1, lv.position.y + 2 + n * 42.0 - plan_scroll, lv.size.x - 8, 40)
+		var cr := Rect2(lv.position.x + 1, lv.position.y + 2 + n * 48.0 - plan_scroll, lv.size.x - 8, 46)
 		if cr.end.y < lv.position.y or cr.position.y > lv.end.y: continue
 		_cart("teal" if plan_sel == k else "card", cr)
 		var aff := can_craft(k)
 		var cc: Array = BP_COST[grade_of(k)]
 		var ic: Texture2D = _t("icon/bp_" + k)
-		_cr(ic, Rect2(cr.position + Vector2(4, 4), ic.get_size()), Rect2(Vector2.ZERO, ic.get_size()), Color(1, 1, 1, 1.0 if aff else 0.5))
+		_cr(ic, Rect2(cr.position + Vector2(4, 7), ic.get_size()), Rect2(Vector2.ZERO, ic.get_size()), Color(1, 1, 1, 1.0 if aff else 0.5))
 		var tex: Texture2D = _strip(k, "move")
 		var th := tex.get_height()
-		_cr(tex, Rect2(cr.position + Vector2(40 + floorf((32 - th) / 2.0), 4 + floorf((32 - th) / 2.0)), Vector2(th, th)), Rect2(0, 0, th, th), Color(1, 1, 1, 1.0 if aff else 0.55))
+		_cr(tex, Rect2(cr.position + Vector2(40 + floorf((32 - th) / 2.0), 7 + floorf((32 - th) / 2.0)), Vector2(th, th)), Rect2(0, 0, th, th), Color(1, 1, 1, 1.0 if aff else 0.55))
 		var tx := cr.position.x + 76.0
 		var sel_c := CREAM if plan_sel == k else INK
-		_ctxt("%s (%s)" % [NAME[k], GRADE_NAME[grade_of(k)]], Vector2(tx, cr.position.y + 15), 9, sel_c, false, 130)
+		_ctxt("%s (%s)" % [NAME[k], GRADE_NAME[grade_of(k)]], Vector2(tx, cr.position.y + 18), 9, sel_c, false, 130)
 		var bw := cr.size.x - 84.0
-		_crect(Rect2(tx, cr.position.y + 20, bw, 5), Color(0.1, 0.07, 0.05, 0.75))
-		_crect(Rect2(tx, cr.position.y + 20, bw * clampf(float(frags) / float(cc[0]), 0.0, 1.0), 5), Color("6fd08c") if aff else Color("4aa3ff"))
-		_ctxt("조각 %d/%d · 진주 %d" % [mini(frags, cc[0]), cc[0], cc[1]], Vector2(tx, cr.position.y + 36), 8, sel_c if aff else MUTED, false, bw + 4)
+		_crect(Rect2(tx, cr.position.y + 24, bw, 5), Color(0.1, 0.07, 0.05, 0.75))
+		_crect(Rect2(tx, cr.position.y + 24, bw * clampf(float(frags) / float(cc[0]), 0.0, 1.0), 5), Color("6fd08c") if aff else Color("4aa3ff"))
+		_ctxt("조각 %d/%d · 진주 %d" % [mini(frags, cc[0]), cc[0], cc[1]], Vector2(tx, cr.position.y + 41), 8, sel_c if aff else MUTED, false, bw + 4)
 		rects["bp:" + k] = cr.intersection(lv)
 	if _plan_max > 0.0:
 		var th2 := maxf(12.0, lv.size.y * lv.size.y / (lv.size.y + _plan_max))
