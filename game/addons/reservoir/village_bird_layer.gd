@@ -6,4 +6,4 @@ var s := {}
 func _draw() -> void:
 	if v == null or s.is_empty(): return
 	v.birds.draw_sky(self, s.vw, s.top, s.shore, s.t, s.cam)
-	v.pets.draw_fish(self, s.vw, s.water, s.t)
+	v.pets.draw_fish(self, s.vw, s.water, s.t, s.ox, s.base)

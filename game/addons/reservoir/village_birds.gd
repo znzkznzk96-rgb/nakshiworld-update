@@ -30,11 +30,12 @@ func _bird(c, n: String, pos: Vector2, k: float, t: float, cycles: float, phase:
 	c.draw_texture_rect_region(tx, Rect2(-fw / 2.0, -fh / 2.0, fw, fh), Rect2(f * fw, 0, fw, fh))
 
 func draw_sky(c, vw: float, top: float, shore: float, t: float, cam: float) -> void:
-	var span: float = vw + 160.0
+	var span: float = vw + 400.0
 	for i in SKY.size():
 		var b: Array = SKY[i]
 		var sp: float = b[2]
-		var x: float = fposmod(b[5] * span + t * sp, span) - 80.0
+		# 마을 하늘에 묶여 있어서, 화면을 밀면 멀리 있는 것처럼 천천히 같이 밀려난다.
+		var x: float = fposmod(b[5] * span + t * sp - cam * 0.6 + 120.0, span) - 120.0
 		var y: float = top + (shore - 50.0 - top) * b[1] + sin(t * 0.7 + i * 2.0) * 6.0
 		_bird(c, b[0], Vector2(roundf(x), roundf(y)), b[3], t, b[4], i * 0.37, -1.0 if sp < 0 else 1.0)
 	_far_flocks(c, vw, top, shore, t)

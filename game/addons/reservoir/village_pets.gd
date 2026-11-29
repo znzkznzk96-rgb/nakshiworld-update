@@ -108,17 +108,19 @@ func _tex_json(n: String) -> Texture2D:
 		tex[n] = ImageTexture.create_from_image(img)
 	return tex[n]
 
-func draw_fish(c, vw: float, wy: float, t: float) -> void:
-	for slot in 2:
-		var period: float = 6.5 + slot * 2.3
+func draw_fish(c, vw: float, wy: float, t: float, ox: float, base: Transform2D) -> void:
+	for slot in 4:
+		var period: float = 5.5 + slot * 1.9
 		var tt: float = t + slot * 3.1
 		var cyc: int = int(tt / period)
 		var s: float = fposmod(tt, period) / 1.2
 		if s > 1.5: continue
 		var h: int = hash(Vector2i(cyc * 17 + slot, 91))
-		var x0: float = 40.0 + float(h % 1000) / 1000.0 * (vw - 110.0)
+		# 물 위 마을 자리에 묶여 있어서 화면을 밀면 같이 밀려난다.
+		var x0: float = (base * Vector2(ox + 150.0 + float(h % 1000) / 1000.0 * 1500.0, 0.0)).x
+		if x0 < -30.0 or x0 > vw + 30.0: continue
 		var y: float = wy + float((h / 1000) % 1000) / 1000.0 * 44.0
-		var sh: Array = _sheet("jump" + str(slot + 1), 9)
+		var sh: Array = _sheet("jump" + str(slot % 2 + 1), 9)
 		var fw: float = sh[1]
 		var fh: float = sh[2]
 		if s < 1.0:
