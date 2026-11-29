@@ -35,7 +35,6 @@ func draw_sky(c, vw: float, top: float, shore: float, t: float, cam: float) -> v
 		var b: Array = SKY[i]
 		var sp: float = b[2]
 		var x: float = fposmod(b[5] * span + t * sp, span) - 80.0
-		if sp < 0: x = span - 160.0 - x
 		var y: float = top + (shore - 50.0 - top) * b[1] + sin(t * 0.7 + i * 2.0) * 6.0
 		_bird(c, b[0], Vector2(roundf(x), roundf(y)), b[3], t, b[4], i * 0.37, -1.0 if sp < 0 else 1.0)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
