@@ -804,7 +804,9 @@ func _draw_plans_tab(body: Rect2) -> void:
 		_cr(ic, Rect2(cr.position + Vector2(4, 7), ic.get_size()), Rect2(Vector2.ZERO, ic.get_size()), Color(1, 1, 1, 1.0 if aff else 0.5))
 		var tex: Texture2D = _strip(k, "move")
 		var th := tex.get_height()
-		_cr(tex, Rect2(cr.position + Vector2(40 + floorf((32 - th) / 2.0), 7 + floorf((32 - th) / 2.0)), Vector2(th, th)), Rect2(0, 0, th, th), Color(1, 1, 1, 1.0 if aff else 0.55))
+		var used: Rect2i = _plan_used(k, tex, th)
+		var off := Vector2(56.0 - floorf(used.position.x + used.size.x / 2.0), floorf((46.0 - used.size.y) / 2.0) - used.position.y)
+		_cr(tex, Rect2(cr.position + off, Vector2(th, th)), Rect2(0, 0, th, th), Color(1, 1, 1, 1.0 if aff else 0.55))
 		var tx := cr.position.x + 76.0
 		var sel_c := CREAM if plan_sel == k else INK
 		_ctxt("%s (%s)" % [NAME[k], GRADE_NAME[grade_of(k)]], Vector2(tx, cr.position.y + 18), 9, sel_c, false, 130)
@@ -832,6 +834,12 @@ func _draw_plans_tab(body: Rect2) -> void:
 		_art("button" if ok else "card", bt)
 		_txt("구매", bt.get_center() + Vector2(0, 4), 9, CREAM if ok else Color("6e5c49"), true, 44)
 		rects["buy"] = bt
+
+var _used_cache := {}
+func _plan_used(k: String, tex: Texture2D, th: int) -> Rect2i:
+	if not _used_cache.has(k):
+		_used_cache[k] = tex.get_image().get_region(Rect2i(0, 0, th, th)).get_used_rect()
+	return _used_cache[k]
 
 static func bp_pets() -> Array:
 	return PETS.filter(func(k): return BP_COST.has(grade_of(k)))
