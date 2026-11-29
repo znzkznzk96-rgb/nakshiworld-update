@@ -17,6 +17,14 @@ func _ready() -> void:
 	shimmer.material = mat
 	add_child(shimmer)
 
+var _ridge := {}
+func _ridge_tex(n: String) -> Texture2D:
+	if not _ridge.has(n):
+		var img := Image.new()
+		img.load_png_from_buffer(Marshalls.base64_to_raw(FileAccess.get_file_as_string("res://art/rift/%s.json" % n)))
+		_ridge[n] = ImageTexture.create_from_image(img)
+	return _ridge[n]
+
 func _sky(k: float) -> Color:
 	k = clampf(k, 0.0, 1.0)
 	return Color("2f3f86").lerp(Color("c9739a"), smoothstep(0.0, 0.62, k)).lerp(Color("ffb870"), smoothstep(0.55, 1.0, k))
@@ -35,12 +43,19 @@ func _draw() -> void:
 		draw_polygon(PackedVector2Array([Vector2(-ox, y0), Vector2(vw + ox, y0), Vector2(vw + ox, y0 + 19.0), Vector2(-ox, y0 + 19.0)]), PackedColorArray([c0, c0, c1, c1]))
 	var shore: float = o.y - 22
 	# 수평선의 해와 빛번짐(산 뒤)
-	var sun := Vector2(roundf(vw * 0.72 - cam * 0.03), shore - 34)
+	var sun := Vector2(roundf(vw * 0.72 - cam * 0.03), shore - 46)
 	for r in range(70, 6, -8):
 		draw_circle(sun, r, Color(1.0, 0.82, 0.5, 0.045))
 	draw_circle(sun, 9, Color(1.0, 0.95, 0.75, 0.9))
-	draw_texture(art.mountains, Vector2(roundf(-cam * 0.18 - 100), roundf(shore - 80)), Color(0.74, 0.62, 0.78, 1))
+	# 먼 산(옅은 안개색)과 가까운 산(소나무 능선) 두 겹. 아래는 물가 안개에 스며들어 경계가 보이지 않는다.
+	var far: Texture2D = _ridge_tex("ridge_far")
+	var near: Texture2D = _ridge_tex("ridge_near")
+	draw_texture(far, Vector2(roundf(-cam * 0.1 - 60), roundf(shore - far.get_height() + 2)), Color(1, 1, 1, 0.9))
+	draw_texture(near, Vector2(roundf(-cam * 0.18 - 100), roundf(shore - near.get_height() + 3)), Color(0.95, 0.86, 1.0, 0.95))
 	draw_rect(Rect2(-ox, shore, vw + 2 * ox, h - shore), Color("228fac"))
+	var hz := Color(1.0, 0.76, 0.58, 0.0)
+	var hm := Color(1.0, 0.76, 0.58, 0.38)
+	draw_polygon(PackedVector2Array([Vector2(-ox, shore - 16), Vector2(vw + ox, shore - 16), Vector2(vw + ox, shore + 3), Vector2(-ox, shore + 3)]), PackedColorArray([hz, hz, hm, hm]))
 	var drift: float = sin(t * 0.36) * 1.7
 	v.life.water_texture(self, art.water, Vector2(roundf(-cam * 0.22 - 90 + drift), roundf(shore)), Color(0.85, 0.95, 0.98, 1), t, false)
 	for row in ceili((h - shore - 110) / 46.0) + 1:

@@ -31,5 +31,29 @@ func run():
   for i in 3:
    m.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
   root.get_texture().get_image().save_png(output.path_join('aquarium-%d.png'%k))
+ for sk in ['harbor','work','up','forge','hall','museum','bait']:
+  m.V.open_shop(m,sk)
+  for i in 3:
+   m.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
+  root.get_texture().get_image().save_png(output.path_join('shop-%s.png'%sk))
+ m.pet_hut={"c":{"b_hamster":1},"e":["b_hamster"],"l":"b_hamster","f":10,"s":0.0,"t":Time.get_unix_time_from_system()}
+ m.V.open_shop(m,'pet');await process_frame
+ m.V.hut.tab="plans";m.V.hut.plan_scroll=99999.0
+ for i in 4:
+  m.queue_redraw();m.V.hut.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
+ root.get_texture().get_image().save_png(output.path_join('shop-plans.png'))
+ m.V.open_shop(m,'aqua')
+ m.gold=20000;m.spend_fx.update(m,0.0)
+ m.spend_fx.btn=Rect2(137,508,116,32);m.spend_fx.tap_t=m.ui_clock;m.gold-=7500;m.spend_fx.update(m,0.0)
+ var t0:float=m.ui_clock
+ for a in [0.07,0.15,0.35,0.55,0.8]:
+  m.ui_clock=t0+a
+  for i in 2:
+   m.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
+  root.get_texture().get_image().save_png(output.path_join('spend-%d.png'%int(a*100)))
+ m.gold=100;m.spend_fx.update(m,0.0);m.spend_fx.denies.append({'t0':m.ui_clock,'rect':Rect2(137,508,116,32),'cur':'gold'});m.ui_clock+=0.05
+ for i in 2:
+  m.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
+ root.get_texture().get_image().save_png(output.path_join('spend-deny.png'))
  m.V.visitors.hide_all(m.V.res+m.V.locals);m.audio_feedback.dispose();m.queue_free();await process_frame
  print('VILLAGE_WATER_PREVIEW');quit()

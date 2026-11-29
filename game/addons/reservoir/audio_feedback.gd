@@ -32,6 +32,7 @@ func setup(m) -> void:
 	for cue in ["light", "medium", "heavy", "success", "failure"]:
 		streams["forge_" + cue] = load("res://sfx/forge138/" + cue + ".wav")
 	streams["cast"]=load("res://sfx/refine68/cast.ogg")
+	for name in ["coin_1","coin_2","coin_3","done","deny"]: streams["spend_"+name]=load("res://sfx/spend/"+name+".wav")
 	for name in ["village","gull1","gull2","horn"]: streams[name]=load("res://sfx/village/"+name+".ogg")
 	village_music=AudioStreamPlayer.new();village_fx=AudioStreamPlayer.new();m.add_child(village_music);m.add_child(village_fx)
 	village_horn=AudioStreamPlayer.new();m.add_child(village_horn)

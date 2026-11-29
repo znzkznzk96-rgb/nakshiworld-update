@@ -483,6 +483,14 @@ func press(m, pos: Vector2) -> void :
 		if b[2].has_point(lp) or Rect2(b[3] - Vector2(50, 12), Vector2(100, 25)).has_point(lp):
 			open_shop(m, b[1]);return
 
+var _badges: = {}
+func _shop_badge(k: String) -> Texture2D:
+	if not _badges.has(k):
+		var img: = Image.new()
+		img.load_png_from_buffer(Marshalls.base64_to_raw(FileAccess.get_file_as_string("res://art/rift/shop_%s.json" % k)))
+		_badges[k] = ImageTexture.create_from_image(img)
+	return _badges[k]
+
 func open_shop(m, k: String) -> void :
 	commerce.notice=""
 	aqua_manage = false;aqua_page = 0;aqua_pick_page = 0;aqua_selected = -1;aqua_notice = ""
@@ -554,8 +562,10 @@ func draw_shop(m, h: float) -> void :
 	else:m._ui_style_box(active_style.panel, r)
 	var header: = Rect2(r.position + Vector2(5, 5), Vector2(r.size.x - 10, 39))
 	preload("res://addons/reservoir/shop_restyle.gd").header(m,header)
-	var badge: Texture2D = tool_icons[active_style.icon]
-	m._ui_texture(badge, header.position + Vector2(7, 7))
+	var plate: = Rect2(header.position + Vector2(4, 2), Vector2(35, 35))
+	m._ui_rect(plate, Color(0.02, 0.1, 0.12, 0.55))
+	m._ui_rect(plate, Color(0.79, 0.6, 0.29, 0.9), false, 1.0)
+	m._ui_texture(_shop_badge(shop), plate.position + Vector2(1.5, 1.5).floor())
 	var title: String = ""
 	for b in BUILD:
 		if b[1] == shop: title = b[0]

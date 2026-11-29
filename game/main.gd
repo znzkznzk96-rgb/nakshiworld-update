@@ -110,6 +110,7 @@ var scene: = "fish"
 var V = preload("res://village.gd").new()
 var region_shop = preload("res://addons/reservoir/region_shop.gd").new()
 var guide = preload("res://addons/reservoir/guide.gd").new()
+var spend_fx = preload("res://addons/reservoir/spend_fx.gd").new()
 var tour = preload("res://addons/reservoir/tutorial_tour.gd").new()
 var bait_picker = preload("res://addons/reservoir/bait_picker.gd").new()
 var mailbox = preload("res://addons/reservoir/mailbox.gd").new()
@@ -1333,6 +1334,7 @@ func _handle_back_request() -> void:
 
 ## 화면을 따라가는 안내 중에는 어느 창보다도 먼저 막을 곳·넘길 곳을 판단한다(창이 입력을 먼저 가져가도 안내가 동작하도록)
 func _input(e: InputEvent) -> void :
+	spend_fx.on_tap(self, e)
 	if tour.gate(self,e): get_viewport().set_input_as_handled()
 
 func _unhandled_input(e: InputEvent) -> void :
@@ -1432,6 +1434,7 @@ func _process(dt: float) -> void :
 	shake_t = maxf(0.0, shake_t - dt)
 	position = Vector2(ox, 0) + (Vector2(randi_range(-2, 2), randi_range(-1, 1)) if shake_t > 0 else Vector2.ZERO)
 	ui_clock += dt
+	spend_fx.update(self, dt)
 	audio_feedback.update(self,dt)
 	_vib_update(dt)
 	sfx_update(dt)
@@ -1583,6 +1586,7 @@ func _draw_overlays(t: float, h: float) -> void :
 	expedition.draw(self,h)
 	capture_robot.draw_panel(self,h)
 	tour.draw(self, h)
+	spend_fx.apply(self)
 	if text_layer:
 		text_layer.position.x = ox
 		text_layer.items = text_items
@@ -2544,11 +2548,11 @@ func _draw_ui(t: float, h: float) -> void :
 	var ty: = top_y + 19
 	var hc: = Color("fff0d1")
 	var right: = bx + 230.0
-	var ps: = str(pearl)
+	var ps: = str(spend_fx.shown(self, "pearl", pearl))
 	right -= _text_w(ps, 14);_text(ps, Vector2(right, ty), 14, hc)
 	V.commerce.currency_anchors.pearl=Vector2(right+_text_w(ps,14)/2,top_y+28)
 	right -= 13;_ui_texture(icons["pearl_s"], Vector2(right, ty - 9))
-	var gs: = str(gold)
+	var gs: = str(spend_fx.shown(self, "gold", gold))
 	right -= 6 + _text_w(gs, 14);_text(gs, Vector2(right, ty), 14, hc)
 	V.commerce.currency_anchors.gold=Vector2(right+_text_w(gs,14)/2,top_y+28)
 	right -= 14;_ui_texture(icons["coin_s"], Vector2(right, ty - 10))
