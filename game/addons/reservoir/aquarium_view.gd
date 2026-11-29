@@ -177,7 +177,7 @@ func draw(v, m, r: Rect2, y: float) -> void:
 		m._ui_rect(Rect2(14,y+21,242,r.end.y-y-27),Color("e6eee4"))
 		_manage(v,m,r,y+22)
 		return
-	room_bounds=Rect2(13,y+20,244,floorf(r.size.y-142))
+	room_bounds=Rect2(13,y+20,244,floorf(r.size.y-151))
 	_tank(m,room_bounds)
 	var water:=Rect2(room_bounds.position+Vector2(44,_map(1,40)),Vector2(152,_map(1,214)-_map(1,40)))
 	_effects(m,water,false)
