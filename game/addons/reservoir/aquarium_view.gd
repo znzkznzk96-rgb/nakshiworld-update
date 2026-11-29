@@ -123,18 +123,19 @@ func _icon(m, name: String, r: Rect2) -> void:
 func draw_room(v,m,h: float) -> void:
 	var top: float=m.top_y+76
 	# Preserve the displayed tank dimensions; compact only its surrounding UI.
-	var tank_height: float=maxf(188.0,h-m.top_y-312)   # 새 수조 그림의 최소 높이(장식을 빼도 남는 고정 구간)
-	var r:=Rect2(8,top,254,62+tank_height+80)
+	var tank_height: float=maxf(188.0,h-m.top_y-321)   # 새 수조 그림의 최소 높이(장식을 빼도 남는 고정 구간)
+	var r:=Rect2(8,top,254,71+tank_height+80)
 	v.active_style={"panel":m.sb_btn,"header":m.hud_reference_style,"card":m.sb_btn,"ink":RS.INK,"icon":"soul"}
 	RS.panel(m,r)
-	var header:=Rect2(r.position+Vector2(4,4),Vector2(246,30))
+	var header:=Rect2(r.position+Vector2(5,5),Vector2(244,39))
 	preload("res://addons/reservoir/shop_restyle.gd").header(m,header)
-	m._ui_texture(v._shop_badge("aqua"),header.position+Vector2(0,-1))
-	m._text("수족관",Vector2(135,header.position.y+21),14,Color("fff0d1"),true,170)
-	var close:=Rect2(header.end.x-29,header.position.y+4,22,23)
+	m._ui_rect(Rect2(header.position,Vector2(39,39)),Color(0.02,0.1,0.12,0.55));m._ui_rect(Rect2(header.position,Vector2(39,39)),Color(0.79,0.6,0.29,0.9),false,1.0)
+	m._ui_texture(v._shop_badge("aqua"),header.position+Vector2(4,4))
+	m._text("수족관",Vector2(135,header.position.y+23),14,Color("fff0d1"),true,170)
+	var close:=Rect2(header.end.x-28,header.position.y+7,22,23)
 	m._ui_texture(m.icons.close,close.position)
 	v.rects={"close":close.grow(3),"panel":r,"rows":[]}
-	draw(v,m,r,r.position.y+42)
+	draw(v,m,r,r.position.y+51)
 
 func _effects(m, r: Rect2, front: bool) -> void:
 	if not effects_enabled: return
