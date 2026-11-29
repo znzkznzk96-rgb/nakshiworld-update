@@ -33,9 +33,14 @@ func draw_sky(c, vw: float, top: float, shore: float, t: float, cam: float) -> v
 		var b: Array = SKY[i]
 		var sp: float = b[2]
 		# 마을 하늘에 묶여 있어서, 화면을 밀면 멀리 있는 것처럼 천천히 같이 밀려난다.
-		var x: float = fposmod(b[5] * span + t * sp - cam * 0.6 + 120.0, span) - 120.0
+		var raw: float = b[5] * span + t * sp - cam * 0.6 + 120.0
+		var x: float = fposmod(raw, span) - 120.0
 		var y: float = top + (shore - 50.0 - top) * b[1] + sin(t * 0.7 + i * 2.0) * 6.0
-		_bird(c, b[0], Vector2(roundf(x), roundf(y)), b[3], t, b[4], i * 0.37, -1.0 if sp < 0 else 1.0)
+		var dir: float = -1.0 if sp < 0 else 1.0
+		_bird(c, b[0], Vector2(roundf(x), roundf(y)), b[3], t, b[4], i * 0.37, dir)
+		# 한 번 지나갈 때마다 1마리 또는 2마리(두 번째는 조금 뒤에서 날아온다)
+		if hash(Vector2i(i * 13 + 5, floori(raw / span))) % 2 == 0:
+			_bird(c, b[0], Vector2(roundf(x - dir * 64.0), roundf(y + 14.0)), b[3] * 0.85, t, b[4], i * 0.37 + 0.5, dir)
 	_far_flocks(c, vw, top, shore, t)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 
