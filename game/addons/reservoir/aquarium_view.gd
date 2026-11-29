@@ -213,15 +213,17 @@ func draw(v, m, r: Rect2, y: float) -> void:
 	var manage:=Rect2(15,buttons_y,116,36)
 	var expand:=Rect2(135,buttons_y,120,36)
 	RS.draw_art(m,"button",manage);RS.draw_art(m,"button",expand)
-	_icon(m,"manage",Rect2(manage.position+Vector2(6,7),Vector2(22,22)))
-	m._text("물고기 관리",manage.get_center()+Vector2(12,4),10,Color("fff0d1"),true,82)
+	# 두 버튼 모두 아이콘은 왼쪽 끝, 글자는 버튼 가운데 정렬(글자 크기 10)
+	_icon(m,"manage",Rect2(manage.position+Vector2(7,8),Vector2(20,20)))
+	m._text("물고기 관리",manage.get_center()+Vector2(6,4),10,Color("fff0d1"),true,80)
 	v.rects.rows.append([manage,"amanage"])
-	_icon(m,"expand",Rect2(expand.position+Vector2(4,5),Vector2(19,19)))
-	m._text("수족관 확장",Vector2(201,expand.position.y+14),9,Color("fff0d1"),true,91)
+	_icon(m,"expand",Rect2(expand.position+Vector2(7,8),Vector2(20,20)))
+	var tx: float=expand.get_center().x+6
+	m._text("수족관 확장",Vector2(tx,expand.position.y+15),10,Color("fff0d1"),true,84)
 	if m.FACILITIES.unlocked(m,"aexpand"):
-		m._text("%d→%d · %d비늘"%[m.aqua_capacity(),m.AQUA_CAP[m.aqua_lv+1],m.AQUA_COST[m.aqua_lv]],Vector2(195,expand.position.y+29),7,Color("f0c46e") if m.gold>=m.AQUA_COST[m.aqua_lv] else Color("e89c85"),true,114)
+		m._text("%d비늘"%m.AQUA_COST[m.aqua_lv],Vector2(tx,expand.position.y+27),10,Color("f0c46e") if m.gold>=m.AQUA_COST[m.aqua_lv] else Color("e89c85"),true,84)
 		v.rects.rows.append([expand,"aexpand"])
-	else: m._text(m.FACILITIES.lock_label(m,"aexpand"),Vector2(195,expand.position.y+29),7,Color("cfe6e0"),true,110)
+	else: m._text(m.FACILITIES.lock_label(m,"aexpand"),Vector2(tx,expand.position.y+27),10,Color("cfe6e0"),true,84)
 	m._text(v.aqua_notice if v.aqua_notice!="" else "쉬는 동안에도 최대 %d시간 수입" % m.AQUARIUM_OFFLINE_HOURS,Vector2(135,r.end.y-13),9,Color("6e5c49"),true,232)
 
 func _manage(v, m, r: Rect2, y: float) -> void:
