@@ -344,38 +344,57 @@ func _dot(m, room: Rect2, c: int, p: Vector2, s: Vector2, col: Color) -> void:
 	var dy: float = _map(c, p.y)
 	if dy >= 0: m._ui_rect(Rect2((room.position + Vector2(p.x, dy)).round(), s), col)
 
-## 선반 물건: 전구 반짝, 하트 두근, 구슬 빛, 온도계·게이지 오르내림, 버튼 깜빡, 병 속 기포
+## 선반 물건: 그림 속 실제 위치에 맞춰 전구 반짝, 하트 두근, 구슬 빛, 온도계·게이지·눈금판 오르내림, 버튼 깜빡, 병 속 기포
+const HEART_ROWS: = [[112, 8, 10], [112, 14, 16], [113, 7, 8], [113, 10, 11], [113, 13, 17], [114, 7, 7], [114, 9, 17], [115, 7, 17], [116, 7, 17], [117, 8, 16], [118, 9, 15], [119, 10, 14], [120, 11, 13], [121, 12, 12]]
+
 func _gadgets(m, room: Rect2) -> void:
 	var t: float = m.ui_clock
-	var bulbs := [[0, Vector2(15, 18)], [0, Vector2(32, 20)], [1, Vector2(49, 18)], [1, Vector2(192, 18)], [2, Vector2(206, 20)], [2, Vector2(228, 18)]]
+	# 전구 6개: 각자 다른 박자로 부드럽게 숨 쉬듯 반짝
+	var bulbs := [[0, Vector2(14, 20)], [0, Vector2(31, 20)], [1, Vector2(49, 18)], [1, Vector2(193, 20)], [2, Vector2(210, 21)], [2, Vector2(227, 20)]]
 	for i in bulbs.size():
-		var a: float = 0.15 + 0.35 * (0.5 + 0.5 * sin(t * 2.3 + i * 1.7))
-		_dot(m, room, bulbs[i][0], bulbs[i][1] - Vector2(2, 2), Vector2(5, 5), Color(1, 0.9, 0.5, a * 0.5))
-		_dot(m, room, bulbs[i][0], bulbs[i][1] - Vector2(1, 1), Vector2(3, 3), Color(1, 0.95, 0.7, a))
-	var beat: float = fposmod(t, 1.2)
-	var pulse: float = maxf(0.0, 1.0 - beat / 0.25) + maxf(0.0, 1.0 - absf(beat - 0.32) / 0.12) * 0.6
-	_dot(m, room, 0, Vector2(6, 109), Vector2(13, 12), Color(1, 0.6, 0.7, 0.35 * pulse))
+		var a: float = 0.5 + 0.5 * sin(t * 1.9 + i * 2.1)
+		var c: int = bulbs[i][0]
+		var b: Vector2 = bulbs[i][1]
+		_dot(m, room, c, b - Vector2(3, 3), Vector2(7, 7), Color(1, 0.88, 0.5, 0.06 + 0.1 * a))
+		_dot(m, room, c, b - Vector2(2, 2), Vector2(5, 5), Color(1, 0.92, 0.6, 0.1 + 0.16 * a))
+		_dot(m, room, c, b - Vector2(1, 1), Vector2(3, 3), Color(1, 0.98, 0.85, 0.3 + 0.35 * a))
+	# 하트: 모양 그대로 두근
+	var beat: float = fposmod(t, 1.3)
+	var pulse: float = maxf(0.0, 1.0 - beat / 0.22) + maxf(0.0, 1.0 - absf(beat - 0.3) / 0.12) * 0.6
+	for hr in HEART_ROWS:
+		_dot(m, room, 0, Vector2(hr[1], hr[0]), Vector2(hr[2] - hr[1] + 1, 1), Color(1, 0.78, 0.82, 0.5 * pulse))
+	# 구슬: 가장자리를 도는 반짝임
 	var oa: float = t * 1.6
-	_dot(m, room, 0, Vector2(12 + roundf(cos(oa) * 3), 129 + roundf(sin(oa) * 3)), Vector2(1, 1), Color(1, 1, 1, 0.9))
-	var lv: int = 3 + int(round(5.0 * (0.5 + 0.5 * sin(t * 0.8))))
-	_dot(m, room, 0, Vector2(12, 145), Vector2(1, 10), Color("e9f3f4"))
-	_dot(m, room, 0, Vector2(12, 155 - lv), Vector2(1, lv), Color("d8434e"))
+	_dot(m, room, 0, Vector2(12 + roundf(cos(oa) * 3), 133 + roundf(sin(oa) * 3)), Vector2(1, 1), Color(1, 1, 1, 0.85))
+	# 온도계: 눈금 안쪽만 다시 그려 수은이 오르내림
+	var lv: int = 2 + int(round(6.0 * (0.5 + 0.5 * sin(t * 0.8))))
+	_dot(m, room, 0, Vector2(12, 144), Vector2(2, 9), Color("a1f6f1"))
+	_dot(m, room, 0, Vector2(12, 153 - lv), Vector2(1, lv), Color("dc4047"))
+	# 왼쪽 아래 두 표시등
 	for k in 2:
 		var on: bool = int(t * 1.5) % 2 == k
-		_dot(m, room, 0, Vector2(14, 184 if k == 0 else 227), Vector2(7, 4), Color(1, 0.95, 0.6, 0.45 if on else 0.0))
-	var lit: int = int(t * 2.5) % 5
-	for k in 4:
-		_dot(m, room, 2, Vector2(219 + k * 4, 44), Vector2(3, 4), Color("7ff5ff") if k < lit else Color("1d4250"))
-	var fill: int = 6 + int(round(12.0 * (0.5 + 0.5 * sin(t * 0.7))))
-	_dot(m, room, 2, Vector2(214, 182), Vector2(20, 4), Color("26303a"))
-	_dot(m, room, 2, Vector2(214, 182), Vector2(fill, 4), Color("f2a33a"))
-	var nx: float = 220.0 + roundf(sin(t * 1.1) * 6.0)
-	_dot(m, room, 2, Vector2(nx, 193), Vector2(1, 5), Color("2b3640"))
+		_dot(m, room, 0, Vector2(14, 182) if k == 0 else Vector2(15, 229), Vector2(8, 4) if k == 0 else Vector2(6, 4), Color(1, 0.95, 0.6, 0.4 if on else 0.0))
+	# 오른쪽 위 눈금 표시: 5칸이 차올랐다 비워짐
+	var lit: int = int(t * 2.5) % 6
+	for k in 5:
+		_dot(m, room, 2, Vector2(223 + k * 3, 43), Vector2(2, 5), Color("7ff5ff") if k < lit else Color("2f4a52"))
+	# 주황 게이지: 틀 안쪽(219~236, 184~187)만 채우고 비움
+	var fill: int = 3 + int(round(14.0 * (0.5 + 0.5 * sin(t * 0.7))))
+	_dot(m, room, 2, Vector2(219, 184), Vector2(18, 4), Color("222937"))
+	_dot(m, room, 2, Vector2(219, 184), Vector2(fill, 2), Color("f3c85e"))
+	_dot(m, room, 2, Vector2(219, 186), Vector2(fill, 2), Color("c66b08"))
+	# 바늘 눈금판: 유리 안쪽(219~236, 195~199)을 다시 칠하고 바늘이 좌우로
+	_dot(m, room, 2, Vector2(219, 195), Vector2(18, 2), Color("6db8a7"))
+	_dot(m, room, 2, Vector2(219, 197), Vector2(18, 3), Color("cefdf9"))
+	var nx: float = 227.0 + roundf(sin(t * 1.1) * 7.0)
+	_dot(m, room, 2, Vector2(nx, 195), Vector2(1, 5), Color("222937"))
+	# 빨강·초록 버튼 번갈아 켜짐
 	var blink: bool = int(t * 2.0) % 2 == 0
-	_dot(m, room, 2, Vector2(212, 208), Vector2(9, 9), Color(1, 0.7, 0.7, 0.4 if blink else 0.0))
-	_dot(m, room, 2, Vector2(228, 208), Vector2(9, 9), Color(0.7, 1, 0.7, 0.0 if blink else 0.4))
+	_dot(m, room, 2, Vector2(218, 212), Vector2(7, 9), Color(1, 0.7, 0.7, 0.35 if blink else 0.0))
+	_dot(m, room, 2, Vector2(231, 212), Vector2(7, 9), Color(0.75, 1, 0.7, 0.0 if blink else 0.35))
+	# 병 속 기포: 유리병 안에서 올라감
 	for k in 3:
-		var jx: float = [214.0, 229.0, 230.0][k];var jy0: float = [72.0, 72.0, 150.0][k]
+		var jx: float = [220.0, 232.0, 232.0][k];var jy0: float = [71.0, 71.0, 152.0][k]
 		var ph: float = fposmod(t * 0.7 + k * 0.37, 1.0)
-		_dot(m, room, 2, Vector2(jx, jy0 - roundf(ph * 10.0)), Vector2(1, 1), Color(0.85, 1, 1, 0.8 * (1.0 - ph)))
+		_dot(m, room, 2, Vector2(jx + (1 if k == 1 else 0), jy0 - roundf(ph * 8.0)), Vector2(1, 1), Color(0.85, 1, 1, 0.8 * (1.0 - ph)))
 	m._text("수족관", room.position + Vector2(122, _map(1, 25)), 12, Color("f6d58f"), true, 70)
