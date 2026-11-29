@@ -1,6 +1,6 @@
 extends RefCounted
 # View-only grouping. The original bag specimens and their individual values stay intact.
-const PITCH := 50.0
+const PITCH := 54.0
 var scroll := 0.0
 var detail_scroll := 0.0
 var viewport := Rect2()
@@ -84,17 +84,17 @@ func draw(m) -> void:
 	if groups_cache.is_empty(): m._text("보관통이 비었어요",viewport.get_center(),11,Color("7c6448"),true,210)
 	for i in groups_cache.size():
 		var yy: float=viewport.position.y+i*PITCH-roundf(scroll)
-		var row:=Rect2(viewport.position.x,yy,230,46)
+		var row:=Rect2(viewport.position.x,yy,230,50)
 		if row.position.y<viewport.position.y or row.end.y>viewport.end.y: continue
 		var g: Dictionary=groups_cache[i]
 		m._ui_style_box(m.sb_chip,row)
-		var image_box:=Rect2(row.position+Vector2(12,6),Vector2(34,34))
+		var image_box:=Rect2(row.position+Vector2(12,8),Vector2(34,34))
 		var actual: Rect2=m._ui_fish(int(g.sp),image_box)
 		image_bounds.append({"row":row,"box":image_box,"image":actual})
-		m._text(m.FISH_NAME[int(g.sp)],row.position+Vector2(54,16),11,Color("382619"),false,166)
-		badge(m,int(g.grade),Rect2(row.position+Vector2(54,22),Vector2(58,20)))
-		m._text("%d마리"%g.indices.size(),row.position+Vector2(121,36),9,Color("513b29"),false,38)
-		m._text(weight(m,g),Vector2(row.end.x-34,row.position.y+36),9,Color("7c6448"),true,64)
+		m._text(m.FISH_NAME[int(g.sp)],row.position+Vector2(54,18),11,Color("382619"),false,166)
+		badge(m,int(g.grade),Rect2(row.position+Vector2(54,24),Vector2(58,20)))
+		m._text("%d마리"%g.indices.size(),row.position+Vector2(121,40),9,Color("513b29"),false,38)
+		m._text(weight(m,g),Vector2(row.end.x-34,row.position.y+40),9,Color("7c6448"),true,64)
 		rows.append({"rect":row,"sp":int(g.sp),"grade":int(g.grade)})
 	scrollbar(m,viewport,scroll,max_scroll(),groups_cache.size())
 	m._text("%s / %s"%[m._wtxt(m.bag_weight()),m._wtxt(m.bag_cap())],Vector2(135,r.end.y-27),10,Color("513b29"),true,226)
@@ -126,13 +126,13 @@ func draw_detail(m) -> void:
 	detail_scroll=clampf(detail_scroll,0,max_scroll(true))
 	for i in detail_indices.size():
 		var yy: float=detail_viewport.position.y+i*PITCH-roundf(detail_scroll)
-		var row:=Rect2(detail_viewport.position.x,yy,210,45)
+		var row:=Rect2(detail_viewport.position.x,yy,210,49)
 		if row.position.y<detail_viewport.position.y or row.end.y>detail_viewport.end.y: continue
 		var f: Dictionary=m.bag[int(detail_indices[i])]
 		m._ui_style_box(m.sb_chip,row)
-		m._text("%d번 · %.1fcm"%[i+1,float(f.get("len",0))],row.position+Vector2(8,16),10,Color("513b29"),false,122)
-		m._text(m._wtxt(float(f.w)),row.position+Vector2(172,16),10,Color("513b29"),true,58)
-		m._text("판매가 %d 비늘"%int(f.get("price",0)),row.position+Vector2(8,34),9,Color("7c6448"),false,192)
+		m._text("%d번 · %.1fcm"%[i+1,float(f.get("len",0))],row.position+Vector2(8,18),10,Color("513b29"),false,122)
+		m._text(m._wtxt(float(f.w)),row.position+Vector2(172,18),10,Color("513b29"),true,58)
+		m._text("판매가 %d 비늘"%int(f.get("price",0)),row.position+Vector2(8,37),9,Color("7c6448"),false,192)
 	scrollbar(m,detail_viewport,detail_scroll,max_scroll(true),detail_indices.size())
 	var stats:=Rect2(31,r.end.y-43,102,27);var close:=Rect2(139,r.end.y-43,99,27)
 	for button in [stats,close]: m._ui_style_box(m.sb_btn,button)

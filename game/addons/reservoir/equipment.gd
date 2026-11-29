@@ -146,25 +146,25 @@ func draw_inventory(m, r: Rect2, tab: String) -> void:
 	m._text("현재 장착 중인 장비 · 탈착하면 인벤토리로" if equipped else "어혼 주머니 · 장비 · 파츠 · 미끼", Vector2(135, r.position.y + 86), 9, Color("6c5843"), true, 218)
 	for i in list.size():
 		var d: Dictionary = list[i]
-		var row := Rect2(inventory_viewport.position+Vector2(0,i*36-roundf(float(inventory_scroll[tab]))),Vector2(218,33))
+		var row := Rect2(inventory_viewport.position+Vector2(0,i*44-roundf(float(inventory_scroll[tab]))),Vector2(218,40))
 		if row.position.y<inventory_viewport.position.y or row.end.y>inventory_viewport.end.y: continue
 		m._ui_style_box(m.sb_chip, row)
-		if d.icon: m._ui_texture_rect(d.icon, Rect2(row.position + Vector2(4, 3), Vector2(26, 26)))
-		m._text(d.name, row.position + Vector2(36, 13), 10, Color("513b29"), false, 124)
-		m._text(d.desc, row.position + Vector2(36, 26), 8, Color("77644d"), false, 124)
-		if d.key=="pouch": button(m,Rect2(row.end.x-49,row.position.y+4,45,25),"열기","pouch")
-		if ":" in str(d.key): button(m, Rect2(row.end.x - 49, row.position.y + 4, 45, 25), "탈착" if equipped else "장착", ("off:" if equipped else "on:") + d.key)
+		if d.icon: m._ui_texture_rect(d.icon, Rect2(row.position + Vector2(7, 8), Vector2(24, 24)))
+		m._text(d.name, row.position + Vector2(40, 16), 10, Color("513b29"), false, 124)
+		m._text(d.desc, row.position + Vector2(40, 31), 8, Color("77644d"), false, 124)
+		if d.key=="pouch": button(m,Rect2(row.end.x-51,row.position.y+7,45,26),"열기","pouch")
+		if ":" in str(d.key): button(m, Rect2(row.end.x - 51, row.position.y + 7, 45, 26), "탈착" if equipped else "장착", ("off:" if equipped else "on:") + d.key)
 	if list.is_empty(): m._text("장착한 장비가 없어요", Vector2(135, r.position.y + 170), 12, Color("77644d"), true, 210)
 	var maximum: float=inventory_max_scroll()
 	if maximum>0:
-		var thumb: float=maxf(20,inventory_viewport.size.y*inventory_viewport.size.y/(list.size()*36.0))
+		var thumb: float=maxf(20,inventory_viewport.size.y*inventory_viewport.size.y/(list.size()*44.0))
 		m._ui_rect(Rect2(inventory_viewport.end.x+2,inventory_viewport.position.y,2,inventory_viewport.size.y),Color("d3c39e"))
 		m._ui_rect(Rect2(inventory_viewport.end.x+2,inventory_viewport.position.y+float(inventory_scroll[tab])/maximum*(inventory_viewport.size.y-thumb),2,thumb),Color("9d7c4c"))
 	m._text("보유 %d개 · 위아래로 밀어서 보기"%list.size(),Vector2(135,r.end.y-24),9,Color("6c5843"),true,218)
 	if m.ui_clock - notice_at < 3.5: m._text(notice, Vector2(135, r.end.y - 7), 8, Color("a34a40"), true, 220)
 
 func inventory_max_scroll() -> float:
-	return maxf(0,inventory_count*36.0-inventory_viewport.size.y)
+	return maxf(0,inventory_count*44.0-inventory_viewport.size.y)
 
 func scroll_inventory(delta: float) -> void:
 	inventory_scroll[inventory_tab]=clampf(float(inventory_scroll[inventory_tab])+delta,0,inventory_max_scroll())
