@@ -309,7 +309,7 @@ func draw(m, h: float) -> void :
 	backdrop.s = {"ox": m.ox, "vw": m.VW, "h": h, "o": o, "t": t, "cam": camera_x}
 	backdrop.queue_redraw()
 	if not is_instance_valid(bird_layer):
-		bird_layer = Node2D.new();bird_layer.set_script(preload("res://addons/reservoir/village_bird_layer.gd"));bird_layer.v = self;bird_layer.z_index = 4;m.add_child(bird_layer)
+		bird_layer = Node2D.new();bird_layer.set_script(preload("res://addons/reservoir/village_bird_layer.gd"));bird_layer.v = self;bird_layer.z_index = 5;m.add_child(bird_layer)
 	bird_layer.visible = m.scene == "village" and shop == ""
 	bird_layer.s = {"vw": m.VW, "top": m.top_y + 165.0, "shore": o.y - 22, "t": t, "cam": camera_x, "water": o.y + 64.0}
 	bird_layer.queue_redraw()
