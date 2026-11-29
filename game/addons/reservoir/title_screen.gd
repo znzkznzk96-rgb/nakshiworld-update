@@ -193,12 +193,23 @@ func _lightning(n: Node2D, h: float) -> void :
 	var age: float = last_flash.age
 	var a: float = pulse
 	if age > 0.1 and age < 0.2 and last_flash.event >= 0: a = maxf(a, POWER[index] * 0.55 * (1.0 - absf(age - 0.15) / 0.05))
-	if a < 0.035: return
+	var ghost: float = 0.0
+	if last_flash.event >= 0 and age > 0.18 and age < 0.9: ghost = POWER[index] * 0.5 * pow(1.0 - (age - 0.18) / 0.72, 2.0)
+	if a < 0.035 and ghost < 0.02: return
 	var sv: int = cycle * 31 + index * 7
 	var top: Vector2 = Vector2(roundf(150 + fposmod(cycle * 41 + index * 23, 90)), 0)
 	var bottom_y: float = h * (0.30 if index == 2 else 0.20)
 	var trunk: = _bolt_path(sv, top, Vector2(top.x + float(hash(Vector2i(sv, 99)) % 41) - 20.0, bottom_y), 14.0)
-	_bolt_draw(n, trunk, a, 2 if index == 2 else 1)
+	if a >= 0.035:
+		for q in range(2, trunk.size(), 3):
+			var gp: Vector2 = trunk[q]
+			n.draw_circle(gp, 26.0, Color(0.45, 0.7, 1, a * 0.045))
+			n.draw_circle(gp, 14.0, Color(0.6, 0.82, 1, a * 0.07))
+			n.draw_circle(gp, 6.0, Color(0.9, 0.96, 1, a * 0.1))
+		_bolt_draw(n, trunk, a, 2 if index == 2 else 1)
+	elif ghost > 0.0:
+		n.draw_polyline(trunk, Color(0.45, 0.62, 0.95, ghost * 0.5), 3)
+		n.draw_polyline(trunk, Color(0.8, 0.9, 1, ghost), 1)
 	var count: int = 5 if index == 2 else 2
 	for b in count:
 		var at: int = int(trunk.size() * (0.32 + 0.6 * float(b) / count))
@@ -207,11 +218,12 @@ func _lightning(n: Node2D, h: float) -> void :
 		var side: float = 1.0 if hash(Vector2i(sv, 200 + b)) % 2 == 0 else -1.0
 		var len: float = (bottom_y - o.y) * (0.45 + float(hash(Vector2i(sv, 300 + b)) % 40) / 100.0)
 		var branch: = _bolt_path(sv * 5 + b, o, o + Vector2(side * (14.0 + len * 0.35), len), 8.0)
-		_bolt_draw(n, branch, a * 0.85, 1)
+		if a >= 0.035: _bolt_draw(n, branch, a * 0.85, 1)
+		elif ghost > 0.0: n.draw_polyline(branch, Color(0.7, 0.82, 1, ghost * 0.7), 1)
 		if index == 2 and branch.size() > 3 and b % 2 == 0:
 			var o2: Vector2 = branch[branch.size() / 2]
 			var twig: = _bolt_path(sv * 11 + b, o2, o2 + Vector2(-side * 10.0, len * 0.4), 5.0)
-			n.draw_polyline(twig, Color(0.75, 0.88, 1, a * 0.6), 1)
+			n.draw_polyline(twig, Color(0.75, 0.88, 1, maxf(a * 0.6, ghost * 0.5)), 1)
 	n.draw_rect(Rect2(0, 0, 270, h * 0.36), Color(0.65, 0.8, 1, pulse * 0.095))
 func paint(kind: String, n: Node2D, m) -> void :
 	var h: float = m.get_viewport_rect().size.y; var water: float = h * 0.36
