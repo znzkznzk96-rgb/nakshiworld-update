@@ -396,6 +396,8 @@ func draw(m, h: float) -> void :
 
 	birds.draw_sparrows(m, o, t, base_xf)
 	pets.draw_animals(m, o, t, base_xf, func(x): return _visible(x, 30))
+	pets.draw_butterflies(m, o, t, base_xf, func(x): return _visible(x, 30))
+	pets.draw_perch(m, o, t, base_xf, func(x): return _visible(x, 30))
 	for r in res + locals:
 		visitors.sync(self, m, r, o)
 		if r.state != 1 and _visible(r.x, 24):

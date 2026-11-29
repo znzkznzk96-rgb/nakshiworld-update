@@ -12,8 +12,9 @@ var tex: = {}
 
 func _t(n: String) -> Texture2D:
 	if not tex.has(n):
+		var path: String = "res://art/rift/bird_gull_sheet.json" if n == "gullfly_sheet" else "res://art/rift/pet_" + n + ".json"
 		var img: = Image.new()
-		img.load_png_from_buffer(Marshalls.base64_to_raw(FileAccess.get_file_as_string("res://art/rift/pet_" + n + ".json")))
+		img.load_png_from_buffer(Marshalls.base64_to_raw(FileAccess.get_file_as_string(path)))
 		tex[n] = ImageTexture.create_from_image(img)
 	return tex[n]
 
@@ -33,13 +34,65 @@ func draw_animals(m, o: Vector2, t: float, base: Transform2D, visible_fn: Callab
 		var x: float = lerpf(x0, x1, minf(u / 0.55, 1.0))
 		var dir: float = -1.0 if x1 < x0 else 1.0
 		if not visible_fn.call(x): continue
-		var frame: int = int(t * 5.0 + i) % 2 if walking else 0
-		var tx: Texture2D = _t(a[0] + "_" + str(frame))
-		var sz: Vector2 = tx.get_size()
-		var bob: float = -absf(sin(t * 10.0 + i)) if walking else 0.0
-		var p: Vector2 = (o + Vector2(x, a[3] + bob)).round()
+		var frame: int = int(t * 10.0 + i * 3) % 8 if walking else 0
+		var tx: Texture2D = _t(a[0] + "_walk")
+		var fw: float = tx.get_width() / 8.0
+		var fh: float = tx.get_height()
+		var p: Vector2 = (o + Vector2(x, a[3])).round()
 		m.draw_set_transform_matrix(base * Transform2D(0.0, Vector2(dir, 1.0), 0.0, p))
-		m.draw_texture(tx, Vector2(-sz.x / 2.0, -sz.y))
+		m.draw_texture_rect_region(tx, Rect2(-fw / 2.0, -fh, fw, fh), Rect2(frame * fw, 0, fw, fh))
+	m.draw_set_transform_matrix(base)
+
+# 풀밭 위를 팔랑거리는 나비 3마리. 날갯짓 8장.
+const BUTTERFLIES: = [[515.0, -26.0, 0.0], [1155.0, -30.0, 2.1], [800.0, -38.0, 4.2]]
+
+func draw_butterflies(m, o: Vector2, t: float, base: Transform2D, visible_fn: Callable) -> void:
+	var tx: Texture2D = _t("butterfly")
+	var fw: float = tx.get_width() / 8.0
+	var fh: float = tx.get_height()
+	for b in BUTTERFLIES:
+		var ph: float = b[2]
+		var pos: Vector2 = Vector2(b[0] + sin(t * 0.45 + ph) * 46.0 + sin(t * 1.1 + ph) * 7.0, b[1] + sin(t * 0.8 + ph * 2.0) * 13.0 + sin(t * 3.0 + ph) * 3.0)
+		if not visible_fn.call(pos.x): continue
+		var dir: float = 1.0 if cos(t * 0.45 + ph) >= 0.0 else -1.0
+		var fr: int = int(t * 11.0 + ph * 2.0) % 8
+		m.draw_set_transform_matrix(base * Transform2D(0.0, Vector2(dir, 1.0), 0.0, (o + pos).round()))
+		m.draw_texture_rect_region(tx, Rect2(-fw / 2.0, -fh / 2.0, fw, fh), Rect2(fr * fw, 0, fw, fh))
+	m.draw_set_transform_matrix(base)
+
+# 선착장 쪽 말뚝에 앉아 있다가 날아가는 갈매기. 앉기·날아오르기는 픽셀랩 13장, 날아간 뒤에는 하늘 갈매기 날갯짓을 쓴다.
+const PERCH_X: = 660.0
+const PERCH_Y: = 24.0
+const PERCH_CYCLE: = 24.0
+
+func draw_perch(m, o: Vector2, t: float, base: Transform2D, visible_fn: Callable) -> void:
+	if not visible_fn.call(PERCH_X): return
+	var tx: Texture2D = _t("gullperch")
+	var fw: float = tx.get_width() / 13.0
+	var fh: float = tx.get_height()
+	var u: float = fposmod(t, PERCH_CYCLE)
+	var frame: int = 12
+	var alpha: float = 1.0
+	if u < 10.0:
+		frame = 0
+		if fposmod(t, 4.3) < 0.35: frame = 1 + int(t / 4.3) % 3
+	elif u < 10.9:
+		frame = 4 + mini(int((u - 10.0) / 0.9 * 6.0), 5)
+	elif u > 22.5:
+		frame = 0
+		alpha = (u - 22.5) / 1.5
+	var p: Vector2 = (o + Vector2(PERCH_X, PERCH_Y)).round()
+	m.draw_set_transform_matrix(base * Transform2D(0.0, Vector2.ONE, 0.0, p))
+	m.draw_texture_rect_region(tx, Rect2(-fw / 2.0, -fh, fw, fh), Rect2(frame * fw, 0, fw, fh), Color(1, 1, 1, alpha))
+	if u >= 10.9 and u < 15.5:
+		var v: float = (u - 10.9) / 4.6
+		var gt: Texture2D = _t("gullfly_sheet")
+		var gw: float = gt.get_width() / 8.0
+		var gh: float = gt.get_height()
+		var gp: Vector2 = Vector2(2.0 + v * 150.0, -fh + 6.0 - v * 90.0 - sin(v * 6.0) * 4.0)
+		var gf: int = int(t * 12.0) % 8
+		m.draw_set_transform_matrix(base * Transform2D(0.0, Vector2.ONE, 0.0, (p + gp).round()))
+		m.draw_texture_rect_region(gt, Rect2(-gw / 2.0, -gh / 2.0, gw, gh), Rect2(gf * gw, 0, gw, gh), Color(1, 1, 1, 1.0 - maxf(0.0, v - 0.7) / 0.3))
 	m.draw_set_transform_matrix(base)
 
 # 물 위로 가끔 뛰어오르는 물고기(은빛 물고기, 비단잉어). 화면 좌표(c)에 그린다. wy는 물 표면 높이.
