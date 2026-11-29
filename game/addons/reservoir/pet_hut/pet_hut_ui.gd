@@ -791,7 +791,7 @@ func _draw_plans_tab(body: Rect2) -> void:
 	var lv := Rect2(b.x + 4, b.y + 26, body.size.x - 8, 196)
 	rects["list"] = lv
 	_clip = lv
-	_plan_max = maxf(0.0, list.size() * 42.0 + 2.0 - lv.size.y)
+	_plan_max = maxf(0.0, list.size() * 42.0 + 8.0 - lv.size.y)
 	plan_scroll = clampf(plan_scroll, 0.0, _plan_max)
 	for n in list.size():
 		var k: String = list[n]
