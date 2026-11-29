@@ -148,137 +148,23 @@ func _effects(m, r: Rect2, front: bool) -> void:
 			m._ui_polygon(pts,PackedColorArray([col,col,Color(col,0),Color(col,0)]))
 
 	else:
-		# Bubble positions wrap inside the water and never touch the frame.
-		for i in 12:
-			var x: float=r.position.x+5+fposmod(i*37.0,r.size.x-10)+sin(t+i)*1.5
-			var y: float=r.end.y-fposmod(t*(6+i%3)+i*19,r.size.y-4)
-			var p:=Vector2(roundf(x),roundf(y))
-			m._ui_rect(Rect2(p,Vector2(1,2)),Color(.7,.96,.96,.5))
-			m._ui_rect(Rect2(p+Vector2(1,-1),Vector2(2,1)),Color(.7,.96,.96,.35))
+		# 공기방울: 크기·속도가 제각각이고, 올라가며 좌우로 살랑거린다. 물 안에서만 보이고 맨 위에서 사라진다.
+		for i in 14:
+			var big: int = 2 + i % 3
+			var spd: float = 7.0 + float(i * 5 % 9)
+			var travel: float = r.size.y - 8.0
+			var rise: float = fposmod(t * spd + i * 23.0, travel)
+			var x: float = r.position.x + 8.0 + fposmod(i * 41.0, r.size.x - 16.0) + sin(t * 1.1 + i * 1.7) * 3.0
+			var y: float = r.end.y - 6.0 - rise
+			var fade: float = clampf(rise / 14.0, 0.0, 1.0) * clampf((travel - rise) / 18.0, 0.0, 1.0)
+			var p: = Vector2(roundf(x), roundf(y))
+			var ring: = Color(0.78, 0.97, 1.0, 0.55 * fade)
+			m._ui_rect(Rect2(p + Vector2(1, 0), Vector2(big - 2, 1)), ring)
+			m._ui_rect(Rect2(p + Vector2(1, big - 1), Vector2(big - 2, 1)), ring)
+			m._ui_rect(Rect2(p + Vector2(0, 1), Vector2(1, big - 2)), ring)
+			m._ui_rect(Rect2(p + Vector2(big - 1, 1), Vector2(1, big - 2)), ring)
+			m._ui_rect(Rect2(p + Vector2(1, 1), Vector2(1, 1)), Color(1, 1, 1, 0.85 * fade))
 
-func draw(v, m, r: Rect2, y: float) -> void:
-	v.commerce.feedback_rect=Rect2(18,r.end.y-25,234,18);v.commerce.feedback_dark=false
-	var chip:=Rect2(13,y-6,244,25)
-	RS.frame(m,chip,Color("f3e5c5"))
-	m._text("%d / %d마리 · 분당 %.1f 비늘"%[m.aqua_count(),m.aqua_capacity(),m.aqua_rate()],chip.get_center()+Vector2(0,4),10,RS.INK,true,232)
-	if v.pick_slot>=0 or v.aqua_manage:
-		v.active_style.ink=Color("513b29")
-		fish_rects.clear();room_bounds=Rect2();swim_bounds=Rect2()
-		m._ui_rect(Rect2(14,y+21,242,r.end.y-y-27),Color("e6eee4"))
-		_manage(v,m,r,y+22)
-		return
-	room_bounds=Rect2(13,y+20,244,floorf(r.size.y-142))
-	_tank(m,room_bounds)
-	var water:=Rect2(room_bounds.position+Vector2(44,_map(1,40)),Vector2(152,_map(1,214)-_map(1,40)))
-	_effects(m,water,false)
-	if effects_enabled: _plants(m,room_bounds);_gadgets(m,room_bounds)
-	swim_bounds=Rect2(water.position+Vector2(6,6),water.size-Vector2(12,32))
-	fish_rects.clear()
-	var visible_index: int=0
-	for i in m.aqua.size():
-		var f=m.aqua[i]
-		if f==null: continue
-		var phase: float=fposmod(m.ui_clock*(.018+(i%4)*.002)+i*.618034,2.0)
-		var travel: float=phase if phase<=1 else 2-phase
-		var lanes: int=mini(4,maxi(1,m.aqua_count()))
-		var fishw: float=clampf(20+sqrt(float(f.get("len",20)))*2,24,minf(38,20+64/sqrt(maxi(1,m.aqua_count()))))
-		var fishh: float=minf(16,swim_bounds.size.y/lanes-2)
-		var lane: float=(visible_index%lanes+.5)/lanes
-		var center:=Vector2(swim_bounds.position.x+fishw/2+travel*(swim_bounds.size.x-fishw),swim_bounds.position.y+lane*swim_bounds.size.y)
-		center.y+=sin(m.ui_clock*.4+i)*minf(2,(swim_bounds.size.y/lanes-fishh)/2)
-		var box:=Rect2((center-Vector2(fishw,fishh)/2).round(),Vector2(fishw,fishh))
-		_fish(m,f,box,phase>1)
-		fish_rects.append([box,i])
-		if i==v.aqua_selected:
-			m._ui_rect(Rect2(box.position-Vector2(1,2),Vector2(4,1)),Color("ffdf8d"))
-			m._ui_rect(Rect2(box.end+Vector2(-3,1),Vector2(4,1)),Color("ffdf8d"))
-		visible_index+=1
-	_effects(m,water,true)
-	for j in range(fish_rects.size()-1,-1,-1): v.rects.rows.append([fish_rects[j][0],"afish:%d"%fish_rects[j][1]])
-	var info: String="물고기를 눌러 살펴보세요" if m.aqua_count()>0 else "물고기를 넣어 전시를 시작해 보세요"
-	if v.aqua_selected>=0 and v.aqua_selected<m.aqua.size() and m.aqua[v.aqua_selected]!=null:
-		var f: Dictionary=m.aqua[v.aqua_selected]
-		info="%s · %s · %.1fcm"%[m.FISH_NAME[int(f.sp)],m.GRADE_N[int(f.grade)],float(f.len)]
-	m._text(info,Vector2(135,room_bounds.end.y+14),9,v.active_style.ink,true,232)
-	var buttons_y: float=room_bounds.end.y+20
-	var manage:=Rect2(15,buttons_y,116,36)
-	var expand:=Rect2(135,buttons_y,120,36)
-	RS.draw_art(m,"button",manage);RS.draw_art(m,"button",expand)
-	_icon(m,"manage",Rect2(manage.position+Vector2(6,7),Vector2(22,22)))
-	m._text("물고기 관리",manage.get_center()+Vector2(12,4),10,Color("fff0d1"),true,82)
-	v.rects.rows.append([manage,"amanage"])
-	_icon(m,"expand",Rect2(expand.position+Vector2(4,5),Vector2(19,19)))
-	m._text("수족관 확장",Vector2(201,expand.position.y+14),9,Color("fff0d1"),true,91)
-	if m.FACILITIES.unlocked(m,"aexpand"):
-		m._text("%d→%d · %d비늘"%[m.aqua_capacity(),m.AQUA_CAP[m.aqua_lv+1],m.AQUA_COST[m.aqua_lv]],Vector2(195,expand.position.y+29),7,Color("f0c46e") if m.gold>=m.AQUA_COST[m.aqua_lv] else Color("e89c85"),true,114)
-		v.rects.rows.append([expand,"aexpand"])
-	else: m._text(m.FACILITIES.lock_label(m,"aexpand"),Vector2(195,expand.position.y+29),7,Color("cfe6e0"),true,110)
-	m._text(v.aqua_notice if v.aqua_notice!="" else "쉬는 동안에도 최대 %d시간 수입" % m.AQUARIUM_OFFLINE_HOURS,Vector2(135,r.end.y-13),9,Color("6e5c49"),true,232)
-
-func _manage(v, m, r: Rect2, y: float) -> void:
-	_button(v,m,Rect2(24,y+3,107,26),"보관통 · 넣기","alist_bag")
-	_button(v,m,Rect2(139,y+3,107,26),"전시 중 · 빼기","alist_tank")
-	y+=37
-	var items: Array=[]
-	if list_bag:
-		for i in m.bag.size(): items.append(i)
-	else:
-		for i in m.aqua.size():
-			if m.aqua[i]!=null: items.append(i)
-	count=items.size();viewport=Rect2(24,y,222,maxf(0,r.end.y-69-y))
-	scroll=clampf(scroll,0,maximum())
-	for j in items.size():
-		var yy: float=y+j*44-scroll
-		if yy<viewport.position.y or yy+36>viewport.end.y: continue
-		var i: int=items[j]
-		var f: Dictionary=m.bag[i] if list_bag else m.aqua[i]
-		var allowed:bool=not list_bag or m.aqua_can_add(f)
-		v._row(m,r,yy,m.fish_tex[int(f.sp)],m.FISH_NAME[int(f.sp)],"%s · %.1fcm"%[m.GRADE_N[int(f.grade)],float(f.len)],("넣기" if allowed else "전시 중") if list_bag else "빼기",0,allowed,("put:" if list_bag else "take:")+str(i))
-	if items.is_empty(): m._text("보관통이 비었어요" if list_bag else "전시 중인 물고기가 없어요",Vector2(135,y+25),11,v.active_style.ink,true,220)
-	if maximum()>0:
-		var thumb:=maxf(12,viewport.size.y*viewport.size.y/(count*44.0-8))
-		m._ui_rect(Rect2(248,y,2,viewport.size.y),Color("bba387"))
-		m._ui_rect(Rect2(248,y+(viewport.size.y-thumb)*scroll/maximum(),2,thumb),Color("705139"))
-	m._text(v.aqua_notice if v.aqua_notice!="" else "주인은 종류별 1마리 · 밀어서 보기",Vector2(135,r.end.y-49),9,v.active_style.ink,true,222)
-	_button(v,m,Rect2(76,r.end.y-36,118,26),"수족관 보기","aback")
-func act(v, m, a: String) -> bool:
-	var k = a.split(":")
-	var i = int(k[1]) if k.size() > 1 else -1
-	match k[0]:
-		"amanage": v.aqua_manage = true;v.aqua_notice = "";list_bag=true;reset()
-		"alist_bag", "alist_tank": list_bag=k[0]=="alist_bag";reset();v.aqua_notice=""
-		"aback":
-			v.pick_slot=-1;v.aqua_manage=false;reset()
-		"afish": v.aqua_selected = i
-		"aprev", "anext":
-			var delta = 1 if k[0] == "anext" else -1
-			if v.pick_slot >= 0: v.aqua_pick_page = maxi(0, v.aqua_pick_page + delta)
-			else: v.aqua_page = maxi(0, v.aqua_page + delta)
-		"aexpand":
-			if m.aqua_expand(): v.aqua_notice = "수족관이 더 넓어졌어요!";m.play("catch")
-		"slot":
-			if i >= 0 and i < m.aqua.size() and m.aqua[i] == null: v.pick_slot = i;v.aqua_manage=true;list_bag=true;reset();v.aqua_notice = ""
-		"put":
-			if i<0 or i>=m.bag.size(): return true
-			if not m.aqua_can_add(m.bag[i]): v.aqua_notice="같은 종류의 주인은 1마리만 전시할 수 있어요";return true
-			var slot: int=m.aqua.find(null)
-			if slot<0: v.aqua_notice="수족관이 가득 찼어요";return true
-			var old_bag: Array=m.bag.duplicate(true)
-			var f: Dictionary=m.bag[i].duplicate(true);f.erase("shoulder")
-			m.aqua[slot]=f;m.bag.remove_at(i)
-			if not m._save_game(): m.bag=old_bag;m.aqua[slot]=null;v.aqua_notice="저장하지 못했어요";return true
-			v.pick_slot=-1;v.aqua_manage=true;v.aqua_notice="물고기가 수족관에 들어왔어요";m.play("splash_s",-6)
-		"take":
-			if i<0 or i>=m.aqua.size() or m.aqua[i]==null: return true
-			var f: Dictionary=m.aqua[i]
-			if float(f.w)>m.bag_cap()-m.bag_weight(): v.aqua_notice="보관통에 자리가 없어요";return true
-			m.bag.append(f);m.aqua[i]=null
-			if not m._save_game(): m.bag.pop_back();m.aqua[i]=f;v.aqua_notice="저장하지 못했어요";return true
-			v.aqua_notice="보관통으로 돌아왔어요"
-		_: return false
-	return true
-
-## 높이 h에 맞춘 기둥별 구간 [원본 시작, 원본 끝, 화면 시작, 화면 끝, 종류]
 func _layout(h: float) -> void:
 	tank_layout = []
 	for col in COLS:
