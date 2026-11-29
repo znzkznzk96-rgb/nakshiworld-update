@@ -40,7 +40,7 @@ func draw_sky(c, vw: float, top: float, shore: float, t: float, cam: float) -> v
 	_far_flocks(c, vw, top, shore, t)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 
-# 멀리 하늘 뒤쪽을 느릿하게 지나가는 철새 무리: 어두운 실루엣 V자 대형, 뒤에 흐린 잔상이 따라온다.
+# 멀리 하늘 뒤쪽을 느릿하게 지나가는 철새 무리: 어두운 실루엣 V자 대형.
 # [마리 수, 높이 비율, 속도(음수=왼쪽), 크기, 시작 위치]
 const FAR: = [[9, 0.22, 14.0, 0.42, 0.15], [6, 0.40, -10.0, 0.34, 0.65], [11, 0.12, 8.0, 0.30, 0.9]]
 
@@ -55,14 +55,11 @@ func _far_flocks(c, vw: float, top: float, shore: float, t: float) -> void:
 		for j in g[0]:
 			var row: int = (j + 1) / 2
 			var side: float = 1.0 if j % 2 == 0 else -1.0
-			for gh in 3:
-				var lag: float = gh * 0.5
-				var x: float = fposmod(g[4] * span + (t - lag) * g[2], span) - 200.0 - dir * row * 16.0
-				var y: float = top + (shore - 50.0 - top) * g[1] + row * side * 6.0 + sin(t * 0.5 + j) * 2.0
-				var fr: int = int((t * 1.6 + j * 0.21) * FRAMES) % FRAMES
-				var a: float = [0.55, 0.22, 0.1][gh]
-				c.draw_set_transform_matrix(Transform2D(0.0, Vector2(g[3] * dir, g[3]), 0.0, Vector2(roundf(x), roundf(y))))
-				c.draw_texture_rect_region(tx, Rect2(-fw / 2.0, -fh / 2.0, fw, fh), Rect2(fr * fw, 0, fw, fh), Color(0.12, 0.1, 0.2, a))
+			var x: float = fposmod(g[4] * span + t * g[2], span) - 200.0 - dir * row * 16.0
+			var y: float = top + (shore - 50.0 - top) * g[1] + row * side * 6.0 + sin(t * 0.5 + j) * 2.0
+			var fr: int = int((t * 1.6 + j * 0.21) * FRAMES) % FRAMES
+			c.draw_set_transform_matrix(Transform2D(0.0, Vector2(g[3] * dir, g[3]), 0.0, Vector2(roundf(x), roundf(y))))
+			c.draw_texture_rect_region(tx, Rect2(-fw / 2.0, -fh / 2.0, fw, fh), Rect2(fr * fw, 0, fw, fh), Color(0.12, 0.1, 0.2, 0.6))
 
 # 참새 무리: 건물 주변의 임의 지점을 차례로 날아다닌다. o는 마을 원점, base는 월드 변환.
 # 참새 무리: 건물 주변을 날아다니다가(16초) 지붕이나 거리에 다 같이 내려앉아 쉬고(약 13초), 한꺼번에 날아올라 다시 돌아다닌다.
