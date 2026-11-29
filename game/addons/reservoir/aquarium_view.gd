@@ -123,18 +123,19 @@ func _icon(m, name: String, r: Rect2) -> void:
 func draw_room(v,m,h: float) -> void:
 	var top: float=m.top_y+76
 	# Preserve the displayed tank dimensions; compact only its surrounding UI.
-	var tank_height: float=maxf(188.0,h-m.top_y-312)   # 새 수조 그림의 최소 높이(장식을 빼도 남는 고정 구간)
-	var r:=Rect2(8,top,254,62+tank_height+80)
+	var tank_height: float=maxf(188.0,h-m.top_y-321)   # 새 수조 그림의 최소 높이(장식을 빼도 남는 고정 구간)
+	var r:=Rect2(8,top,254,71+tank_height+80)
 	v.active_style={"panel":m.sb_btn,"header":m.hud_reference_style,"card":m.sb_btn,"ink":RS.INK,"icon":"soul"}
 	RS.panel(m,r)
-	var header:=Rect2(r.position+Vector2(4,4),Vector2(246,30))
+	var header:=Rect2(r.position+Vector2(5,5),Vector2(244,39))
 	preload("res://addons/reservoir/shop_restyle.gd").header(m,header)
-	m._ui_texture(v._shop_badge("aqua"),header.position+Vector2(4,-1))
-	m._text("수족관",Vector2(135,header.position.y+21),14,Color("fff0d1"),true,170)
-	var close:=Rect2(header.end.x-29,header.position.y+4,22,23)
+	m._ui_rect(Rect2(header.position,Vector2(39,39)),Color(0.02,0.1,0.12,0.55));m._ui_rect(Rect2(header.position,Vector2(39,39)),Color(0.79,0.6,0.29,0.9),false,1.0)
+	m._ui_texture(v._shop_badge("aqua"),header.position+Vector2(4,4))
+	m._text("수족관",Vector2(135,header.position.y+23),14,Color("fff0d1"),true,170)
+	var close:=Rect2(header.end.x-28,header.position.y+7,22,23)
 	m._ui_texture(m.icons.close,close.position)
 	v.rects={"close":close.grow(3),"panel":r,"rows":[]}
-	draw(v,m,r,r.position.y+42)
+	draw(v,m,r,r.position.y+51)
 
 func _effects(m, r: Rect2, front: bool) -> void:
 	if not effects_enabled: return
@@ -176,7 +177,7 @@ func draw(v, m, r: Rect2, y: float) -> void:
 		m._ui_rect(Rect2(14,y+21,242,r.end.y-y-27),Color("e6eee4"))
 		_manage(v,m,r,y+22)
 		return
-	room_bounds=Rect2(13,y+20,244,floorf(r.size.y-142))
+	room_bounds=Rect2(13,y+20,244,floorf(r.size.y-151))
 	_tank(m,room_bounds)
 	var water:=Rect2(room_bounds.position+Vector2(44,_map(1,40)),Vector2(152,_map(1,214)-_map(1,40)))
 	_effects(m,water,false)
@@ -214,10 +215,10 @@ func draw(v, m, r: Rect2, y: float) -> void:
 	var expand:=Rect2(135,buttons_y,120,36)
 	RS.draw_art(m,"button",manage);RS.draw_art(m,"button",expand)
 	# 두 버튼 모두 아이콘은 왼쪽 끝, 글자는 버튼 가운데 정렬(글자 크기 10)
-	_icon(m,"manage",Rect2(manage.position+Vector2(7,8),Vector2(20,20)))
+	_icon(m,"manage",Rect2(manage.position+Vector2(11,10),Vector2(16,16)))
 	m._text("물고기 관리",manage.get_center()+Vector2(6,4),10,Color("fff0d1"),true,80)
 	v.rects.rows.append([manage,"amanage"])
-	_icon(m,"expand",Rect2(expand.position+Vector2(7,8),Vector2(20,20)))
+	_icon(m,"expand",Rect2(expand.position+Vector2(11,10),Vector2(16,16)))
 	var tx: float=expand.get_center().x+6
 	m._text("수족관 확장",Vector2(tx,expand.position.y+15),10,Color("fff0d1"),true,84)
 	if m.FACILITIES.unlocked(m,"aexpand"):

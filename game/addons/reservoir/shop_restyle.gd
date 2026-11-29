@@ -23,7 +23,12 @@ static func frame(m,r:Rect2,fill:Color,wood:bool=false,gold:bool=false)->void:
 static func button(m,r:Rect2,s:String,active:bool=true,tab:bool=false)->void:
  draw_art(m,"button" if active else "card",r)
  m._text(s,r.get_center()+Vector2(0,4),10,CREAM if active else Color("6e5c49"),true,r.size.x-10)
-static func header(m,r:Rect2)->void:frame(m,r,Color("67422c"),true,true)
+static func header(m,r:Rect2)->void:
+ # 모서리 장식 없이 나무판만 그린다(뒤 패널 모서리·아이콘과 겹치지 않게)
+ if not textures.has("header"):textures["header"]=load("res://art/shop_repair/header.png")
+ m._ui_texture_rect_region(textures["header"],r,Rect2(16,14,224,48))
+ m._ui_rect(r,Color("2e1a0f"),false,1.0)
+ m._ui_rect(Rect2(r.position+Vector2(1,1),r.size-Vector2(2,2)),Color(0.95,0.7,0.3,0.55),false,1.0)
 static func pond_icon(m,box:Rect2,pump:bool=false)->void:
  var tex:Texture2D=load("res://art/shop_repair/"+("pump" if pump else "pond")+".png")
  var size:Vector2=tex.get_size()*minf(box.size.x/tex.get_width(),box.size.y/tex.get_height())
