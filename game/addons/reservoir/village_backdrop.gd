@@ -43,7 +43,7 @@ func _draw() -> void:
 		draw_polygon(PackedVector2Array([Vector2(-ox, y0), Vector2(vw + ox, y0), Vector2(vw + ox, y0 + 19.0), Vector2(-ox, y0 + 19.0)]), PackedColorArray([c0, c0, c1, c1]))
 	var shore: float = o.y - 22
 	# 수평선의 해와 빛번짐(산 뒤)
-	var sun := Vector2(roundf(vw * 0.72 - cam * 0.03), shore - 52)
+	var sun := Vector2(roundf(vw * 0.72 - cam * 0.03), shore - 46)
 	for r in range(70, 6, -8):
 		draw_circle(sun, r, Color(1.0, 0.82, 0.5, 0.045))
 	draw_circle(sun, 9, Color(1.0, 0.95, 0.75, 0.9))
@@ -51,7 +51,7 @@ func _draw() -> void:
 	var far: Texture2D = _ridge_tex("ridge_far")
 	var near: Texture2D = _ridge_tex("ridge_near")
 	draw_texture(far, Vector2(roundf(-cam * 0.1 - 60), roundf(shore - far.get_height() + 2)), Color(1, 1, 1, 0.9))
-	draw_texture(near, Vector2(roundf(-cam * 0.18 - 100), roundf(shore - near.get_height() + 3)), Color(0.9, 0.8, 0.98, 1))
+	draw_texture(near, Vector2(roundf(-cam * 0.18 - 100), roundf(shore - near.get_height() + 3)), Color(0.95, 0.86, 1.0, 0.95))
 	draw_rect(Rect2(-ox, shore, vw + 2 * ox, h - shore), Color("228fac"))
 	var hz := Color(1.0, 0.76, 0.58, 0.0)
 	var hm := Color(1.0, 0.76, 0.58, 0.38)
