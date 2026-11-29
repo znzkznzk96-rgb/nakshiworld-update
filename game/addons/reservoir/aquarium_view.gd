@@ -215,10 +215,10 @@ func draw(v, m, r: Rect2, y: float) -> void:
 	var expand:=Rect2(135,buttons_y,120,36)
 	RS.draw_art(m,"button",manage);RS.draw_art(m,"button",expand)
 	# 두 버튼 모두 아이콘은 왼쪽 끝, 글자는 버튼 가운데 정렬(글자 크기 10)
-	_icon(m,"manage",Rect2(manage.position+Vector2(11,8),Vector2(20,20)))
+	_icon(m,"manage",Rect2(manage.position+Vector2(11,10),Vector2(16,16)))
 	m._text("물고기 관리",manage.get_center()+Vector2(6,4),10,Color("fff0d1"),true,80)
 	v.rects.rows.append([manage,"amanage"])
-	_icon(m,"expand",Rect2(expand.position+Vector2(11,8),Vector2(20,20)))
+	_icon(m,"expand",Rect2(expand.position+Vector2(11,10),Vector2(16,16)))
 	var tx: float=expand.get_center().x+6
 	m._text("수족관 확장",Vector2(tx,expand.position.y+15),10,Color("fff0d1"),true,84)
 	if m.FACILITIES.unlocked(m,"aexpand"):
