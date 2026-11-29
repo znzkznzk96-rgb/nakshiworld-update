@@ -91,10 +91,10 @@ func _ellipsis(m, value: String, size: int, width: float) -> String:
 func envelope(m, r: Rect2, col: Color) -> void :
 	m._ui_texture_rect(preload("res://art/guide64/mail.png"),Rect2(r.get_center()-Vector2(12,12),Vector2(24,24)))
 func draw_button(m) -> void:
-	button = Rect2(51, m.get_viewport_rect().size.y-m.bot_pad-100, 34, 32)
+	button = Rect2(49, m.get_viewport_rect().size.y-m.bot_pad-104, 38, 36)
 	m._ui_texture_rect(m.e_slots.slot,button)
-	m._ui_texture_rect(preload("res://art/guide64/mail.png"),Rect2(button.position+Vector2(5,3),Vector2(24,24)))
-	m._text("우편",button.position+Vector2(17,41),8,Color("fff0d1"),true,42,true)
+	m._ui_texture_rect(preload("res://art/guide64/mail_btn32.png"),Rect2(button.position+Vector2(3,2),Vector2(32,32)))
+	m._text("우편",button.position+Vector2(19,45),8,Color("fff0d1"),true,42,true)
 	if unread() > 0:
 		m._ui_rect(Rect2(button.position+Vector2(27,1),Vector2(6,6)),Color("a43b30"))
 		m._ui_rect(Rect2(button.position+Vector2(28,2),Vector2(2,2)),Color("ffb999"))
