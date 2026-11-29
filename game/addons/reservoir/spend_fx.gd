@@ -143,10 +143,20 @@ func apply(m) -> void:
 		if age > 0.5: continue
 		var k := 1.0 - age / 0.5
 		_xform(m.ui_commands, m.text_items, d.rect, 1.0, Vector2(roundf(sin(age * 55.0) * 3.0 * k), 0))
-		m._ui_rect(d.rect.grow(1), Color(0.9, 0.2, 0.15, 0.38 * k))
 		var at: Vector2 = m.V.commerce.currency_anchors.get(d.cur, Vector2(195, m.top_y + 28))
-		m._ui_rect(Rect2(at + Vector2(-26, -22), Vector2(52, 20)), Color(0.9, 0.2, 0.15, 0.4 * k * (0.6 + 0.4 * sin(age * 40.0))))
+		var hud := Rect2(at + Vector2(-26, -22), Vector2(52, 20))
+		_redden(m.text_items, d.rect.grow(6), k)
+		_redden(m.text_items, hud, k * (0.6 + 0.4 * sin(age * 40.0)))
 	denies = denies.filter(func(d): return now - d.t0 < 0.5)
+
+# 글자 색을 붉게 물들인다(네모를 덮지 않고 글자만 바뀐다).
+func _redden(items: Array, area: Rect2, k: float) -> void:
+	for i in items.size():
+		var it: Array = items[i]
+		if not area.has_point(it[1]): continue
+		var ni: Array = it.duplicate()
+		ni[6] = (it[6] as Color).lerp(Color(1.0, 0.28, 0.22), clampf(k, 0.0, 1.0))
+		items[i] = ni
 
 func _coins(m, f: Dictionary, age: float) -> void:
 	var end: Vector2 = f.rect.get_center()
