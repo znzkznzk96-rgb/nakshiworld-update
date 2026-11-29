@@ -39,16 +39,33 @@ func refresh_groups(items: Array) -> void:
 	groups_cache=groups(items);grouped_hash=fingerprint;grouped_valid=true;regroup_count+=1
 func weight(m,g: Dictionary) -> String:
 	return m._wtxt(g.min_weight) if is_equal_approx(g.min_weight,g.max_weight) else "%s~%s"%[m._wtxt(g.min_weight),m._wtxt(g.max_weight)]
-func badge(m, grade: int, r: Rect2) -> void:
+const GRADE_TEXT: = [Color("9aa5a9"), Color("4fa3ff"), Color("b06cff"), Color("ffb340"), Color("ff6fa8")]
+func badge(m, grade: int, r: Rect2, left: bool = false) -> void:
 	var font: Font=m.fonts[0]
 	var baseline: float=roundf(r.get_center().y+(font.get_ascent(10)-font.get_descent(10))/2.0)
-	var center:=Vector2(r.get_center().x,baseline)
-	if r.size.y>=32:
-		m._ui_texture(load("res://art/ui/grade/g%d.png"%grade),r.position)
-		center=Vector2(r.position.x+38,r.position.y+31)
-		m._text(m.GRADE_N[grade],center,10,Color("513b29"),false,r.size.x-38)
-	else: m._text(m.GRADE_N[grade],center,10,Color("513b29"),true,r.size.x)
-	badge_bounds.append({"rect":r,"text_center":center,"grade":grade})
+	var text: String=m.GRADE_N[grade]
+	var w: float=m._text_w(text,10)
+	var x: float=r.position.x if left else roundf(r.get_center().x-w/2.0)
+	var cx: float=x
+	for i in text.length():
+		var ch: String=text[i]
+		var col: Color=GRADE_TEXT[grade]
+		var dy: float=0.0
+		if grade>=2:
+			var wave: float=pow(maxf(0.0,sin(m.ui_clock*3.0-i*0.9)),6.0)
+			if grade==2: col=col.lerp(Color.WHITE,wave*0.5)
+			elif grade==3: col=col.lerp(Color("fff2b0"),wave*0.85)
+			else:
+				col=col.lerp(Color.from_hsv(fmod(m.ui_clock*0.25+i*0.14,1.0),0.5,1.0),0.7).lerp(Color.WHITE,wave*0.5)
+				dy=roundf(sin(m.ui_clock*4.0+i*1.3))
+		var p:=Vector2(cx,baseline+dy)
+		for o in [Vector2(-1,0),Vector2(1,0),Vector2(0,1),Vector2(0,-1)]: m._text(ch,p+o,10,Color("2a1a10"),false,16)
+		m._text(ch,p,10,col,false,16)
+		cx+=m._text_w(ch,10)
+	if grade==4 and fmod(m.ui_clock,1.6)<0.35:
+		var sx: float=x+roundf(w*fmod(m.ui_clock,1.6)/0.35)
+		m._ui_rect(Rect2(sx,baseline-11,2,2),Color.WHITE)
+	badge_bounds.append({"rect":r,"text_center":Vector2(x+w/2.0,baseline),"grade":grade})
 func max_scroll(detail: bool=false) -> float:
 	return maxf(0,detail_indices.size()*PITCH-detail_viewport.size.y) if detail else maxf(0,groups_cache.size()*PITCH-viewport.size.y)
 func scrollbar(m, area: Rect2, offset: float, maximum: float, count: int) -> void:
@@ -93,9 +110,9 @@ func draw(m) -> void:
 		var image_box:=Rect2(row.position+Vector2(12,8),Vector2(34,34))
 		var actual: Rect2=m._ui_fish(int(g.sp),image_box)
 		image_bounds.append({"row":row,"box":image_box,"image":actual})
-		m._text(m.FISH_NAME[int(g.sp)],row.position+Vector2(92,18),11,Color("382619"),false,128)
-		badge(m,int(g.grade),Rect2(row.position+Vector2(54,9),Vector2(74,32)))
-		m._text("%d마리"%g.indices.size(),row.position+Vector2(132,40),9,Color("513b29"),false,38)
+		m._text(m.FISH_NAME[int(g.sp)],row.position+Vector2(54,18),11,Color("382619"),false,166)
+		badge(m,int(g.grade),Rect2(row.position+Vector2(54,24),Vector2(58,20)),true)
+		m._text("%d마리"%g.indices.size(),row.position+Vector2(104,40),9,Color("513b29"),false,38)
 		m._text(weight(m,g),Vector2(row.end.x-34,row.position.y+40),9,Color("7c6448"),true,64)
 		rows.append({"rect":row,"sp":int(g.sp),"grade":int(g.grade)})
 	scrollbar(m,viewport,scroll,max_scroll(),groups_cache.size())

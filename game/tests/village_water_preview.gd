@@ -25,7 +25,8 @@ func run():
    for i in 3:
     m.queue_redraw();await process_frame;await RenderingServer.frame_post_draw
    root.get_texture().get_image().save_png(output.path_join('village-%d-%d.png'%[x,frame]))
- m.bag=[{"sp":0,"grade":0,"w":1.2,"len":20.0,"price":30},{"sp":1,"grade":1,"w":0.8,"len":15.0,"price":20}]
+ m.bag=[]
+ for gg in 5: m.bag.append({"sp":gg%2,"grade":gg,"w":1.2,"len":20.0,"price":30})
  m.market_open=true;m.market_sell=false
  for tb in ['fish','inventory','equipment']:
   m.inventory.tab=tb
