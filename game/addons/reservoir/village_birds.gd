@@ -3,11 +3,11 @@ extends RefCounted
 
 const SKY: = [
 	# [종류, 높이비율, 속도(음수=왼쪽), 크기, 날갯짓, 시작]
-	["gull", 0.30, 22.0, 0.7, 5.0, 0.0],
-	["gull", 0.44, -17.0, 0.55, 4.2, 0.45],
-	["crow", 0.22, 12.0, 0.7, 3.0, 0.7],
-	["swallow", 0.54, 38.0, 0.5, 9.0, 0.2],
-	["swallow", 0.60, -34.0, 0.45, 8.0, 0.85],
+	["gull_sky", 0.30, 22.0, 1.0, 5.0, 0.0],
+	["gull_sky", 0.44, -17.0, 0.8, 4.2, 0.45],
+	["crow_sky", 0.12, 12.0, 1.0, 3.0, 0.7],
+	["swallow_sky", 0.54, 38.0, 1.0, 9.0, 0.2],
+	["swallow_sky", 0.62, -34.0, 0.85, 8.0, 0.85],
 ]
 const FLOCKS: = [[4, 11.0], [6, 7.0], [3, 15.0]]  # [마리 수, 한 번 날아가는 데 걸리는 초 조절]
 var tex: = {}
@@ -27,14 +27,14 @@ func _bird(c, n: String, pos: Vector2, k: float, flap: float, dir: float, tilt: 
 	c.draw_set_transform_matrix(Transform2D(tilt, Vector2(k * dir, k * sy), 0.0, pos))
 	c.draw_texture(tx, Vector2(-sz.x / 2.0, -sz.y / 2.0))
 
-func draw_sky(c, vw: float, shore: float, t: float, cam: float) -> void:
+func draw_sky(c, vw: float, top: float, shore: float, t: float, cam: float) -> void:
 	var span: float = vw + 160.0
 	for i in SKY.size():
 		var b: Array = SKY[i]
 		var sp: float = b[2]
 		var x: float = fposmod(b[5] * span + t * sp - cam * 0.1, span) - 80.0
 		if sp < 0: x = span - 160.0 - x
-		var y: float = 90.0 + (shore - 150.0) * b[1] + sin(t * 0.7 + i * 2.0) * 6.0
+		var y: float = top + (shore - 50.0 - top) * b[1] + sin(t * 0.7 + i * 2.0) * 6.0
 		_bird(c, b[0], Vector2(roundf(x), roundf(y)), b[3], t * b[4] + i * 1.7, -1.0 if sp < 0 else 1.0)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 
