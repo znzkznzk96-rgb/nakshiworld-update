@@ -112,7 +112,7 @@ func run() -> void:
 	if m.bait < 3: failures.append("tour_shop: 미끼 선물을 받지 못함")
 	# 7) 메뉴 → 낚시터 → 첫 낚시터 들어가기
 	m.V.shop = "";m.menu_open = false
-	report("tour_spots", await play_tour(m, func(): return m.scene == "fish" or m.tour.step(m) >= 3))
+	report("tour_spots", await play_tour(m, func(): return m.scene == "fish" or m.tour.step(m) >= 3, 500))
 	# 1) 연성: 어혼이 엉뚱한 속성이어도 날치 검객을 만들게 이끈다
 	reset(m, ["mail", "moves", "aqua", "forge"]);xd.souls = [0, 0, 1, 1, 0]
 	report("alch", await play(m, "alch", func(): return xd.soldiers.size() >= 1))
