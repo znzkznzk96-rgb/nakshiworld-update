@@ -66,11 +66,13 @@ func grid(m,y:float,bottom:float):
  v.roster_viewport=Rect2(18,y,234,rows*68)
  v.roster_max_scroll=maxf(0,ceilf(units.size()/3.0)*68-rows*68)
  v.roster_scroll=clampf(v.roster_scroll,0,v.roster_max_scroll)
- var first:int=floori(v.roster_scroll/68)*3
- for i in rows*3:
-  if first+i>=units.size():break
-  var u:Dictionary=units[first+i];var spec:Dictionary=d.catalog.soldiers[int(u.id)]
-  var r:=Rect2(18+(i%3)*79,y+floori(i/3.0)*68,76,64)
+ var first_command:int=m.ui_commands.size()
+ var first_text:int=m.text_items.size()
+ for i in units.size():
+  var u:Dictionary=units[i];var spec:Dictionary=d.catalog.soldiers[int(u.id)]
+  var r:=Rect2(18+(i%3)*79,y+floori(i/3.0)*68-roundf(v.roster_scroll),76,64)
+  var visible:Rect2=r.intersection(v.roster_viewport)
+  if not visible.has_area():continue
   v.card(m,r)
   v.sprite(m,int(u.id),Rect2(r.position+Vector2(22,3),Vector2(32,28)),0,1.0,int(u.star))
   text(m,m._ui_wrap(spec.name,7,68,1),r.position+Vector2(38,42),7,true,69)
@@ -78,8 +80,14 @@ func grid(m,y:float,bottom:float):
   if v.tab==1 and int(u.uid) in v.selected:select(m,r,str(v.selected.find(int(u.uid))+1))
   if int(u.uid) in d.team:text(m,'출전',r.position+Vector2(5,12),6,false,24,Color('39715c'))
   if v.tab==1 and int(u.level)<3:text(m,'+3 필요',r.position+Vector2(38,29),6,true,65,Color('8f6951'))
-  if bool(u.locked):v.lock_icon(m,'lock_status:%d'%u.uid,Rect2(r.end.x-20,r.position.y+1,18,21),true)
-  v.rects['select:%d'%u.uid]=r
+  if bool(u.locked):
+   v.lock_icon(m,'lock_status:%d'%u.uid,Rect2(r.end.x-20,r.position.y+1,18,21),true)
+   v.rects['lock_status:%d'%u.uid]=v.rects['lock_status:%d'%u.uid].intersection(v.roster_viewport)
+  v.rects['select:%d'%u.uid]=visible
+ var card_commands:Array=m.ui_commands.slice(first_command)
+ var card_text:Array=m.text_items.slice(first_text)
+ m.ui_commands.resize(first_command);m.text_items.resize(first_text)
+ m.ui_commands.append(['clip_group',v.roster_viewport,card_commands,card_text])
  if units.is_empty():text(m,'어혼을 연성해 병사를 만들어 주세요',Vector2(135,y+35),9,true)
  var foot:float=v.roster_viewport.end.y
  text(m,('선택 %d / 2 · '%v.selected.size() if v.tab==1 else '')+'%d마리 · 위아래로 밀기'%units.size(),Vector2(135,foot+12),8,true)
@@ -191,6 +199,7 @@ func merge_list(m,y:float,bottom:float):
   text(m,m._ui_wrap(skill_description(u),7,172,1),r.position+Vector2(52,51),7,false,172)
   if bool(u.locked):
    v.lock_icon(m,'lock_status:%d'%u.uid,Rect2(r.end.x-25,r.position.y+18,20,22),true)
+   v.rects['lock_status:%d'%u.uid]=v.rects['lock_status:%d'%u.uid].intersection(v.roster_viewport)
   elif int(u.uid) in d.team:text(m,'출전',r.position+Vector2(199,28),7,true,40,Color('39715c'))
   elif int(u.level)<3:text(m,'+3 필요',r.position+Vector2(199,28),7,true,40,Color('946a48'))
   if int(u.uid) in v.selected:select(m,r,str(v.selected.find(int(u.uid))+1))
