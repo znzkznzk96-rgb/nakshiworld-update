@@ -61,7 +61,7 @@ func click(m, p: Vector2) -> void:
 	for down in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT;e.pressed = down;e.position = p + Vector2(m.ox, 0);e.device = 0
-		Input.parse_input_event(e)
+		if not m.tour.gate(m, e): m._unhandled_input(e)   # main._input과 같은 순서(화면 배율 변환은 건너뜀)
 		await process_frame
 
 ## 첫 플레이 튜토리얼(상점·낚시터 가기): 설명 쪽은 "다음"을, 행동 쪽은 밝힌 칸을 누른다
