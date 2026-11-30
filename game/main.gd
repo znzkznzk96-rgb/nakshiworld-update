@@ -835,7 +835,7 @@ func _draw_settings() -> void :
 	var r: = Rect2(25, roundf(h * 0.42) - 112, 220, 224)
 	_ui_style_box(sb_panel, r)
 	preload("res://addons/reservoir/ui_theme.gd").title(self, r, "설정")
-	var cr: = Rect2(r.end.x - 38, r.position.y + 11, 22, 23)
+	var cr: = Rect2(r.end.x - 36, r.position.y + 11, 22, 23)
 	_ui_texture(icons["close"], cr.position)
 
 	var y1: = r.position.y + 70
@@ -915,7 +915,7 @@ func _draw_book() -> void :
 	var n: = 0
 	for k in BOOK_KEYS: if k in TUT.seen: n += 1
 	preload("res://addons/reservoir/ui_theme.gd").title(self, r, "몸짓 도감 %d/%d" % [n, BOOK_KEYS.size()])
-	var cr: = Rect2(r.end.x - 38, r.position.y + 11, 22, 23)
+	var cr: = Rect2(r.end.x - 36, r.position.y + 11, 22, 23)
 	_ui_texture(icons["close"], cr.position)
 	var rects: = {}
 	for i in BOOK_KEYS.size():

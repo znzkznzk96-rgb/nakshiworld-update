@@ -377,14 +377,14 @@ func draw(m,h: float) -> void:
 		bottom=minf(bottom,float(flow_layout.craft_y)+39)
 	panel_bounds=Rect2(6,y,258,bottom-y)
 	panel(m,panel_bounds);rects={}
-	m._ui_style_box(m.hud_reference_style,Rect2(11,y+4,248,30))
+	m._ui_style_box(m.hud_reference_style,Rect2(11,y+4,248,31))
 	m._ui_texture_rect(textures.explore if opened=="explore" else textures.alchemy,Rect2(17,y+8,25,22))
 	m._text("탐험" if opened=="explore" else "연성",Vector2(50,y+24),14,Color("fff0d1"),false,128)
-	if opened=="explore": button(m,"go_alchemy",Rect2(182,y+9,44,20),"연성")
+	if opened=="explore": button(m,"go_alchemy",Rect2(185,y+9,44,20),"연성")
 	else:
-		button(m,"go_explore",Rect2(110,y+9,44,20),"탐험")
-		button(m,"roster",Rect2(156,y+9,70,20),"병사 관리")
-	button(m,"close",Rect2(231,y+7,22,23),"×")
+		button(m,"go_explore",Rect2(113,y+9,44,20),"탐험")
+		button(m,"roster",Rect2(159,y+9,70,20),"병사 관리")
+	button(m,"close",Rect2(233,y+8,22,23),"×")
 	if effect_kind!="": draw_upgrade_effect(m,y+37,bottom);return
 	if not data.pending.is_empty(): draw_pending(m,y+37,bottom);return
 	if opened=="management": management.detail(m)
