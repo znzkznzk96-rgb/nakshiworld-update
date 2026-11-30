@@ -427,7 +427,7 @@ func _layout() -> void :
 		SURF=roundi(office_top+environment.office.DECK_Y*office_scale)
 		WATER=roundi(office_top+environment.office.WATER_Y*office_scale)
 		uw_bot=minf(office_top+environment.office.SAND_Y*office_scale,vs.y-bot_pad-137.0)
-		PY=SURF-57;CATY=SURF-32;PX=40;CATX=29
+		PY=SURF-57;CATY=SURF-32;PX=22;CATX=11
 		environment.layout(self)
 		return
 	if active_region == 3:
