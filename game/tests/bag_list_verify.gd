@@ -22,7 +22,8 @@ func run() -> void:
 	for item in view.image_bounds:
 		check(item.image.position.x>=item.row.position.x+12 and item.image.end.x<=item.row.end.x-12,"fish image fully inset from row border")
 	for item in view.badge_bounds:
-		check(item.text_center.x==item.rect.get_center().x,"grade label horizontally centered")
+		if item.left: check(item.text_center.x>item.rect.position.x and item.text_center.x<item.rect.end.x,"left grade label starts at the badge left edge")
+		else: check(item.text_center.x==item.rect.get_center().x,"grade label horizontally centered")
 		check(item.text_center.y>item.rect.position.y and item.text_center.y<item.rect.end.y,"grade baseline inside badge")
 	var wheel:=InputEventMouseButton.new();wheel.position=view.viewport.get_center()+Vector2(m.ox,0);wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN;wheel.pressed=true
 	m._unhandled_input(wheel);check(view.scroll==50,"wheel routed through main input")

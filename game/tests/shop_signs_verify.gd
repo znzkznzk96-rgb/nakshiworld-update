@@ -9,10 +9,10 @@ func run():
  for h in [480,540,660]:
   for shop in ["up","work","harbor","museum","bait","hall","forge","aqua"]:
    v.open_shop(m,shop);m.ui_commands=[];m.text_items=[];v.draw_shop(m,h)
-   var header_parts:int=0
+   var header_parts:int=0   # 제목 나무판 1 + 닫기 버튼 1 (제목 칸을 나무판 한 장으로 바꾼 뒤의 기준)
    for cmd in m.ui_commands:
     if cmd[0]=="region" and cmd[1].resource_path=="res://art/shop_repair/header.png":header_parts+=1
-   check(header_parts==18,"shared header %s %d"%[shop,h])
+   check(header_parts==2,"shared header %s %d parts=%d"%[shop,h,header_parts])
    check(Rect2(0,0,270,h).encloses(v.bundle_preview.rects.close) if shop=="museum" else v.rects.panel.encloses(v.rects.close),"close remains in panel %s %d"%[shop,h])
   v.open_shop(m,"forge")
   for selected in [0,3,5]:
