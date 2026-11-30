@@ -19,6 +19,7 @@ var drag_start: Vector2
 var drag_pos: Vector2
 var notice: String = ""
 var start_notice_until := 0.0
+var notice_title: String = "탐험을 시작할 수 없어요"
 var choosing_slot: int = -1
 var approved: Dictionary = {}
 var result_notice: float = 0.0
@@ -404,7 +405,7 @@ func draw_start_notice(m,h: float) -> void:
 	m.text_items=m.text_items.filter(func(item):return item[1].y<r.position.y-4 or item[1].y>r.end.y+14)
 	m._ui_rect(Rect2(r.position+Vector2(-2,1),r.size+Vector2(4,4)),Color(0,0,0,0.42))
 	m._ui_style_box(m.sb_chip,r)
-	m._text("탐험을 시작할 수 없어요",Vector2(135,r.position.y+19),10,Color("9b4329"),true,214)
+	m._text(notice_title,Vector2(135,r.position.y+19),10,Color("9b4329"),true,214)
 	var lines:PackedStringArray=m._ui_wrap(notice,11,214,2).split("\n")
 	for i in lines.size():m._text(lines[i],Vector2(135,r.position.y+40+i*16),11,Color("513b29"),true,214)
 
@@ -456,6 +457,11 @@ func draw_explore(m,y: float,bottom: float) -> void:
 		if idx+1>data.unlocked: m._ui_rect(r.grow(-3),Color(.04,.06,.09,.53))
 		if idx+1==selected_round:
 			management.select(m,r)
+			# 선택한 방은 박동하는 금빛 네모 테두리로 또렷하게 빛나게 한다
+			var pulse: float=0.5+0.5*sin(m.ui_clock*5.0)
+			m._ui_rect(r.grow(4),Color(1.0,0.82,0.3,0.22+0.28*pulse),false,2.0)
+			m._ui_rect(r.grow(2),Color(1.0,0.93,0.62,0.55+0.45*pulse),false,2.0)
+			m._ui_rect(r.grow(-3),Color(1.0,1.0,0.85,0.35+0.4*pulse),false,1.0)
 			for corner in [r.position,r.position+Vector2(r.size.x-4,0),r.end-Vector2(4,4),r.position+Vector2(0,r.size.y-4)]: m._ui_rect(Rect2(corner,Vector2(4,4)),Color("a7fff0"),false,1)
 		rects["round:%d"%(idx+1)]=r
 	var remaining: int=maxi(0,ceili(data.recovery_until-Time.get_unix_time_from_system()))
@@ -650,7 +656,9 @@ func press(m,pos: Vector2) -> void:
 	if key.begins_with("round:"):
 		var n: int=int(key.split(":")[1])
 		if n<=data.unlocked: selected_round=n
-		else: notice="이전 라운드를 먼저 완료하세요"
+		else:
+			notice="이전 라운드를 먼저 완료하세요";notice_title="아직 열리지 않았어요"
+			start_notice_until=m.ui_clock+2.5
 	elif key.begins_with("slot:"):
 		var i: int=int(key.split(":")[1])
 		choosing_slot=i;page=0
@@ -669,7 +677,7 @@ func press(m,pos: Vector2) -> void:
 		if data.start(selected_round,Time.get_unix_time_from_system()):
 			opened="";m.start_trans("village") if m.scene!="village" else m.play("ui")
 		else:
-			notice="병사 3마리를 편성하고 회복을 기다리세요"
+			notice="병사 3마리를 편성하고 회복을 기다리세요";notice_title="탐험을 시작할 수 없어요"
 			start_notice_until=m.ui_clock+3.0
 	elif key=="claim":
 		var old: Dictionary=data.serialize().duplicate(true);var old_gold: int=m.gold
