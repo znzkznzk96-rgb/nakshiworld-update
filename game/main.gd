@@ -680,21 +680,7 @@ func show_judge(t: String) -> void :
 func show_toast(t: String, col: = Color.WHITE, action_text: bool = false) -> void :
 	if scene=="village" and V.shop not in ["","museum"] and not action_text:
 		V.commerce.report(self,t);return
-	toast_txt = t;toast_t = 2.2 if _overlay_panel_open() and not action_text else 1.2;toast_col = col;toast_action = action_text
-
-## 탐험·우편·가이드 같은 큰 창이 열려 있으면 안내 글이 창 뒤에 가려지므로 맨 위 가운데에 따로 그린다
-func _overlay_panel_open() -> bool:
-	return (scene != "village" or V.shop == "") and (expedition.opened != "" or mailbox.opened or guide.opened or personal_dex.opened or market_open or settings_open or capture_robot.opened or bait_picker.opened)
-
-func _draw_overlay_toast(h: float) -> void:
-	if toast_t <= 0 or toast_action or not _overlay_panel_open(): return
-	var r := Rect2(16, roundf((h - 74) / 2.0), 238, 74)
-	text_items = text_items.filter(func(item): return item[1].y < r.position.y - 4 or item[1].y > r.end.y + 14)
-	_ui_rect(Rect2(r.position + Vector2(-2, 1), r.size + Vector2(4, 4)), Color(0, 0, 0, 0.42))
-	_ui_style_box(sb_chip, r)
-	var lines: PackedStringArray = _ui_wrap(toast_txt, 11, 214, 2).split("\n")
-	var top: float = r.position.y + (42.0 if lines.size() == 1 else 31.0)
-	for i in lines.size(): _text(lines[i], Vector2(135, top + i * 16), 11, Color(Color("513b29"), minf(1.0, toast_t * 2)), true, 214)
+	toast_txt = t;toast_t = 1.2;toast_col = col;toast_action = action_text
 
 func vib_run() -> Array: return [160 + int(140 * S.grade / 4.0)]
 
@@ -1599,7 +1585,6 @@ func _draw_overlays(t: float, h: float) -> void :
 	expedition.draw_result_notice(self)
 	expedition.draw(self,h)
 	capture_robot.draw_panel(self,h)
-	_draw_overlay_toast(h)
 	tour.draw(self, h)
 	spend_fx.apply(self)
 	if text_layer:
@@ -2629,7 +2614,7 @@ func _draw_notes() -> void :
 		_text(body, Vector2(135, tip_y + 21 if lines == 1 else tip_y + 19), 12, Color("513b29"), true, 218)
 	if judge_t > 0 and not lesson_open:
 		_judge_text(judge_txt, Vector2(VW / 2.0, WATER - 40 + oy), judge_col)
-	if toast_t > 0 and not lesson_open and S.phase != "catch" and not (_overlay_panel_open() and not toast_action):
+	if toast_t > 0 and not lesson_open and S.phase != "catch":
 		if scene == "village" and V.shop == "" and not toast_action:
 			var notice_rect: Rect2 = _village_toast_rect()
 			var body: String = _ui_wrap(toast_txt, 11, 226, 2)
