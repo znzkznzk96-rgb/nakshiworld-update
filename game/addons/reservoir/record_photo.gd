@@ -218,7 +218,7 @@ func draw(m,h: float) -> void:
  m._ui_style_box(m.sb_panel,boxes.panel)
  draw_scene(m,boxes.scene,true)
  preload("res://addons/reservoir/ui_theme.gd").title(m,boxes.panel,"나의 최고 기록")
- var close_box:=Rect2(boxes.panel.end.x-31,boxes.panel.position.y+9,22,23)
+ var close_box:=Rect2(boxes.panel.end.x-38,boxes.panel.position.y+11,22,23)
  preload("res://addons/reservoir/close_control.gd").draw(m,close_box)
  caption(m,boxes.caption)
  # Use the complete existing carved/raised pixel button; never overpaint its face.

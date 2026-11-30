@@ -108,7 +108,7 @@ func draw(m,h: float) -> void:
 	var r:=Rect2(12,floorf((h-height)/2),246,height)
 	m._ui_style_box(m.sb_panel,r)
 	preload("res://addons/reservoir/ui_theme.gd").title(m,r,"낚시월드 길잡이" if screen=="home" else TABS[tab])
-	var close:=Rect2(r.end.x-32,r.position.y+9,22,23);m._ui_texture(m.icons.close,close.position)
+	var close:=Rect2(r.end.x-38,r.position.y+11,22,23);m._ui_texture(m.icons.close,close.position)
 	rects={"close":close.grow(2),"tabs":[],"topics":[],"links":[]}
 	if screen!="home":
 		var back:=Rect2(r.position+Vector2(9,9),Vector2(24,23));card(m,back);m._ui_line(back.get_center()+Vector2(2,-4),back.get_center()+Vector2(-2,0),INK,2);m._ui_line(back.get_center()+Vector2(-2,0),back.get_center()+Vector2(2,4),INK,2);rects.back=back
