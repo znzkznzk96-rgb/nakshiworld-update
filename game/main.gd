@@ -420,6 +420,16 @@ func _layout() -> void :
 	var vs: = get_viewport_rect().size
 	ox = floorf(maxf(0.0, vs.x - VW) / 2.0)
 
+	if active_region == 4:
+		oy=0.0
+		var office_scale:float=maxf(vs.x/environment.office.SOURCE.x,vs.y/environment.office.SOURCE.y)
+		var office_top:float=(vs.y-environment.office.SOURCE.y*office_scale)/2.0
+		SURF=roundi(office_top+environment.office.DECK_Y*office_scale)
+		WATER=roundi(office_top+environment.office.WATER_Y*office_scale)
+		uw_bot=minf(office_top+environment.office.SAND_Y*office_scale,vs.y-bot_pad-137.0)
+		PY=SURF-57;CATY=SURF-32;PX=40;CATX=29
+		environment.layout(self)
+		return
 	if active_region == 3:
 		oy=0.0
 		var rift_scale:float=maxf(vs.x/environment.rift.SOURCE.x,vs.y/environment.rift.SOURCE.y)
@@ -2172,7 +2182,7 @@ func _aura_col(g: int, t: float, a: float, k: = 0) -> Color:
 
 
 func _exit_tree() -> void :
-	environment.valley.dispose();environment.tile.dispose();environment.rift.dispose()
+	environment.valley.dispose();environment.tile.dispose();environment.rift.dispose();environment.office.dispose()
 	environment.dispose()
 	audio_feedback.dispose()
 	title_screen.dispose()
