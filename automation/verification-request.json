@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "7f31f0721e9a444314f344a68d8ff997ed3f39a1",
-  "reason": "\uc6d0\uc778 \ud655\uc778: \uc2dc\ubbac\ub808\uc774\uc158 \uac80\uc0ac \ud30c\uc77c \uc81c\uc678",
-  "requested_at": "2026-11-30T10:34:02.034841+00:00"
+  "source_before_request": "8118eb37aea1f3cae227f1757dd15da159966bae",
+  "reason": "v1.85 \uac80\uc99d",
+  "requested_at": "2026-11-30T10:36:08.750998+00:00"
 }
