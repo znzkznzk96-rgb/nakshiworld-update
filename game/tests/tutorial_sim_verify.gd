@@ -101,6 +101,13 @@ func report(name: String, r: String) -> void:
 func run() -> void:
 	var m = await boot()
 	var xd = m.expedition.data
+	# 6) 첫 플레이 튜토리얼: 낚시 상점 설명 → 미끼 선물
+	reset(m, []);m.TUT.tour = 1;m.TUT.erase("tour_bait");m.bait = 0;m.tour.sub = -1;m.tour._go(m, 1);m.tour.force = true
+	report("tour_shop", await play_tour(m, func(): return m.tour.step(m) >= 2))
+	if m.bait < 3: failures.append("tour_shop: 미끼 선물을 받지 못함")
+	# 7) 메뉴 → 낚시터 → 첫 낚시터 들어가기
+	m.V.shop = "";m.menu_open = false
+	report("tour_spots", await play_tour(m, func(): return m.scene == "fish" or m.tour.step(m) >= 3))
 	# 1) 연성: 어혼이 엉뚱한 속성이어도 날치 검객을 만들게 이끈다
 	reset(m, ["mail", "moves", "aqua", "forge"]);xd.souls = [0, 0, 1, 1, 0]
 	report("alch", await play(m, "alch", func(): return xd.soldiers.size() >= 1))
@@ -126,12 +133,5 @@ func run() -> void:
 	report("forge", await play(m, "forge", func(): return m.gold < g0))
 	reset(m, ["mail", "moves", "aqua", "forge", "alch", "explore", "soldier_up", "merge"]);m.pearl = 50
 	report("pet", await play(m, "pet", func(): return m.pearl < 50))
-	# 6) 첫 플레이 튜토리얼: 낚시 상점 설명 → 미끼 선물
-	reset(m, []);m.TUT.tour = 1;m.TUT.erase("tour_bait");m.bait = 0;m.tour.sub = -1;m.tour._go(m, 1);m.tour.force = true
-	report("tour_shop", await play_tour(m, func(): return m.tour.step(m) >= 2))
-	if m.bait < 3: failures.append("tour_shop: 미끼 선물을 받지 못함")
-	# 7) 메뉴 → 낚시터 → 첫 낚시터 들어가기
-	m.V.shop = "";m.menu_open = false
-	report("tour_spots", await play_tour(m, func(): return m.scene == "fish" or m.tour.step(m) >= 3))
 	print("TUTORIAL_SIM_VERIFY failures=", failures)
 	quit(1 if failures else 0)
