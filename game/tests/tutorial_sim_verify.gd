@@ -56,6 +56,14 @@ func play(m, name: String, done: Callable, max_iter: int = 90) -> String:
 		else: stuck = 0;last = key
 	return "시간 초과 (sub=%d, line=%s)" % [m.tour.sub, m.tour.line.replace("\n", " ")]
 
+## 실제 화면 입력과 같은 길(_input → 각 창)로 한 번 누른다
+func click(m, p: Vector2) -> void:
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT;e.pressed = down;e.position = p + Vector2(m.ox, 0);e.device = 0
+		Input.parse_input_event(e)
+		await process_frame
+
 ## 첫 플레이 튜토리얼(상점·낚시터 가기): 설명 쪽은 "다음"을, 행동 쪽은 밝힌 칸을 누른다
 func play_tour(m, done: Callable, max_iter: int = 90) -> String:
 	var stuck := 0;var last := "";var idle := 0
@@ -69,8 +77,8 @@ func play_tour(m, done: Callable, max_iter: int = 90) -> String:
 		if t.explain:
 			var nx: Rect2 = t.rects.get("next", Rect2())
 			if nx.size == Vector2.ZERO: return "다음 버튼이 없음 (sub=%d)" % t.sub
-			m.press(nx.get_center())
-		elif t.target.size != Vector2.ZERO: m.press(t.target.get_center())
+			await click(m, nx.get_center())
+		elif t.target.size != Vector2.ZERO: await click(m, t.target.get_center())
 		else:
 			idle += 1
 			if idle > 25: return "눌러야 할 칸이 없음 (step=%d sub=%d line=%s)" % [t.step(m), t.sub, t.line.replace("\n", " ")]
