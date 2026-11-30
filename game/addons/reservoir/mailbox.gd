@@ -105,7 +105,7 @@ func draw(m, h: float) -> void :
 	m.text_items = m.text_items.filter( func(it): return it[1].y < m.top_y + 35)
 	m._ui_rect(Rect2( - m.ox, 0, m.VW + 2 * m.ox, h), Color(0.015, 0.025, 0.04, 0.86))
 	m.expedition.panel(m,r)
-	if detail == "": preload("res://addons/reservoir/ui_theme.gd").title(m, r, "업데이트 우편함")
+	preload("res://addons/reservoir/ui_theme.gd").title(m, r, "업데이트 우편함" if detail == "" else "업데이트 우편")
 	var close: = Rect2(r.end.x - 38, r.position.y + 11, 22, 23)
 	m._ui_texture(m.icons.close, close.position)
 	rects = {"close": close.grow(3), "rows": []}

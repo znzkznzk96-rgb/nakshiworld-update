@@ -379,7 +379,7 @@ func draw(m,h: float) -> void:
 	panel(m,panel_bounds);rects={}
 	m._ui_style_box(m.hud_reference_style,Rect2(11,y+4,248,30))
 	m._ui_texture_rect(textures.explore if opened=="explore" else textures.alchemy,Rect2(17,y+8,25,22))
-	m._text("탐험" if opened=="explore" else "연성",Vector2(50,y+24),13,Color("fff0d1"),false,128)
+	m._text("탐험" if opened=="explore" else "연성",Vector2(50,y+24),14,Color("fff0d1"),false,128)
 	if opened=="explore": button(m,"go_alchemy",Rect2(182,y+9,44,20),"연성")
 	else:
 		button(m,"go_explore",Rect2(110,y+9,44,20),"탐험")
