@@ -97,7 +97,7 @@ func play_tour(m, done: Callable, max_iter: int = 90) -> String:
 					if row[0].has_point(t.target.get_center()): hit.append(str(row[1]))
 				return "눌러도 변화 없음 (step=%d sub=%d line=%s target=%s shop=%s 겹친 칸=%s busy=%s)" % [t.step(m), t.sub, t.line.replace("\n", " "), str(t.target), m.V.shop, ",".join(hit), str(m.V.enhancement.busy())]
 		else: stuck = 0;last = key
-	return "시간 초과 (step=%d sub=%d)" % [m.tour.step(m), m.tour.sub]
+	return "시간 초과 (step=%d sub=%d scene=%s menu=%s trans=%s line=%s target=%s)" % [m.tour.step(m), m.tour.sub, m.scene, str(m.menu_open), str(m.trans.keys()), m.tour.line.replace("\n", " "), str(m.tour.target)]
 
 func report(name: String, r: String) -> void:
 	print("SIM ", name, " ", "OK" if r == "" else "STUCK: " + r)
