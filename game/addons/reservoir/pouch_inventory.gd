@@ -40,8 +40,12 @@ func draw(m) -> void:
 		m._text("어혼이 깨어나는 중…",Vector2(135,r.position.y+192),12,Color("247e80"),true,210)
 	else:
 		m._text("획득한 어혼",Vector2(135,r.position.y+179),12,Color("247e80"),true,210)
+		var got: Array=[]
 		for i in 5:
-			var x: float=35+i*41
+			if int(result[i])>0: got.append(i)
+		var x0: float=135.0-(got.size()*41.0-5.0)/2.0   # 나온 어혼만 가운데로 모아 배치
+		for n in got.size():
+			var i: int=got[n];var x: float=x0+n*41
 			m._ui_texture_rect(m.expedition.textures[m.expedition.EFILES[i]],Rect2(x,r.position.y+191,36,36))
 			m._text("+%d"%int(result[i]),Vector2(x+18,r.position.y+239),10,Color("513b29"),true,39)
 		button(m,"confirm",Rect2(70,r.end.y-43,130,29),"확인",true)

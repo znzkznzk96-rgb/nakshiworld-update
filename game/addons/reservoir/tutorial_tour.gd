@@ -279,16 +279,6 @@ func _walk_outro(m, txt: String) -> void:
 	line = txt;target = m.guide.button;soft = true
 	if m.ui_clock - walk_t > 7.0: _walk_end(m)
 
-func _souls_pick(d, second: bool) -> int:
-	var first := -1
-	for i in d.souls.size():
-		if int(d.souls[i]) > 0: first = i;break
-	if not second or first < 0: return first
-	if int(d.souls[first]) >= 2: return first
-	for i in range(first + 1, d.souls.size()):
-		if int(d.souls[i]) > 0: return i
-	return first
-
 func _walk_update(m) -> void:
 	if _blocked(m): return
 	var ev = m.expedition
@@ -300,19 +290,55 @@ func _walk_update(m) -> void:
 		"merge": _walk_merge(m, ev)
 		_: _walk_building(m)
 
+const FLYING := 5   # 튜토리얼 병사: 날치 검객(물+전기)
+
+## 튜토리얼 재료: 날치 검객에 필요한 어혼이 모자라면 모자란 만큼만 한 번 채워 준다
+func _alch_gift(m, d) -> void:
+	if m.TUT.get("alch_gift", false): return
+	var e: Array = d.catalog.soldiers[FLYING].elements
+	var need := [0, 0, 0, 0, 0];need[int(e[0])] += 1;need[int(e[1])] += 1
+	var given := false
+	for i in 5:
+		if int(d.souls[i]) < need[i]: d.souls[i] = need[i];given = true
+	m.TUT.alch_gift = true;m._save_tut()
+	if given: m._save_game();m.show_toast("고양이가 날치 검객 재료 어혼을 줬어요!", Color("ffd166"));face = "happy"
+
+## 강화 튜토리얼 재료: 튜토리얼 병사의 +1 강화에 모자란 어혼·비늘을 한 번 채워 준다
+func _up_target(d) -> Dictionary:
+	var first := {}
+	for su in d.soldiers:
+		if int(su.get("level", 0)) >= 3: continue
+		if int(su.id) == FLYING: return su
+		if first.is_empty(): first = su
+	return first
+
+func _up_gift(m, d) -> void:
+	if m.TUT.get("up_gift", false): return
+	var u: Dictionary = _up_target(d)
+	if u.is_empty(): return
+	var c: Dictionary = d.training_cost(int(u.uid))
+	if c.is_empty(): return
+	var el := int(c.element)
+	if int(d.souls[el]) < int(c.souls): d.souls[el] = int(c.souls)
+	if m.gold < int(c.gold): m.gold = int(c.gold)
+	m.TUT.up_gift = true;m._save_tut();m._save_game()
+	m.show_toast("고양이가 %s 어혼 %d개와 %d비늘을 줬어요!" % [d.ELEMENTS[el], int(c.souls), int(c.gold)], Color("ffd166"));face = "happy"
+
 func _walk_alch(m, ev) -> void:
 	var R: Dictionary = ev.rects;var d = ev.data
 	if sub >= 7: _walk_outro(m, "병사가 나왔어! 더 궁금한 건\n가이드 책을 읽어 봐.");return
 	if ev.opened != "alchemy": sub = 0;_w_menu(m, "alchemy", "연성");return
 	if sub == 0: sub = 1
 	if ev.tab != 0: _do("어혼 연성 탭을 눌러 봐!", R.get("tab:0", Rect2()), false);return
+	_alch_gift(m, d)
+	var fe: Array = d.catalog.soldiers[FLYING].elements
 	if not d.pending.is_empty() or ev.effect_kind != "": sub = 7;return
 	match sub:
 		1: _say("여긴 연성 화면이야!\n어혼 두 개를 합쳐서 병사를 만들어.", R.get("tab:0", Rect2()))
 		2: _say("위쪽 두 칸이 재료 칸이야.\n여기에 어혼 두 개가 들어가.", R.get("pair:0", Rect2()).merge(R.get("pair:1", Rect2())))
-		3: _do("아래 보유 어혼 중 하나를 눌러서\n첫 번째 재료로 골라 봐!", R.get("element:%d" % _souls_pick(d, false), Rect2()))
-		4: _do("한 번 더! 두 번째 재료를 골라.\n같은 속성을 또 골라도 돼.", R.get("element:%d" % _souls_pick(d, true), Rect2()))
-		5: _say("결과 미리보기야. 두 어혼의 조합으로\n병사가 정해져. ?는 처음 만드는 병사!", R.get("preview", Rect2()))
+		3: _do("날치 검객을 만들어 보자!\n물 어혼을 첫 번째 재료로 골라 봐!", R.get("element:%d" % int(fe[0]), Rect2()))
+		4: _do("이번엔 전기 어혼을 두 번째 재료로 골라!", R.get("element:%d" % int(fe[1]), Rect2()))
+		5: _say("결과 미리보기야. 물+전기 조합은\n날치 검객! ?는 처음 만드는 병사야.", R.get("preview", Rect2()))
 		_: _do("이제 연성하기를 눌러서\n병사를 만들어 봐!", R.get("craft", Rect2()), false)
 
 func _walk_explore(m, ev) -> void:
@@ -349,11 +375,12 @@ func _walk_up(m, ev) -> void:
 	if ev.opened not in ["alchemy", "management", "training"]:
 		sub = 0;_w_menu(m, "alchemy", "연성");return
 	if sub == 0: sub = 1
+	_up_gift(m, d)
 	if ev.opened == "alchemy":
 		if ev.tab != 2: _do("병사 탭을 눌러 봐!\n가진 병사를 볼 수 있어.", R.get("tab:2", Rect2()), false);return
 		var pick := Rect2()
-		for su in d.soldiers:
-			if int(su.get("level", 0)) < 3 and R.has("select:%d" % int(su.uid)): pick = R["select:%d" % int(su.uid)];break
+		var tu: Dictionary = _up_target(d)
+		if not tu.is_empty() and R.has("select:%d" % int(tu.uid)): pick = R["select:%d" % int(tu.uid)]
 		_do("강화할 병사를 눌러 봐!", pick, false);return
 	if ev.opened == "management":
 		_do("강화 버튼을 눌러!\n비늘과 같은 속성 어혼이 들어가.", R.get("upgrade:%d" % int(ev.management.uid), Rect2()), false);return

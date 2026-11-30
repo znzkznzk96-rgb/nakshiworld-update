@@ -62,6 +62,17 @@ func run() -> void:
 	m.tour.intercept(m, nx.get_center())
 	check(m.tour.sub >= 2, "next button advances an explain page")
 	m.expedition.opened = "";m.tour.walk = "";m.tour.sub = -1
+	# 연성·강화 튜토리얼 재료와 강화 부족 안내
+	var xd = m.expedition.data
+	m.TUT.erase("alch_gift");xd.souls = [0, 0, 0, 0, 0]
+	m.tour._alch_gift(m, xd)
+	check(int(xd.souls[0]) >= 1 and int(xd.souls[1]) >= 1, "alch walk gives flying swordsman ingredients")
+	var fu: Dictionary = xd.add_unit(m.tour.FLYING)
+	m.TUT.erase("up_gift");xd.souls = [0, 0, 0, 0, 0];m.gold = 0
+	m.tour._up_gift(m, xd)
+	check(int(xd.souls[0]) >= 1 and m.gold >= 100, "upgrade walk gives one soul and 100 scales")
+	m.expedition.training_uid = int(fu.uid);xd.souls = [0, 0, 0, 0, 0];m.gold = 0
+	check("부족" in m.expedition.train_lack(m), "train lack message names the shortage")
 	# 상점 안내: 다음으로 넘기고, 미끼 선물은 한 번만
 	m.TUT.tour = 1;m.TUT.erase("tour_bait");m.tour.sub = 6;m.bait = 0
 	m.V.open_shop(m, "up");m.V.tab = "bait"

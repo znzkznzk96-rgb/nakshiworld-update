@@ -19,6 +19,7 @@ var drag_start: Vector2
 var drag_pos: Vector2
 var notice: String = ""
 var start_notice_until := 0.0
+var notice_title: String = "탐험을 시작할 수 없어요"
 var choosing_slot: int = -1
 var approved: Dictionary = {}
 var result_notice: float = 0.0
@@ -404,7 +405,7 @@ func draw_start_notice(m,h: float) -> void:
 	m.text_items=m.text_items.filter(func(item):return item[1].y<r.position.y-4 or item[1].y>r.end.y+14)
 	m._ui_rect(Rect2(r.position+Vector2(-2,1),r.size+Vector2(4,4)),Color(0,0,0,0.42))
 	m._ui_style_box(m.sb_chip,r)
-	m._text("탐험을 시작할 수 없어요",Vector2(135,r.position.y+19),10,Color("9b4329"),true,214)
+	m._text(notice_title,Vector2(135,r.position.y+19),10,Color("9b4329"),true,214)
 	var lines:PackedStringArray=m._ui_wrap(notice,11,214,2).split("\n")
 	for i in lines.size():m._text(lines[i],Vector2(135,r.position.y+40+i*16),11,Color("513b29"),true,214)
 
@@ -456,6 +457,11 @@ func draw_explore(m,y: float,bottom: float) -> void:
 		if idx+1>data.unlocked: m._ui_rect(r.grow(-3),Color(.04,.06,.09,.53))
 		if idx+1==selected_round:
 			management.select(m,r)
+			# 선택한 방은 박동하는 금빛 네모 테두리로 또렷하게 빛나게 한다
+			var pulse: float=0.5+0.5*sin(m.ui_clock*5.0)
+			m._ui_rect(r.grow(4),Color(1.0,0.82,0.3,0.22+0.28*pulse),false,2.0)
+			m._ui_rect(r.grow(2),Color(1.0,0.93,0.62,0.55+0.45*pulse),false,2.0)
+			m._ui_rect(r.grow(-3),Color(1.0,1.0,0.85,0.35+0.4*pulse),false,1.0)
 			for corner in [r.position,r.position+Vector2(r.size.x-4,0),r.end-Vector2(4,4),r.position+Vector2(0,r.size.y-4)]: m._ui_rect(Rect2(corner,Vector2(4,4)),Color("a7fff0"),false,1)
 		rects["round:%d"%(idx+1)]=r
 	var remaining: int=maxi(0,ceili(data.recovery_until-Time.get_unix_time_from_system()))
@@ -650,7 +656,9 @@ func press(m,pos: Vector2) -> void:
 	if key.begins_with("round:"):
 		var n: int=int(key.split(":")[1])
 		if n<=data.unlocked: selected_round=n
-		else: notice="이전 라운드를 먼저 완료하세요"
+		else:
+			notice="이전 라운드를 먼저 완료하세요";notice_title="아직 열리지 않았어요"
+			start_notice_until=m.ui_clock+2.5
 	elif key.begins_with("slot:"):
 		var i: int=int(key.split(":")[1])
 		choosing_slot=i;page=0
@@ -669,7 +677,7 @@ func press(m,pos: Vector2) -> void:
 		if data.start(selected_round,Time.get_unix_time_from_system()):
 			opened="";m.start_trans("village") if m.scene!="village" else m.play("ui")
 		else:
-			notice="병사 3마리를 편성하고 회복을 기다리세요"
+			notice="병사 3마리를 편성하고 회복을 기다리세요";notice_title="탐험을 시작할 수 없어요"
 			start_notice_until=m.ui_clock+3.0
 	elif key=="claim":
 		var old: Dictionary=data.serialize().duplicate(true);var old_gold: int=m.gold
@@ -700,7 +708,7 @@ func press(m,pos: Vector2) -> void:
 	elif key=="train":
 		var before: Dictionary=data.serialize().duplicate(true);var old_gold: int=m.gold
 		var cost: Dictionary=data.train(training_uid,m.gold)
-		if cost.is_empty(): notice="어혼·비늘을 확인해 주세요. 탐험 중에는 강화할 수 없어요"
+		if cost.is_empty(): notice=train_lack(m)
 		else:
 			m.gold-=int(cost.gold)
 			if not m._save_game():
@@ -811,6 +819,18 @@ func role_badge(m,role: String,r: Rect2) -> void:
 	symbol(m,role,Rect2(r.position,Vector2(r.size.y,r.size.y)))
 	m._text(ROLES[role],r.position+Vector2(r.size.y+2,r.size.y/2+3),8,Color(ROLE_COLORS[role]),false,r.size.x-r.size.y-3)
 	role_badges.append({"role":role,"rect":r})
+## 강화가 안 될 때 무엇이 모자란지 알려 주는 문구(탐험 중 / 비늘 / 어혼)
+func train_lack(m) -> String:
+	if data.active(): return "탐험 중에는 강화할 수 없어요"
+	var c: Dictionary=data.training_cost(training_uid)
+	if c.is_empty(): return "더 이상 강화할 수 없어요"
+	var parts: PackedStringArray=[]
+	var soul_lack: int=int(c.souls)-int(data.souls[int(c.element)])
+	if soul_lack>0: parts.append("%s 어혼 %d개"%[data.ELEMENTS[int(c.element)],soul_lack])
+	var gold_lack: int=int(c.gold)-m.gold
+	if gold_lack>0: parts.append("비늘 %d개"%gold_lack)
+	return "%s가 부족해요"%" · ".join(parts) if not parts.is_empty() else "지금은 강화할 수 없어요"
+
 func draw_training(m,y: float,bottom: float) -> void:
 	var u: Dictionary=data.unit(training_uid)
 	if u.is_empty(): return
@@ -850,8 +870,9 @@ func draw_training(m,y: float,bottom: float) -> void:
 	var cost_y: float=row_y+3*pitch+2
 	if not cost.is_empty():
 		m._ui_texture_rect(textures[EFILES[int(cost.element)]],Rect2(27,cost_y,17,17))
-		m._text("%s 어혼 %d개 · %d비늘"%[data.ELEMENTS[int(cost.element)],cost.souls,cost.gold],Vector2(149,cost_y+13),9,Color("513b29"),true,198)
-		button(m,"train",Rect2(22,cost_y+23,226,30),"+%d 강화하기"%int(next.level),not data.active())
+		var lacking: bool=m.gold<int(cost.gold) or int(data.souls[int(cost.element)])<int(cost.souls)
+		m._text("%s 어혼 %d개 · %d비늘"%[data.ELEMENTS[int(cost.element)],cost.souls,cost.gold],Vector2(149,cost_y+13),9,Color("b03a2e") if lacking else Color("513b29"),true,198)
+		button(m,"train",Rect2(22,cost_y+23,226,30),"+%d 강화하기"%int(next.level),not data.active() and not lacking)
 	else: m._text("최대 +3 강화 완료",Vector2(135,cost_y+15),12,Color("aa7620"),true,226)
 	var info_y: float=cost_y+(60 if not cost.is_empty() else 25)
 	m._text("확정 성공 · 최대 +3",Vector2(135,info_y+8),9,Color("8b611e"),true,226)
