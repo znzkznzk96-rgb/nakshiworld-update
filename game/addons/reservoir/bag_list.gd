@@ -65,7 +65,7 @@ func badge(m, grade: int, r: Rect2, left: bool = false) -> void:
 	if grade==4 and fmod(m.ui_clock,1.6)<0.35:
 		var sx: float=x+roundf(w*fmod(m.ui_clock,1.6)/0.35)
 		m._ui_rect(Rect2(sx,baseline-11,2,2),Color.WHITE)
-	badge_bounds.append({"rect":r,"text_center":Vector2(x+w/2.0,baseline),"grade":grade})
+	badge_bounds.append({"rect":r,"text_center":Vector2(x+w/2.0,baseline),"grade":grade,"left":left})
 func max_scroll(detail: bool=false) -> float:
 	return maxf(0,detail_indices.size()*PITCH-detail_viewport.size.y) if detail else maxf(0,groups_cache.size()*PITCH-viewport.size.y)
 func scrollbar(m, area: Rect2, offset: float, maximum: float, count: int) -> void:
