@@ -110,7 +110,11 @@ def publish(out):
             save(out/'PUBLISH_RESULT.json',{'tag':tag,'candidate_run':c['run_id'],'source_commit':c['source_commit'],'already_published':True,'rebuild':False});return
     else:
         subprocess.run(['gh','release','create',tag,'--target',c['source_commit'],'--draft','--title','낚시월드 '+tag,'--notes-file',str(notes_path)],check=True,timeout=60)
-        matches=[r for r in json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/releases?per_page=100'])) if r['tag_name']==tag]
+        # 방금 만든 초안이 목록에 나타나기까지 몇 초 걸릴 수 있어 바로 단정하지 않고 잠시 기다린다
+        for _ in range(12):
+            matches=[r for r in json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/releases?per_page=100'])) if r['tag_name']==tag]
+            if matches: break
+            time.sleep(5)
         assert len(matches)==1,'Created draft not found'
         public=matches[0]
         assert public['draft'] and public['target_commitish']==c['source_commit'],'Unexpected created release'
