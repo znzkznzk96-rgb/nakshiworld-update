@@ -176,11 +176,13 @@ func merge_list(m,y:float,bottom:float):
  v.roster_viewport=Rect2(18,y,234,rows*pitch)
  v.roster_max_scroll=maxf(0,d.soldiers.size()*pitch-rows*pitch)
  v.roster_scroll=clampf(v.roster_scroll,0,v.roster_max_scroll)
- var first:int=floori(v.roster_scroll/pitch)
- for i in rows:
-  if first+i>=d.soldiers.size():break
-  var u:Dictionary=d.soldiers[first+i];var spec:Dictionary=d.catalog.soldiers[int(u.id)];var st:Dictionary=d.stats(u)
-  var r:=Rect2(18,y+i*pitch,234,61)
+ var first_command:int=m.ui_commands.size()
+ var first_text:int=m.text_items.size()
+ for i in d.soldiers.size():
+  var u:Dictionary=d.soldiers[i];var spec:Dictionary=d.catalog.soldiers[int(u.id)];var st:Dictionary=d.stats(u)
+  var r:=Rect2(18,y+i*pitch-roundf(v.roster_scroll),234,61)
+  var visible:Rect2=r.intersection(v.roster_viewport)
+  if not visible.has_area():continue
   v.card(m,r)
   v.sprite(m,u.id,Rect2(r.position+Vector2(6,13),Vector2(40,37)),0,1.0,int(u.star))
   text(m,spec.name,r.position+Vector2(52,15),10,false,172)
@@ -192,7 +194,12 @@ func merge_list(m,y:float,bottom:float):
   elif int(u.uid) in d.team:text(m,'출전',r.position+Vector2(199,28),7,true,40,Color('39715c'))
   elif int(u.level)<3:text(m,'+3 필요',r.position+Vector2(199,28),7,true,40,Color('946a48'))
   if int(u.uid) in v.selected:select(m,r,str(v.selected.find(int(u.uid))+1))
-  v.rects['select:%d'%u.uid]=r
+  v.rects['select:%d'%u.uid]=visible
+ # 카드 그림·글자를 한 클립 층에 담아 한 줄씩 튀지 않고 픽셀 단위로 부드럽게 올라가게 한다
+ var card_commands:Array=m.ui_commands.slice(first_command)
+ var card_text:Array=m.text_items.slice(first_text)
+ m.ui_commands.resize(first_command);m.text_items.resize(first_text)
+ m.ui_commands.append(['clip_group',v.roster_viewport,card_commands,card_text])
  if v.roster_max_scroll>0:
   var vh:float=v.roster_viewport.size.y
   m._ui_rect(Rect2(254,y,2,vh),Color('d3c39e'))
