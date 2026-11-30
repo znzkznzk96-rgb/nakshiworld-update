@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "8118eb37aea1f3cae227f1757dd15da159966bae",
-  "reason": "\uc218\uc871\uad00\u00b7\uac00\ubc29 \ubaa9\ub85d \ub0a1\uc740 \uac80\uc0ac \uae30\uc900 \uc815\ub9ac \ud6c4 \uc804\uccb4 \uac80\uc99d",
-  "requested_at": "2026-11-30T17:07:05.926523+00:00"
+  "source_before_request": "145d5c66f3b6e03612aa340815332189b209d6f9",
+  "reason": "v1.86 \uacf5\uac1c \uc804 \ucd5c\uc885 \uac80\uc99d",
+  "requested_at": "2026-11-30T17:08:46.415924+00:00"
 }
