@@ -194,7 +194,7 @@ func battle_sprite(m,id:int,box:Rect2,frame:int,alpha:float,star:int,clip:Rect2=
 func battle_lane(r:Rect2,index:int,star:int)->Dictionary:
 	var center:float=r.position.x+24+(2-index)*44
 	var major:float=minf(42,r.size.y-23)/1.5*[1.0,1.25,1.5][clampi(star,1,3)-1]
-	return {"center":center,"major":major,"hp":Rect2(center-18,r.position.y+7,24,4),"skill":Rect2(center+9,r.position.y+4,10,10)}
+	return {"center":center,"major":major,"hp":Rect2(center-12,r.end.y-7,24,4),"skill":Rect2(center+9,r.position.y+4,10,10)}
 
 func atlas(texture: Texture2D,region: Rect2) -> AtlasTexture:
 	var a=AtlasTexture.new();a.atlas=texture;a.region=region;return a
@@ -287,7 +287,8 @@ func battle_art(m,r: Rect2) -> void:
 	var b: Dictionary=data.battle
 	var phase: String=str(b.get("phase","approach"));var t: float=float(b.get("clock",0))
 	var fx: Dictionary=b.get("fx",{});var age: float=float(fx.get("age",99))
-	var ground: float=r.end.y-2
+	var ground: float=r.end.y-9   # 체력 막대를 발밑(아래 7px)에 두기 위해 땅을 조금 올린다
+	var room_h: float=r.size.y-7
 	var front_uid: int=-1
 	for fighter in b.fighters:
 		if int(fighter.hp)>0: front_uid=int(fighter.uid);break
@@ -330,7 +331,7 @@ func battle_art(m,r: Rect2) -> void:
 	var is_boss: bool=key.ends_with("R");var n: int=320 if key=="10R" else (224 if is_boss else 128)
 	var pose: Vector2i=enemy_pose(b);var alpha: float=1.0
 	if phase=="death": alpha=1.0-smoothstep(1.3,2.2,float(b.phase_time))
-	var display: float=minf(r.size.y*.94,63) if key=="10R" else minf(r.size.y*.77,49) if is_boss else minf(r.size.y*.95,76)
+	var display: float=minf(room_h*.94,63) if key=="10R" else minf(room_h*.77,49) if is_boss else minf(room_h*.95,76)
 	var enemy_x: float=r.position.x+minf(r.size.x-display-10,145)
 	if phase=="approach": enemy_x+= (r.end.x+2-enemy_x)*(1-smoothstep(0,3.8,float(b.phase_time)))
 	elif phase=="fight" and age<.38: enemy_x-=sin(age/.38*PI)*9
@@ -341,7 +342,7 @@ func battle_art(m,r: Rect2) -> void:
 		var clipped: Rect2=Rect2(source.position+(visible.position-target.position)/display*n,visible.size/display*n)
 		m._ui_texture_rect_region(textures[key] if is_boss else textures[key][pose.x],visible,clipped,Color(1,1,1,alpha))
 	if phase!="approach" and int(b.enemy.hp)>0:
-		health_bar(m,Rect2(enemy_x+display/2-18,r.position.y+3,36,4),float(b.enemy.hp),float(b.enemy.max_hp),float(fx.get("enemy_hp_before",b.enemy.hp)) if age<.8 else float(b.enemy.hp),Color("df665a"))
+		health_bar(m,Rect2(enemy_x+display/2-18,r.end.y-7,36,4),float(b.enemy.hp),float(b.enemy.max_hp),float(fx.get("enemy_hp_before",b.enemy.hp)) if age<.8 else float(b.enemy.hp),Color("df665a"))
 	if fx.has("attacks") or not b.get("skill_popups",[]).is_empty():
 		for item in skill_feedback.damage_layout(data,r,enemy_x+display/2):
 			var event:Dictionary=item.event
