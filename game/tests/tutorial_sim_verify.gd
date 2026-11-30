@@ -13,6 +13,7 @@ func boot():
 	return m
 
 func reset(m, seen: Array) -> void:
+	m.trans.clear();m.scene = "village";m.V.enter(m)
 	m.expedition.opened = "";m.menu_open = false;m.V.shop = "";m.market_open = false;m.settings_open = false
 	m.mailbox.opened = false;m.guide.opened = false
 	m.tour.walk = "";m.tour.sub = 0;m.tour.hint = "";m.tour.lv0 = -1
@@ -71,6 +72,10 @@ func play_tour(m, done: Callable, max_iter: int = 90) -> String:
 		for i in 3: await process_frame
 		if done.call(): return ""
 		var t = m.tour
+		if t._blocked(m):
+			idle += 1
+			if idle > 200: return "화면 전환이 끝나지 않음 (scene=%s)" % m.scene
+			continue
 		var key := "%d|%d|%s|%s|%s|%s" % [t.step(m), t.sub, t.line, str(t.target), m.V.shop, m.scene]
 		await process_frame
 		if t.confirm: return "건너뛰기 확인창이 떠 있음"
