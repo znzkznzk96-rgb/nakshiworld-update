@@ -28,13 +28,13 @@ func draw(m,h: float) -> void:
 	m._ui_rect(Rect2(-m.ox,0,270+2*m.ox,h),Color("17383f"))
 	var available: float=h-m.top_y-44
 	var panel_height: float=minf(490.0,available-32.0)
-	var r:=Rect2(7,m.top_y+floorf((available-panel_height)/2.0),256,panel_height)
+	var r:=Rect2(8,m.top_y+floorf((available-panel_height)/2.0),254,panel_height)
 	m._ui_style_box(m.sb_panel,r)
-	var head:=Rect2(12,r.position.y+5,246,32)
+	var head:=Rect2(r.position+Vector2(5,5),Vector2(r.size.x-10,39))
 	preload("res://addons/reservoir/shop_restyle.gd").header(m,head)
-	m._text("어류 박물관",head.get_center()+Vector2(-8,5),14,Color("fff0d1"),true,190)
-	m._ui_texture(m.icons.close,Vector2(head.end.x-27,head.position.y+5));rects.close=Rect2(head.end.x-31,head.position.y,31,32)
-	var y: float=head.end.y+7
+	m._text("어류 박물관",Vector2(head.get_center().x,head.position.y+23),14,Color("fff0d1"),true,head.size.x-82)
+	var close:=Rect2(head.end.x-28,head.position.y+7,22,23);m._ui_texture(m.icons.close,close.position);rects.close=close.grow(3)
+	var y: float=head.end.y
 	var compact_rift:bool=region==3 and h<540
 	var map_height:float=40 if compact_rift else 56
 	var thumb_height:float=26 if compact_rift else 38

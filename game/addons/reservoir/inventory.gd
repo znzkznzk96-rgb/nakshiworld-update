@@ -120,7 +120,7 @@ func draw(m) -> void :
 	m.ui_commands.append(["transform", anchor - anchor * scale, scale])
 	m._ui_style_box(m.sb_panel, r)
 	preload("res://addons/reservoir/ui_theme.gd").title(m, r, "어시장" if m.market_sell else "가방")
-	var close: = Rect2(r.end.x - 31, r.position.y + 9, 22, 23);m._ui_texture(m.icons.close, close.position)
+	var close: = Rect2(r.end.x - 38, r.position.y + 11, 22, 23);m._ui_texture(m.icons.close, close.position)
 	rects = {"panel": r, "close": close.grow(4), "cells": []}
 	if not m.market_sell:
 		tab_rects.clear()
