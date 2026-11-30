@@ -1,8 +1,8 @@
 extends RefCounted
-const SOURCE:=Vector2(540,1320)
-const DECK_Y:=597.0
-const WATER_Y:=750.0
-const SAND_Y:=1310.0
+const SOURCE:=Vector2(804,1956)
+const DECK_Y:=889.0
+const WATER_Y:=1117.0
+const SAND_Y:=1950.0
 var root:Node2D
 var plate:Sprite2D
 var native_canvas:CanvasLayer
@@ -15,7 +15,7 @@ func setup(m)->void:
 		m.text_layer.get_viewport().add_child(native_canvas);native_canvas.add_child(root)
 		m.tree_exiting.connect(dispose,CONNECT_ONE_SHOT)
 	else:m.add_child(root)
-	plate=Sprite2D.new();plate.centered=false;plate.texture=load("res://art/bg/office_abyss_540x1320.png");root.add_child(plate)
+	plate=Sprite2D.new();plate.centered=false;plate.texture=load("res://art/bg/office_abyss_base.png");root.add_child(plate)
 	root.hide()
 func layout(m)->void:
 	var view:Vector2=m.get_viewport_rect().size
