@@ -56,6 +56,32 @@ func play(m, name: String, done: Callable, max_iter: int = 90) -> String:
 		else: stuck = 0;last = key
 	return "시간 초과 (sub=%d, line=%s)" % [m.tour.sub, m.tour.line.replace("\n", " ")]
 
+## 첫 플레이 튜토리얼(상점·낚시터 가기): 설명 쪽은 "다음"을, 행동 쪽은 밝힌 칸을 누른다
+func play_tour(m, done: Callable, max_iter: int = 90) -> String:
+	var stuck := 0;var last := "";var idle := 0
+	for it in max_iter:
+		for i in 3: await process_frame
+		if done.call(): return ""
+		var t = m.tour
+		var key := "%d|%d|%s|%s|%s|%s" % [t.step(m), t.sub, t.line, str(t.target), m.V.shop, m.scene]
+		await process_frame
+		if t.confirm: return "건너뛰기 확인창이 떠 있음"
+		if t.explain:
+			var nx: Rect2 = t.rects.get("next", Rect2())
+			if nx.size == Vector2.ZERO: return "다음 버튼이 없음 (sub=%d)" % t.sub
+			m.press(nx.get_center())
+		elif t.target.size != Vector2.ZERO: m.press(t.target.get_center())
+		else:
+			idle += 1
+			if idle > 25: return "눌러야 할 칸이 없음 (step=%d sub=%d line=%s)" % [t.step(m), t.sub, t.line.replace("\n", " ")]
+			continue
+		idle = 0
+		if key == last:
+			stuck += 1
+			if stuck >= 7: return "눌러도 변화 없음 (step=%d sub=%d line=%s target=%s)" % [t.step(m), t.sub, t.line.replace("\n", " "), str(t.target)]
+		else: stuck = 0;last = key
+	return "시간 초과 (step=%d sub=%d)" % [m.tour.step(m), m.tour.sub]
+
 func report(name: String, r: String) -> void:
 	print("SIM ", name, " ", "OK" if r == "" else "STUCK: " + r)
 	if r != "": failures.append(name + ": " + r)
@@ -88,5 +114,12 @@ func run() -> void:
 	report("forge", await play(m, "forge", func(): return m.gold < g0))
 	reset(m, ["mail", "moves", "aqua", "forge", "alch", "explore", "soldier_up", "merge"]);m.pearl = 50
 	report("pet", await play(m, "pet", func(): return m.pearl < 50))
+	# 6) 첫 플레이 튜토리얼: 낚시 상점 설명 → 미끼 선물
+	reset(m, []);m.TUT.tour = 1;m.TUT.erase("tour_bait");m.bait = 0;m.tour.sub = -1;m.tour._go(m, 1);m.tour.force = true
+	report("tour_shop", await play_tour(m, func(): return m.tour.step(m) >= 2))
+	if m.bait < 3: failures.append("tour_shop: 미끼 선물을 받지 못함")
+	# 7) 메뉴 → 낚시터 → 첫 낚시터 들어가기
+	m.V.shop = "";m.menu_open = false
+	report("tour_spots", await play_tour(m, func(): return m.scene == "fish" or m.tour.step(m) >= 3))
 	print("TUTORIAL_SIM_VERIFY failures=", failures)
 	quit(1 if failures else 0)
