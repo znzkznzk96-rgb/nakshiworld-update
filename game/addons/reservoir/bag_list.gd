@@ -87,7 +87,7 @@ func draw(m) -> void:
 	m.ui_commands.append(["transform",anchor-anchor*scale,scale])
 	m._ui_style_box(m.sb_panel,r)
 	preload("res://addons/reservoir/ui_theme.gd").title(m,r,"가방")
-	var close:=Rect2(r.end.x-38,r.position.y+11,22,23)
+	var close:=Rect2(r.end.x-36,r.position.y+11,22,23)
 	m._ui_texture(m.icons.close,close.position)
 	inv.rects={"panel":r,"close":close.grow(4),"cells":[]};inv.tab_rects.clear()
 	for i in 3:
