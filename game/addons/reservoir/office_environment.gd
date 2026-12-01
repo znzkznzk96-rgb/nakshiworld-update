@@ -5,6 +5,7 @@ const WATER_Y:=1117.0
 const SAND_Y:=1950.0
 var root:Node2D
 var plate:Sprite2D
+var sea_surface:ColorRect
 var native_canvas:CanvasLayer
 var map_rect:=Rect2()
 func setup(m)->void:
@@ -16,6 +17,7 @@ func setup(m)->void:
 		m.tree_exiting.connect(dispose,CONNECT_ONE_SHOT)
 	else:m.add_child(root)
 	plate=Sprite2D.new();plate.centered=false;plate.texture=load("res://art/bg/office_abyss_base.png");root.add_child(plate)
+	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(390,900,414,217),0.7,Color(1.0,0.92,0.6),0.5);plate.add_child(sea_surface)
 	root.hide()
 func layout(m)->void:
 	var view:Vector2=m.get_viewport_rect().size
