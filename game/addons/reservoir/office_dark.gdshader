@@ -7,6 +7,11 @@ uniform vec2 view_size = vec2(270.0, 660.0);
 uniform float flicker = 1.0;
 varying vec2 lp;
 void vertex() { lp = VERTEX; }
+float hash(vec2 q) {
+	q = fract(q * vec2(233.34, 851.73));
+	q += dot(q, q + 23.45);
+	return fract(q.x * q.y);
+}
 void fragment() {
 	vec2 p = lp;
 	float depth = p.y - water_y;
@@ -22,6 +27,20 @@ void fragment() {
 	float haze = lit * 0.18 * step(0.0, depth);
 	vec3 dark = vec3(0.0, 0.02, 0.045);
 	vec3 light = vec3(0.70, 1.0, 0.91);
-	float a = dark_a + haze;
+	// 빛줄기 안에서만 보이는 물속 먼지(천천히 가라앉는 작은 알갱이)
+	float snow = 0.0;
+	for (int k = 0; k < 2; k++) {
+		float fk = float(k);
+		float cell = 9.0 + fk * 6.0;
+		vec2 g = vec2(p.x + sin(TIME * 0.4 + fk * 3.0 + p.y * 0.05) * 2.0, p.y - TIME * (3.0 + fk * 2.0)) / cell;
+		vec2 id = floor(g);
+		vec2 f = fract(g);
+		vec2 c = vec2(hash(id + fk * 17.0), hash(id + 7.0 + fk * 17.0)) * 0.6 + 0.2;
+		float on = step(0.5, hash(id + 3.0 + fk * 17.0));
+		snow += (1.0 - smoothstep(0.05, 0.16, length(f - c))) * on * (0.6 - fk * 0.2);
+	}
+	snow *= lit * step(0.0, depth) * smoothstep(0.0, 16.0, depth);
+	float a = dark_a + haze + snow * 0.55;
+	haze += snow * 0.55;
 	COLOR = vec4((dark * dark_a + light * haze) / max(a, 0.0001), clamp(a, 0.0, 1.0));
 }
