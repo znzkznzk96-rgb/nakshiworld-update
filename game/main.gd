@@ -424,10 +424,10 @@ func _layout() -> void :
 		oy=0.0
 		var office_scale:float=maxf(vs.x/environment.office.SOURCE.x,vs.y/environment.office.SOURCE.y)
 		var office_top:float=(vs.y-environment.office.SOURCE.y*office_scale)/2.0
-		SURF=roundi(office_top+environment.office.DECK_Y*office_scale)
+		SURF=roundi(office_top+environment.office.DECK_Y*office_scale)+6
 		WATER=roundi(office_top+environment.office.WATER_Y*office_scale)
 		uw_bot=minf(office_top+environment.office.SAND_Y*office_scale,vs.y-bot_pad-137.0)
-		PY=SURF-39;CATY=SURF-14;PX=22;CATX=11
+		PY=SURF-57;CATY=SURF-32;PX=22;CATX=11
 		environment.layout(self)
 		return
 	if active_region == 3:
