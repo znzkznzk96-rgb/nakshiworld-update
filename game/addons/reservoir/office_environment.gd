@@ -12,6 +12,7 @@ var lights:Node2D
 var dark:ColorRect
 var lamp_mat:ShaderMaterial
 var active:=false
+var aim_now:=Vector2(176,330)
 var map_rect:=Rect2()
 func setup(m)->void:
 	game=m
@@ -55,5 +56,4 @@ func update(dt:float)->void:
 	var dm:=dark.material as ShaderMaterial
 	dm.set_shader_parameter("water_y",float(m.WATER));dm.set_shader_parameter("view_size",dark.size)
 	dm.set_shader_parameter("lamp",m.angler_scene.headlamp_world+Vector2(0,m.oy))
-	var cur:Vector2=dm.get_shader_parameter("aim")
-	dm.set_shader_parameter("aim",cur.lerp(aim,clampf(dt*6.0,0.0,1.0)))
+	aim_now=aim_now.lerp(aim,clampf(dt*6.0,0.0,1.0));dm.set_shader_parameter("aim",aim_now)
