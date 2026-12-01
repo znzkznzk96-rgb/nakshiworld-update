@@ -15,7 +15,7 @@ func run():
   m.active_region=r;m._layout();m._switch_scene("fish");m.environment.elapsed=3;m.environment.set_hour(12)
   if r==4:
    var o=m.environment.office;o.lights.burst(1);o.lights.burst(2);o.lights.flick[3]=0.4
-   for k in 4:o.update(0.1)
+   o.update(0.05)
   await capture(m,out,"fish_region_%d"%r)
  m.audio_feedback.dispose();app.queue_free();await process_frame
  print("FISHING_WATER_PREVIEW");quit()

@@ -15,7 +15,7 @@ func burst(i:int)->void:
 	var r:Rect2=LAMPS[i];flick[i]=randf_range(0.3,0.55);flash[i]=1.0
 	var k:float=maxf(0.6,r.size.x/90.0)
 	for n in randi_range(8,13):
-		sparks.append({"p":Vector2(randf_range(r.position.x+4.0,r.end.x-4.0),r.end.y-2.0),"v":Vector2(randf_range(-170.0,170.0)*k,randf_range(-90.0,260.0)),"life":randf_range(0.3,0.7),"max":0.7})
+		sparks.append({"p":Vector2(randf_range(r.position.x+4.0,r.end.x-4.0),r.end.y-2.0),"v":Vector2(randf_range(-110.0,110.0)*k,randf_range(-50.0,130.0)),"life":randf_range(0.2,0.45),"max":0.45})
 func update(dt:float)->void:
 	t+=dt;next_burst-=dt
 	if next_burst<=0.0:
@@ -24,7 +24,7 @@ func update(dt:float)->void:
 		flick[i]=maxf(0.0,float(flick[i])-dt);flash[i]=maxf(0.0,float(flash[i])-dt*6.0)
 		if flick[i]<=0.0 and randf()<dt*0.18:flick[i]=randf_range(0.12,0.4)
 	for s in sparks:
-		s.v.y+=1500.0*dt;s.p+=s.v*dt;s.life-=dt
+		s.v.y+=700.0*dt;s.p+=s.v*dt;s.life-=dt
 	sparks=sparks.filter(func(s):return s.life>0.0)
 	queue_redraw()
 func _draw()->void:
@@ -33,7 +33,7 @@ func _draw()->void:
 		if dim(i)>0.5:draw_rect(r.grow(3.0),Color(0.30,0.23,0.03,0.72))
 		if float(flash[i])>0.0:draw_rect(r.grow(6.0*float(flash[i])),Color(1.0,0.97,0.78,0.5*float(flash[i])))
 	for s in sparks:
-		var a:float=clampf(s.life/0.35,0.0,1.0)
-		var col:Color=Color(1.0,0.96,0.7,a) if s.life>0.25 else Color(1.0,0.72,0.28,a)
+		var a:float=clampf(s.life/0.2,0.0,1.0)
+		var col:Color=Color(1.0,0.96,0.7,a) if s.life>0.3 else Color(1.0,0.72,0.28,a)
 		draw_line(s.p,s.p-s.v*0.025,Color(col.r,col.g,col.b,col.a*0.6),3.0)
 		draw_rect(Rect2(s.p-Vector2(2,2),Vector2(5,5)),col)
