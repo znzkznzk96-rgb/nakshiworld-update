@@ -19,7 +19,7 @@ void fragment() {
 	float rim = step(cell * 1.5, y) * (1.0 - step(cell * 3.0, y)) * 0.3;
 	// 물속: 깊어질수록 짙게
 	float depth = max(y, 0.0);
-	float body = step(0.0, y) * (0.30 + 0.45 * smoothstep(0.0, 360.0, depth));
+	float body = step(0.0, y) * (0.20 + 0.18 * smoothstep(0.0, 360.0, depth));
 	// 물속 빛줄기(위에서 가라앉는 세로 줄무늬)
 	float streak = sin(lp.x * 0.05 + sin(lp.x * 0.013 + t * 0.35) * 2.0 + t * 0.25) * 0.5 + 0.5;
 	streak = smoothstep(0.62, 0.95, streak) * (1.0 - smoothstep(0.0, 260.0, depth)) * step(0.0, y) * 0.12;

@@ -13,6 +13,9 @@ func run():
  var m=app.box.get_child(0).get_child(0);m.development_preview=true;m.SET.music=0;m.SET.sfx=0;m.set_process(false);m.title_open=false;m.lesson_open=false;m.trans={};m.TUT.done=true;m.tip_t=0;m.S={"phase":"idle"}
  for r in 5:
   m.active_region=r;m._layout();m._switch_scene("fish");m.environment.elapsed=3;m.environment.set_hour(12)
+  if r==4:
+   var o=m.environment.office;o.lights.burst(1);o.lights.burst(2);o.lights.flick[3]=0.4
+   for k in 4:o.update(0.1)
   await capture(m,out,"fish_region_%d"%r)
  m.audio_feedback.dispose();app.queue_free();await process_frame
  print("FISHING_WATER_PREVIEW");quit()

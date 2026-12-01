@@ -7,8 +7,14 @@ var root:Node2D
 var plate:Sprite2D
 var sea_surface:ColorRect
 var native_canvas:CanvasLayer
+var game
+var lights:Node2D
+var dark:ColorRect
+var lamp_mat:ShaderMaterial
+var active:=false
 var map_rect:=Rect2()
 func setup(m)->void:
+	game=m
 	root=Node2D.new();root.name="OfficeBackground";root.z_index=-20;root.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	var native:bool=is_instance_valid(m.text_layer) and m.get_viewport() is SubViewport and m.text_layer.get_viewport()!=m.get_viewport()
 	if native:
@@ -19,16 +25,35 @@ func setup(m)->void:
 	plate=Sprite2D.new();plate.centered=false;plate.texture=load("res://art/bg/office_abyss_base.png");root.add_child(plate)
 	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(390,900,414,217),0.7,Color(1.0,0.92,0.6),0.5);(sea_surface.material as ShaderMaterial).set_shader_parameter("reflect_amount",0.0);plate.add_child(sea_surface)
 	var lamp:=ColorRect.new();lamp.name="LampGlow";lamp.mouse_filter=Control.MOUSE_FILTER_IGNORE;lamp.color=Color.WHITE;lamp.position=Vector2(390,680);lamp.size=Vector2(414,WATER_Y-680.0)
-	var lm:=ShaderMaterial.new();lm.shader=load("res://addons/reservoir/office_lamp_glow.gdshader");lm.set_shader_parameter("rect_size",lamp.size);lm.set_shader_parameter("glow_map",load("res://art/bg/office_lamp_glow_map.png"));lamp.material=lm;plate.add_child(lamp)
+	var lm:=ShaderMaterial.new();lm.shader=load("res://addons/reservoir/office_lamp_glow.gdshader");lm.set_shader_parameter("rect_size",lamp.size);lm.set_shader_parameter("glow_map",load("res://art/bg/office_lamp_glow_map.png"));lamp.material=lm;lamp_mat=lm;plate.add_child(lamp)
 	var edge:=ColorRect.new();edge.name="WaterEdge";edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;edge.color=Color.WHITE;edge.position=Vector2(0,WATER_Y);edge.size=Vector2(SOURCE.x,SOURCE.y-WATER_Y)
 	var em:=ShaderMaterial.new();em.shader=load("res://addons/reservoir/office_water_edge.gdshader");edge.material=em;plate.add_child(edge)
+	lights=load("res://addons/reservoir/office_lights.gd").new();plate.add_child(lights)
+	dark=ColorRect.new();dark.name="OfficeDark";dark.mouse_filter=Control.MOUSE_FILTER_IGNORE;dark.color=Color.WHITE;dark.z_index=2;dark.hide()
+	var dm:=ShaderMaterial.new();dm.shader=load("res://addons/reservoir/office_dark.gdshader");dark.material=dm;m.add_child(dark)
 	root.hide()
 func layout(m)->void:
 	var view:Vector2=m.get_viewport_rect().size
 	var scale:float=maxf(view.x/SOURCE.x,view.y/SOURCE.y)
 	map_rect=Rect2((view-SOURCE*scale)/2,SOURCE*scale)
 	plate.position=map_rect.position;plate.scale=Vector2.ONE*scale
+	dark.position=Vector2.ZERO;dark.size=view
 func set_visible(value:bool)->void:
+	active=value
+	if is_instance_valid(dark):dark.visible=value
 	if is_instance_valid(root):root.visible=value
 func dispose()->void:
 	if is_instance_valid(native_canvas):native_canvas.queue_free()
+
+func update(dt:float)->void:
+	if not active or game==null:return
+	lights.update(dt)
+	lamp_mat.set_shader_parameter("flick",lights.glow_level())
+	var m=game
+	var aim:=Vector2(m.LX,m.WATER+110.0)
+	if m.S.get("phase","") in ["wait","hook","pre","fight"] and m.S.has("fx"):aim=Vector2(float(m.S.fx),float(m.S.get("fy",m.WATER+110.0)))
+	var dm:=dark.material as ShaderMaterial
+	dm.set_shader_parameter("water_y",float(m.WATER));dm.set_shader_parameter("view_size",dark.size)
+	dm.set_shader_parameter("lamp",m.angler_scene.headlamp_world+Vector2(0,m.oy))
+	var cur:Vector2=dm.get_shader_parameter("aim")
+	dm.set_shader_parameter("aim",cur.lerp(aim,clampf(dt*6.0,0.0,1.0)))

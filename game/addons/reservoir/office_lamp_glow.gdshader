@@ -3,6 +3,7 @@ shader_type canvas_item;
 // 물결 모양은 규칙적 사인파가 아니라 가로로 긴 불규칙 노이즈(끊기고 흩어지는 반사)로 만든다.
 // glow_map: R = 잔상 세기, G = 물 마스크. 만든 법: docs/art/spot5-office-20261201/bake_lamp_glow.py
 uniform sampler2D glow_map : filter_linear, repeat_disable;
+uniform float flick = 1.0;
 uniform vec2 rect_size = vec2(414.0, 437.0);
 varying vec2 lp;
 void vertex() { lp = VERTEX; }
@@ -31,6 +32,6 @@ void fragment() {
 	float n = vnoise(vec2(lp.x * 0.035 + t * 0.15, lp.y * 0.55 - t * 0.9));
 	float n2 = vnoise(vec2(lp.x * 0.09 - t * 0.2, lp.y * 0.23 + t * 0.5));
 	float shimmer = smoothstep(0.15, 0.85, n * 0.65 + n2 * 0.35);
-	float a = glow * mix(0.35, 1.0, shimmer) * 0.75 * water;
+	float a = glow * mix(0.35, 1.0, shimmer) * 0.75 * water * flick;
 	COLOR = vec4(1.0, 0.88, 0.42, clamp(a, 0.0, 0.65));
 }
