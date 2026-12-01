@@ -18,6 +18,8 @@ func setup(m)->void:
 	else:m.add_child(root)
 	plate=Sprite2D.new();plate.centered=false;plate.texture=load("res://art/bg/office_abyss_base.png");root.add_child(plate)
 	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(390,900,414,217),0.7,Color(1.0,0.92,0.6),0.5);(sea_surface.material as ShaderMaterial).set_shader_parameter("reflect_amount",0.0);plate.add_child(sea_surface)
+	var lamp:=ColorRect.new();lamp.name="LampGlow";lamp.mouse_filter=Control.MOUSE_FILTER_IGNORE;lamp.color=Color.WHITE;lamp.position=Vector2(390,830);lamp.size=Vector2(414,WATER_Y-830.0)
+	var lm:=ShaderMaterial.new();lm.shader=load("res://addons/reservoir/office_lamp_glow.gdshader");lm.set_shader_parameter("rect_size",lamp.size);lamp.material=lm;plate.add_child(lamp)
 	var edge:=ColorRect.new();edge.name="WaterEdge";edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;edge.color=Color.WHITE;edge.position=Vector2(0,WATER_Y);edge.size=Vector2(SOURCE.x,SOURCE.y-WATER_Y)
 	var em:=ShaderMaterial.new();em.shader=load("res://addons/reservoir/office_water_edge.gdshader");edge.material=em;plate.add_child(edge)
 	root.hide()
