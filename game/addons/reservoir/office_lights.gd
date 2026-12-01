@@ -9,7 +9,7 @@ var sparks:Array=[]
 func _init()->void:name="OfficeLights"
 func dim(i:int)->float:
 	if float(flick[i])<=0.0:return 0.0
-	return 1.0 if fract(sin(floor(t*26.0)+float(i)*5.1)*437.58)>0.42 else 0.0
+	return 1.0 if posmod(sin(floor(t*26.0)+float(i)*5.1)*437.58,1.0)>0.42 else 0.0
 func glow_level()->float:return 1.0-0.55*dim(1)
 func burst(i:int)->void:
 	var r:Rect2=LAMPS[i];flick[i]=randf_range(0.3,0.55);flash[i]=1.0
