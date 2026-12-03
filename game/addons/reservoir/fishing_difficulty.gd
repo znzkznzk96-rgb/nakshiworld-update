@@ -2,7 +2,7 @@ extends RefCounted
 # Approved final_Q study: 71,380 isolated fights. Reservoir uses legacy rules.
 const REGION_RESISTANCE = [1.0,1.4,3.8,7.0,10.0]
 const ROD_POWER = [1.0,1.65,2.9,5.3,10.0,20.0]
-const STAR_FACTOR = [1.0,1.3,2.8,3.6,4.5]
+const STAR_FACTOR = [1.0,1.3,2.2,2.8,3.4]
 static func rod_power(tier: int) -> float:
  var n:int=clampi(tier,0,5)
  if n<ROD_POWER.size():return ROD_POWER[n]
