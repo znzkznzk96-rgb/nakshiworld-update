@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "17b3aafee2b06ce18b7312af4494a30c251c72b1",
-  "reason": "v1.89 공개 전 최종 검증",
-  "requested_at": "2026-12-03T23:22:41.486449+00:00"
+  "source_before_request": "ad71eb23de293d0f15aa18e3ead4b24677832ef4",
+  "reason": "v1.89 공개 전 최종 검증(타일 패키지 검사 기준을 5번 낚시터 포함으로 갱신)",
+  "requested_at": "2026-12-03T23:33:41.230803+00:00"
 }
