@@ -24,6 +24,9 @@ func source_rect(sp: int, seconds: float) -> Rect2:
 	return Rect2(Vector2(i%4,i/4)*size+Vector2(u[0],u[1]),Vector2(u[2]-u[0],u[3]-u[1]))
 func draw(m, sp: int, center: Vector2, length: float, seconds: float, face: float=1.0, revealed: bool=true, alpha: float=1.0, grade: int=0, tilt: float=0.0) -> Vector2:
 	var tex:=texture(sp);var src:=source_rect(sp,seconds)
+	# 화면은 게임 해상도의 2배: 원본 픽셀의 정수 배율로 내려 맞춰 확대 뭉개짐을 막는다 (덜 확대 방향)
+	var px_scale:=2.0*length/src.size.x
+	if px_scale>=1.0:length=src.size.x*floorf(px_scale+0.15)*0.5
 	var size:=src.size*(length/src.size.x)
 	# Fixed union crop and scale across all 16 frames; never per-frame auto-fit.
 	var points:=PackedVector2Array()
