@@ -710,6 +710,9 @@ func _draw_overlay_toast(h: float) -> void:
 
 # 낚시터별 기존 몸짓 세기: 저수지 약 → 5번 강 (돌진·돌격·잠수 길이, 충격, 전조 시간). 튜토리얼 물고기는 1.0 (사용자 확정 2026-12-04)
 const MOVE_INTENSITY: = [0.6, 0.8, 1.0, 1.3, 1.6]
+# 낚시터가 높을수록 같은 몸짓이 화면에서 더 멀리·크게 움직인다 (약=기존 동작 기준)
+const MOVE_VISUAL: = [1.0, 1.1, 1.25, 1.5, 1.8]
+func move_visual() -> float: return 1.0 if S.get("tutFish", false) else MOVE_VISUAL[clampi(active_region, 0, 4)]
 func move_intensity() -> float: return 1.0 if S.get("tutFish", false) else MOVE_INTENSITY[clampi(active_region, 0, 4)]
 
 func vib_run() -> Array: return [160 + int(140 * S.grade / 4.0)]
@@ -751,6 +754,24 @@ func early_action_pool(region: int, species: int, star: int) -> Array:
 func action_warning_seconds() -> float:
 	return maxf(clampf(1.1 - 0.05 * float(S.grade) - 0.025 * float(S.star), 0.8, 1.1) / move_intensity(), 0.6)
 
+# 초반 낚시터도 몸짓이 단조롭지 않게: 별이 높을수록 버티기·맴돌기·몸부림·수면 질주를 약하게 섞는다
+func early_extra_pool(region: int, star: int) -> Array:
+	var pool: Array = []
+	if star >= 1 or region >= 1: pool.append("sulk")
+	if star >= 2 or (region >= 1 and star >= 1): pool.append("circle")
+	if region >= 1 and star >= 2: pool.append("thrash")
+	if region >= 1 and star >= 3: pool.append("skim")
+	return pool
+
+func _start_early_extra(name: String) -> void:
+	var k: float = clampf(move_intensity(), 0.7, 1.0)
+	S.beh = name
+	match name:
+		"sulk": S.bt = randf_range(1.6, 2.4) * k;S.holdT = 0.0;buzz([200, 80, 200])
+		"circle": S.bt = randf_range(2.2, 3.0) * k;S.circA = 0.0;buzz([40, 60, 40, 60, 40])
+		"thrash": S.bt = randf_range(1.4, 2.0) * k;S.thT = 0.0;buzz([60, 30, 60, 30, 60])
+		"skim": S.bt = randf_range(0.9, 1.3);S.skimDir = -1 if randf() < 0.5 else 1
+
 func _early_behavior_pick() -> void:
 	S.fakeTell = false;S.fakeRest = false;S.chain = false
 	var roll: float = randf()
@@ -759,6 +780,9 @@ func _early_behavior_pick() -> void:
 	elif roll < 0.40:
 		S.beh = "swim";S.bt = randf_range(0.8, 1.8)
 	else:
+		var extras: Array = early_extra_pool(active_region, int(S.star))
+		if not extras.is_empty() and not S.get("tutFish", false) and not S.get("tut", false) and randf() < 0.35:
+			_start_early_extra(extras[randi() % extras.size()]);return
 		var pool: Array = early_action_pool(active_region, int(S.sp), int(S.star))
 		S.beh = pool[randi() % pool.size()];S.bt = action_warning_seconds()
 		S.warningDuration = S.bt
@@ -1934,13 +1958,13 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	S.fx += (tx - S.fx) * (0.08 + 0.1 * near);S.fy += (ty - S.fy) * (0.08 + 0.1 * near)
 	if run:
 		var heavy: float = S.star / 4.0
-		var A: float = (18 + 45 * F + 15 * heavy) * S.pRange * 1.5
+		var A: float = (18 + 45 * F + 15 * heavy) * S.pRange * 1.5 * move_visual()
 
 
 		if S.dartUntil == 0.0 or t > S.dartUntil:
 			S.dartDir = -1 if S.dartDir > 0 else 1
 			S.dartUntil = t + randf_range(350, 750) * (1 - 0.45 * F) * (1 + 0.35 * heavy) * S.pTurn
-			S.dartSp = (1.5 + 2.4 * F) * (1 - 0.25 * heavy) * S.pSpeed * randf_range(0.85, 1.15) * 1.5
+			S.dartSp = (1.5 + 2.4 * F) * (1 - 0.25 * heavy) * S.pSpeed * randf_range(0.85, 1.15) * 1.5 * move_visual()
 			S.dartStart = t;S.glide = (220.0 - 150.0 * F) * (1 + 0.4 * heavy)
 		var since: float = t - S.get("dartStart", t)
 		var glide: float = S.get("glide", 0.0)
@@ -1958,7 +1982,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 		S.dartV += ( - S.dartX * 0.05 - S.dartV) * _ease(2.5, dtd)
 		S.dartX += S.dartV * dtd * 60;S.dartUntil = 0.0;S.turnK = 0.0
 	S.dartX = clamp(S.dartX, 33 - S.fx, 252 - S.fx)
-	S.chargeX = max(-100.0, S.chargeX - 105.0 * dtd) if S.beh == "charge" else S.chargeX * exp(-3.0 * dtd)
+	S.chargeX = max(-100.0 * move_visual(), S.chargeX - 105.0 * move_visual() * dtd) if S.beh == "charge" else S.chargeX * exp(-3.0 * dtd)
 	var fx: float = clamp(S.fx + S.dartX + S.chargeX, 33, 252)
 	var cl: bool = S.beh == "clone"
 	var spread: float = min(1.0, S.cloneT / 0.3) if cl else 0.0
@@ -1971,15 +1995,15 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 		fy = fy + (WATER + 16 - fy) * k * k
 		_ripple(S.fx + S.dartX, 4 + 14 * k, 0.25 + 0.5 * k)
 		for i in 4: draw_rect(Rect2(int(S.fx + S.dartX - 6 + i * 4), int(fy - 10 - fmod(t / 30 + i * 7, 16)), 2, 2), Color(0.8, 0.92, 1, 0.8))
-	S.diveOff += ((27 + 42 * F if S.beh == "dive" else (6.0 if S.beh == "nose" else (60.0 if S.beh == "sulk" else 0.0))) - S.diveOff) * _ease(3 + 4 * F if S.beh == "dive" else 2.5, dtd)
-	S.diveDX += (((S.diveDir) * (15 + 22 * F) if S.beh == "dive" else 0.0) - S.diveDX) * _ease(2.5 + 3 * F, dtd)
+	S.diveOff += (((27 + 42 * F) * move_visual() if S.beh == "dive" else (6.0 if S.beh == "nose" else (60.0 if S.beh == "sulk" else 0.0))) - S.diveOff) * _ease(3 + 4 * F if S.beh == "dive" else 2.5, dtd)
+	S.diveDX += (((S.diveDir) * (15 + 22 * F) * move_visual() if S.beh == "dive" else 0.0) - S.diveDX) * _ease(2.5 + 3 * F, dtd)
 	fx = clamp(fx + S.diveDX, 33, 252);fy = min(uw_bot - 10, fy + S.diveOff)
-	if S.beh == "jump": fy = WATER - sin(min(1.0, S.jumpT / float(S.get("jumpDuration", 1.2))) * PI) * (24 + 15 * S.star / 4.0 + 36 * F)
+	if S.beh == "jump": fy = WATER - sin(min(1.0, S.jumpT / float(S.get("jumpDuration", 1.2))) * PI) * (24 + 15 * S.star / 4.0 + 36 * F) * minf(move_visual(), 1.4)
 	if S.beh == "circle":
-		var R: = 30.0 + 30.0 * F
+		var R: = (30.0 + 30.0 * F) * move_visual()
 		fx = clamp(fx + cos(S.circA) * R, 33, 252);fy += sin(S.circA) * R * 0.45
 	if S.beh == "skim":
-		S.dartX = clamp(S.dartX + S.skimDir * (2.2 + 2.0 * F) * dtd * 60, 33 - S.fx, 252 - S.fx)
+		S.dartX = clamp(S.dartX + S.skimDir * (2.2 + 2.0 * F) * move_visual() * dtd * 60, 33 - S.fx, 252 - S.fx)
 		fx = clamp(S.fx + S.dartX, 33, 252);fy = WATER + 12
 		if parts.size() < 90 and randf() < 0.7: parts.append({"kind": "drop", "p": Vector2(fx - S.skimDir * 10, WATER - 1), "v": Vector2( - S.skimDir * randf_range(10, 40), randf_range(-60, -25)), "life": 0.5, "max": 0.5, "col": Color(0.9, 0.97, 1.0), "ph": 0.0, "sz": 1})
 		_ripple(fx - S.skimDir * 6, 8, 0.5)
@@ -1996,7 +2020,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	var dx: = fx
 	var dy: = fy
 	if S.beh == "tell": dx += sin(t / 25.0) * 1.5
-	if S.beh == "thrash": dx += sin(t / 28.0) * 2.5;dy += cos(t / 37.0) * 1.5
+	if S.beh == "thrash": dx += sin(t / 28.0) * 2.5 * move_visual();dy += cos(t / 37.0) * 1.5 * move_visual()
 	if S.spike > 0: dx += sin(t / 12.0) * 3;dy += cos(t / 15.0) * 2
 	var scale: float = _fight_fish_scale(S.lf)
 	var body_length: float = _fight_body_length(int(S.sp), float(S.lf), int(S.star))
@@ -2069,12 +2093,13 @@ func _shadow_fish(c: Vector2, star: int, grade: int, t: float, beh: String, spik
 	var curl: float = p.curl
 	var tilt: float = p.tilt
 	var stretch: float = 1.0 if revealed else p.stretch
+	var dyn: float = 1.0 if ui_demo else 1.0 + 0.6 * (move_visual() - 1.0)   # 높은 낚시터일수록 몸을 더 크게 휘두른다
 	if revealed and not ui_demo:
-		amp *= 0.95;curl *= 0.4
+		amp *= 0.95 * dyn;curl *= 0.4
 	# Whole-body attitude adds action energy without warping eyes/scales.
 	if revealed:
-		if beh in ["run","charge"]: tilt += sin(phase*1.5)*0.07
-		elif beh == "thrash": tilt += sin(phase*1.8)*0.12
+		if beh in ["run","charge"]: tilt += sin(phase*1.5)*0.07*dyn
+		elif beh == "thrash": tilt += sin(phase*1.8)*0.12*dyn
 		elif beh in ["swim","rest"]: tilt += sin(phase)*0.025
 	var tailAmp: float = p.tailAmp
 	if beh == "tell" or beh == "turn": curl += sin(t / 30.0) * 0.05
@@ -2186,7 +2211,7 @@ func _water_force(beh: String) -> float:
 
 func _spawn_action_water(dt: float) -> void:
 	var beh: String = S.get("cloneSub", "swim") if S.beh == "clone" else S.beh
-	var force: float = _water_force(beh)
+	var force: float = _water_force(beh) * move_visual()
 	water_spawn_acc = minf(3.0, water_spawn_acc + dt * (3.0 + force * 8.0))
 	if force == 0.0: water_spawn_acc = 0.0;return
 	while water_spawn_acc >= 1.0 and parts.size() < 90:
