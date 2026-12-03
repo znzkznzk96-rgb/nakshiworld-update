@@ -10,6 +10,12 @@ const TOTAL := LEAD + (COUNT - 1) * BEAT_SEC + 0.45
 const ART := "res://art/rhythm/"
 const LIME := Color("cdff54")
 const GOLD := Color("ffd166")
+# 폭풍 연타: 제한 시간 안에 연타해 게이지를 채운다. 연속 탭 사이가 STORM_GAP 이내면 콤보가 이어진다.
+const STORM_LEAD := 0.7
+const STORM_RUN := 2.6
+const STORM_TOTAL := STORM_LEAD + STORM_RUN
+const STORM_TAPS := 14.0
+const STORM_GAP := 0.4
 var tex := {}
 var flashes: Array = []   # {at: clock, kind: 1|2|3}
 
@@ -28,6 +34,13 @@ func start(m) -> void:
 	m.S.beh = "beat";m.S.bt = TOTAL;m.S.beatJ = [0, 0, 0, 0];m.S.beatBonus = false
 	flashes.clear();m.buzz([30, 30, 30])
 
+func start_storm(m) -> void:
+	m.S.beh = "storm";m.S.bt = STORM_TOTAL;m.S.stormG = 0.0;m.S.stormCombo = 0;m.S.stormBest = 0
+	m.S.stormLast = -9.0;m.S.stormClk = m.clock;m.S.stormDone = false
+	flashes.clear();m.buzz([30, 30, 30])
+
+func is_rhythm(m) -> bool: return str(m.S.get("beh", "")) in ["beat", "storm"]
+
 func reset() -> void: flashes.clear()
 
 # 0 대기, 1 완벽, 2 좋음, 3 놓침
@@ -42,7 +55,33 @@ func judge(m, i: int, kind: int) -> void:
 	else:
 		m.S.tension += 10.0;m.buzz([90])
 
+func update_storm(m) -> void:
+	var dt: float = clampf(m.clock - float(m.S.stormClk), 0.0, 0.1);m.S.stormClk = m.clock
+	var e: float = STORM_TOTAL - float(m.S.get("bt", STORM_TOTAL))
+	if e < STORM_LEAD: return
+	if not m.S.stormDone:
+		if m.clock - float(m.S.stormLast) > 0.25: m.S.stormG = maxf(0.0, float(m.S.stormG) - 0.35 * dt)
+		if m.clock - float(m.S.stormLast) > STORM_GAP: m.S.stormCombo = 0
+		if m.S.stormG >= 1.0:
+			m.S.stormDone = true;m.S.bt = minf(float(m.S.bt), 0.5)
+			m.S.dist = minf(100.0, m.S.dist + 8.0 * float(m.S.get("progress_bonus_factor", 1.0)));m.S.tension = maxf(0.0, m.S.tension - 15.0)
+			m.show_toast("폭풍 연타! +8", Color("ffd166"), true);m.play("record", 0.8, 1.4);m.buzz([40, 30, 60])
+		elif e > STORM_TOTAL - 0.12:
+			m.S.stormDone = true;m.S.tension += 12.0;m.buzz([90])
+
+func press_storm(m) -> bool:
+	var e: float = STORM_TOTAL - float(m.S.get("bt", STORM_TOTAL))
+	if e < STORM_LEAD - 0.15 or m.S.stormDone: return false
+	var bonus: float = float(m.S.get("progress_bonus_factor", 1.0))
+	m.S.stormCombo = (int(m.S.stormCombo) + 1) if m.clock - float(m.S.stormLast) <= STORM_GAP else 1
+	m.S.stormBest = maxi(int(m.S.stormBest), int(m.S.stormCombo))
+	m.S.stormLast = m.clock;m.S.stormG = minf(1.0, float(m.S.stormG) + 1.0 / STORM_TAPS)
+	m.S.dist = minf(100.0, m.S.dist + 0.35 * bonus);m.S.tension = maxf(0.0, m.S.tension - 1.0)
+	flashes.append({"at": m.clock, "kind": 1, "i": 0});m.play("record", 0.3, 0.9 + 0.03 * minf(20.0, float(m.S.stormCombo)))
+	return true
+
 func update(m) -> void:
+	if str(m.S.get("beh", "")) == "storm": update_storm(m);return
 	if str(m.S.get("beh", "")) != "beat": return
 	var e: float = elapsed(m)
 	var J: Array = m.S.beatJ
@@ -57,6 +96,7 @@ func update(m) -> void:
 			m.show_toast("박자 완성! +8", Color("fff0b0"), true)
 
 func on_press(m, fresh: bool) -> bool:
+	if fresh and str(m.S.get("beh", "")) == "storm": return press_storm(m)
 	if not fresh or str(m.S.get("beh", "")) != "beat": return false
 	var e: float = elapsed(m)
 	var best := -1;var best_d := 99.0
@@ -74,7 +114,52 @@ func current(m) -> int:
 		if m.S.beatJ[i] == 0 and elapsed(m) <= target(i) + GOOD: return i
 	return -1
 
+func draw_number(m, n: int, center_x: float, y: float, sc: float) -> void:
+	var sheet := image("combo-digits")
+	var s: String = str(n);var w: float = 32.0 * sc * 0.62
+	var x: float = center_x - w * (s.length() + 1) * 0.5 - 4.0
+	var idx: Array = [10]
+	for ch in s: idx.append(int(ch))
+	for d in idx:
+		var src := Rect2(Vector2(d % 4, d / 4) * Vector2(32, 40), Vector2(32, 40))
+		m._ui_texture_rect_region(sheet, Rect2(Vector2(x, y + m.oy), Vector2(32, 40) * sc), src);x += w
+
+func draw_storm(m, center: Vector2) -> void:
+	var e: float = STORM_TOTAL - float(m.S.get("bt", STORM_TOTAL))
+	var g: float = float(m.S.stormG)
+	var frame := image("gauge_frame")
+	var fp: Vector2 = center + Vector2(-64, 46)
+	var pulse: float = 1.0 + 0.04 * sin(m.clock * 40.0) * g
+	blit(m, frame, Rect2(fp, frame.get_size()), false, Color(1, 1, 1, 1))
+	var cell := image("gauge_cell")
+	var on: int = int(floor(g * 10.0 + 0.001))
+	for k in 10:
+		var col := Color(1, 1, 1, 1) if k < on else Color(1, 1, 1, 0.0)
+		if k >= on: continue
+		var sz := 13.0 * pulse
+		blit(m, cell, Rect2(fp + Vector2(17 + k * 9.4 - (sz - 13.0) * 0.5, 16 - sz * 0.5), Vector2(sz, sz)), false, col)
+	if e < STORM_LEAD:
+		var a: float = 0.4 + 0.6 * absf(sin(e * 10.0))
+		blit(m, image("ring_target"), Rect2(center - Vector2(16, 16), Vector2(32, 32)), false, Color(1, 1, 1, a))
+	var combo: int = int(m.S.stormCombo)
+	if combo >= 2:
+		var plate := image("combo_plate")
+		var pp: Vector2 = center + Vector2(-20, -92) + Vector2(0, -2.0 * sin(m.clock * 30.0))
+		blit(m, plate, Rect2(pp, plate.get_size() * 0.8), false, Color(1, 1, 1, 1))
+		draw_number(m, combo, pp.x + plate.get_size().x * 0.4, pp.y + 9, 0.5)
+	var keep: Array = []
+	for f in flashes:
+		var age: float = m.clock - float(f.at)
+		if age > 0.2: continue
+		keep.append(f)
+		var name: String = "burst_1" if age < 0.07 else "burst_2"
+		var tx := image(name)
+		var off := Vector2(sin(float(f.at) * 91.0), cos(float(f.at) * 53.0)) * 26.0
+		blit(m, tx, Rect2(center + off - tx.get_size() * 0.3, tx.get_size() * 0.6), false, Color(1, 1, 1, 1.0 - age / 0.25))
+	flashes = keep
+
 func draw(m, center: Vector2) -> void:
+	if str(m.S.get("beh", "")) == "storm": draw_storm(m, center);return
 	if str(m.S.get("beh", "")) != "beat": return
 	var e: float = elapsed(m)
 	var i: int = current(m)

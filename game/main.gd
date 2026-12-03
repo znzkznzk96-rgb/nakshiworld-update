@@ -777,7 +777,9 @@ func _next_behavior_pick(g: int, c: float, r: float, x: float, pRun: float, pJum
 	if active_region <= 1:
 		_early_behavior_pick();return
 	if active_region >= 2 and not S.get("tutFish", false) and x >= 0.53 and x < 0.53 + RHYTHM_CHANCE[clampi(active_region, 0, 4)]:
-		rhythm.start(self);return
+		if randf() < 0.5: rhythm.start(self)
+		else: rhythm.start_storm(self)
+		return
 	if g >= 3 and x < 0.12:
 		S.beh = "turn";S.bt = 0.45;buzz([220]);return
 	if g == 4 and x < 0.22:
@@ -1242,18 +1244,18 @@ func update_fight(dt: float) -> void :
 	rhythm.update(self)
 	var c: float = S.chaos
 	S.noise = max(0.7, min(1 + 0.6 * c, S.noise + randf_range(-1, 1) * c * 3 * dt))
-	if str(S.beh) in ["tell","rise","jump","nose","dive","turn","charge","clone","beat"] and float(S.get("spikeWarn",0))>0: S.spikeWarn=0.0
+	if str(S.beh) in ["tell","rise","jump","nose","dive","turn","charge","clone","beat","storm"] and float(S.get("spikeWarn",0))>0: S.spikeWarn=0.0
 	if float(S.get("spikeWarn",0))>0:
 		S.spikeWarn=maxf(0,float(S.spikeWarn)-dt)
 		if S.spikeWarn<=0:
 			S.spike=0.25;buzz([40 + int(60 * S.grade / 4.0)])
 	elif S.spike > 0:
 		S.spike -= dt
-	elif active_region > 1 and c > 0 and not S.tut and not (S.beh in ["rest", "tell", "rise", "jump", "nose", "dive", "turn", "charge", "clone", "beat"]) and randf() < c * 0.35 * dt:
+	elif active_region > 1 and c > 0 and not S.tut and not (S.beh in ["rest", "tell", "rise", "jump", "nose", "dive", "turn", "charge", "clone", "beat", "storm"]) and randf() < c * 0.35 * dt:
 		S.spikeWarn=fight_telegraph.SPIKE_WARNING
 		if not ("spike" in TUT.seen): first_lesson("spike")
 	var bmt: = {"swim": 1.0, "tell": 1.0, "run": 2.2, "rest": 0.35, "rise": 1.0, "jump": 0.0, "nose": 1.0, "dive": 2.0, "turn": 1.0, "charge": 0.3, 
-		"sulk": 3.0, "circle": 1.0, "thrash": 1.0, "skim": 2.4, "beat": 0.8}
+		"sulk": 3.0, "circle": 1.0, "thrash": 1.0, "skim": 2.4, "beat": 0.8, "storm": 0.8}
 	var bm: float = bmt[S.cloneSub if S.beh == "clone" else S.beh]
 	S.holdT = S.get("holdT", 0.0) + dt if holding else 0.0
 	if S.beh == "circle":
