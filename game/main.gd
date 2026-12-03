@@ -807,18 +807,18 @@ func _next_behavior_pick(g: int, c: float, r: float, x: float, pRun: float, pJum
 		if randf() < 0.5: rhythm.start(self)
 		else: rhythm.start_storm(self)
 		return
-	if g >= 3 and x < 0.12:
+	if g >= 3 and active_region >= 3 and x < 0.12:
 		S.beh = "turn";S.bt = 0.45;buzz([220]);return
-	if g == 4 and x < 0.22:
+	if g == 4 and active_region >= 4 and x < 0.22:
 		S.beh = "clone";S.bt = 2.4;S.cloneT = 0.0;S.cloneReal = randi() % 3
 		S.cloneSub = "run" if randf() < 0.5 else "rest";S.cloneSw = randf_range(0.6, 0.9);buzz([30, 30, 30, 30, 30]);return
 	if g >= 1 and x >= 0.22 and x < 0.3:
 		S.beh = "sulk";S.bt = randf_range(2.0, 3.0);S.holdT = 0.0;buzz([200, 80, 200]);return
 	if g >= 2 and x >= 0.3 and x < 0.38:
 		S.beh = "circle";S.bt = randf_range(2.6, 3.4);S.circA = 0.0;buzz([40, 60, 40, 60, 40]);return
-	if g >= 2 and x >= 0.38 and x < 0.46:
+	if g >= 2 and active_region >= 3 and x >= 0.38 and x < 0.46:
 		S.beh = "thrash";S.bt = randf_range(1.6, 2.4);S.thT = 0.0;buzz([60, 30, 60, 30, 60, 30, 60]);return
-	if g >= 3 and x >= 0.46 and x < 0.53:
+	if g >= 3 and active_region >= 3 and x >= 0.46 and x < 0.53:
 		S.beh = "skim";S.bt = randf_range(1.0, 1.5);S.skimDir = -1 if randf() < 0.5 else 1;return
 	if r < pRun:
 		S.beh = "tell";S.bt = max(0.4, (0.4 if g >= 3 else 0.7) * randf_range(1.0 - 0.5 * c, 1.0));S.fakeTell = randf() < 0.35 * c;buzz([25, 45, 25])
