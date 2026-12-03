@@ -132,27 +132,45 @@ func draw_fx(m, name: String, center: Vector2, age: float, cols: int, fw: int, f
 	var size := Vector2(fw, fh) * sc
 	m._ui_texture_rect_region(sheet, Rect2(center - size * 0.5 + Vector2(0, m.oy), size), src, Color(1, 1, 1, alpha))
 
+var gauge_style := "A"
+# 가벼운 슬림 게이지. A: 칸 막대(코드), B: 연속 막대 + 끝에 보석(에셋)
+func draw_gauge(m, c: Vector2, g: float) -> void:
+	var w := 96.0;var h := 9.0
+	var r := Rect2((c - Vector2(w * 0.5, 0)).round(), Vector2(w, h))
+	var o := Vector2(0, m.oy)
+	var full: bool = g >= 1.0
+	var hot: Color = Color("ffd166") if g > 0.75 else LIME
+	m._ui_rect(Rect2(r.position - Vector2(1, 1) + o, r.size + Vector2(2, 2)), Color(0.02, 0.05, 0.12, 0.85))
+	m._ui_rect(Rect2(r.position + o, r.size), Color(0.1, 0.2, 0.34, 0.9))
+	if gauge_style == "A":
+		var n := 20;var sw: float = (w - 2.0) / n
+		var on: int = int(floor(g * n + 0.001))
+		for k in on:
+			var x: float = r.position.x + 1.0 + k * sw
+			m._ui_rect(Rect2(Vector2(floorf(x), r.position.y + 1) + o, Vector2(ceilf(sw) - 1.0, h - 2.0)), hot)
+			m._ui_rect(Rect2(Vector2(floorf(x), r.position.y + 1) + o, Vector2(ceilf(sw) - 1.0, 2.0)), Color(1, 1, 1, 0.55))
+	else:
+		var fw: float = floorf((w - 2.0) * g)
+		if fw > 0.0:
+			m._ui_rect(Rect2(r.position + Vector2(1, 1) + o, Vector2(fw, h - 2.0)), hot)
+			m._ui_rect(Rect2(r.position + Vector2(1, 1) + o, Vector2(fw, 2.0)), Color(1, 1, 1, 0.5))
+		var gem := image("gauge_cell")
+		var gs := 18.0 + (3.0 if full else 0.0)
+		blit(m, gem, Rect2(Vector2(r.position.x + 1.0 + fw - gs * 0.5, r.position.y + h * 0.5 - gs * 0.5), Vector2(gs, gs)), false, Color(1, 1, 1, 1))
+	if full:
+		m._ui_rect(Rect2(r.position - Vector2(1, 1) + o, r.size + Vector2(2, 2)), Color(1, 0.95, 0.6, 0.35 + 0.25 * sin(m.clock * 30.0)), false, 1.0)
+
 func draw_storm(m, center: Vector2) -> void:
 	var e: float = STORM_TOTAL - float(m.S.get("bt", STORM_TOTAL))
 	var g: float = float(m.S.stormG)
-	var frame := image("gauge_frame")
-	var fp: Vector2 = center + Vector2(-64, 46)
-	var pulse: float = 1.0 + 0.04 * sin(m.clock * 40.0) * g
-	blit(m, frame, Rect2(fp, frame.get_size()), false, Color(1, 1, 1, 1))
-	var cell := image("gauge_cell")
-	var on: int = int(floor(g * 10.0 + 0.001))
-	for k in 10:
-		var col := Color(1, 1, 1, 1) if k < on else Color(1, 1, 1, 0.0)
-		if k >= on: continue
-		var sz := 13.0 * pulse
-		blit(m, cell, Rect2(fp + Vector2(17 + k * 9.4 - (sz - 13.0) * 0.5, 16 - sz * 0.5), Vector2(sz, sz)), false, col)
+	draw_gauge(m, center + Vector2(0, 52), g)
 	if e < STORM_LEAD:
 		var a: float = 0.4 + 0.6 * absf(sin(e * 10.0))
 		blit(m, image("ring_target"), Rect2(center - Vector2(16, 16), Vector2(32, 32)), false, Color(1, 1, 1, a))
 	var combo: int = int(m.S.stormCombo)
 	if combo >= 2:
 		var pop: float = 1.0 + 0.45 * maxf(0.0, 1.0 - (m.clock - float(m.S.stormLast)) / 0.12)
-		draw_number(m, combo, center.x, center.y - 40.0 - 8.0 * (pop - 1.0), 0.8 * pop)
+		draw_number(m, combo, 218.0, 128.0 - 6.0 * (pop - 1.0), 0.9 * pop)
 	var keep: Array = []
 	for f in flashes:
 		var age: float = m.clock - float(f.at)

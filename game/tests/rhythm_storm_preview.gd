@@ -13,7 +13,7 @@ func run():
 	m.active_region=3;m._switch_scene("fish");m.environment.show_scene(true)
 	m.start_wait();m.S.star=2;m.S.sp=75;m.S.grade=0;m.start_fight();m.S.tut=false;m.S.lesson="";m.S.dist=40.0;m.S.tension=35.0;m.S.chaos=0.0;m.S.progress_bonus_factor=1.0
 	m.S.sp=60+22;m.rhythm.start_storm(m);m.ui_clock=10.0
-	var R=m.rhythm;var dt:=1.0/60.0;var shots:=[0.3,1.2,1.8,2.4,2.9]
+	var R=m.rhythm;R.gauge_style=OS.get_environment("GSTYLE");var dt:=1.0/60.0;var shots:=[0.3,1.2,1.8,2.4,2.9]
 	var taken:=0;var nxt:float=R.STORM_LEAD
 	for f in 400:
 		var e:float=R.STORM_TOTAL-float(m.S.bt)
