@@ -133,6 +133,44 @@ var numfx: Array = []
 var demo_mode := false   # 도감 카드에서는 월드 오프셋(oy)을 쓰지 않는다
 func _oy(m) -> float: return 0.0 if demo_mode else float(m.oy)
 
+# 코드로 그리는 도트 링: 행마다 가로 막대로 채워 선명한 픽셀 원을 만든다
+func ring_spans(m, c: Vector2, r: float, thick: float, col: Color, top_only: bool = false) -> void:
+	var ro: float = r + thick * 0.5;var ri: float = maxf(0.0, r - thick * 0.5)
+	var cx: float = roundf(c.x);var cy: float = roundf(c.y) + _oy(m)
+	for dy in range(-int(ceil(ro)), int(ceil(ro)) + 1):
+		if top_only and dy > 0: break
+		var ox: float = sqrt(maxf(0.0, ro * ro - dy * dy))
+		var ix: float = sqrt(maxf(0.0, ri * ri - dy * dy)) if absf(dy) < ri else -1.0
+		if ro * ro - dy * dy < 0.0: continue
+		if ix < 0.0:
+			m._ui_rect(Rect2(Vector2(cx - roundf(ox), cy + dy), Vector2(roundf(ox) * 2.0 + 1.0, 1.0)), col)
+		else:
+			var w: float = roundf(ox) - roundf(ix)
+			if w <= 0.0: w = 1.0
+			m._ui_rect(Rect2(Vector2(cx - roundf(ox), cy + dy), Vector2(w, 1.0)), col)
+			m._ui_rect(Rect2(Vector2(cx + roundf(ix) + 1.0, cy + dy), Vector2(w, 1.0)), col)
+
+# 수축 링 (p: 0 시작 → 1 과녁 도달). 닿기 직전 금색으로 바뀐다
+func draw_shrink_ring(m, c: Vector2, p: float) -> void:
+	var r: float = lerpf(54.0, 13.0, p)
+	var near: float = clampf((p - 0.8) / 0.2, 0.0, 1.0)
+	var body: Color = LIME.lerp(GOLD, near)
+	var a: float = 0.35 + 0.65 * p
+	ring_spans(m, c, r, 4.0, Color(0.03, 0.08, 0.16, 0.8 * a))
+	ring_spans(m, c, r, 2.0, Color(body, a))
+	ring_spans(m, c, r - 0.5, 1.0, Color(1, 1, 1, 0.65 * a), true)
+
+# 중앙 과녁: 얇은 금색 링 + 십자 눈금 + 점
+func draw_target(m, c: Vector2) -> void:
+	ring_spans(m, c, 11.0, 3.0, Color(0.03, 0.08, 0.16, 0.8))
+	ring_spans(m, c, 11.0, 1.0, GOLD)
+	var cx: float = roundf(c.x);var cy: float = roundf(c.y) + _oy(m)
+	for d in [Vector2(0, -14), Vector2(0, 14), Vector2(-14, 0), Vector2(14, 0)]:
+		m._ui_rect(Rect2(Vector2(cx, cy) + d - Vector2(1, 1), Vector2(3, 3)), Color(0.03, 0.08, 0.16, 0.8))
+		m._ui_rect(Rect2(Vector2(cx, cy) + d, Vector2(1, 1)), GOLD)
+	m._ui_rect(Rect2(Vector2(cx - 2, cy - 2), Vector2(5, 5)), Color(0.03, 0.08, 0.16, 0.8))
+	m._ui_rect(Rect2(Vector2(cx - 1, cy - 1), Vector2(3, 3)), Color(1, 1, 1, 0.95))
+
 func draw_number(m, n: int, center_x: float, y: float, sc: float) -> void:
 	var sheet := image("combo-digits" + ("-white" if n < 5 else ("-gold" if n < 10 else ("-cyan" if n < 15 else ""))))
 	var s: String = str(n);var w: float = 32.0 * sc * 0.62
@@ -201,14 +239,8 @@ func draw(m, center: Vector2) -> void:
 	var i: int = current(m)
 	if i >= 0:
 		var p: float = clampf((e - (target(i) - BEAT_SEC)) / BEAT_SEC, 0.0, 1.0)
-		var r: float = lerpf(58.0, 12.0, p)
-		var ring := image("ring_outer")
-		var s: float = r / 52.0
-		var a: float = 0.25 + 0.75 * p
-		blit(m, ring, Rect2(center - ring.get_size() * s * 0.5, ring.get_size() * s), false, Color(1, 1, 1, a))
-		var tg := image("ring_target")
-		var ts: float = 0.5
-		blit(m, tg, Rect2(center - tg.get_size() * ts * 0.5, tg.get_size() * ts), false, Color(1, 1, 1, 0.9))
+		draw_shrink_ring(m, center, p)
+		draw_target(m, center)
 	# 박자 칸: 판정 결과를 보여준다
 	var cell := image("gauge_cell")
 	var base := center + Vector2(-34, 52)
@@ -239,11 +271,8 @@ func draw_demo(m, beh: String, frame: Dictionary, fish: Vector2, box: Vector2) -
 		if t >= 0.0:
 			var ph: float = fposmod(t, BEAT_SEC)
 			var p: float = ph / BEAT_SEC
-			var ring := image("ring_outer")
-			var sc: float = lerpf(58.0, 12.0, p) / 52.0
-			blit(m, ring, Rect2(fish - ring.get_size() * sc * 0.5, ring.get_size() * sc), false, Color(1, 1, 1, 0.25 + 0.75 * p))
-			var tg := image("ring_target")
-			blit(m, tg, Rect2(fish - tg.get_size() * 0.25, tg.get_size() * 0.5), false, Color(1, 1, 1, 0.9))
+			draw_shrink_ring(m, fish, p)
+			draw_target(m, fish)
 			if t >= BEAT_SEC: draw_fx(m, "crit-hit", fish, ph, 5, 216, 136, 28, 0.5)
 	else:
 		var t: float = e - STORM_LEAD
