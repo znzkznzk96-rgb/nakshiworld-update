@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "ad71eb23de293d0f15aa18e3ead4b24677832ef4",
-  "reason": "v1.89 공개 전 최종 검증(타일 패키지 검사 기준을 5번 낚시터 포함으로 갱신)",
-  "requested_at": "2026-12-03T23:33:41.230803+00:00"
+  "source_before_request": "3a882233b7234a235ea7e5d9fa321e62ee6d3c9e",
+  "reason": "v1.89 공개 전 최종 검증(균열 패키지 검사 기준도 100종으로 갱신)",
+  "requested_at": "2026-12-03T23:33:57.511189+00:00"
 }
