@@ -5,6 +5,8 @@ extends Node2D
 
 var fight_telegraph = preload("res://addons/reservoir/fight_telegraph.gd").new()
 var lesson_telegraph = preload("res://addons/reservoir/fight_telegraph.gd").new()
+var rhythm = preload("res://addons/reservoir/rhythm_moves.gd").new()
+const RHYTHM_CHANCE: = [0.0, 0.0, 0.06, 0.09, 0.12]
 
 const VW: = 270
 const TOP: = 22
@@ -646,7 +648,7 @@ func hook_tap() -> void :
 	visibility_flash = 0.9 if S.judge != "MISS" else 0.0
 
 func start_fight() -> void :
-	fight_telegraph.reset()
+	fight_telegraph.reset();rhythm.reset()
 	if not S.has("encounter_at"): S.encounter_at = clock
 	S.merge({"phase": "fight", "dist": 0.0, "tension": 30.0, "slack": 0.0, "beh": "swim", "bt": 1.0, "jumpT": 0.0, 
 		"jumpUsed": false, "landUntil": 0.0, "fx": 230.0, "fy": WATER + 200.0, "spike": 0.0, "spikeWarn":0.0, "noise": 1.0,
@@ -774,6 +776,8 @@ func tension_line_color(value: float) -> Color:
 func _next_behavior_pick(g: int, c: float, r: float, x: float, pRun: float, pJump: float, pDive: float, pRest: float) -> void :
 	if active_region <= 1:
 		_early_behavior_pick();return
+	if active_region >= 2 and not S.get("tutFish", false) and x >= 0.53 and x < 0.53 + RHYTHM_CHANCE[clampi(active_region, 0, 4)]:
+		rhythm.start(self);return
 	if g >= 3 and x < 0.12:
 		S.beh = "turn";S.bt = 0.45;buzz([220]);return
 	if g == 4 and x < 0.22:
@@ -1235,20 +1239,21 @@ func update_fight(dt: float) -> void :
 	if S.beh == "clone":
 		S.cloneT += dt;S.cloneSw -= dt
 		if S.cloneSw <= 0: S.cloneSub = "rest" if S.cloneSub == "run" else "run";S.cloneSw = randf_range(0.6, 0.9)
+	rhythm.update(self)
 	var c: float = S.chaos
 	S.noise = max(0.7, min(1 + 0.6 * c, S.noise + randf_range(-1, 1) * c * 3 * dt))
-	if str(S.beh) in ["tell","rise","jump","nose","dive","turn","charge","clone"] and float(S.get("spikeWarn",0))>0: S.spikeWarn=0.0
+	if str(S.beh) in ["tell","rise","jump","nose","dive","turn","charge","clone","beat"] and float(S.get("spikeWarn",0))>0: S.spikeWarn=0.0
 	if float(S.get("spikeWarn",0))>0:
 		S.spikeWarn=maxf(0,float(S.spikeWarn)-dt)
 		if S.spikeWarn<=0:
 			S.spike=0.25;buzz([40 + int(60 * S.grade / 4.0)])
 	elif S.spike > 0:
 		S.spike -= dt
-	elif active_region > 1 and c > 0 and not S.tut and not (S.beh in ["rest", "tell", "rise", "jump", "nose", "dive", "turn", "charge", "clone"]) and randf() < c * 0.35 * dt:
+	elif active_region > 1 and c > 0 and not S.tut and not (S.beh in ["rest", "tell", "rise", "jump", "nose", "dive", "turn", "charge", "clone", "beat"]) and randf() < c * 0.35 * dt:
 		S.spikeWarn=fight_telegraph.SPIKE_WARNING
 		if not ("spike" in TUT.seen): first_lesson("spike")
 	var bmt: = {"swim": 1.0, "tell": 1.0, "run": 2.2, "rest": 0.35, "rise": 1.0, "jump": 0.0, "nose": 1.0, "dive": 2.0, "turn": 1.0, "charge": 0.3, 
-		"sulk": 3.0, "circle": 1.0, "thrash": 1.0, "skim": 2.4}
+		"sulk": 3.0, "circle": 1.0, "thrash": 1.0, "skim": 2.4, "beat": 0.8}
 	var bm: float = bmt[S.cloneSub if S.beh == "clone" else S.beh]
 	S.holdT = S.get("holdT", 0.0) + dt if holding else 0.0
 	if S.beh == "circle":
@@ -1452,6 +1457,7 @@ func press(pos: = Vector2.ZERO) -> void :
 			if S.t >= S.netEnd + 2.6 - CATCH_MEASURE_SAVED: show_result(true)
 		"fight":
 			fight_telegraph.on_press(self,fresh_press)
+			rhythm.on_press(self,fresh_press)
 			if S.landUntil > 0 and clock <= S.landUntil and not S.jumpUsed:
 				S.jumpUsed = true;S.dist = min(100.0, S.dist + 12*float(S.get("progress_bonus_factor",1.0)));show_toast("착수 챔질! +12", Color("fff0b0"), true);buzz([40, 30, 80]);play("land")
 
@@ -2021,6 +2027,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	_draw_fish_tension(Vector2(dx, dy), scale, dtd, body_length)
 	var cue_center:Vector2=Vector2(dx-CX[S.cloneReal]*spread,dy-CY[S.cloneReal]*spread) if cl else Vector2(dx,dy)
 	fight_telegraph.draw(self,cue_center,body_length,cl)
+	rhythm.draw(self,cue_center)
 	if S.beh == "jump": _ripple(S.fx, 14, 0.6)
 	if S.landUntil > 0 and clock <= S.landUntil and not S.jumpUsed:
 		var k2: float = 1 - (S.landUntil - clock) / 0.5
