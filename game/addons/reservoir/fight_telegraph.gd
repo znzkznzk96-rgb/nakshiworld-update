@@ -145,7 +145,10 @@ func filled(p: Vector2i, progress: float, direction: String) -> bool:
 		"left": return float(12-p.x)/12.0<=progress
 		"up": return float(12-p.y)/12.0<=progress
 		"down": return float(p.y)/12.0<=progress
-		"center": return Vector2(p).distance_to(Vector2(6,6))/6.0<=progress
+		"center":
+			# 가장자리 한 바퀴는 동시에 채워서 모서리 픽셀이 하나씩 남지 않게 한다
+			var dc:float=Vector2(p).distance_to(Vector2(6,6))
+			return (5.9 if dc>=5.1 else dc)/5.9<=progress*1.12
 		"radial": return fposmod(atan2(p.y-6,p.x-6)+PI*0.5,TAU)/TAU<=progress
 	return float(p.x)/12.0<=progress
 
