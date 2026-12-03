@@ -114,6 +114,7 @@ var region_shop = preload("res://addons/reservoir/region_shop.gd").new()
 var guide = preload("res://addons/reservoir/guide.gd").new()
 var spend_fx = preload("res://addons/reservoir/spend_fx.gd").new()
 var tour = preload("res://addons/reservoir/tutorial_tour.gd").new()
+var lab = preload("res://addons/reservoir/test_lab.gd").new()
 var bait_picker = preload("res://addons/reservoir/bait_picker.gd").new()
 var mailbox = preload("res://addons/reservoir/mailbox.gd").new()
 var drag_player: AudioStreamPlayer
@@ -607,6 +608,7 @@ func start_wait() -> void :
 		TUT["bite_hint_seen"] = true;_save_tut()
 
 func fail(text: String) -> void :
+	if lab.active: lab.on_fail(self,text);return
 	pet_missed = true
 	_settle_owner(false)
 	S.failText = text;S.phase = "fail";S.t = 0.0
@@ -718,6 +720,7 @@ func move_intensity() -> float: return 1.0 if S.get("tutFish", false) else MOVE_
 func vib_run() -> Array: return [160 + int(140 * S.grade / 4.0)]
 
 func next_behavior() -> void :
+	if lab.next_loop(self): return
 	var g: int = S.grade
 	var c: float = S.chaos
 	var r: = randf()
@@ -1319,6 +1322,7 @@ func update_fight(dt: float) -> void :
 		S.tension = minf(S.tension, 95.0);S.dist = minf(S.dist, 90.0)
 		if S.slack > 3.5: S.slack = 0.0
 	if S.beh == "jump": S.jumpT += dt
+	if lab.active: lab.guard_fight(self)
 	if S.tension >= 100:
 		play("snap");buzz([200, 60, 300])
 		fail("점프할 때 감고 있어서 바늘이 털렸어요" if S.beh == "jump" else "줄이 끊어졌어요. 돌진할 땐 손을 떼세요")
@@ -1327,7 +1331,9 @@ func update_fight(dt: float) -> void :
 		play("plop")
 		fail("나를 향해 돌진할 땐 꾹 감아야 해요" if S.beh == "charge" else "줄이 너무 오래 느슨해서 바늘이 빠졌어요")
 		return
-	if S.dist >= 100: start_catch()
+	if S.dist >= 100:
+		if lab.active: lab.on_catch(self)
+		else: start_catch()
 
 func sfx_update(dt: float) -> void :
 	var active: bool = scene == "fish" and not title_open and S.phase == "fight" and holding and not settings_open and not market_open and not personal_dex.opened and not mailbox.opened and not guide.opened and SET.sfx > 0.01
@@ -1435,6 +1441,7 @@ func _unhandled_input(e: InputEvent) -> void :
 
 func press(pos: = Vector2.ZERO) -> void :
 	if tour.intercept(self, pos): return
+	if lab.press(self, pos): return
 	if capture_robot.press(self,pos): return
 	if expedition.opened!="": expedition.press(self,pos);return
 	if scene=="village" and V.shop=="" and not menu_open and not market_open and not settings_open and expedition.rects.get("strip",Rect2()).has_point(pos): expedition.open(self,"explore");return
@@ -1644,6 +1651,7 @@ func _draw_overlays(t: float, h: float) -> void :
 	if mailbox.opened: mailbox.draw(self, h)
 	if guide.opened: guide.draw(self, h)
 	equipment.draw_confirmation(self, h)
+	lab.draw(self,h)
 	_fx_draw(t)
 	_draw_trans(h)
 	personal_dex.draw(self,h)
