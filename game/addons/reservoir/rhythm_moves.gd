@@ -37,7 +37,7 @@ func start(m) -> void:
 func start_storm(m) -> void:
 	m.S.beh = "storm";m.S.bt = STORM_TOTAL;m.S.stormG = 0.0;m.S.stormCombo = 0;m.S.stormBest = 0
 	m.S.stormLast = -9.0;m.S.stormClk = m.clock;m.S.stormDone = false
-	flashes.clear();m.buzz([30, 30, 30])
+	flashes.clear();numfx.clear();m.buzz([30, 30, 30])
 
 func is_rhythm(m) -> bool: return str(m.S.get("beh", "")) in ["beat", "storm"]
 
@@ -77,7 +77,7 @@ func press_storm(m) -> bool:
 	m.S.stormBest = maxi(int(m.S.stormBest), int(m.S.stormCombo))
 	m.S.stormLast = m.clock;m.S.stormG = minf(1.0, float(m.S.stormG) + 1.0 / STORM_TAPS)
 	m.S.dist = minf(100.0, m.S.dist + 0.35 * bonus);m.S.tension = maxf(0.0, m.S.tension - 1.0)
-	flashes.append({"at": m.clock, "kind": 1, "i": 0});m.play("record", 0.3, 0.9 + 0.03 * minf(20.0, float(m.S.stormCombo)))
+	flashes.append({"at": m.clock, "kind": 1, "i": 0});numfx.append({"at": m.clock, "big": int(m.S.stormCombo) % 5 == 0 and int(m.S.stormCombo) > 0});m.play("record", 0.3, 0.9 + 0.03 * minf(20.0, float(m.S.stormCombo)))
 	return true
 
 func update(m) -> void:
@@ -132,45 +132,49 @@ func draw_fx(m, name: String, center: Vector2, age: float, cols: int, fw: int, f
 	var size := Vector2(fw, fh) * sc
 	m._ui_texture_rect_region(sheet, Rect2(center - size * 0.5 + Vector2(0, m.oy), size), src, Color(1, 1, 1, alpha))
 
-var gauge_style := "A"
-# 가벼운 슬림 게이지. A: 칸 막대(코드), B: 연속 막대 + 끝에 보석(에셋)
-func draw_gauge(m, c: Vector2, g: float) -> void:
-	var w := 96.0;var h := 9.0
-	var r := Rect2((c - Vector2(w * 0.5, 0)).round(), Vector2(w, h))
-	var o := Vector2(0, m.oy)
-	var full: bool = g >= 1.0
-	var hot: Color = Color("ffd166") if g > 0.75 else LIME
-	m._ui_rect(Rect2(r.position - Vector2(1, 1) + o, r.size + Vector2(2, 2)), Color(0.02, 0.05, 0.12, 0.85))
-	m._ui_rect(Rect2(r.position + o, r.size), Color(0.1, 0.2, 0.34, 0.9))
-	if gauge_style == "A":
-		var n := 20;var sw: float = (w - 2.0) / n
-		var on: int = int(floor(g * n + 0.001))
-		for k in on:
-			var x: float = r.position.x + 1.0 + k * sw
-			m._ui_rect(Rect2(Vector2(floorf(x), r.position.y + 1) + o, Vector2(ceilf(sw) - 1.0, h - 2.0)), hot)
-			m._ui_rect(Rect2(Vector2(floorf(x), r.position.y + 1) + o, Vector2(ceilf(sw) - 1.0, 2.0)), Color(1, 1, 1, 0.55))
-	else:
-		var fw: float = floorf((w - 2.0) * g)
-		if fw > 0.0:
-			m._ui_rect(Rect2(r.position + Vector2(1, 1) + o, Vector2(fw, h - 2.0)), hot)
-			m._ui_rect(Rect2(r.position + Vector2(1, 1) + o, Vector2(fw, 2.0)), Color(1, 1, 1, 0.5))
-		var gem := image("gauge_cell")
-		var gs := 18.0 + (3.0 if full else 0.0)
-		blit(m, gem, Rect2(Vector2(r.position.x + 1.0 + fw - gs * 0.5, r.position.y + h * 0.5 - gs * 0.5), Vector2(gs, gs)), false, Color(1, 1, 1, 1))
-	if full:
-		m._ui_rect(Rect2(r.position - Vector2(1, 1) + o, r.size + Vector2(2, 2)), Color(1, 0.95, 0.6, 0.35 + 0.25 * sin(m.clock * 30.0)), false, 1.0)
+# 물고기 둘레 보석 14개: 탭마다 하나씩 켜진다 (게이지 대신, 시선이 물고기에 머물게)
+const NUM_POS := Vector2(218.0, 128.0)
+var numfx: Array = []
+func draw_dots(m, c: Vector2, g: float) -> void:
+	var body: float = float(m.S.get("lastF", {}).get("body_length", 60.0))
+	var rx: float = clampf(body * 0.5 + 16.0, 38.0, 96.0)
+	var ry: float = clampf(body * 0.2 + 18.0, 24.0, 44.0)
+	var n := int(STORM_TAPS)
+	var on: int = int(floor(g * n + 0.001))
+	var gem := image("gauge_cell")
+	for k in n:
+		var a: float = -PI * 0.5 + TAU * k / n
+		var p: Vector2 = c + Vector2(cos(a) * rx, sin(a) * ry)
+		if k < on:
+			var pulse: float = 1.0 + (0.25 * sin(m.clock * 30.0) if g >= 1.0 else 0.0)
+			var sz: float = 13.0 * pulse
+			blit(m, gem, Rect2(p - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false, Color(1, 1, 1, 1))
+		else:
+			m._ui_rect(Rect2((p - Vector2(1, 1)).round() + Vector2(0, m.oy), Vector2(3, 3)), Color(1, 1, 1, 0.28))
 
 func draw_storm(m, center: Vector2) -> void:
 	var e: float = STORM_TOTAL - float(m.S.get("bt", STORM_TOTAL))
 	var g: float = float(m.S.stormG)
-	draw_gauge(m, center + Vector2(0, 52), g)
+	draw_dots(m, center, g)
 	if e < STORM_LEAD:
 		var a: float = 0.4 + 0.6 * absf(sin(e * 10.0))
 		blit(m, image("ring_target"), Rect2(center - Vector2(16, 16), Vector2(32, 32)), false, Color(1, 1, 1, a))
 	var combo: int = int(m.S.stormCombo)
 	if combo >= 2:
 		var pop: float = 1.0 + 0.45 * maxf(0.0, 1.0 - (m.clock - float(m.S.stormLast)) / 0.12)
-		draw_number(m, combo, 218.0, 128.0 - 6.0 * (pop - 1.0), 0.9 * pop)
+		draw_number(m, combo, NUM_POS.x, NUM_POS.y - 6.0 * (pop - 1.0), 0.9 * pop)
+	var nk: Array = []
+	for f in numfx:
+		var age: float = m.clock - float(f.at)
+		if age > 0.95: continue
+		nk.append(f)
+		var nc: Vector2 = NUM_POS + Vector2(0, 18)
+		if age < 0.27:
+			var off := Vector2(sin(float(f.at) * 77.0), cos(float(f.at) * 41.0)) * 18.0
+			draw_fx(m, "hit-spark", nc + off, age, 4, 136, 80, 16, 0.8)
+			draw_fx(m, "hit-spark", nc - off, age, 4, 136, 80, 16, 0.7)
+		if f.big: draw_fx(m, "crit-hit", nc, age, 5, 216, 136, 28, 0.75)
+	numfx = nk
 	var keep: Array = []
 	for f in flashes:
 		var age: float = m.clock - float(f.at)

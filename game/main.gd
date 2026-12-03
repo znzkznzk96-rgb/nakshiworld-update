@@ -2029,6 +2029,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	_draw_fish_tension(Vector2(dx, dy), scale, dtd, body_length)
 	var cue_center:Vector2=Vector2(dx-CX[S.cloneReal]*spread,dy-CY[S.cloneReal]*spread) if cl else Vector2(dx,dy)
 	fight_telegraph.draw(self,cue_center,body_length,cl)
+	S.cueC=cue_center
 	rhythm.draw(self,cue_center)
 	if S.beh == "jump": _ripple(S.fx, 14, 0.6)
 	if S.landUntil > 0 and clock <= S.landUntil and not S.jumpUsed:
@@ -2625,8 +2626,13 @@ func _draw_ui(t: float, h: float) -> void :
 	if S.phase == "fight":
 
 		if msg != "" and not lesson_open:   # 몸짓 카드가 떠 있는 동안은 아래 안내 칩을 숨긴다(카드 밑으로 삐져나오지 않게)
-			_ui_style_box(sb_chip, Rect2(8, y0 - 31, 254, 25))
-			_text(msg, Vector2(VW / 2.0, y0 - 14), 9, Color("382619"), true, 238)
+			# 아래 슬롯 쪽에 박아두면 물고기에서 멀어서, 물고기 위 말풍선으로 띄운다
+			var bc: Vector2 = S.get("cueC", Vector2(VW / 2.0, y0 - 80.0))
+			var bw: float = 138.0
+			var bub_x: float = clampf(bc.x - bw * 0.5, 6.0, VW - bw - 6.0)
+			var bub_y: float = clampf(bc.y + oy - 92.0, top_y + 70.0, y0 - 60.0)
+			_ui_style_box(sb_chip, Rect2(bub_x, bub_y, bw, 22))
+			_text(msg, Vector2(bub_x + bw * 0.5, bub_y + 11), 9, Color("382619"), true, bw - 10.0)
 	elif S.phase == "idle" and not menu_open:
 		var alpha := 0.5 - 0.5 * cos(ui_clock * TAU / 3.2)
 		var prompt_y := clampf(oy + 150.0, top_y + (156.0 if owner_ui.visible(self) else 125.0), h * 0.41)
