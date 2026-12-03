@@ -2,7 +2,7 @@ extends RefCounted
 # Approved final_Q study: 71,380 isolated fights. Reservoir uses legacy rules.
 const REGION_RESISTANCE = [1.0,1.4,3.8,7.0,10.0]
 const ROD_POWER = [1.0,1.65,2.9,5.3,10.0,20.0]
-const STAR_RESISTANCE = [0.0,0.16,0.06,0.06,0.30]
+const STAR_FACTOR = [1.0,1.3,2.8,3.6,4.5]
 static func rod_power(tier: int) -> float:
  var n:int=clampi(tier,0,5)
  if n<ROD_POWER.size():return ROD_POWER[n]
@@ -16,7 +16,7 @@ static func configure(m) -> void:
  var region:float=REGION_RESISTANCE[area]
  var species:float=pow(maxf(.5,float(m.FISH_LEN[m.S.sp])/float(m.FISH_LEN[area*20])),.04)
  var individual:float=pow(float(m.S.lf),.45)
- var rank:float=1.0+STAR_RESISTANCE[area]*int(m.S.star)+.04*int(m.S.grade)
+ var rank:float=STAR_FACTOR[clampi(int(m.S.star),0,4)]+.04*int(m.S.grade)
  var resistance:float=region*species*individual*rank
  var power:float=rod_power(m.rod_lv)
  m.S.reelMul=power*(1.0+.06*m.forge_lv)/resistance
