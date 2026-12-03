@@ -2636,7 +2636,7 @@ func _draw_ui(t: float, h: float) -> void :
 			var bc: Vector2 = S.get("cueC", Vector2(VW / 2.0, y0 - 80.0))
 			var bw: float = 138.0
 			var bub_x: float = clampf(bc.x - bw * 0.5, 6.0, VW - bw - 6.0)
-			var bub_y: float = clampf(bc.y + oy - 92.0, top_y + 70.0, y0 - 60.0)
+			var bub_y: float = clampf(bc.y + oy - 108.0, top_y + 70.0, y0 - 60.0)
 			_ui_style_box(sb_chip, Rect2(bub_x, bub_y, bw, 22))
 			_text(msg, Vector2(bub_x + bw * 0.5, bub_y + 11), 9, Color("382619"), true, bw - 10.0)
 	elif S.phase == "idle" and not menu_open:

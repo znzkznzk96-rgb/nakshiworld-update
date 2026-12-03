@@ -83,7 +83,7 @@ func sample(m) -> Dictionary:
 		# 리듬 몸짓 전조: 파랑. 시작 직후 준비 구간에서만 뜨고, 본 동작에서는 링/숫자가 이어받는다.
 		var lead:float=0.9 if b=="beat" else 0.7
 		var el:float=float(m.rhythm.elapsed(m)) if b=="beat" else float(m.rhythm.STORM_TOTAL)-bt
-		return cue("right",BLUE,el/lead,"right") if el<lead else {}
+		return cue("disc",BLUE,el/lead,"center") if el<lead else {}
 	if WARNINGS.has(b):
 		return cue(WARNINGS[b],LIME if b=="turn" else CORAL,1.0-bt/maxf(duration,0.001),WARNINGS[b])
 	if b=="clone":
@@ -115,6 +115,7 @@ func contains(shape: String, x: int, y: int) -> bool:
 		"bolt": return Geometry2D.is_point_in_polygon(p,PackedVector2Array([Vector2(5,0),Vector2(10,0),Vector2(7,5),Vector2(11,5),Vector2(3,12),Vector2(5,7),Vector2(1,7)]))
 		"ring": return p.distance_to(center)>=3.5 and p.distance_to(center)<=5.7
 		"cycle": return (p.distance_to(center)>=3.6 and p.distance_to(center)<=5.6 and not (y in [5,6,7])) or (x>=9 and y>=4 and y<=7 and x+y<=16) or (x<=3 and y>=5 and y<=8 and x+y>=8)
+		"disc": return p.distance_to(center)<=5.8
 		"clamp": return x>=1 and x<=11 and (y in [2,3,9,10] or (y in [4,8] and x%3!=0))
 		"zigzag":
 			for i in 3:
@@ -144,6 +145,7 @@ func filled(p: Vector2i, progress: float, direction: String) -> bool:
 		"left": return float(12-p.x)/12.0<=progress
 		"up": return float(12-p.y)/12.0<=progress
 		"down": return float(p.y)/12.0<=progress
+		"center": return Vector2(p).distance_to(Vector2(6,6))/6.0<=progress
 		"radial": return fposmod(atan2(p.y-6,p.x-6)+PI*0.5,TAU)/TAU<=progress
 	return float(p.x)/12.0<=progress
 
@@ -239,7 +241,7 @@ func lesson_descriptor(key:String, frame:Dictionary) -> Dictionary:
 	var data:Dictionary=sample(model)
 	if b=="beat" or b=="storm":
 		var lead_k:float=0.28 if b=="beat" else 0.22
-		data=cue("right",BLUE,k/lead_k,"right") if k<lead_k else {}
+		data=cue("disc",BLUE,k/lead_k,"center") if k<lead_k else {}
 	var offset:float=float(frame.step_duration)*.65
 	var age:float=float(frame.step_elapsed)-offset
 	var success:bool=opportunity and age>=0
