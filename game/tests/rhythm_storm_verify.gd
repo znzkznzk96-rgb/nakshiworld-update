@@ -18,7 +18,7 @@ func play(m,rate: float) -> void:
 func run() -> void:
 	var m=load("res://main.gd").new();m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false);m.development_preview=true;m.TUT.done=true;m.title_open=false
 	var R=m.rhythm
-	prepare(m);check(m.S.beh=="storm","storm starts");check(m.msg=="연타!","short keyword bubble")
+	prepare(m);check(m.S.beh=="storm","storm starts")
 	var d0:float=m.S.dist;var t0:float=m.S.tension
 	play(m,7.0)
 	check(m.S.stormDone and m.S.stormG>=1.0,"7/s mashing fills the gauge, G="+str(m.S.stormG))

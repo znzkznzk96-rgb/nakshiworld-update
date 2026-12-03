@@ -32,21 +32,12 @@ func target(i: int) -> float: return LEAD + i * BEAT_SEC
 
 func start(m) -> void:
 	m.S.beh = "beat";m.S.bt = TOTAL;m.S.beatJ = [0, 0, 0, 0];m.S.beatBonus = false
-	flashes.clear();m.buzz([30, 30, 30]);set_msg(m, "박자!")
+	flashes.clear();m.buzz([30, 30, 30])
 
 func start_storm(m) -> void:
 	m.S.beh = "storm";m.S.bt = STORM_TOTAL;m.S.stormG = 0.0;m.S.stormCombo = 0;m.S.stormBest = 0
 	m.S.stormLast = -9.0;m.S.stormClk = m.clock;m.S.stormDone = false;m.S.stormDownAt = -9.0
-	flashes.clear();numfx.clear();m.buzz([30, 30, 30]);set_msg(m, "연타!")
-
-# 짧은 키워드 말풍선. 몸짓이 끝나면 원래 문구로 되돌린다.
-func set_msg(m, text: String) -> void:
-	if not m.S.has("rhythmMsg"): m.S.rhythmMsg = m.msg
-	m.msg = text
-
-func restore_msg(m) -> void:
-	if m.S.has("rhythmMsg"):
-		m.msg = str(m.S.rhythmMsg);m.S.erase("rhythmMsg")
+	flashes.clear();numfx.clear();m.buzz([30, 30, 30])
 
 func is_rhythm(m) -> bool: return str(m.S.get("beh", "")) in ["beat", "storm"]
 
@@ -94,7 +85,7 @@ func press_storm(m) -> bool:
 	return true
 
 func update(m) -> void:
-	if not is_rhythm(m): restore_msg(m);return
+	if not is_rhythm(m): return
 	if str(m.S.get("beh", "")) == "storm": update_storm(m);return
 	if str(m.S.get("beh", "")) != "beat": return
 	var e: float = elapsed(m)
