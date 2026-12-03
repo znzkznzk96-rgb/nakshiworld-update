@@ -1772,7 +1772,16 @@ func _bite_circle(tt: float) -> Array:
 	return [Vector2(LX + cos(a) * r, WATER + 22 + sin(a) * 6 - 8 * k), -1.0 if sin(a) > 0 else 1.0, k]
 
 
+# 5번 낚시터(심해 사무실): ★1~2는 기존 식의 1.5배(★3 상한보다 작게), ★3·4·5는 상한 160·170·180px (사용자 확정 2026-12-02)
+const OFFICE_STAR_PX := [0.0,0.0,160.0,170.0,180.0]
+func _office_small_length(sp: int, scale: float) -> float:
+	var base: float = clampf((6.0+3.0*sqrt(float(FISH_LEN[sp])))*scale,18.0,120.0)
+	return minf(150.0,base*1.5*(1.0+0.35*smoothstep(50.0,180.0,float(FISH_LEN[sp]))))
 func _fish_display_length(star: int, scale: float, preview: bool, sp: int = -1) -> float:
+	if sp >= 80 and sp < 100 and not preview:
+		var tier: int = CATALOG.star_of(sp)
+		if tier >= 2: return OFFICE_STAR_PX[tier]*clampf(0.85+0.3*((scale/2.2-0.8)/0.4),0.85,1.0)
+		return _office_small_length(sp,scale)
 	if sp >= 0 and sp < FISH_LEN.size():
 		# Species mean sets body length; caller scale retains individual length factor.
 		var base: float=clampf((6.0+3.0*sqrt(float(FISH_LEN[sp])))*scale,12.0 if preview else 18.0,80.0 if preview else 120.0)
@@ -2389,7 +2398,7 @@ func _fight_fish_scale(length_factor: float) -> float:
 
 func _fight_body_length(sp: int, length_factor: float, star: int = 0) -> float:
 	var base: float = _fish_display_length(star, _fight_fish_scale(length_factor), false, sp)
-	if sp < 0 or sp >= FISH_LEN.size(): return base
+	if sp < 0 or sp >= FISH_LEN.size() or (sp >= 80 and sp < 100): return base
 	var actual_cm: float = float(FISH_LEN[sp]) * length_factor
 	return minf(156.0, base + minf(72.0, maxf(0.0, actual_cm - 20.0) * 0.8))
 
@@ -2411,7 +2420,7 @@ func _draw_landing(t: float, tip: Vector2) -> void :
 # Current playable reservoir. Locked future grounds have no invented limits.
 const RESERVOIR_MAX_CM := 150.0
 func species_max_cm(sp: int) -> float:
-	if sp >= 60 and sp < 80: return float(FISH_LEN[sp])*1.65
+	if sp >= 60 and sp < 100: return float(FISH_LEN[sp])*1.65
 	if sp >= 20 and sp < 60: return float(CATALOG.VALLEY_MAX[sp%20])
 	return minf(RESERVOIR_MAX_CM, FISH_LEN[clampi(sp, 0, FISH_LEN.size()-1)] * 1.65)
 func measurement_max_cm(sp: int) -> float:
@@ -2976,7 +2985,7 @@ func _load_game() -> void :
 	progression.restore(d.get("regional_progress", {}))
 	progression.recover_unlock_evidence(region_shop.unlocked)
 	buyback.restore(d.get("buyback",{}))
-	active_region = clampi(int(d.get("active_region",0)),0,3)
+	active_region = clampi(int(d.get("active_region",0)),0,4)
 	if active_region not in progression.available_regions or not region_shop.is_unlocked(active_region): active_region = 0
 	bag = d.get("bag", []);parts_owned = d.get("parts", []);tips_seen = d.get("tips", [])
 	bait = int(d.get("bait", 0));souls = int(d.get("souls", 0))

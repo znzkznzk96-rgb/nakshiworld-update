@@ -4,7 +4,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import delta_pack, risk_check
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 RIFT_SELECTION = 'docs/art/rift-fish/APPROVED_MOTION_20_20261111.json'
-INPUTS = ['game', 'automation', '.github/workflows/verify-work.yml', '.github/workflows/release-patch.yml', RIFT_SELECTION, 'docs/art/rift-background-20261111/approved-clean-data']
+OFFICE_SELECTION = 'docs/art/spot5-fish-20261202/APPROVED_MOTION_20_20261203.json'
+INPUTS = ['game', 'automation', OFFICE_SELECTION, 'docs/art/spot5-fish-20261202/motion', '.github/workflows/verify-work.yml', '.github/workflows/release-patch.yml', RIFT_SELECTION, 'docs/art/rift-background-20261111/approved-clean-data']
 # These approved archives are build inputs even though their audit trail lives in docs.
 INPUTS += sorted({s['motion_source'] for s in json.loads((ROOT/RIFT_SELECTION).read_text())['species']})
 TOOLS = {'godot':'4.4.1.stable', 'baseline':'v1.45', 'baseline_sha256':'e069c20cd38ee491d0ef2e6c88d01353bee7b038b4628cfb8ecc1ccc39813c62'}

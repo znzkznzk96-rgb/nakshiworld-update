@@ -7,16 +7,18 @@ const WATER_Y := 1314.0
 const SAND_Y := 2420.0
 var catalog: Array=[]
 var atlases: Dictionary={}
+# 60..79 균열해협, 80..99 심해 사무실(art/office). 사무실 종은 승인 프레임 수(8~16)가 종마다 달라 entry.frames만큼만 돈다.
 func setup() -> void:
 	if not catalog.is_empty():return
 	catalog=JSON.parse_string(FileAccess.get_file_as_string("res://art/rift/catalog.json")).species
-func has_species(sp: int) -> bool:return sp>=60 and sp<80
+	catalog.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://art/office/catalog.json")).species)
+func has_species(sp: int) -> bool:return sp>=60 and sp<100
 func entry(sp: int) -> Dictionary:
 	setup();return catalog[sp-60]
 func texture(sp: int) -> Texture2D:
-	if not atlases.has(sp):atlases[sp]=load("res://art/rift/%02d.png"%(sp-59))
+	if not atlases.has(sp):atlases[sp]=load(("res://art/rift/%02d.png"%(sp-59)) if sp<80 else ("res://art/office/%02d.png"%(sp-79)))
 	return atlases[sp]
-func frame_index(sp: int, seconds: float) -> int:return posmod(floori(seconds*float(entry(sp).fps)),16)
+func frame_index(sp: int, seconds: float) -> int:return posmod(floori(seconds*float(entry(sp).fps)),int(entry(sp).get("frames",16)))
 func source_rect(sp: int, seconds: float) -> Rect2:
 	var e:=entry(sp);var i:=frame_index(sp,seconds);var size:=Vector2(e.canvas[0],e.canvas[1]);var u:Array=e.used_union
 	return Rect2(Vector2(i%4,i/4)*size+Vector2(u[0],u[1]),Vector2(u[2]-u[0],u[3]-u[1]))
