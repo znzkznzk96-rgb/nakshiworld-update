@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "3a882233b7234a235ea7e5d9fa321e62ee6d3c9e",
-  "reason": "v1.89 공개 전 최종 검증(균열 패키지 검사 기준도 100종으로 갱신)",
-  "requested_at": "2026-12-03T23:33:57.511189+00:00"
+  "source_before_request": "c694c6667536f67aa07bed687ca00eaa60893b87",
+  "reason": "v1.89 공개 전 최종 검증(입질 전 실루엣·균열 검사 수정)",
+  "requested_at": "2026-12-03T23:48:45.915840+00:00"
 }
