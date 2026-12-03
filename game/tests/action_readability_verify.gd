@@ -21,11 +21,11 @@ func run() -> void:
 					for i in 12:
 						m.next_behavior()
 						check(m.S.beh in pool or m.S.beh in ["swim","rest"],"grade cannot add hidden move")
-						if m.S.beh in pool: check(m.S.bt>=0.8 and m.S.bt<=1.1,"readable warning")
+						if m.S.beh in pool: check(m.S.bt>=0.6 and m.S.bt<=1.4,"readable warning")
 						check(not m.S.fakeTell and not m.S.fakeRest and not m.S.chain,"no early fake/chain")
 	for pair in [["tell","run",0.9],["turn","charge",1.5],["rise","jump",1.2],["nose","dive",1.05]]:
 		prepare(m,pair[0],false);m.S.bt=0.0;m.update_fight(0.01)
-		check(m.S.beh==pair[1] and m.S.bt>=pair[2],"warning transitions to longer action "+pair[0])
+		check(m.S.beh==pair[1] and m.S.bt>=pair[2]*0.8-0.001,"warning transitions to longer action "+pair[0])
 	prepare(m,"jump",false);m.S.bt=0;m.update_fight(.01)
 	check(m.S.beh=="rest" and is_equal_approx(m.S.landUntil-m.clock,.5),"landing window never overlaps attack")
 	for behavior in ["run","dive","jump"]:

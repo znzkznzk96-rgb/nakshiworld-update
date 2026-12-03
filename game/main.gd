@@ -706,6 +706,10 @@ func _draw_overlay_toast(h: float) -> void:
 	var top: float = r.position.y + (42.0 if lines.size() == 1 else 31.0)
 	for i in lines.size(): _text(lines[i], Vector2(135, top + i * 16), 11, Color(Color("513b29"), minf(1.0, toast_t * 2)), true, 214)
 
+# 낚시터별 기존 몸짓 세기: 저수지 약 → 5번 강 (돌진·돌격·잠수 길이, 충격, 전조 시간). 튜토리얼 물고기는 1.0 (사용자 확정 2026-12-04)
+const MOVE_INTENSITY: = [0.8, 0.9, 1.0, 1.1, 1.2]
+func move_intensity() -> float: return 1.0 if S.get("tutFish", false) else MOVE_INTENSITY[clampi(active_region, 0, 4)]
+
 func vib_run() -> Array: return [160 + int(140 * S.grade / 4.0)]
 
 func next_behavior() -> void :
@@ -743,7 +747,7 @@ func early_action_pool(region: int, species: int, star: int) -> Array:
 	return pool
 
 func action_warning_seconds() -> float:
-	return clampf(1.1 - 0.05 * float(S.grade) - 0.025 * float(S.star), 0.8, 1.1)
+	return clampf(1.1 - 0.05 * float(S.grade) - 0.025 * float(S.star), 0.8, 1.1) / move_intensity()
 
 func _early_behavior_pick() -> void:
 	S.fakeTell = false;S.fakeRest = false;S.chain = false
@@ -1196,7 +1200,7 @@ func shock_amount(k: float) -> float:
 	var cut: = 1.0
 	if k >= 1.0 and not S.get("pet_shock_done", false):
 		S.pet_shock_done = true;cut = 1.0 - pet_fx("first_shock")
-	return k * (20 + 8 * S.star + 4 * S.grade) * S.tensionMul * (1.0 - 0.1 * S.line) * S.locMul * cut
+	return k * (20 + 8 * S.star + 4 * S.grade) * S.tensionMul * (1.0 - 0.1 * S.line) * S.locMul * cut * move_intensity()
 
 func update_fight(dt: float) -> void :
 	if float(S.get("hypno",0.0))>0.0:
@@ -1210,11 +1214,11 @@ func update_fight(dt: float) -> void :
 		if S.beh == "tell":
 			if S.fakeTell: S.beh = "swim";S.bt = randf_range(0.6, 1.2)
 			else:
-				S.beh = "run";S.bt = randf_range(0.9, 1.8) * (1 + 0.08 * S.grade) * (1 + 0.4 * S.chaos * randf());S.chain = active_region > 1 and randf() < 0.4 * S.chaos;buzz(vib_run())
+				S.beh = "run";S.bt = randf_range(0.9, 1.8) * (1 + 0.08 * S.grade) * (1 + 0.4 * S.chaos * randf()) * move_intensity();S.chain = active_region > 1 and randf() < 0.4 * S.chaos;buzz(vib_run())
 				if holding: S.tension += shock_amount(1.0);buzz([80, 30, 220]);play("drag", 2.0, 0.6)
-		elif S.beh == "turn": S.beh = "charge";S.bt = randf_range(1.5, 2.1);buzz(vib_run())
+		elif S.beh == "turn": S.beh = "charge";S.bt = randf_range(1.5, 2.1) * move_intensity();buzz(vib_run())
 		elif S.beh == "nose":
-			S.beh = "dive";S.bt = randf_range(1.05, 1.65) * (1 + 0.1 * S.grade);buzz([110, 40, 140])
+			S.beh = "dive";S.bt = randf_range(1.05, 1.65) * (1 + 0.1 * S.grade) * move_intensity();buzz([110, 40, 140])
 			if holding: S.tension += shock_amount(0.6);buzz([80, 30, 220])
 		elif S.beh == "rise": S.beh = "jump";S.bt = 1.2;S.jumpDuration = 1.2;S.jumpUsed = false;S.jumpT = 0.0
 		elif S.beh == "jump":
