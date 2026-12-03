@@ -27,8 +27,9 @@ func draw(m, sp: int, center: Vector2, length: float, seconds: float, face: floa
 	# 화면은 게임 해상도의 2배: 원본 픽셀의 정수 배율로 내려 맞춰 확대 뭉개짐을 막는다 (덜 확대 방향)
 	var px_scale:=2.0*length/src.size.x
 	# 가장 가까운 정수 배율(1.5 근처는 올림, 1배 미만은 0.5/1배 중 가까운 쪽) — 크기 변화를 최소로
-	var snapped:=floorf(px_scale+0.52) if px_scale>=1.0 else (0.5 if px_scale<0.75 else 1.0)
-	length=src.size.x*maxf(snapped,0.5)*0.5
+	if px_scale>=0.5:   # 입질 전 작은 실루엣처럼 원본의 절반 미만으로 그리는 경우는 보정하지 않는다
+		var snapped:=floorf(px_scale+0.52) if px_scale>=1.0 else (0.5 if px_scale<0.75 else 1.0)
+		length=src.size.x*snapped*0.5
 	var size:=src.size*(length/src.size.x)
 	# Fixed union crop and scale across all 16 frames; never per-frame auto-fit.
 	var points:=PackedVector2Array()
