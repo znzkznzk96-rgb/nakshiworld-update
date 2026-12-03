@@ -707,7 +707,7 @@ func _draw_overlay_toast(h: float) -> void:
 	for i in lines.size(): _text(lines[i], Vector2(135, top + i * 16), 11, Color(Color("513b29"), minf(1.0, toast_t * 2)), true, 214)
 
 # 낚시터별 기존 몸짓 세기: 저수지 약 → 5번 강 (돌진·돌격·잠수 길이, 충격, 전조 시간). 튜토리얼 물고기는 1.0 (사용자 확정 2026-12-04)
-const MOVE_INTENSITY: = [0.8, 0.9, 1.0, 1.1, 1.2]
+const MOVE_INTENSITY: = [0.6, 0.8, 1.0, 1.3, 1.6]
 func move_intensity() -> float: return 1.0 if S.get("tutFish", false) else MOVE_INTENSITY[clampi(active_region, 0, 4)]
 
 func vib_run() -> Array: return [160 + int(140 * S.grade / 4.0)]
@@ -747,7 +747,7 @@ func early_action_pool(region: int, species: int, star: int) -> Array:
 	return pool
 
 func action_warning_seconds() -> float:
-	return clampf(1.1 - 0.05 * float(S.grade) - 0.025 * float(S.star), 0.8, 1.1) / move_intensity()
+	return maxf(clampf(1.1 - 0.05 * float(S.grade) - 0.025 * float(S.star), 0.8, 1.1) / move_intensity(), 0.6)
 
 func _early_behavior_pick() -> void:
 	S.fakeTell = false;S.fakeRest = false;S.chain = false
