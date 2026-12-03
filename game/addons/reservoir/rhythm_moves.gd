@@ -169,9 +169,6 @@ func draw_storm(m, center: Vector2) -> void:
 	var e: float = STORM_TOTAL - float(m.S.get("bt", STORM_TOTAL))
 	var g: float = float(m.S.stormG)
 	draw_down_arrows(m)
-	if e < STORM_LEAD:
-		var a: float = 0.4 + 0.6 * absf(sin(e * 10.0))
-		blit(m, image("ring_target"), Rect2(center - Vector2(16, 16), Vector2(32, 32)), false, Color(1, 1, 1, a))
 	var combo: int = int(m.S.stormCombo)
 	if combo >= 2:
 		var pop: float = 1.0 + 0.45 * maxf(0.0, 1.0 - (m.clock - float(m.S.stormLast)) / 0.12)
