@@ -6,7 +6,7 @@ extends Node2D
 var fight_telegraph = preload("res://addons/reservoir/fight_telegraph.gd").new()
 var lesson_telegraph = preload("res://addons/reservoir/fight_telegraph.gd").new()
 var rhythm = preload("res://addons/reservoir/rhythm_moves.gd").new()
-const RHYTHM_CHANCE: = [0.0, 0.0, 0.06, 0.09, 0.12]
+const RHYTHM_CHANCE: = [0.0, 0.0, 0.12, 0.18, 0.24]
 
 const VW: = 270
 const TOP: = 22
