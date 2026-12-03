@@ -155,15 +155,15 @@ func draw_shrink_ring(m, c: Vector2, p: float) -> void:
 	var r: float = lerpf(54.0, 13.0, p)
 	var near: float = clampf((p - 0.8) / 0.2, 0.0, 1.0)
 	var body: Color = LIME.lerp(GOLD, near)
-	var a: float = 0.8 + 0.2 * p
-	ring_spans(m, c, r, 7.0, Color(0.02, 0.06, 0.14, 0.9 * a))
+	var a: float = 0.5 + 0.3 * p
+	ring_spans(m, c, r, 7.0, Color(0.02, 0.06, 0.14, 0.5 * a))
 	ring_spans(m, c, r, 4.0, Color(body, a))
-	ring_spans(m, c, r - 0.5, 1.0, Color(1, 1, 1, 0.9 * a))
+	ring_spans(m, c, r - 0.5, 1.0, Color(1, 1, 1, 0.6 * a))
 
 # 중앙 과녁: 얇은 금색 링 + 십자 눈금 + 점
 func draw_target(m, c: Vector2) -> void:
-	ring_spans(m, c, 11.0, 5.0, Color(0.02, 0.06, 0.14, 0.9))
-	ring_spans(m, c, 11.0, 2.0, GOLD)
+	ring_spans(m, c, 11.0, 5.0, Color(0.02, 0.06, 0.14, 0.5))
+	ring_spans(m, c, 11.0, 2.0, Color(GOLD, 0.85))
 	var cx: float = roundf(c.x);var cy: float = roundf(c.y) + _oy(m)
 	for d in [Vector2(0, -14), Vector2(0, 14), Vector2(-14, 0), Vector2(14, 0)]:
 		m._ui_rect(Rect2(Vector2(cx, cy) + d - Vector2(1, 1), Vector2(3, 3)), Color(0.03, 0.08, 0.16, 0.8))
