@@ -117,12 +117,20 @@ func current(m) -> int:
 func draw_number(m, n: int, center_x: float, y: float, sc: float) -> void:
 	var sheet := image("combo-digits")
 	var s: String = str(n);var w: float = 32.0 * sc * 0.62
-	var x: float = center_x - w * (s.length() + 1) * 0.5 - 4.0
-	var idx: Array = [10]
-	for ch in s: idx.append(int(ch))
-	for d in idx:
+	var x: float = center_x - w * s.length() * 0.5 - 3.0 * sc
+	for ch in s:
+		var d: int = int(ch)
 		var src := Rect2(Vector2(d % 4, d / 4) * Vector2(32, 40), Vector2(32, 40))
 		m._ui_texture_rect_region(sheet, Rect2(Vector2(x, y + m.oy), Vector2(32, 40) * sc), src);x += w
+
+# pixelfx 시트 재생 (frames 고정 격자). age 초 경과 시 30fps
+func draw_fx(m, name: String, center: Vector2, age: float, cols: int, fw: int, fh: int, frames: int, sc: float, alpha: float = 1.0) -> void:
+	var i: int = int(age * 30.0)
+	if i >= frames: return
+	var sheet := image("fx/" + name)
+	var src := Rect2(Vector2(i % cols, i / cols) * Vector2(fw, fh), Vector2(fw, fh))
+	var size := Vector2(fw, fh) * sc
+	m._ui_texture_rect_region(sheet, Rect2(center - size * 0.5 + Vector2(0, m.oy), size), src, Color(1, 1, 1, alpha))
 
 func draw_storm(m, center: Vector2) -> void:
 	var e: float = STORM_TOTAL - float(m.S.get("bt", STORM_TOTAL))
@@ -143,19 +151,15 @@ func draw_storm(m, center: Vector2) -> void:
 		blit(m, image("ring_target"), Rect2(center - Vector2(16, 16), Vector2(32, 32)), false, Color(1, 1, 1, a))
 	var combo: int = int(m.S.stormCombo)
 	if combo >= 2:
-		var plate := image("combo_plate")
-		var pp: Vector2 = center + Vector2(-20, -92) + Vector2(0, -2.0 * sin(m.clock * 30.0))
-		blit(m, plate, Rect2(pp, plate.get_size() * 0.8), false, Color(1, 1, 1, 1))
-		draw_number(m, combo, pp.x + plate.get_size().x * 0.4, pp.y + 9, 0.5)
+		var pop: float = 1.0 + 0.45 * maxf(0.0, 1.0 - (m.clock - float(m.S.stormLast)) / 0.12)
+		draw_number(m, combo, center.x, center.y - 40.0 - 8.0 * (pop - 1.0), 0.8 * pop)
 	var keep: Array = []
 	for f in flashes:
 		var age: float = m.clock - float(f.at)
-		if age > 0.2: continue
+		if age > 0.27: continue
 		keep.append(f)
-		var name: String = "burst_1" if age < 0.07 else "burst_2"
-		var tx := image(name)
-		var off := Vector2(sin(float(f.at) * 91.0), cos(float(f.at) * 53.0)) * 26.0
-		blit(m, tx, Rect2(center + off - tx.get_size() * 0.3, tx.get_size() * 0.6), false, Color(1, 1, 1, 1.0 - age / 0.25))
+		var off := Vector2(sin(float(f.at) * 91.0), cos(float(f.at) * 53.0)) * 22.0
+		draw_fx(m, "hit-spark", center + off, age, 4, 136, 80, 16, 0.9)
 	flashes = keep
 
 func draw(m, center: Vector2) -> void:
@@ -187,11 +191,9 @@ func draw(m, center: Vector2) -> void:
 	var keep: Array = []
 	for f in flashes:
 		var age: float = m.clock - float(f.at)
-		if age > 0.36: continue
+		if age > 0.95: continue
 		keep.append(f)
 		if int(f.kind) == 3: continue
-		var name: String = "burst_1" if age < 0.1 else ("burst_2" if age < 0.22 else "burst_4")
-		var tx := image(name)
-		var sc: float = 0.9 if int(f.kind) == 1 else 0.65
-		blit(m, tx, Rect2(center - tx.get_size() * sc * 0.5, tx.get_size() * sc), false, Color(1, 1, 1, 1.0 - age / 0.5))
+		if int(f.kind) == 1: draw_fx(m, "crit-hit", center, age, 5, 216, 136, 28, 0.6)
+		else: draw_fx(m, "hit-spark", center, age, 4, 136, 80, 16, 0.9)
 	flashes = keep
