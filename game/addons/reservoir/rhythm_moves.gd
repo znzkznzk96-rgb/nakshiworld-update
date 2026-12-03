@@ -15,13 +15,13 @@ const STORM_LEAD := 0.7
 const STORM_RUN := 2.6
 const STORM_TOTAL := STORM_LEAD + STORM_RUN
 const STORM_TAPS := 14.0
-const STORM_GAP := 0.4
+const STORM_GAP := 0.5
 var tex := {}
 var flashes: Array = []   # {at: clock, kind: 1|2|3}
 
 # 전조 아이콘처럼 UI 레이어에 그려 물고기 위로 보이게 한다 (오프셋 oy 보정)
 func blit(m, t: Texture2D, r: Rect2, tile: bool, c: Color) -> void:
-	m._ui_texture_rect(t, Rect2(r.position + Vector2(0, m.oy), r.size), false, c)
+	m._ui_texture_rect(t, Rect2(r.position + Vector2(0, _oy(m)), r.size), false, c)
 
 func image(name: String) -> Texture2D:
 	if not tex.has(name): tex[name] = load(ART + name + ".png")
@@ -32,12 +32,21 @@ func target(i: int) -> float: return LEAD + i * BEAT_SEC
 
 func start(m) -> void:
 	m.S.beh = "beat";m.S.bt = TOTAL;m.S.beatJ = [0, 0, 0, 0];m.S.beatBonus = false
-	flashes.clear();m.buzz([30, 30, 30])
+	flashes.clear();m.buzz([30, 30, 30]);set_msg(m, "박자!")
 
 func start_storm(m) -> void:
 	m.S.beh = "storm";m.S.bt = STORM_TOTAL;m.S.stormG = 0.0;m.S.stormCombo = 0;m.S.stormBest = 0
-	m.S.stormLast = -9.0;m.S.stormClk = m.clock;m.S.stormDone = false
-	flashes.clear();numfx.clear();m.buzz([30, 30, 30])
+	m.S.stormLast = -9.0;m.S.stormClk = m.clock;m.S.stormDone = false;m.S.stormDownAt = -9.0
+	flashes.clear();numfx.clear();m.buzz([30, 30, 30]);set_msg(m, "연타!")
+
+# 짧은 키워드 말풍선. 몸짓이 끝나면 원래 문구로 되돌린다.
+func set_msg(m, text: String) -> void:
+	if not m.S.has("rhythmMsg"): m.S.rhythmMsg = m.msg
+	m.msg = text
+
+func restore_msg(m) -> void:
+	if m.S.has("rhythmMsg"):
+		m.msg = str(m.S.rhythmMsg);m.S.erase("rhythmMsg")
 
 func is_rhythm(m) -> bool: return str(m.S.get("beh", "")) in ["beat", "storm"]
 
@@ -65,9 +74,10 @@ func update_storm(m) -> void:
 		if m.S.stormG >= 1.0:
 			m.S.stormDone = true;m.S.bt = minf(float(m.S.bt), 0.5)
 			m.S.dist = minf(100.0, m.S.dist + 8.0 * float(m.S.get("progress_bonus_factor", 1.0)));m.S.tension = maxf(0.0, m.S.tension - 15.0)
+			m.S.stormDownAt = m.clock;m.shake_t = 0.2
 			m.show_toast("폭풍 연타! +8", Color("ffd166"), true);m.play("record", 0.8, 1.4);m.buzz([40, 30, 60])
 		elif e > STORM_TOTAL - 0.12:
-			m.S.stormDone = true;m.S.tension += 12.0;m.buzz([90])
+			m.S.stormDone = true;m.S.tension += 8.0;m.buzz([90])
 
 func press_storm(m) -> bool:
 	var e: float = STORM_TOTAL - float(m.S.get("bt", STORM_TOTAL))
@@ -75,12 +85,16 @@ func press_storm(m) -> bool:
 	var bonus: float = float(m.S.get("progress_bonus_factor", 1.0))
 	m.S.stormCombo = (int(m.S.stormCombo) + 1) if m.clock - float(m.S.stormLast) <= STORM_GAP else 1
 	m.S.stormBest = maxi(int(m.S.stormBest), int(m.S.stormCombo))
+	var cb: int = int(m.S.stormCombo)
+	if cb == 5 or cb == 10 or cb == 15:
+		m.shake_t = 0.12;m.play("record", 0.8, 1.2 + 0.1 * (cb / 5));m.buzz([35])
 	m.S.stormLast = m.clock;m.S.stormG = minf(1.0, float(m.S.stormG) + 1.0 / STORM_TAPS)
 	m.S.dist = minf(100.0, m.S.dist + 0.35 * bonus);m.S.tension = maxf(0.0, m.S.tension - 1.0)
 	flashes.append({"at": m.clock, "kind": 1, "i": 0});numfx.append({"at": m.clock, "big": int(m.S.stormCombo) % 5 == 0 and int(m.S.stormCombo) > 0});m.play("record", 0.3, 0.9 + 0.03 * minf(20.0, float(m.S.stormCombo)))
 	return true
 
 func update(m) -> void:
+	if not is_rhythm(m): restore_msg(m);return
 	if str(m.S.get("beh", "")) == "storm": update_storm(m);return
 	if str(m.S.get("beh", "")) != "beat": return
 	var e: float = elapsed(m)
@@ -114,14 +128,19 @@ func current(m) -> int:
 		if m.S.beatJ[i] == 0 and elapsed(m) <= target(i) + GOOD: return i
 	return -1
 
+const NUM_POS := Vector2(218.0, 128.0)
+var numfx: Array = []
+var demo_mode := false   # 도감 카드에서는 월드 오프셋(oy)을 쓰지 않는다
+func _oy(m) -> float: return 0.0 if demo_mode else float(m.oy)
+
 func draw_number(m, n: int, center_x: float, y: float, sc: float) -> void:
-	var sheet := image("combo-digits")
+	var sheet := image("combo-digits" + ("-white" if n < 5 else ("-gold" if n < 10 else ("-cyan" if n < 15 else ""))))
 	var s: String = str(n);var w: float = 32.0 * sc * 0.62
 	var x: float = center_x - w * s.length() * 0.5 - 3.0 * sc
 	for ch in s:
 		var d: int = int(ch)
 		var src := Rect2(Vector2(d % 4, d / 4) * Vector2(32, 40), Vector2(32, 40))
-		m._ui_texture_rect_region(sheet, Rect2(Vector2(x, y + m.oy), Vector2(32, 40) * sc), src);x += w
+		m._ui_texture_rect_region(sheet, Rect2(Vector2(x, y + _oy(m)), Vector2(32, 40) * sc), src);x += w
 
 # pixelfx 시트 재생 (frames 고정 격자). age 초 경과 시 30fps
 func draw_fx(m, name: String, center: Vector2, age: float, cols: int, fw: int, fh: int, frames: int, sc: float, alpha: float = 1.0) -> void:
@@ -130,32 +149,26 @@ func draw_fx(m, name: String, center: Vector2, age: float, cols: int, fw: int, f
 	var sheet := image("fx/" + name)
 	var src := Rect2(Vector2(i % cols, i / cols) * Vector2(fw, fh), Vector2(fw, fh))
 	var size := Vector2(fw, fh) * sc
-	m._ui_texture_rect_region(sheet, Rect2(center - size * 0.5 + Vector2(0, m.oy), size), src, Color(1, 1, 1, alpha))
+	m._ui_texture_rect_region(sheet, Rect2(center - size * 0.5 + Vector2(0, _oy(m)), size), src, Color(1, 1, 1, alpha))
 
 # 물고기 둘레 보석 14개: 탭마다 하나씩 켜진다 (게이지 대신, 시선이 물고기에 머물게)
-const NUM_POS := Vector2(218.0, 128.0)
-var numfx: Array = []
-func draw_dots(m, c: Vector2, g: float) -> void:
-	var body: float = float(m.S.get("lastF", {}).get("body_length", 60.0))
-	var rx: float = clampf(body * 0.5 + 16.0, 38.0, 96.0)
-	var ry: float = clampf(body * 0.2 + 18.0, 24.0, 44.0)
-	var n := int(STORM_TAPS)
-	var on: int = int(floor(g * n + 0.001))
-	var gem := image("gauge_cell")
-	for k in n:
-		var a: float = -PI * 0.5 + TAU * k / n
-		var p: Vector2 = c + Vector2(cos(a) * rx, sin(a) * ry)
-		if k < on:
-			var pulse: float = 1.0 + (0.25 * sin(m.clock * 30.0) if g >= 1.0 else 0.0)
-			var sz: float = 13.0 * pulse
-			blit(m, gem, Rect2(p - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false, Color(1, 1, 1, 1))
-		else:
-			m._ui_rect(Rect2((p - Vector2(1, 1)).round() + Vector2(0, m.oy), Vector2(3, 3)), Color(1, 1, 1, 0.28))
+# 성공하면 장력 게이지 옆에 초록 화살표가 아래로 흘러내린다
+func draw_down_arrows(m) -> void:
+	var age: float = m.clock - float(m.S.get("stormDownAt", -9.0))
+	if age < 0.0 or age > 0.7: return
+	var hud: Vector2 = m.S.get("tensionHud", Vector2.INF)
+	if hud == Vector2.INF: return
+	for i in 3:
+		var a: float = clampf(1.0 - age / 0.7, 0.0, 1.0)
+		var y: float = hud.y - 6.0 + age * 26.0 + i * 5.0
+		for dx in range(-2, 3):
+			m._fish_effect_rect(Rect2(Vector2(hud.x + 48.0 + dx, y + absf(dx) * -1.0 + 2.0).round(), Vector2.ONE), Color(LIME, a))
+	if age < 0.25: m._fish_effect_rect(Rect2((hud + Vector2(24, 3)).round() - Vector2(8, 0), Vector2(16, 1)), Color(1, 1, 1, 0.8 * (1.0 - age / 0.25)))
 
 func draw_storm(m, center: Vector2) -> void:
 	var e: float = STORM_TOTAL - float(m.S.get("bt", STORM_TOTAL))
 	var g: float = float(m.S.stormG)
-	draw_dots(m, center, g)
+	draw_down_arrows(m)
 	if e < STORM_LEAD:
 		var a: float = 0.4 + 0.6 * absf(sin(e * 10.0))
 		blit(m, image("ring_target"), Rect2(center - Vector2(16, 16), Vector2(32, 32)), false, Color(1, 1, 1, a))
@@ -219,3 +232,30 @@ func draw(m, center: Vector2) -> void:
 		if int(f.kind) == 1: draw_fx(m, "crit-hit", center, age, 5, 216, 136, 28, 0.6)
 		else: draw_fx(m, "hit-spark", center, age, 4, 136, 80, 16, 0.9)
 	flashes = keep
+
+# 몸짓 도감 카드용 데모: 같은 그리기 함수를 쓰되 시간만 카드 프레임에서 가져온다
+func draw_demo(m, beh: String, frame: Dictionary, fish: Vector2, box: Vector2) -> void:
+	demo_mode = true
+	var e: float = float(frame.k) * 3.2
+	if beh == "beat":
+		var t: float = e - LEAD
+		if t >= 0.0:
+			var ph: float = fposmod(t, BEAT_SEC)
+			var p: float = ph / BEAT_SEC
+			var ring := image("ring_outer")
+			var sc: float = lerpf(58.0, 12.0, p) / 52.0
+			blit(m, ring, Rect2(fish - ring.get_size() * sc * 0.5, ring.get_size() * sc), false, Color(1, 1, 1, 0.25 + 0.75 * p))
+			var tg := image("ring_target")
+			blit(m, tg, Rect2(fish - tg.get_size() * 0.25, tg.get_size() * 0.5), false, Color(1, 1, 1, 0.9))
+			if t >= BEAT_SEC: draw_fx(m, "crit-hit", fish, ph, 5, 216, 136, 28, 0.5)
+	else:
+		var t: float = e - STORM_LEAD
+		if t >= 0.0:
+			var n: int = int(t * 7.0) + 1
+			var since: float = fposmod(t * 7.0, 1.0) / 7.0
+			var pop: float = 1.0 + 0.45 * maxf(0.0, 1.0 - since / 0.12)
+			draw_number(m, n, box.x + 136.0, box.y + 8.0, 0.7 * pop)
+			draw_fx(m, "hit-spark", Vector2(box.x + 136.0, box.y + 24.0) + Vector2(sin(n * 91.0), cos(n * 53.0)) * 14.0, since, 4, 136, 80, 16, 0.7)
+			draw_fx(m, "hit-spark", fish + Vector2(sin(n * 37.0), cos(n * 29.0)) * 12.0, since, 4, 136, 80, 16, 0.7)
+			if n % 5 == 0: draw_fx(m, "crit-hit", Vector2(box.x + 136.0, box.y + 24.0), since, 5, 216, 136, 28, 0.5)
+	demo_mode = false

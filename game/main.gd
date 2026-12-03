@@ -820,6 +820,8 @@ const LESSON: = {
 	"circle": {"t": "맴돌기", "hand": ["hold", "다가올 때만 감기"], "text": "원을 그리며 돌아요. 나한테 다가올 때 감고, 멀어질 땐 손을 떼요.", "anim": [["circle", 2.4]]}, 
 	"thrash": {"t": "몸부림", "hand": ["pump", "출렁일 때 떼기"], "text": "제자리에서 몸을 마구 비틀어요. 크게 비틀 때마다 잠깐 떼고, 사이사이 감아요.", "anim": [["thrash", 1.8]]}, 
 	"skim": {"t": "수면 질주", "hand": ["rel", "떼기 → 멈추면 감기"], "text": "수면으로 올라와 물보라를 끌며 달려요. 손을 떼고, 물보라가 멈추는 순간 감으면 보너스!", "anim": [["skim", 1.4], ["rest", 0.4]]}, 
+	"beat": {"t": "박자 두드리기", "hand": ["tap", "링이 모일 때 탭"], "text": "파란 링이 뜨면 박자 시작! 링이 과녁에 닿는 순간 탭. 4번 다 맞추면 보너스!", "anim": [["beat", 1.6]]},
+	"storm": {"t": "폭풍 연타", "hand": ["tap", "연타!"], "text": "파란 표시가 뜨면 연타 시간! 2.6초 안에 14번 이상 두드리면 성공이에요.", "anim": [["storm", 1.6]]},
 }
 const TUT_STEPS: = [
 	{"key": "swim", "ask": "헤엄칠 땐 꾹 눌러 감기", "need": 1}, 
@@ -828,7 +830,7 @@ const TUT_STEPS: = [
 ]
 const POP_IN: = 0.2
 const POP_COLORS: = [Color("ffd166"), Color("ff8fab"), Color("8be0c8"), Color("9fd3ff"), Color("ffffff")]
-const LESSON_OF: = {"rise": "jump", "nose": "dive", "turn": "charge", "clone": "clone", "sulk": "sulk", "circle": "circle", "thrash": "thrash", "skim": "skim"}
+const LESSON_OF: = {"rise": "jump", "nose": "dive", "turn": "charge", "clone": "clone", "sulk": "sulk", "circle": "circle", "thrash": "thrash", "skim": "skim", "beat": "beat", "storm": "storm"}
 
 
 func _load_set() -> void :
@@ -925,12 +927,12 @@ func _slider_set(x: float) -> void :
 	SET.sfx = clampf((x - tr.position.x - 12) / (tr.size.x - 24), 0.0, 1.0)
 
 
-const BOOK_KEYS: = ["swim", "tell", "rest", "jump", "spike", "dive", "charge", "clone", "sulk", "circle", "thrash", "skim"]
+const BOOK_KEYS: = ["swim", "tell", "rest", "jump", "spike", "dive", "charge", "clone", "sulk", "circle", "thrash", "skim", "beat", "storm"]
 
 func _draw_book() -> void :
 	var h: = get_viewport_rect().size.y
 	_ui_rect(Rect2( - ox, 0, VW + 2 * ox, h), Color(0.04, 0.06, 0.1, 0.6))
-	var r: = Rect2(20, roundf(h * 0.42) - 150, 230, 300)
+	var r: = Rect2(20, roundf(h * 0.42) - 168, 230, 336)
 	_ui_style_box(sb_panel, r)
 	var n: = 0
 	for k in BOOK_KEYS: if k in TUT.seen: n += 1
@@ -1116,6 +1118,8 @@ func lesson_frame(key: String, elapsed: float) -> Dictionary:
 	elif key == "circle": cue = "다가오는 중 · 감기" if sin(k * TAU) > 0 else "멀어지는 중 · 떼기"
 	elif key == "thrash": cue = "크게 비틀 때 · 떼기" if sin(remaining / 2.0 * 9.0) > 0.4 else "사이사이 · 감기"
 	elif key == "dive": cue = "머리 숙임 · 미리 떼기" if beh == "nose" else "잠수 중 · 손 떼기"
+	elif key == "beat": cue = "파란 표시 · 준비" if k < 0.28 else "링이 닿을 때 탭"
+	elif key == "storm": cue = "파란 표시 · 준비" if k < 0.22 else "연타! 연타!"
 	elif key == "charge": cue = "몸 돌림 · 계속 감기" if beh == "turn" else "다가오는 중 · 꾹 감기"
 	return {"beh": beh, "k": k, "cue": cue, "motion_time": k * float(sequence[index][1]),"step_duration":lesson_step_duration(key,sequence[index]),"step_elapsed":remaining,"index":index,"loop":floori(elapsed/total)}
 
@@ -1175,11 +1179,12 @@ func _draw_lesson_card(t: float) -> void :
 			var p: = Vector2(bx + 90 + (pos[j][0] - bx - 90) * sp, by + 54 + (pos[j][1] - by - 54) * sp)
 			_shadow_fish(p, 0, 0, t + j * 137, "run" if j == 2 else "rest", false, 2.0, {}, t / 1000.0 * TAU * 2, demo_sp, -1.0, 1.0,demo_length)
 	else:
-		_shadow_fish(Vector2(x, y), 0, 0, t, "swim" if beh in ["spike","spike_warn"] else ("rest" if beh == "land" else beh), beh == "spike", 2.2, {}, t / 1000.0 * TAU * (3.0 if beh == "run" else 1.2), demo_sp, face, 1.0,demo_length)
+		_shadow_fish(Vector2(x, y), 0, 0, t, "swim" if beh in ["spike","spike_warn","beat","storm"] else ("rest" if beh == "land" else beh), beh == "spike", 2.2, {}, t / 1000.0 * TAU * (3.0 if beh == "run" else 1.2), demo_sp, face, 1.0,demo_length)
 	lesson_telegraph.draw_lesson(self,lesson_key,frame,Vector2(bx+82,by+4),fish_mouth)
+	if beh in ["beat", "storm"]: rhythm.draw_demo(self, beh, frame, Vector2(x, y), Vector2(bx, by))
 	fish_mouth=saved_mouth
 	_text(L.t, Vector2(VW / 2.0, 280), 12, Color("382619"), true, 200)
-	var hc:Color=lesson_telegraph.demo_last.cue.get("color",lesson_telegraph.CORAL if beh in ["run","dive","jump","spike"] else (lesson_telegraph.VIOLET if beh=="clone" else lesson_telegraph.LIME))
+	var hc:Color=lesson_telegraph.demo_last.cue.get("color",lesson_telegraph.BLUE if beh in ["beat","storm"] else (lesson_telegraph.CORAL if beh in ["run","dive","jump","spike"] else (lesson_telegraph.VIOLET if beh=="clone" else lesson_telegraph.LIME)))
 	var hw: = ceilf(_text_w(frame.cue, 9)) + 24
 	sb_chip.modulate_color = hc.lerp(Color.WHITE, 0.35)
 	_ui_style_box(sb_chip, Rect2(VW / 2.0 - hw / 2, 288, hw, 25))
@@ -2020,6 +2025,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	S.swimPh += dtd * TAU * S.pose.freq
 	var shake: = Vector2.ZERO
 	if S.spike > 0 and S.grade >= 3: shake = Vector2(randi_range(-1, 1) * (S.grade - 2), randi_range(-1, 1))
+	if S.beh == "storm" and clock - float(S.get("stormLast", -9.0)) < 0.08: shake += Vector2(randi_range(-2, 2), randi_range(-1, 1))
 	_shadow_fish(Vector2(dx, dy) + shake, S.star, S.grade, t, S.cloneSub if cl else S.beh, S.spike > 0, scale, S.pose, S.swimPh, S.sp, fs, 1.0, body_length)
 	S.mouth = fish_mouth
 	var line_tip: Vector2 = tip
@@ -3468,7 +3474,9 @@ const LESSON_EXTRA := {
  "sulk": "바닥에서 버티면 조급하게 감지 말고 장력을 살펴요.",
  "circle": "원을 도는 동안 장력이 오르내려요. 짧게 감고 풀어요.",
  "thrash": "몸을 세게 털 때는 손을 떼고, 멎은 뒤 다시 감아요.",
- "skim": "수면을 빠르게 가로지르면 장력부터 확인하고 대응해요."
+ "skim": "수면을 빠르게 가로지르면 장력부터 확인하고 대응해요.",
+ "beat": "링이 줄어드는 속도만 보면 돼요. 완벽하게 맞출수록 장력이 크게 내려가요.",
+ "storm": "탭 간격이 0.5초를 넘기면 콤보가 끊겨요. 리듬을 유지하세요."
 }
 
 func _fade_ui(first_command: int, first_text: int, alpha: float) -> void:
