@@ -55,6 +55,10 @@ var sb_plaque: StyleBoxTexture
 var res: = []
 var locals: = []
 var foreground: Node2D
+const TIME = preload("res://addons/reservoir/village_time.gd")
+var lights: Node2D
+var shadow_skew: = 0.55
+var shadow_alpha: = 0.34
 var backdrop: Node2D
 var mirror: ColorRect
 var grade: ColorRect
@@ -250,8 +254,8 @@ func _sprite(m, n: String, p: Vector2, w: float = -1.0) -> void :
 	var rect: = Rect2((p - Vector2(sz.x / 2, sz.y)).round(), sz.round())
 	if n in ["market", "tackle", "forge", "aquarium", "hall", "museum", "pet", "tree", "bench"]:
 		# 노을 그림자: 해가 오른쪽 뒤에 있어 그림자가 왼쪽 앞으로 눕는다
-		m.draw_set_transform_matrix(base_xf * Transform2D(Vector2(1, 0), Vector2(0.55, -0.16), p.round()))
-		m.draw_texture_rect(t, Rect2(Vector2(-sz.x / 2, -sz.y), sz), false, Color(0.06, 0.03, 0.16, 0.34))
+		m.draw_set_transform_matrix(base_xf * Transform2D(Vector2(1, 0), Vector2(shadow_skew, -0.16), p.round()))
+		m.draw_texture_rect(t, Rect2(Vector2(-sz.x / 2, -sz.y), sz), false, Color(0.06, 0.03, 0.16, shadow_alpha))
 		m.draw_set_transform_matrix(base_xf)
 	if n == "chief":
 		for delta in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]: m.draw_texture_rect(t, Rect2(rect.position + delta, rect.size), false, Color("080706"))
@@ -307,11 +311,20 @@ func draw(m, h: float) -> void :
 	if not is_instance_valid(backdrop):
 		backdrop = Node2D.new();backdrop.set_script(preload("res://addons/reservoir/village_backdrop.gd"));backdrop.v = self;m.add_child(backdrop)
 	backdrop.visible = m.scene == "village"
-	backdrop.s = {"ox": m.ox, "vw": m.VW, "h": h, "o": o, "t": t, "cam": camera_x}
+	# 게임 시각에 따른 시간대 값(하늘·색보정·불빛)과 해 그림자 방향
+	var hour: float = m.environment.hour()
+	var st: Dictionary = TIME.at(hour)
+	var sp: float = TIME.sun_p(hour)
+	var sun_up: float = TIME.vis(sp)
+	shadow_skew = - cos(clampf(sp, 0.0, 1.0) * PI) * 0.55
+	shadow_alpha = lerpf(0.10, 0.34 * (0.45 + 0.55 * absf(cos(clampf(sp, 0.0, 1.0) * PI))), sun_up)
+	backdrop.s = {"ox": m.ox, "vw": m.VW, "h": h, "o": o, "t": t, "cam": camera_x, "top": m.top_y + 165.0, "hour": hour, "st": st}
 	backdrop.queue_redraw()
 	if not is_instance_valid(bird_layer):
 		bird_layer = Node2D.new();bird_layer.set_script(preload("res://addons/reservoir/village_bird_layer.gd"));bird_layer.v = self;bird_layer.z_index = 5;m.add_child(bird_layer)
 	bird_layer.visible = m.scene == "village" and shop == ""
+	var tc: Color = st.tint
+	bird_layer.modulate = Color(tc.r, tc.g, tc.b, 1.0 - smoothstep(0.2, 0.7, st.star))
 	bird_layer.s = {"vw": m.VW, "top": m.top_y + 165.0, "shore": o.y - 22, "t": t, "cam": camera_x, "water": o.y + 64.0, "ox": o.x, "base": base_xf}
 	bird_layer.queue_redraw()
 	if not is_instance_valid(mirror):
@@ -332,6 +345,15 @@ func draw(m, h: float) -> void :
 	grade.visible = m.scene == "village" and shop == "" and grade_bottom - grade_top > 120.0
 	grade.position = Vector2( - m.ox, grade_top);grade.size = Vector2(m.VW + 2 * m.ox, maxf(0.0, grade_bottom - grade_top))
 	(grade.material as ShaderMaterial).set_shader_parameter("v_per_px", Vector2(1.0 / screen.x, 1.0 / screen.y))
+	(grade.material as ShaderMaterial).set_shader_parameter("tint", Vector3(tc.r, tc.g, tc.b))
+	(grade.material as ShaderMaterial).set_shader_parameter("warm", st.warm)
+	backdrop.s["tint_on"] = grade.visible;backdrop.s["grade_top"] = grade_top;backdrop.s["grade_bottom"] = grade_bottom
+	if not is_instance_valid(lights):
+		lights = Node2D.new();lights.set_script(preload("res://addons/reservoir/village_lights.gd"));lights.v = self;lights.z_index = 3;m.add_child(lights)
+	lights.visible = grade.visible
+	lights.position = Vector2(135, o.y) * (1.0 - zoom);lights.scale = Vector2.ONE * zoom
+	lights.s = {"o": o, "st": st, "t": t}
+	lights.queue_redraw()
 	var world_text_start: int = m.text_items.size()
 	var zoom_anchor: = Vector2(135, o.y)
 	m.draw_set_transform(zoom_anchor * (1.0 - zoom), 0, Vector2(zoom, zoom))
