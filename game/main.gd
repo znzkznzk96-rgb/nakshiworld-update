@@ -2981,7 +2981,7 @@ func _draw_menu(y0: float) -> void :
 		var k: = clampf((ui_clock - menu_t) / 0.12 - i * 0.4, 0, 1)
 		if k <= 0: continue
 		var py: = p.y + roundf((1 - k) * 8)
-		var ic: Texture2D = icons["m_village"] if i==0 and scene!="village" else expedition.approved["menu%d"%i]
+		var ic: Texture2D = icons["m_village"] if i==0 and scene!="village" else load("res://art/ui_forest/menu_icon%d.png"%i)
 		var pop: float=lerpf(0.65,1.08,k/0.7) if k<0.7 else lerpf(1.08,1.0,(k-0.7)/0.3)
 		var icon_size: Vector2=(Vector2(40,34)*pop).round()
 		_ui_texture_rect(ic,Rect2((Vector2(p.x+20,py+17)-icon_size/2).round(),icon_size))
