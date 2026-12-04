@@ -55,7 +55,7 @@ static func recover_bundles(current: Dictionary, previous: Dictionary) -> Dictio
 	var now=Progress.new();now.restore(current)
 	var old=Progress.new();old.restore(previous)
 	var result: Dictionary=now.serialize().duplicate(true)
-	for area in 4:
+	for area in 5:
 		result.certificates[area]=bool(result.certificates[area]) or bool(old.certificates[area])
 		result.main_completed[area]=bool(result.main_completed[area]) or bool(old.main_completed[area])
 		for kind in 3:

@@ -35,7 +35,7 @@ func draw(m,h: float) -> void:
 	m._text("어류 박물관",Vector2(head.get_center().x,head.position.y+23),14,Color("fff0d1"),true,head.size.x-82)
 	var close:=Rect2(head.end.x-28,head.position.y+7,22,23);m._ui_texture(m.icons.close,close.position);rects.close=close.grow(3)
 	var y: float=head.end.y
-	var compact_rift:bool=region==3 and h<540
+	var compact_rift:bool=region>=3 and h<540
 	var map_height:float=40 if compact_rift else 56
 	var thumb_height:float=26 if compact_rift else 38
 	var map:=Rect2(17,y,236,map_height)
@@ -76,9 +76,9 @@ func draw(m,h: float) -> void:
 		m._ui_rect(Rect2(cell.position+Vector2(0,2),cell.size),Color("c6b68f"));m._ui_rect(cell,Color("f3e6c9"))
 		if i<targets.size():
 			var sp:=species_id(targets[i])
-			var fish_height:float=maxf(12,cell.size.y-48) if region==3 and tab!=2 else maxf(20,cell.size.y-38)
+			var fish_height:float=maxf(12,cell.size.y-48) if region>=3 and tab!=2 else maxf(20,cell.size.y-38)
 			m._ui_fish(sp,Rect2(cell.position+Vector2(5,5),Vector2(cell.size.x-10,fish_height)))
-			m._text(m._ui_wrap(species_name(m,sp),10,cell.size.x-6,2),Vector2(cell.get_center().x,cell.end.y-(31 if region==3 and tab!=2 else 26)),10,Color("382619"),true,cell.size.x-6)
+			m._text(m._ui_wrap(species_name(m,sp),10,cell.size.x-6,2),Vector2(cell.get_center().x,cell.end.y-(31 if region>=3 and tab!=2 else 26)),10,Color("382619"),true,cell.size.x-6)
 			m._text("기증 완료" if int(counts[i])>0 else "★%d · 미기증"%(star(sp)+1),Vector2(cell.get_center().x,cell.end.y-6),9,Color("456a50") if int(counts[i])>0 else Color("68533d"),true,cell.size.x-6)
 		else:
 			m._text("?",cell.get_center(),16,Color("aa9d7f"),true,60)
@@ -94,9 +94,9 @@ func draw(m,h: float) -> void:
 	else:
 		m._ui_texture_rect(m.V.tool_icons.scale,Rect2(reward.position+Vector2(8,7),Vector2(24,24)),false)
 		var caption: String="보상 준비 중"
-		if region<4: caption="%s 비늘 · 비늘조각 %d개"%[_amount(reward_preview_amount(m,region,tab)),m.progression.SOUL_REWARD[region]] if tab==1 else "%s 비늘 · 진주 %d개"%[_amount(reward_preview_amount(m,region,tab)),m.progression.PEARL_REWARD[region]]
+		if region<5: caption="%s 비늘 · 비늘조각 %d개"%[_amount(reward_preview_amount(m,region,tab)),m.progression.SOUL_REWARD[region]] if tab==1 else "%s 비늘 · 진주 %d개"%[_amount(reward_preview_amount(m,region,tab)),m.progression.PEARL_REWARD[region]]
 		m._text(caption,reward.position+Vector2(39,16),10,Color("382619"),false,192)
-		m._text(("받은 보상" if m.progression.claimed(region,tab) else "받기 버튼으로 수령") if done else (("다음 해금비의 %d%% · 완료 후 수령"%(10 if tab==1 else 30)) if region in [1,2,3] or (region==0 and tab==2) else "완료 예상 · 미기증은 노멀·평균 기준" if region==0 else "보상 준비 중"),reward.position+Vector2(39,30),9,Color("513b29"),false,192)
+		m._text(("받은 보상" if m.progression.claimed(region,tab) else "받기 버튼으로 수령") if done else (("다음 해금비의 %d%% · 완료 후 수령"%(10 if tab==1 else 30)) if region in [1,2,3,4] or (region==0 and tab==2) else "완료 예상 · 미기증은 노멀·평균 기준" if region==0 else "보상 준비 중"),reward.position+Vector2(39,30),9,Color("513b29"),false,192)
 	button(m,"register",("보상 확인" if m.progression.claimed(region,tab) else "보상 받기") if done else ("보유 물고기 기증" if not targets.is_empty() else "번들 준비 중"),Rect2(17,bottom-48,154,29),done)
 	button(m,"dex","도감",Rect2(177,bottom-48,76,29))
 	m._text("기증 %d / %d · 일괄 기증은 낮은 등급부터"%[total,targets.size()],Vector2(135,bottom-7),9,Color("68533d"),true,236)
@@ -226,14 +226,14 @@ func _amount(value: int) -> String:
 	return result
 
 func reward_amount(m, area: int, kind: int) -> int:
-	if area<0 or area>3 or kind not in [1,2]: return 0
+	if area<0 or area>4 or kind not in [1,2]: return 0
 	var value: int=int(m.progression.bundle_values.get(m.progression.bundle_key(area,kind),0))
 	return m.progression.reward_gold(area,kind,value)
 
 # Already donated specimens retain their recorded sale values. Missing specimens
 # use current normal/average values for presentation only; payout is unchanged.
 func reward_preview_amount(m, area: int, kind: int) -> int:
-	if area<0 or area>3 or kind not in [1,2]: return 0
+	if area<0 or area>4 or kind not in [1,2]: return 0
 	if area>0 or kind==2 or m.progression.bundle_done(area,kind): return reward_amount(m,area,kind)
 	var value: int=int(m.progression.bundle_values.get(m.progression.bundle_key(area,kind),0))
 	var targets: Array=m.progression.bundle_targets(area,kind)

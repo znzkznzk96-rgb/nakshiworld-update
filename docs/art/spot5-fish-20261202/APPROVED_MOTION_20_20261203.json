@@ -1,0 +1,146 @@
+{
+ "spot": 5,
+ "note": "5번 낚시터(심해 사무실) 확정 20종. 순서=도감 지역 내 번호(별등급 8/6/3/2/1). 모션은 사용자 승인 프레임만.",
+ "species": [
+  {
+   "id": "01",
+   "name": "랜턴피시",
+   "star": 0,
+   "mean_cm": 15,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/01_랜턴피시"
+  },
+  {
+   "id": "02",
+   "name": "명태",
+   "star": 0,
+   "mean_cm": 50,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/03_명태"
+  },
+  {
+   "id": "03",
+   "name": "플래시라이트피시",
+   "star": 0,
+   "mean_cm": 35,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/09_플래시라이트피시"
+  },
+  {
+   "id": "04",
+   "name": "바이퍼피시",
+   "star": 0,
+   "mean_cm": 35,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/07_바이퍼피시"
+  },
+  {
+   "id": "05",
+   "name": "눈볼대",
+   "star": 0,
+   "mean_cm": 40,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/05_눈볼대"
+  },
+  {
+   "id": "06",
+   "name": "금눈돔",
+   "star": 0,
+   "mean_cm": 35,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/08_금눈돔"
+  },
+  {
+   "id": "07",
+   "name": "그린피쉬",
+   "star": 0,
+   "mean_cm": 30,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/20_그린피쉬"
+  },
+  {
+   "id": "08",
+   "name": "곰팡이카펫 쥐치",
+   "star": 0,
+   "mean_cm": 45,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/11_곰팡이카펫 쥐치"
+  },
+  {
+   "id": "09",
+   "name": "배럴아이",
+   "star": 1,
+   "mean_cm": 70,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/04_배럴아이"
+  },
+  {
+   "id": "10",
+   "name": "풍선피시",
+   "star": 1,
+   "mean_cm": 60,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/16_풍선피시"
+  },
+  {
+   "id": "11",
+   "name": "누런벽지 숭어",
+   "star": 1,
+   "mean_cm": 85,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/12_누런벽지 숭어"
+  },
+  {
+   "id": "12",
+   "name": "민태",
+   "star": 1,
+   "mean_cm": 100,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/02_민태"
+  },
+  {
+   "id": "13",
+   "name": "유령고기",
+   "star": 1,
+   "mean_cm": 90,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/18_유령고기"
+  },
+  {
+   "id": "14",
+   "name": "황금오징어",
+   "star": 1,
+   "mean_cm": 80,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/17_황금오징어"
+  },
+  {
+   "id": "15",
+   "name": "쿠키커터상어",
+   "star": 2,
+   "mean_cm": 150,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/06_쿠키커터상어"
+  },
+  {
+   "id": "16",
+   "name": "초롱아귀",
+   "star": 2,
+   "mean_cm": 170,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/15_초롱아귀"
+  },
+  {
+   "id": "17",
+   "name": "유령 가오리",
+   "star": 2,
+   "mean_cm": 190,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/19_유령 가오리"
+  },
+  {
+   "id": "18",
+   "name": "산갈치",
+   "star": 3,
+   "mean_cm": 280,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/14_산갈치"
+  },
+  {
+   "id": "19",
+   "name": "메가마우스상어",
+   "star": 3,
+   "mean_cm": 250,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/10_메가마우스상어"
+  },
+  {
+   "id": "20",
+   "name": "심해 용고기",
+   "star": 4,
+   "mean_cm": 450,
+   "motion_dir": "docs/art/spot5-fish-20261202/motion/13_심해 용고기"
+  }
+ ]
+}

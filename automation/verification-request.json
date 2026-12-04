@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "3c4a02774efbe411bfe0d2553907f57a5857a861",
-  "reason": "v1.88 \uacf5\uac1c \uc804 \ucd5c\uc885 \uac80\uc99d",
-  "requested_at": "2026-11-30T18:00:36.086263+00:00"
+  "source_before_request": "c694c6667536f67aa07bed687ca00eaa60893b87",
+  "reason": "v1.89 공개 전 최종 검증(입질 전 실루엣·균열 검사 수정)",
+  "requested_at": "2026-12-03T23:48:45.915840+00:00"
 }

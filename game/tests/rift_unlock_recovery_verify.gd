@@ -39,7 +39,7 @@ func run():
  m._switch_scene("fish");m.trans={};m._save_game();m.active_region=0;m._load_game()
  check(m.active_region==3 and m.region_shop.is_unlocked(3),"rift entry reload preserved")
  check(m.region_shop.unlock(m,3) and m.gold==0,"repeat entry free")
- check(m.FISH_NAME.size()==80 and m.fish_tex.size()==80,"all eighty loaded")
+ check(m.FISH_NAME.size()==100 and m.fish_tex.size()==100,"all hundred loaded")
  var ids:Array=[]
  for star in 5:ids.append_array(m.CATALOG.by_star(3,star))
  check(ids==range(60,80),"rift has 8/6/3/2/1 species")

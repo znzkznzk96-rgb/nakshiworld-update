@@ -1,0 +1,20 @@
+import { writeFileSync } from "node:fs";
+import { renderFrames, spriteSheet, save } from "../tools/lib/fxlib.mjs";
+import { fit, WHITE, scale } from "../src/core/index.js";
+import { spell, drawWord } from "../src/fx/ui/_lib.js";
+const PAL = ["#1a0516", "#3d0a33", "#701560", "#b0228f", "#f53cd1", "#ff86e6", "#ffd2f6", "#ffffff"];
+const C = fit(PAL, 8), SHADOW = scale(C[0], 0.5);
+const GL = ["0","1","2","3","4","5","6","7","8","9","x"];
+const BS = 4, SZ = [32, 40];
+const meta = { name: "Combo digits", desc: "digits 0-9 and x in the combo counter style", tags: ["ui"], size: SZ, origin: [16, 20], duration: (GL.length - 1) / 30, loop: false, fps: 30, bg: "none", options: {} };
+const create = () => { let t = 0; return { update(dt) { t += dt; }, draw(p) {
+    const i = Math.min(GL.length - 1, Math.round(t * 30)), w = spell(GL[i]);
+    const items = w.letters.filter(L => L.g).map(L => ({ g: L.g, x: -w.w * BS / 2 + L.x * BS, y: -7 * BS / 2 - 2, sx: BS, sy: BS, slant: 1, flash: 0, a: 1 }));
+    drawWord(p, items, { fill: [C[4], C[5], C[6], C[7]], edge: WHITE, under: C[3], outline: C[0], ow: 2, shadow: SHADOW });
+  } }; };
+const fx = { id: "ui/combo-digits", mod: { meta, create }, meta };
+const r = renderFrames(fx, { bg: "none" });
+const s = spriteSheet(fx, r, "combo-digits");
+save("mine/out/combo-digits.png", s.png);
+save("mine/out/combo-digits.json", JSON.stringify(s.json, null, 1));
+console.log("frames", r.frames.length);

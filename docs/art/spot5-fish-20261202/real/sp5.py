@@ -1,0 +1,21 @@
+P="Cozy classic pixel-art fishing game sprite, soft muted natural colors, thin dark outline, clean simple pixel clusters, gentle shading. Strict side profile facing left, mouth closed, no accessories or props, whole body inside frame with margin. "
+S5=[
+("minmtae",144,96,"Deep-sea grenadier (rattail): large head, big eye, small chin barbel, body tapering back into a very long thin whip-like tail with NO tail fin, long low fins along the tail, brownish-gray body with pale belly."),
+("bedolachi",144,96,"Eel blenny: long slim eel-like body, small head, long dorsal fin running the whole length of the back, brownish-olive with darker blotches along the back."),
+("cookiecutter",144,96,"Cookiecutter shark: small cigar-shaped body, dark brown back, paler belly, a distinct dark collar band around the gill area, bright green eye, short blunt snout, two small dorsal fins far back, dark-tipped tail. Smooth body, no holes."),
+("shrimp",144,96,"Deep-sea shrimp seen from the side: curved segmented body in soft pink-red with pale segment lines, long thin antennae, small black eye, fan tail, many small legs."),
+("orangeroughy",144,96,"Orange roughy: deep compressed orange-red body, large head, big dark eye, small closed mouth, spiny dorsal fin, forked tail, pale belly."),
+("babysquid",144,96,"Small squid: torpedo mantle with arrow-shaped fins at the rear, big eye, eight short arms and two longer tentacles trailing to the left, cream-pink body with tiny reddish spots."),
+("goblinshark",144,96,"Goblin shark: pink soft flabby body, long flat blade-like snout, jaw closed, fin edges bluish, small eye, long tail with no lower lobe."),
+("myungtae",144,96,"Alaska pollock: slim silver-gray body with brown back and small brown spots, three dorsal fins, two anal fins, large eye, lower jaw slightly longer than upper, tiny chin barbel."),
+("nunbolde",144,96,"Blackthroat seaperch: red upper body with white belly, large eyes, closed mouth, large deciduous scales, forked tail, red fins."),
+("viperfish",144,96,"Sloane's viperfish: slender dark iridescent silver-blue body, rows of small glowing photophore dots along the flank and belly, very long fang teeth visible even with mouth closed, long first dorsal ray, forked tail."),
+("oarfish",144,96,"Oarfish: long flat silver ribbon-like body, gently wavy, black streaks and spots, a bright red crest on the head continuing as a red dorsal fin along the entire back, long red oar-like pelvic fin, small mouth closed."),
+("blobfish",144,96,"Blobfish: soft gelatinous pink blob body, long drooping bulbous nose, small eye on the side, frowning closed mouth, small tail at the back, side profile."),
+("goldeneye",160,112,"Splendid alfonsino: deep red body, huge glossy eye, large closed mouth, spiny scales, deeply forked tail, pale belly."),
+("sablefish",160,112,"Sablefish (black cod): dark gray-black back, pale silvery belly, two separate dorsal fins, large head, closed mouth, forked tail."),
+("jellyfish",160,112,"Large deep-sea jellyfish: translucent purple-pink bell on top with soft rim, long frilly oral arms and thin tentacles hanging below, subtle glowing cyan edge."),
+("giantsquid",176,96,"Giant squid: long narrow torpedo mantle with triangular fins at the rear end, huge round eye, eight arms and two very long tentacles pointing left, reddish-brown skin."),
+("megamouth",172,120,"Megamouth shark: stout soft body, dark brownish-black back, white belly, broad rounded bulbous head, mouth closed with a thin white band along the upper lip, small dorsal fins, long upper tail lobe, white fin tips."),
+("anglerking",180,128,"Deep-sea anglerfish: big round dark brown-black warty body, mouth closed with small teeth showing, small eye, a thin rod rising from the head and curving forward, ending in a small glowing bulb, fan tail."),
+]

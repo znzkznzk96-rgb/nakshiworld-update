@@ -5,6 +5,8 @@ extends Node2D
 
 var fight_telegraph = preload("res://addons/reservoir/fight_telegraph.gd").new()
 var lesson_telegraph = preload("res://addons/reservoir/fight_telegraph.gd").new()
+var rhythm = preload("res://addons/reservoir/rhythm_moves.gd").new()
+const RHYTHM_CHANCE: = [0.0, 0.0, 0.12, 0.18, 0.24]
 
 const VW: = 270
 const TOP: = 22
@@ -112,6 +114,7 @@ var region_shop = preload("res://addons/reservoir/region_shop.gd").new()
 var guide = preload("res://addons/reservoir/guide.gd").new()
 var spend_fx = preload("res://addons/reservoir/spend_fx.gd").new()
 var tour = preload("res://addons/reservoir/tutorial_tour.gd").new()
+var lab = preload("res://addons/reservoir/test_lab.gd").new()
 var bait_picker = preload("res://addons/reservoir/bait_picker.gd").new()
 var mailbox = preload("res://addons/reservoir/mailbox.gd").new()
 var drag_player: AudioStreamPlayer
@@ -420,6 +423,16 @@ func _layout() -> void :
 	var vs: = get_viewport_rect().size
 	ox = floorf(maxf(0.0, vs.x - VW) / 2.0)
 
+	if active_region == 4:
+		oy=0.0
+		var office_scale:float=maxf(vs.x/environment.office.SOURCE.x,vs.y/environment.office.SOURCE.y)
+		var office_top:float=(vs.y-environment.office.SOURCE.y*office_scale)/2.0
+		SURF=roundi(office_top+environment.office.DECK_Y*office_scale)+6
+		WATER=roundi(office_top+environment.office.WATER_Y*office_scale)
+		uw_bot=minf(office_top+environment.office.SAND_Y*office_scale,vs.y-bot_pad-137.0)
+		PY=SURF-57;CATY=SURF-32;PX=22;CATX=11
+		environment.layout(self)
+		return
 	if active_region == 3:
 		oy=0.0
 		var rift_scale:float=maxf(vs.x/environment.rift.SOURCE.x,vs.y/environment.rift.SOURCE.y)
@@ -595,6 +608,7 @@ func start_wait() -> void :
 		TUT["bite_hint_seen"] = true;_save_tut()
 
 func fail(text: String) -> void :
+	if lab.active: lab.on_fail(self,text);return
 	pet_missed = true
 	_settle_owner(false)
 	S.failText = text;S.phase = "fail";S.t = 0.0
@@ -636,7 +650,7 @@ func hook_tap() -> void :
 	visibility_flash = 0.9 if S.judge != "MISS" else 0.0
 
 func start_fight() -> void :
-	fight_telegraph.reset()
+	fight_telegraph.reset();rhythm.reset()
 	if not S.has("encounter_at"): S.encounter_at = clock
 	S.merge({"phase": "fight", "dist": 0.0, "tension": 30.0, "slack": 0.0, "beh": "swim", "bt": 1.0, "jumpT": 0.0, 
 		"jumpUsed": false, "landUntil": 0.0, "fx": 230.0, "fy": WATER + 200.0, "spike": 0.0, "spikeWarn":0.0, "noise": 1.0,
@@ -696,9 +710,17 @@ func _draw_overlay_toast(h: float) -> void:
 	var top: float = r.position.y + (42.0 if lines.size() == 1 else 31.0)
 	for i in lines.size(): _text(lines[i], Vector2(135, top + i * 16), 11, Color(Color("513b29"), minf(1.0, toast_t * 2)), true, 214)
 
+# 낚시터별 기존 몸짓 세기: 저수지 약 → 5번 강 (돌진·돌격·잠수 길이, 충격, 전조 시간). 튜토리얼 물고기는 1.0 (사용자 확정 2026-12-04)
+const MOVE_INTENSITY: = [0.6, 0.8, 1.0, 1.3, 1.6]
+# 낚시터가 높을수록 같은 몸짓이 화면에서 더 멀리·크게 움직인다 (약=기존 동작 기준)
+const MOVE_VISUAL: = [1.0, 1.1, 1.25, 1.5, 1.8]
+func move_visual() -> float: return 1.0 if S.get("tutFish", false) else MOVE_VISUAL[clampi(active_region, 0, 4)]
+func move_intensity() -> float: return 1.0 if S.get("tutFish", false) else MOVE_INTENSITY[clampi(active_region, 0, 4)]
+
 func vib_run() -> Array: return [160 + int(140 * S.grade / 4.0)]
 
 func next_behavior() -> void :
+	if lab.next_loop(self): return
 	var g: int = S.grade
 	var c: float = S.chaos
 	var r: = randf()
@@ -733,7 +755,25 @@ func early_action_pool(region: int, species: int, star: int) -> Array:
 	return pool
 
 func action_warning_seconds() -> float:
-	return clampf(1.1 - 0.05 * float(S.grade) - 0.025 * float(S.star), 0.8, 1.1)
+	return maxf(clampf(1.1 - 0.05 * float(S.grade) - 0.025 * float(S.star), 0.8, 1.1) / move_intensity(), 0.6)
+
+# 초반 낚시터도 몸짓이 단조롭지 않게: 별이 높을수록 버티기·맴돌기·몸부림·수면 질주를 약하게 섞는다
+func early_extra_pool(region: int, star: int) -> Array:
+	var pool: Array = []
+	if star >= 1 or region >= 1: pool.append("sulk")
+	if star >= 2 or (region >= 1 and star >= 1): pool.append("circle")
+	if region >= 1 and star >= 2: pool.append("thrash")
+	if region >= 1 and star >= 3: pool.append("skim")
+	return pool
+
+func _start_early_extra(name: String) -> void:
+	var k: float = clampf(move_intensity(), 0.7, 1.0)
+	S.beh = name
+	match name:
+		"sulk": S.bt = randf_range(1.6, 2.4) * k;S.holdT = 0.0;buzz([200, 80, 200])
+		"circle": S.bt = randf_range(2.2, 3.0) * k;S.circA = 0.0;buzz([40, 60, 40, 60, 40])
+		"thrash": S.bt = randf_range(1.4, 2.0) * k;S.thT = 0.0;buzz([60, 30, 60, 30, 60])
+		"skim": S.bt = randf_range(0.9, 1.3);S.skimDir = -1 if randf() < 0.5 else 1
 
 func _early_behavior_pick() -> void:
 	S.fakeTell = false;S.fakeRest = false;S.chain = false
@@ -743,6 +783,9 @@ func _early_behavior_pick() -> void:
 	elif roll < 0.40:
 		S.beh = "swim";S.bt = randf_range(0.8, 1.8)
 	else:
+		var extras: Array = early_extra_pool(active_region, int(S.star))
+		if not extras.is_empty() and not S.get("tutFish", false) and not S.get("tut", false) and randf() < 0.35:
+			_start_early_extra(extras[randi() % extras.size()]);return
 		var pool: Array = early_action_pool(active_region, int(S.sp), int(S.star))
 		S.beh = pool[randi() % pool.size()];S.bt = action_warning_seconds()
 		S.warningDuration = S.bt
@@ -760,18 +803,22 @@ func tension_line_color(value: float) -> Color:
 func _next_behavior_pick(g: int, c: float, r: float, x: float, pRun: float, pJump: float, pDive: float, pRest: float) -> void :
 	if active_region <= 1:
 		_early_behavior_pick();return
-	if g >= 3 and x < 0.12:
+	if active_region >= 2 and not S.get("tutFish", false) and x >= 0.53 and x < 0.53 + RHYTHM_CHANCE[clampi(active_region, 0, 4)]:
+		if randf() < 0.5: rhythm.start(self)
+		else: rhythm.start_storm(self)
+		return
+	if g >= 3 and active_region >= 3 and x < 0.12:
 		S.beh = "turn";S.bt = 0.45;buzz([220]);return
-	if g == 4 and x < 0.22:
+	if g == 4 and active_region >= 4 and x < 0.22:
 		S.beh = "clone";S.bt = 2.4;S.cloneT = 0.0;S.cloneReal = randi() % 3
 		S.cloneSub = "run" if randf() < 0.5 else "rest";S.cloneSw = randf_range(0.6, 0.9);buzz([30, 30, 30, 30, 30]);return
 	if g >= 1 and x >= 0.22 and x < 0.3:
 		S.beh = "sulk";S.bt = randf_range(2.0, 3.0);S.holdT = 0.0;buzz([200, 80, 200]);return
 	if g >= 2 and x >= 0.3 and x < 0.38:
 		S.beh = "circle";S.bt = randf_range(2.6, 3.4);S.circA = 0.0;buzz([40, 60, 40, 60, 40]);return
-	if g >= 2 and x >= 0.38 and x < 0.46:
+	if g >= 2 and active_region >= 3 and x >= 0.38 and x < 0.46:
 		S.beh = "thrash";S.bt = randf_range(1.6, 2.4);S.thT = 0.0;buzz([60, 30, 60, 30, 60, 30, 60]);return
-	if g >= 3 and x >= 0.46 and x < 0.53:
+	if g >= 3 and active_region >= 3 and x >= 0.46 and x < 0.53:
 		S.beh = "skim";S.bt = randf_range(1.0, 1.5);S.skimDir = -1 if randf() < 0.5 else 1;return
 	if r < pRun:
 		S.beh = "tell";S.bt = max(0.4, (0.4 if g >= 3 else 0.7) * randf_range(1.0 - 0.5 * c, 1.0));S.fakeTell = randf() < 0.35 * c;buzz([25, 45, 25])
@@ -800,6 +847,8 @@ const LESSON: = {
 	"circle": {"t": "맴돌기", "hand": ["hold", "다가올 때만 감기"], "text": "원을 그리며 돌아요. 나한테 다가올 때 감고, 멀어질 땐 손을 떼요.", "anim": [["circle", 2.4]]}, 
 	"thrash": {"t": "몸부림", "hand": ["pump", "출렁일 때 떼기"], "text": "제자리에서 몸을 마구 비틀어요. 크게 비틀 때마다 잠깐 떼고, 사이사이 감아요.", "anim": [["thrash", 1.8]]}, 
 	"skim": {"t": "수면 질주", "hand": ["rel", "떼기 → 멈추면 감기"], "text": "수면으로 올라와 물보라를 끌며 달려요. 손을 떼고, 물보라가 멈추는 순간 감으면 보너스!", "anim": [["skim", 1.4], ["rest", 0.4]]}, 
+	"beat": {"t": "박자 두드리기", "hand": ["tap", "링이 모일 때 탭"], "text": "파란 링이 뜨면 박자 시작! 링이 과녁에 닿는 순간 탭. 4번 다 맞추면 보너스!", "anim": [["beat", 1.6]]},
+	"storm": {"t": "폭풍 연타", "hand": ["tap", "연타!"], "text": "파란 표시가 뜨면 연타 시간! 2.6초 안에 14번 이상 두드리면 성공이에요.", "anim": [["storm", 1.6]]},
 }
 const TUT_STEPS: = [
 	{"key": "swim", "ask": "헤엄칠 땐 꾹 눌러 감기", "need": 1}, 
@@ -808,7 +857,7 @@ const TUT_STEPS: = [
 ]
 const POP_IN: = 0.2
 const POP_COLORS: = [Color("ffd166"), Color("ff8fab"), Color("8be0c8"), Color("9fd3ff"), Color("ffffff")]
-const LESSON_OF: = {"rise": "jump", "nose": "dive", "turn": "charge", "clone": "clone", "sulk": "sulk", "circle": "circle", "thrash": "thrash", "skim": "skim"}
+const LESSON_OF: = {"rise": "jump", "nose": "dive", "turn": "charge", "clone": "clone", "sulk": "sulk", "circle": "circle", "thrash": "thrash", "skim": "skim", "beat": "beat", "storm": "storm"}
 
 
 func _load_set() -> void :
@@ -905,12 +954,12 @@ func _slider_set(x: float) -> void :
 	SET.sfx = clampf((x - tr.position.x - 12) / (tr.size.x - 24), 0.0, 1.0)
 
 
-const BOOK_KEYS: = ["swim", "tell", "rest", "jump", "spike", "dive", "charge", "clone", "sulk", "circle", "thrash", "skim"]
+const BOOK_KEYS: = ["swim", "tell", "rest", "jump", "spike", "dive", "charge", "clone", "sulk", "circle", "thrash", "skim", "beat", "storm"]
 
 func _draw_book() -> void :
 	var h: = get_viewport_rect().size.y
 	_ui_rect(Rect2( - ox, 0, VW + 2 * ox, h), Color(0.04, 0.06, 0.1, 0.6))
-	var r: = Rect2(20, roundf(h * 0.42) - 150, 230, 300)
+	var r: = Rect2(20, roundf(h * 0.42) - 168, 230, 336)
 	_ui_style_box(sb_panel, r)
 	var n: = 0
 	for k in BOOK_KEYS: if k in TUT.seen: n += 1
@@ -1096,6 +1145,8 @@ func lesson_frame(key: String, elapsed: float) -> Dictionary:
 	elif key == "circle": cue = "다가오는 중 · 감기" if sin(k * TAU) > 0 else "멀어지는 중 · 떼기"
 	elif key == "thrash": cue = "크게 비틀 때 · 떼기" if sin(remaining / 2.0 * 9.0) > 0.4 else "사이사이 · 감기"
 	elif key == "dive": cue = "머리 숙임 · 미리 떼기" if beh == "nose" else "잠수 중 · 손 떼기"
+	elif key == "beat": cue = "파란 표시 · 준비" if k < 0.28 else "링이 닿을 때 탭"
+	elif key == "storm": cue = "파란 표시 · 준비" if k < 0.22 else "연타! 연타!"
 	elif key == "charge": cue = "몸 돌림 · 계속 감기" if beh == "turn" else "다가오는 중 · 꾹 감기"
 	return {"beh": beh, "k": k, "cue": cue, "motion_time": k * float(sequence[index][1]),"step_duration":lesson_step_duration(key,sequence[index]),"step_elapsed":remaining,"index":index,"loop":floori(elapsed/total)}
 
@@ -1155,11 +1206,12 @@ func _draw_lesson_card(t: float) -> void :
 			var p: = Vector2(bx + 90 + (pos[j][0] - bx - 90) * sp, by + 54 + (pos[j][1] - by - 54) * sp)
 			_shadow_fish(p, 0, 0, t + j * 137, "run" if j == 2 else "rest", false, 2.0, {}, t / 1000.0 * TAU * 2, demo_sp, -1.0, 1.0,demo_length)
 	else:
-		_shadow_fish(Vector2(x, y), 0, 0, t, "swim" if beh in ["spike","spike_warn"] else ("rest" if beh == "land" else beh), beh == "spike", 2.2, {}, t / 1000.0 * TAU * (3.0 if beh == "run" else 1.2), demo_sp, face, 1.0,demo_length)
+		_shadow_fish(Vector2(x, y), 0, 0, t, "swim" if beh in ["spike","spike_warn","beat","storm"] else ("rest" if beh == "land" else beh), beh == "spike", 2.2, {}, t / 1000.0 * TAU * (3.0 if beh == "run" else 1.2), demo_sp, face, 1.0,demo_length)
 	lesson_telegraph.draw_lesson(self,lesson_key,frame,Vector2(bx+82,by+4),fish_mouth)
+	if beh in ["beat", "storm"]: rhythm.draw_demo(self, beh, frame, Vector2(x, y), Vector2(bx, by))
 	fish_mouth=saved_mouth
 	_text(L.t, Vector2(VW / 2.0, 280), 12, Color("382619"), true, 200)
-	var hc:Color=lesson_telegraph.demo_last.cue.get("color",lesson_telegraph.CORAL if beh in ["run","dive","jump","spike"] else (lesson_telegraph.VIOLET if beh=="clone" else lesson_telegraph.LIME))
+	var hc:Color=lesson_telegraph.demo_last.cue.get("color",lesson_telegraph.BLUE if beh in ["beat","storm"] else (lesson_telegraph.CORAL if beh in ["run","dive","jump","spike"] else (lesson_telegraph.VIOLET if beh=="clone" else lesson_telegraph.LIME)))
 	var hw: = ceilf(_text_w(frame.cue, 9)) + 24
 	sb_chip.modulate_color = hc.lerp(Color.WHITE, 0.35)
 	_ui_style_box(sb_chip, Rect2(VW / 2.0 - hw / 2, 288, hw, 25))
@@ -1186,7 +1238,7 @@ func shock_amount(k: float) -> float:
 	var cut: = 1.0
 	if k >= 1.0 and not S.get("pet_shock_done", false):
 		S.pet_shock_done = true;cut = 1.0 - pet_fx("first_shock")
-	return k * (20 + 8 * S.star + 4 * S.grade) * S.tensionMul * (1.0 - 0.1 * S.line) * S.locMul * cut
+	return k * (20 + 8 * S.star + 4 * S.grade) * S.tensionMul * (1.0 - 0.1 * S.line) * S.locMul * cut * move_intensity()
 
 func update_fight(dt: float) -> void :
 	if float(S.get("hypno",0.0))>0.0:
@@ -1200,11 +1252,11 @@ func update_fight(dt: float) -> void :
 		if S.beh == "tell":
 			if S.fakeTell: S.beh = "swim";S.bt = randf_range(0.6, 1.2)
 			else:
-				S.beh = "run";S.bt = randf_range(0.9, 1.8) * (1 + 0.08 * S.grade) * (1 + 0.4 * S.chaos * randf());S.chain = active_region > 1 and randf() < 0.4 * S.chaos;buzz(vib_run())
+				S.beh = "run";S.bt = randf_range(0.9, 1.8) * (1 + 0.08 * S.grade) * (1 + 0.4 * S.chaos * randf()) * move_intensity();S.chain = active_region > 1 and randf() < 0.4 * S.chaos;buzz(vib_run())
 				if holding: S.tension += shock_amount(1.0);buzz([80, 30, 220]);play("drag", 2.0, 0.6)
-		elif S.beh == "turn": S.beh = "charge";S.bt = randf_range(1.5, 2.1);buzz(vib_run())
+		elif S.beh == "turn": S.beh = "charge";S.bt = randf_range(1.5, 2.1) * move_intensity();buzz(vib_run())
 		elif S.beh == "nose":
-			S.beh = "dive";S.bt = randf_range(1.05, 1.65) * (1 + 0.1 * S.grade);buzz([110, 40, 140])
+			S.beh = "dive";S.bt = randf_range(1.05, 1.65) * (1 + 0.1 * S.grade) * move_intensity();buzz([110, 40, 140])
 			if holding: S.tension += shock_amount(0.6);buzz([80, 30, 220])
 		elif S.beh == "rise": S.beh = "jump";S.bt = 1.2;S.jumpDuration = 1.2;S.jumpUsed = false;S.jumpT = 0.0
 		elif S.beh == "jump":
@@ -1221,20 +1273,21 @@ func update_fight(dt: float) -> void :
 	if S.beh == "clone":
 		S.cloneT += dt;S.cloneSw -= dt
 		if S.cloneSw <= 0: S.cloneSub = "rest" if S.cloneSub == "run" else "run";S.cloneSw = randf_range(0.6, 0.9)
+	rhythm.update(self)
 	var c: float = S.chaos
 	S.noise = max(0.7, min(1 + 0.6 * c, S.noise + randf_range(-1, 1) * c * 3 * dt))
-	if str(S.beh) in ["tell","rise","jump","nose","dive","turn","charge","clone"] and float(S.get("spikeWarn",0))>0: S.spikeWarn=0.0
+	if str(S.beh) in ["tell","rise","jump","nose","dive","turn","charge","clone","beat","storm"] and float(S.get("spikeWarn",0))>0: S.spikeWarn=0.0
 	if float(S.get("spikeWarn",0))>0:
 		S.spikeWarn=maxf(0,float(S.spikeWarn)-dt)
 		if S.spikeWarn<=0:
 			S.spike=0.25;buzz([40 + int(60 * S.grade / 4.0)])
 	elif S.spike > 0:
 		S.spike -= dt
-	elif active_region > 1 and c > 0 and not S.tut and not (S.beh in ["rest", "tell", "rise", "jump", "nose", "dive", "turn", "charge", "clone"]) and randf() < c * 0.35 * dt:
+	elif active_region > 1 and c > 0 and not S.tut and not (S.beh in ["rest", "tell", "rise", "jump", "nose", "dive", "turn", "charge", "clone", "beat", "storm"]) and randf() < c * 0.35 * dt:
 		S.spikeWarn=fight_telegraph.SPIKE_WARNING
 		if not ("spike" in TUT.seen): first_lesson("spike")
 	var bmt: = {"swim": 1.0, "tell": 1.0, "run": 2.2, "rest": 0.35, "rise": 1.0, "jump": 0.0, "nose": 1.0, "dive": 2.0, "turn": 1.0, "charge": 0.3, 
-		"sulk": 3.0, "circle": 1.0, "thrash": 1.0, "skim": 2.4}
+		"sulk": 3.0, "circle": 1.0, "thrash": 1.0, "skim": 2.4, "beat": 0.8, "storm": 0.8}
 	var bm: float = bmt[S.cloneSub if S.beh == "clone" else S.beh]
 	S.holdT = S.get("holdT", 0.0) + dt if holding else 0.0
 	if S.beh == "circle":
@@ -1269,6 +1322,7 @@ func update_fight(dt: float) -> void :
 		S.tension = minf(S.tension, 95.0);S.dist = minf(S.dist, 90.0)
 		if S.slack > 3.5: S.slack = 0.0
 	if S.beh == "jump": S.jumpT += dt
+	if lab.active: lab.guard_fight(self)
 	if S.tension >= 100:
 		play("snap");buzz([200, 60, 300])
 		fail("점프할 때 감고 있어서 바늘이 털렸어요" if S.beh == "jump" else "줄이 끊어졌어요. 돌진할 땐 손을 떼세요")
@@ -1277,7 +1331,9 @@ func update_fight(dt: float) -> void :
 		play("plop")
 		fail("나를 향해 돌진할 땐 꾹 감아야 해요" if S.beh == "charge" else "줄이 너무 오래 느슨해서 바늘이 빠졌어요")
 		return
-	if S.dist >= 100: start_catch()
+	if S.dist >= 100:
+		if lab.active: lab.on_catch(self)
+		else: start_catch()
 
 func sfx_update(dt: float) -> void :
 	var active: bool = scene == "fish" and not title_open and S.phase == "fight" and holding and not settings_open and not market_open and not personal_dex.opened and not mailbox.opened and not guide.opened and SET.sfx > 0.01
@@ -1385,6 +1441,7 @@ func _unhandled_input(e: InputEvent) -> void :
 
 func press(pos: = Vector2.ZERO) -> void :
 	if tour.intercept(self, pos): return
+	if lab.press(self, pos): return
 	if capture_robot.press(self,pos): return
 	if expedition.opened!="": expedition.press(self,pos);return
 	if scene=="village" and V.shop=="" and not menu_open and not market_open and not settings_open and expedition.rects.get("strip",Rect2()).has_point(pos): expedition.open(self,"explore");return
@@ -1438,6 +1495,7 @@ func press(pos: = Vector2.ZERO) -> void :
 			if S.t >= S.netEnd + 2.6 - CATCH_MEASURE_SAVED: show_result(true)
 		"fight":
 			fight_telegraph.on_press(self,fresh_press)
+			rhythm.on_press(self,fresh_press)
 			if S.landUntil > 0 and clock <= S.landUntil and not S.jumpUsed:
 				S.jumpUsed = true;S.dist = min(100.0, S.dist + 12*float(S.get("progress_bonus_factor",1.0)));show_toast("착수 챔질! +12", Color("fff0b0"), true);buzz([40, 30, 80]);play("land")
 
@@ -1593,6 +1651,7 @@ func _draw_overlays(t: float, h: float) -> void :
 	if mailbox.opened: mailbox.draw(self, h)
 	if guide.opened: guide.draw(self, h)
 	equipment.draw_confirmation(self, h)
+	lab.draw(self,h)
 	_fx_draw(t)
 	_draw_trans(h)
 	personal_dex.draw(self,h)
@@ -1762,7 +1821,16 @@ func _bite_circle(tt: float) -> Array:
 	return [Vector2(LX + cos(a) * r, WATER + 22 + sin(a) * 6 - 8 * k), -1.0 if sin(a) > 0 else 1.0, k]
 
 
+# 5번 낚시터(심해 사무실): ★1~2는 기존 식의 1.5배(★3 상한보다 작게), ★3·4·5는 상한 160·170·180px (사용자 확정 2026-12-02)
+const OFFICE_STAR_PX := [0.0,0.0,160.0,170.0,180.0]
+func _office_small_length(sp: int, scale: float) -> float:
+	var base: float = clampf((6.0+3.0*sqrt(float(FISH_LEN[sp])))*scale,18.0,120.0)
+	return minf(150.0,base*1.5*(1.0+0.35*smoothstep(50.0,180.0,float(FISH_LEN[sp]))))
 func _fish_display_length(star: int, scale: float, preview: bool, sp: int = -1) -> float:
+	if sp >= 80 and sp < 100 and not preview:
+		var tier: int = CATALOG.star_of(sp)
+		if tier >= 2: return OFFICE_STAR_PX[tier]*clampf(0.85+0.3*((scale/2.2-0.8)/0.4),0.85,1.0)
+		return _office_small_length(sp,scale)
 	if sp >= 0 and sp < FISH_LEN.size():
 		# Species mean sets body length; caller scale retains individual length factor.
 		var base: float=clampf((6.0+3.0*sqrt(float(FISH_LEN[sp])))*scale,12.0 if preview else 18.0,80.0 if preview else 120.0)
@@ -1898,13 +1966,13 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	S.fx += (tx - S.fx) * (0.08 + 0.1 * near);S.fy += (ty - S.fy) * (0.08 + 0.1 * near)
 	if run:
 		var heavy: float = S.star / 4.0
-		var A: float = (18 + 45 * F + 15 * heavy) * S.pRange * 1.5
+		var A: float = (18 + 45 * F + 15 * heavy) * S.pRange * 1.5 * move_visual()
 
 
 		if S.dartUntil == 0.0 or t > S.dartUntil:
 			S.dartDir = -1 if S.dartDir > 0 else 1
 			S.dartUntil = t + randf_range(350, 750) * (1 - 0.45 * F) * (1 + 0.35 * heavy) * S.pTurn
-			S.dartSp = (1.5 + 2.4 * F) * (1 - 0.25 * heavy) * S.pSpeed * randf_range(0.85, 1.15) * 1.5
+			S.dartSp = (1.5 + 2.4 * F) * (1 - 0.25 * heavy) * S.pSpeed * randf_range(0.85, 1.15) * 1.5 * move_visual()
 			S.dartStart = t;S.glide = (220.0 - 150.0 * F) * (1 + 0.4 * heavy)
 		var since: float = t - S.get("dartStart", t)
 		var glide: float = S.get("glide", 0.0)
@@ -1922,7 +1990,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 		S.dartV += ( - S.dartX * 0.05 - S.dartV) * _ease(2.5, dtd)
 		S.dartX += S.dartV * dtd * 60;S.dartUntil = 0.0;S.turnK = 0.0
 	S.dartX = clamp(S.dartX, 33 - S.fx, 252 - S.fx)
-	S.chargeX = max(-100.0, S.chargeX - 105.0 * dtd) if S.beh == "charge" else S.chargeX * exp(-3.0 * dtd)
+	S.chargeX = max(-100.0 * move_visual(), S.chargeX - 105.0 * move_visual() * dtd) if S.beh == "charge" else S.chargeX * exp(-3.0 * dtd)
 	var fx: float = clamp(S.fx + S.dartX + S.chargeX, 33, 252)
 	var cl: bool = S.beh == "clone"
 	var spread: float = min(1.0, S.cloneT / 0.3) if cl else 0.0
@@ -1935,15 +2003,15 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 		fy = fy + (WATER + 16 - fy) * k * k
 		_ripple(S.fx + S.dartX, 4 + 14 * k, 0.25 + 0.5 * k)
 		for i in 4: draw_rect(Rect2(int(S.fx + S.dartX - 6 + i * 4), int(fy - 10 - fmod(t / 30 + i * 7, 16)), 2, 2), Color(0.8, 0.92, 1, 0.8))
-	S.diveOff += ((27 + 42 * F if S.beh == "dive" else (6.0 if S.beh == "nose" else (60.0 if S.beh == "sulk" else 0.0))) - S.diveOff) * _ease(3 + 4 * F if S.beh == "dive" else 2.5, dtd)
-	S.diveDX += (((S.diveDir) * (15 + 22 * F) if S.beh == "dive" else 0.0) - S.diveDX) * _ease(2.5 + 3 * F, dtd)
+	S.diveOff += (((27 + 42 * F) * move_visual() if S.beh == "dive" else (6.0 if S.beh == "nose" else (60.0 if S.beh == "sulk" else 0.0))) - S.diveOff) * _ease(3 + 4 * F if S.beh == "dive" else 2.5, dtd)
+	S.diveDX += (((S.diveDir) * (15 + 22 * F) * move_visual() if S.beh == "dive" else 0.0) - S.diveDX) * _ease(2.5 + 3 * F, dtd)
 	fx = clamp(fx + S.diveDX, 33, 252);fy = min(uw_bot - 10, fy + S.diveOff)
-	if S.beh == "jump": fy = WATER - sin(min(1.0, S.jumpT / float(S.get("jumpDuration", 1.2))) * PI) * (24 + 15 * S.star / 4.0 + 36 * F)
+	if S.beh == "jump": fy = WATER - sin(min(1.0, S.jumpT / float(S.get("jumpDuration", 1.2))) * PI) * (24 + 15 * S.star / 4.0 + 36 * F) * minf(move_visual(), 1.4)
 	if S.beh == "circle":
-		var R: = 30.0 + 30.0 * F
+		var R: = (30.0 + 30.0 * F) * move_visual()
 		fx = clamp(fx + cos(S.circA) * R, 33, 252);fy += sin(S.circA) * R * 0.45
 	if S.beh == "skim":
-		S.dartX = clamp(S.dartX + S.skimDir * (2.2 + 2.0 * F) * dtd * 60, 33 - S.fx, 252 - S.fx)
+		S.dartX = clamp(S.dartX + S.skimDir * (2.2 + 2.0 * F) * move_visual() * dtd * 60, 33 - S.fx, 252 - S.fx)
 		fx = clamp(S.fx + S.dartX, 33, 252);fy = WATER + 12
 		if parts.size() < 90 and randf() < 0.7: parts.append({"kind": "drop", "p": Vector2(fx - S.skimDir * 10, WATER - 1), "v": Vector2( - S.skimDir * randf_range(10, 40), randf_range(-60, -25)), "life": 0.5, "max": 0.5, "col": Color(0.9, 0.97, 1.0), "ph": 0.0, "sz": 1})
 		_ripple(fx - S.skimDir * 6, 8, 0.5)
@@ -1960,7 +2028,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	var dx: = fx
 	var dy: = fy
 	if S.beh == "tell": dx += sin(t / 25.0) * 1.5
-	if S.beh == "thrash": dx += sin(t / 28.0) * 2.5;dy += cos(t / 37.0) * 1.5
+	if S.beh == "thrash": dx += sin(t / 28.0) * 2.5 * move_visual();dy += cos(t / 37.0) * 1.5 * move_visual()
 	if S.spike > 0: dx += sin(t / 12.0) * 3;dy += cos(t / 15.0) * 2
 	var scale: float = _fight_fish_scale(S.lf)
 	var body_length: float = _fight_body_length(int(S.sp), float(S.lf), int(S.star))
@@ -1989,6 +2057,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	S.swimPh += dtd * TAU * S.pose.freq
 	var shake: = Vector2.ZERO
 	if S.spike > 0 and S.grade >= 3: shake = Vector2(randi_range(-1, 1) * (S.grade - 2), randi_range(-1, 1))
+	if S.beh == "storm" and clock - float(S.get("stormLast", -9.0)) < 0.08: shake += Vector2(randi_range(-2, 2), randi_range(-1, 1))
 	_shadow_fish(Vector2(dx, dy) + shake, S.star, S.grade, t, S.cloneSub if cl else S.beh, S.spike > 0, scale, S.pose, S.swimPh, S.sp, fs, 1.0, body_length)
 	S.mouth = fish_mouth
 	var line_tip: Vector2 = tip
@@ -1998,6 +2067,8 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	_draw_fish_tension(Vector2(dx, dy), scale, dtd, body_length)
 	var cue_center:Vector2=Vector2(dx-CX[S.cloneReal]*spread,dy-CY[S.cloneReal]*spread) if cl else Vector2(dx,dy)
 	fight_telegraph.draw(self,cue_center,body_length,cl)
+	S.cueC=cue_center
+	rhythm.draw(self,cue_center)
 	if S.beh == "jump": _ripple(S.fx, 14, 0.6)
 	if S.landUntil > 0 and clock <= S.landUntil and not S.jumpUsed:
 		var k2: float = 1 - (S.landUntil - clock) / 0.5
@@ -2030,12 +2101,13 @@ func _shadow_fish(c: Vector2, star: int, grade: int, t: float, beh: String, spik
 	var curl: float = p.curl
 	var tilt: float = p.tilt
 	var stretch: float = 1.0 if revealed else p.stretch
+	var dyn: float = 1.0 if ui_demo else 1.0 + 0.6 * (move_visual() - 1.0)   # 높은 낚시터일수록 몸을 더 크게 휘두른다
 	if revealed and not ui_demo:
-		amp *= 0.95;curl *= 0.4
+		amp *= 0.95 * dyn;curl *= 0.4
 	# Whole-body attitude adds action energy without warping eyes/scales.
 	if revealed:
-		if beh in ["run","charge"]: tilt += sin(phase*1.5)*0.07
-		elif beh == "thrash": tilt += sin(phase*1.8)*0.12
+		if beh in ["run","charge"]: tilt += sin(phase*1.5)*0.07*dyn
+		elif beh == "thrash": tilt += sin(phase*1.8)*0.12*dyn
 		elif beh in ["swim","rest"]: tilt += sin(phase)*0.025
 	var tailAmp: float = p.tailAmp
 	if beh == "tell" or beh == "turn": curl += sin(t / 30.0) * 0.05
@@ -2147,7 +2219,7 @@ func _water_force(beh: String) -> float:
 
 func _spawn_action_water(dt: float) -> void:
 	var beh: String = S.get("cloneSub", "swim") if S.beh == "clone" else S.beh
-	var force: float = _water_force(beh)
+	var force: float = _water_force(beh) * move_visual()
 	water_spawn_acc = minf(3.0, water_spawn_acc + dt * (3.0 + force * 8.0))
 	if force == 0.0: water_spawn_acc = 0.0;return
 	while water_spawn_acc >= 1.0 and parts.size() < 90:
@@ -2172,7 +2244,7 @@ func _aura_col(g: int, t: float, a: float, k: = 0) -> Color:
 
 
 func _exit_tree() -> void :
-	environment.valley.dispose();environment.tile.dispose();environment.rift.dispose()
+	environment.valley.dispose();environment.tile.dispose();environment.rift.dispose();environment.office.dispose()
 	environment.dispose()
 	audio_feedback.dispose()
 	title_screen.dispose()
@@ -2379,7 +2451,7 @@ func _fight_fish_scale(length_factor: float) -> float:
 
 func _fight_body_length(sp: int, length_factor: float, star: int = 0) -> float:
 	var base: float = _fish_display_length(star, _fight_fish_scale(length_factor), false, sp)
-	if sp < 0 or sp >= FISH_LEN.size(): return base
+	if sp < 0 or sp >= FISH_LEN.size() or (sp >= 80 and sp < 100): return base
 	var actual_cm: float = float(FISH_LEN[sp]) * length_factor
 	return minf(156.0, base + minf(72.0, maxf(0.0, actual_cm - 20.0) * 0.8))
 
@@ -2401,7 +2473,7 @@ func _draw_landing(t: float, tip: Vector2) -> void :
 # Current playable reservoir. Locked future grounds have no invented limits.
 const RESERVOIR_MAX_CM := 150.0
 func species_max_cm(sp: int) -> float:
-	if sp >= 60 and sp < 80: return float(FISH_LEN[sp])*1.65
+	if sp >= 60 and sp < 100: return float(FISH_LEN[sp])*1.65
 	if sp >= 20 and sp < 60: return float(CATALOG.VALLEY_MAX[sp%20])
 	return minf(RESERVOIR_MAX_CM, FISH_LEN[clampi(sp, 0, FISH_LEN.size()-1)] * 1.65)
 func measurement_max_cm(sp: int) -> float:
@@ -2593,8 +2665,13 @@ func _draw_ui(t: float, h: float) -> void :
 	if S.phase == "fight":
 
 		if msg != "" and not lesson_open:   # 몸짓 카드가 떠 있는 동안은 아래 안내 칩을 숨긴다(카드 밑으로 삐져나오지 않게)
-			_ui_style_box(sb_chip, Rect2(8, y0 - 31, 254, 25))
-			_text(msg, Vector2(VW / 2.0, y0 - 14), 9, Color("382619"), true, 238)
+			# 아래 슬롯 쪽에 박아두면 물고기에서 멀어서, 물고기 위 말풍선으로 띄운다
+			var bc: Vector2 = S.get("cueC", Vector2(VW / 2.0, y0 - 80.0))
+			var bw: float = 138.0
+			var bub_x: float = clampf(bc.x - bw * 0.5, 6.0, VW - bw - 6.0)
+			var bub_y: float = clampf(bc.y + oy - 108.0, top_y + 70.0, y0 - 60.0)
+			_ui_style_box(sb_chip, Rect2(bub_x, bub_y, bw, 22))
+			_text(msg, Vector2(bub_x + bw * 0.5, bub_y + 11), 9, Color("382619"), true, bw - 10.0)
 	elif S.phase == "idle" and not menu_open:
 		var alpha := 0.5 - 0.5 * cos(ui_clock * TAU / 3.2)
 		var prompt_y := clampf(oy + 150.0, top_y + (156.0 if owner_ui.visible(self) else 125.0), h * 0.41)
@@ -2966,7 +3043,7 @@ func _load_game() -> void :
 	progression.restore(d.get("regional_progress", {}))
 	progression.recover_unlock_evidence(region_shop.unlocked)
 	buyback.restore(d.get("buyback",{}))
-	active_region = clampi(int(d.get("active_region",0)),0,3)
+	active_region = clampi(int(d.get("active_region",0)),0,4)
 	if active_region not in progression.available_regions or not region_shop.is_unlocked(active_region): active_region = 0
 	bag = d.get("bag", []);parts_owned = d.get("parts", []);tips_seen = d.get("tips", [])
 	bait = int(d.get("bait", 0));souls = int(d.get("souls", 0))
@@ -3430,7 +3507,9 @@ const LESSON_EXTRA := {
  "sulk": "바닥에서 버티면 조급하게 감지 말고 장력을 살펴요.",
  "circle": "원을 도는 동안 장력이 오르내려요. 짧게 감고 풀어요.",
  "thrash": "몸을 세게 털 때는 손을 떼고, 멎은 뒤 다시 감아요.",
- "skim": "수면을 빠르게 가로지르면 장력부터 확인하고 대응해요."
+ "skim": "수면을 빠르게 가로지르면 장력부터 확인하고 대응해요.",
+ "beat": "링이 줄어드는 속도만 보면 돼요. 완벽하게 맞출수록 장력이 크게 내려가요.",
+ "storm": "탭 간격이 0.5초를 넘기면 콤보가 끊겨요. 리듬을 유지하세요."
 }
 
 func _fade_ui(first_command: int, first_text: int, alpha: float) -> void:

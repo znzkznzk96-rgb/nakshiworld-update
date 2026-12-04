@@ -3,6 +3,7 @@ extends RefCounted
 const CORAL := Color("ff716a")
 const LIME := Color("cdff54")
 const VIOLET := Color("de9aff")
+const BLUE := Color("6ac4ff")
 const BORDER := Color("101522")
 const EMPTY := Color("29303d")
 const SIZE := 13
@@ -78,6 +79,11 @@ func sample(m) -> Dictionary:
 	if float(m.S.get("spikeWarn",0))>0:
 		return cue("bolt",CORAL,1.0-float(m.S.spikeWarn)/SPIKE_WARNING,"down")
 	if float(m.S.get("spike",0))>0: return {}
+	if b=="beat" or b=="storm":
+		# 리듬 몸짓 전조: 파랑. 시작 직후 준비 구간에서만 뜨고, 본 동작에서는 링/숫자가 이어받는다.
+		var lead:float=0.9 if b=="beat" else 0.7
+		var el:float=float(m.rhythm.elapsed(m)) if b=="beat" else float(m.rhythm.STORM_TOTAL)-bt
+		return cue("disc",BLUE,el/lead,"center") if el<lead else {}
 	if WARNINGS.has(b):
 		return cue(WARNINGS[b],LIME if b=="turn" else CORAL,1.0-bt/maxf(duration,0.001),WARNINGS[b])
 	if b=="clone":
@@ -109,6 +115,7 @@ func contains(shape: String, x: int, y: int) -> bool:
 		"bolt": return Geometry2D.is_point_in_polygon(p,PackedVector2Array([Vector2(5,0),Vector2(10,0),Vector2(7,5),Vector2(11,5),Vector2(3,12),Vector2(5,7),Vector2(1,7)]))
 		"ring": return p.distance_to(center)>=3.5 and p.distance_to(center)<=5.7
 		"cycle": return (p.distance_to(center)>=3.6 and p.distance_to(center)<=5.6 and not (y in [5,6,7])) or (x>=9 and y>=4 and y<=7 and x+y<=16) or (x<=3 and y>=5 and y<=8 and x+y>=8)
+		"disc": return p.distance_to(center)<=5.8
 		"clamp": return x>=1 and x<=11 and (y in [2,3,9,10] or (y in [4,8] and x%3!=0))
 		"zigzag":
 			for i in 3:
@@ -138,6 +145,10 @@ func filled(p: Vector2i, progress: float, direction: String) -> bool:
 		"left": return float(12-p.x)/12.0<=progress
 		"up": return float(12-p.y)/12.0<=progress
 		"down": return float(p.y)/12.0<=progress
+		"center":
+			# 가장자리 한 바퀴는 동시에 채워서 모서리 픽셀이 하나씩 남지 않게 한다
+			var dc:float=Vector2(p).distance_to(Vector2(6,6))
+			return (5.9 if dc>=5.1 else dc)/5.9<=progress*1.12
 		"radial": return fposmod(atan2(p.y-6,p.x-6)+PI*0.5,TAU)/TAU<=progress
 	return float(p.x)/12.0<=progress
 
@@ -221,7 +232,7 @@ func lesson_descriptor(key:String, frame:Dictionary) -> Dictionary:
 	var model:=LessonModel.new()
 	var b:String=frame.beh
 	var k:float=frame.k
-	model.S={"phase":"fight","beh":"rest" if b=="land" else ("swim" if b=="spike_warn" else b),"bt":1.0-k,"spike":0.25 if b=="spike" else 0.0,"spikeWarn":SPIKE_WARNING*(1.0-k) if b=="spike_warn" else 0.0,"F":0.0,"holdT":0.6*k,"circA":k*TAU,"thT":float(frame.motion_time),"cloneT":minf(.31,k*1.2),"jumpUsed":false,"skimUsed":false}
+	model.S={"phase":"fight","beh":"rest" if b=="land" else ("swim" if b in ["spike_warn","beat","storm"] else b),"bt":1.0-k,"spike":0.25 if b=="spike" else 0.0,"spikeWarn":SPIKE_WARNING*(1.0-k) if b=="spike_warn" else 0.0,"F":0.0,"holdT":0.6*k,"circA":k*TAU,"thT":float(frame.motion_time),"cloneT":minf(.31,k*1.2),"jumpUsed":false,"skimUsed":false}
 	duration=1;reel_until=-1;reel_used=true;cancel_until=-1
 	var opportunity:bool=false
 	if b=="land":
@@ -231,6 +242,9 @@ func lesson_descriptor(key:String, frame:Dictionary) -> Dictionary:
 	elif b=="rest" and key in ["rest","tell","dive","spike"]:
 		model.clock=k*PERFECT_WINDOW;reel_until=PERFECT_WINDOW;reel_used=false;opportunity=true
 	var data:Dictionary=sample(model)
+	if b=="beat" or b=="storm":
+		var lead_k:float=0.28 if b=="beat" else 0.22
+		data=cue("disc",BLUE,k/lead_k,"center") if k<lead_k else {}
 	var offset:float=float(frame.step_duration)*.65
 	var age:float=float(frame.step_elapsed)-offset
 	var success:bool=opportunity and age>=0

@@ -11,7 +11,7 @@ func _initialize() -> void:
 		var tex=load("res://art/fish/l2_%02d.png"%i)
 		assert(tex is Texture2D and tex.get_size()==Vector2(96,64),"approved tile fish exported")
 	var catalog=load("res://addons/reservoir/regional_catalog.gd")
-	assert(catalog.NAMES.size()==80 and catalog.by_star(2,4)==[59] and catalog.by_star(3,0)==range(60,68) and catalog.by_star(4,0).is_empty(),"tile catalog and future boundary exported")
+	assert(catalog.NAMES.size()==100 and catalog.by_star(2,4)==[59] and catalog.by_star(3,0)==range(60,68) and catalog.by_star(4,0)==range(80,88),"tile catalog and fifth-region catalog exported")
 	var entry=load("res://addons/reservoir/region_shop.gd").new()
 	assert(entry!=null,"regional unlock system exported")
 	print("PACKED_TILE107_VERIFY failures=[]")
