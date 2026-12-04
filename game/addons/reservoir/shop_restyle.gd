@@ -30,7 +30,7 @@ static func header(m,r:Rect2)->void:
  m._ui_rect(r,Color("2e1a0f"),false,1.0)
  m._ui_rect(Rect2(r.position+Vector2(1,1),r.size-Vector2(2,2)),Color(0.95,0.7,0.3,0.55),false,1.0)
 static func pond_icon(m,box:Rect2,pump:bool=false)->void:
- var tex:Texture2D=load("res://art/shop_repair/"+("pump" if pump else "pond")+".png")
+ var tex:Texture2D=load("res://art/shop_repair/"+("pond_regen" if pump else "pond_cap")+".png")
  var size:Vector2=tex.get_size()*minf(box.size.x/tex.get_width(),box.size.y/tex.get_height())
  m._ui_texture_rect(tex,Rect2((box.get_center()-size/2).round(),size.round()))
 static func hall(v,m,r:Rect2,y:float)->void:
