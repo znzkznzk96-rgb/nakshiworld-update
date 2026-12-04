@@ -33,10 +33,16 @@ func setup(m)->void:
 	dark=ColorRect.new();dark.name="OfficeDark";dark.mouse_filter=Control.MOUSE_FILTER_IGNORE;dark.color=Color.WHITE;dark.z_index=2;dark.hide()
 	var dm:=ShaderMaterial.new();dm.shader=load("res://addons/reservoir/office_dark.gdshader");dark.material=dm;m.add_child(dark)
 	root.hide()
+# 물 경계를 다른 낚시터와 비슷한 높이(화면의 약 51%)로 맞추기 위해 배경을 키워 위로 올린다
+const WATER_TARGET:=0.51
+static func fit(view:Vector2)->Rect2:
+	var scale:float=maxf(maxf(view.x/SOURCE.x,view.y/SOURCE.y),(view.y-view.y*WATER_TARGET)/(SOURCE.y-WATER_Y))
+	var top:float=view.y*WATER_TARGET-WATER_Y*scale
+	return Rect2(Vector2((view.x-SOURCE.x*scale)/2,top),SOURCE*scale)
 func layout(m)->void:
 	var view:Vector2=m.get_viewport_rect().size
-	var scale:float=maxf(view.x/SOURCE.x,view.y/SOURCE.y)
-	map_rect=Rect2((view-SOURCE*scale)/2,SOURCE*scale)
+	var scale:float=fit(view).size.x/SOURCE.x
+	map_rect=fit(view)
 	plate.position=map_rect.position;plate.scale=Vector2.ONE*scale
 	dark.position=Vector2.ZERO;dark.size=view
 func set_visible(value:bool)->void:

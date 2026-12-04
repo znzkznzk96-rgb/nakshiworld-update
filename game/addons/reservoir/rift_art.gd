@@ -22,14 +22,17 @@ func frame_index(sp: int, seconds: float) -> int:return posmod(floori(seconds*fl
 func source_rect(sp: int, seconds: float) -> Rect2:
 	var e:=entry(sp);var i:=frame_index(sp,seconds);var size:=Vector2(e.canvas[0],e.canvas[1]);var u:Array=e.used_union
 	return Rect2(Vector2(i%4,i/4)*size+Vector2(u[0],u[1]),Vector2(u[2]-u[0],u[3]-u[1]))
+# 원본 픽셀의 정수 배율로 맞춘 몸길이. 균열(60~79)은 1배를 넘겨 키우지 않는다(2배로 뛰면 너무 커짐)
+func snapped_length(sp: int, length: float) -> float:
+	var src:=source_rect(sp,0.0);var px_scale:=2.0*length/src.size.x
+	if px_scale<0.5:return length   # 입질 전 작은 실루엣은 보정하지 않는다
+	var snapped:=floorf(px_scale+0.52) if px_scale>=1.0 else (0.5 if px_scale<0.75 else 1.0)
+	if sp<80:snapped=minf(snapped,1.0)
+	return src.size.x*snapped*0.5
 func draw(m, sp: int, center: Vector2, length: float, seconds: float, face: float=1.0, revealed: bool=true, alpha: float=1.0, grade: int=0, tilt: float=0.0) -> Vector2:
 	var tex:=texture(sp);var src:=source_rect(sp,seconds)
 	# 화면은 게임 해상도의 2배: 원본 픽셀의 정수 배율로 내려 맞춰 확대 뭉개짐을 막는다 (덜 확대 방향)
-	var px_scale:=2.0*length/src.size.x
-	# 가장 가까운 정수 배율(1.5 근처는 올림, 1배 미만은 0.5/1배 중 가까운 쪽) — 크기 변화를 최소로
-	if px_scale>=0.5:   # 입질 전 작은 실루엣처럼 원본의 절반 미만으로 그리는 경우는 보정하지 않는다
-		var snapped:=floorf(px_scale+0.52) if px_scale>=1.0 else (0.5 if px_scale<0.75 else 1.0)
-		length=src.size.x*snapped*0.5
+	length=snapped_length(sp,length)
 	var size:=src.size*(length/src.size.x)
 	# Fixed union crop and scale across all 16 frames; never per-frame auto-fit.
 	var points:=PackedVector2Array()

@@ -425,8 +425,9 @@ func _layout() -> void :
 
 	if active_region == 4:
 		oy=0.0
-		var office_scale:float=maxf(vs.x/environment.office.SOURCE.x,vs.y/environment.office.SOURCE.y)
-		var office_top:float=(vs.y-environment.office.SOURCE.y*office_scale)/2.0
+		var office_fit:Rect2=environment.office.fit(vs)
+		var office_scale:float=office_fit.size.x/environment.office.SOURCE.x
+		var office_top:float=office_fit.position.y
 		SURF=roundi(office_top+environment.office.DECK_Y*office_scale)+6
 		WATER=roundi(office_top+environment.office.WATER_Y*office_scale)
 		uw_bot=minf(office_top+environment.office.SAND_Y*office_scale,vs.y-bot_pad-137.0)
@@ -456,10 +457,10 @@ func _layout() -> void :
 		return
 	if active_region == 1:
 		oy = 0.0;uw_bot = vs.y - bot_pad - 137.0
-		var map_scale: float = maxf(vs.x / 1080.0,vs.y / 2640.0)
-		var top: float = (vs.y - 2640.0 * map_scale) / 2.0
-		SURF = roundi(top + 2640.0 * map_scale * 0.505)
-		WATER = roundi(top + 2640.0 * map_scale * 0.565)
+		var valley_fit:Rect2=environment.valley.fit(vs)
+		var map_scale:float=valley_fit.size.x/environment.valley.SOURCE.x
+		SURF=roundi(valley_fit.position.y+environment.valley.DECK_Y*map_scale)
+		WATER=roundi(valley_fit.position.y+environment.valley.WATER_Y*map_scale)
 		PY = SURF - 57;CATY = SURF - 32;PX = 54;CATX = 33
 		environment.layout(self)
 		for r in fx_rid: RenderingServer.canvas_item_set_transform(r,Transform2D.IDENTITY)
@@ -2770,7 +2771,7 @@ func _tension_anchor(fish_pos: Vector2, scale: float, body_length: float = -1.0)
 	var sp: int = int(S.get("sp", 0))
 	if rift_art.has_species(sp):   # 길고 납작한 큰 물고기는 몸길이가 아니라 실제 그림 높이를 기준으로 머리 위에 붙인다
 		var src: Rect2 = rift_art.source_rect(sp, 0.0)
-		offset = maxf(20.0, length * src.size.y / src.size.x * 0.5 + 14.0)
+		offset = maxf(20.0, rift_art.snapped_length(sp, length) * src.size.y / src.size.x * 0.5 + 14.0)
 	return Vector2(clampf(fish_pos.x - 22.0, 4.0, VW - 48.0), maxf(top_y + 66.0 - oy, fish_pos.y - offset))
 
 func _fish_tension_position(fish_pos: Vector2, scale: float, dt: float, body_length: float = -1.0) -> Vector2:
@@ -2976,18 +2977,22 @@ func _draw_menu(y0: float) -> void :
 	var panel: = Rect2(6, y0 - 77, 258, 62)
 	_ui_texture_rect(preload("res://art/ui_forest/menu_bar.png"), panel)
 	for i in MENU.size():
-		var p: = Vector2(round(15.0 + i * 40.5), panel.position.y + 5)
+		var p: = Vector2(MENU_SLOT_X[i] - 20.0, panel.position.y + 5)
 		var k: = clampf((ui_clock - menu_t) / 0.12 - i * 0.4, 0, 1)
 		if k <= 0: continue
 		var py: = p.y + roundf((1 - k) * 8)
-		var ic: Texture2D = icons["m_village"] if i==0 and scene!="village" else expedition.approved["menu%d"%i]
+		var ic: Texture2D = icons["m_village"] if i==0 and scene!="village" else load("res://art/ui_forest/menu_icon%d.png"%i)
 		var pop: float=lerpf(0.65,1.08,k/0.7) if k<0.7 else lerpf(1.08,1.0,(k-0.7)/0.3)
 		var icon_size: Vector2=(Vector2(40,34)*pop).round()
-		_ui_texture_rect(ic,Rect2((Vector2(p.x+20,py+17)-icon_size/2).round(),icon_size))
+		var shift: Vector2=MENU_ICON_SHIFT[i] if ic!=icons["m_village"] else Vector2.ZERO   # 그림 안쪽 중심을 칸 중심에 맞춘다
+		_ui_texture_rect(ic,Rect2((Vector2(p.x+20,py+19)-icon_size/2+shift*pop).round(),icon_size))
 		_text("낚시터" if i == 0 and scene == "village" else MENU[i][1], Vector2(p.x + 20, py + 47), 9, Color("fff0d1"), true, 40)
 		items.append(Rect2(p.x, p.y, 40, 53))
 	ui_rects.m_items = items
 
+# 하단 메뉴판 6칸의 가운데 x, 아이콘 그림 안쪽 중심 보정(40x34 기준)
+const MENU_SLOT_X := [34.0, 75.0, 115.0, 155.0, 196.0, 236.0]
+const MENU_ICON_SHIFT := [Vector2(-1.9,-1.0), Vector2(-0.3,-0.2), Vector2(-0.2,-0.5), Vector2(-1.5,-0.1), Vector2(-1.5,0.1), Vector2(-0.4,-1.0)]
 func _menu_press(pos: Vector2) -> bool:
 	if ui_rects.get("menu", Rect2()).has_point(pos):
 		menu_open = not menu_open;menu_t = ui_clock;play("ui", -5.0);return true

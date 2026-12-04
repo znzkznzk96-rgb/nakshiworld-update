@@ -16,8 +16,8 @@ func _draw() -> void:
 	var r: Rect2=valley.map_rect
 	var t: float=valley.elapsed
 	var top: float=r.position.y+r.size.y*0.22
-	var surface: float=r.position.y+r.size.y*0.545
-	var front: float=r.position.y+r.size.y*0.565
+	var surface: float=r.position.y+r.size.y*valley.WATER_Y/valley.SOURCE.y
+	var front: float=surface+r.size.y*0.015
 	var center: float=r.position.x+r.size.x*0.81
 	var width: float=r.size.x*0.074
 	match kind:

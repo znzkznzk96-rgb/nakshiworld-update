@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "e33caedcfc2c8766788d8281b2858c0adc338c25",
-  "reason": "v1.90 공개 전 최종 검증(몸짓 판정·스턴·간격, 새 UI 그림)",
-  "requested_at": "2026-12-04T03:32:27.496067+00:00"
+  "source_before_request": "dbde0657fb9969e92794589f1111cbe87d64bda5",
+  "reason": "v1.91 공개 전 최종 검증(계곡 새 배경, 심해 물선, 균열 크기, 전조 위치, 메뉴 정리)",
+  "requested_at": "2026-12-04T08:06:08.374877+00:00"
 }
