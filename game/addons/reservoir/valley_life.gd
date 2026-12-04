@@ -28,8 +28,8 @@ func _draw():
   sprite(mist,Vector2([155,178,163][i]+sin(t*(0.13+i*0.04)+i)*10,[265,317,352][i]),Vector2([78,88,124][i],[24,27,26][i]),Color(0.77,0.95,0.93,[0.035,0.045,0.055][i]))
  for i in 4:
   var phase: float=t*[0.16,0.13,0.11,0.14][i]+i*2
-  var pos:=Vector2([177,182,163,150][i]+sin(phase)*[51,58,46,40][i],[485,548,597,430][i]+sin(t*0.6+i)*3)
-  var size: Vector2=bounds[i].size*0.375
+  var pos:=Vector2([177,182,163,150][i]+sin(phase)*[51,58,46,40][i],[535,565,505,548][i]+sin(t*0.6+i)*3)
+  var size: Vector2=bounds[i].size*0.3
   sprite(fish[i],pos-size/2,size,Color(0.78,0.92,0.94,[0.58,0.68,0.63,0.55][i]),cos(phase)<0,bounds[i])
  for i in 6:
   var x: float=85+fposmod(t*(7 if i<5 else -10)+i*19,224)
