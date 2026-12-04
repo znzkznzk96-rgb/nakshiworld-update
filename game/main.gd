@@ -2771,7 +2771,7 @@ func _tension_anchor(fish_pos: Vector2, scale: float, body_length: float = -1.0)
 	var sp: int = int(S.get("sp", 0))
 	if rift_art.has_species(sp):   # 길고 납작한 큰 물고기는 몸길이가 아니라 실제 그림 높이를 기준으로 머리 위에 붙인다
 		var src: Rect2 = rift_art.source_rect(sp, 0.0)
-		offset = maxf(20.0, length * src.size.y / src.size.x * 0.5 + 14.0)
+		offset = maxf(20.0, rift_art.snapped_length(sp, length) * src.size.y / src.size.x * 0.5 + 14.0)
 	return Vector2(clampf(fish_pos.x - 22.0, 4.0, VW - 48.0), maxf(top_y + 66.0 - oy, fish_pos.y - offset))
 
 func _fish_tension_position(fish_pos: Vector2, scale: float, dt: float, body_length: float = -1.0) -> Vector2:
