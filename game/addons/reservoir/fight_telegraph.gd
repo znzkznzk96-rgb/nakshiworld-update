@@ -68,6 +68,7 @@ func on_press(m, fresh: bool) -> bool:
 	var window: Dictionary=ring(m)
 	if window.is_empty() or reel_used and flash_until>=m.clock: return false
 	# Landing/skim retain their existing reward windows; this adds no new reward.
+	if window.kind=="resume": m.move_judge(m.move_judge_tier((float(window.until)-m.clock)/float(window.length)),"resume")
 	reel_used=true;reel_until=-1;flash_until=m.clock+SUCCESS_FLASH_DURATION;success_count+=1
 	m.audio_feedback.sound(m,"record",-19.0,1.3)
 	return true
