@@ -128,7 +128,7 @@ func setup() -> void :
 	for n in preload("res://addons/reservoir/equipment_art.gd").NAMES:
 		tool_icons[n] = preload("res://addons/reservoir/equipment_art.gd").icon(n, 24)
 	tool_icons.ice = tool_icons.ice1
-	tool_icons.boat = load("res://art/tools_clean/boat_32.png")
+	tool_icons.boat = load("res://art/tools_clean/boat_expand.png")
 	tool_icons.coin = tool_icons.scale
 	for k in GREET: shop_styles[k] = preload("res://addons/reservoir/shop_theme.gd").make(k)
 	sb_plaque = StyleBoxTexture.new();sb_plaque.texture = tex.plaque
@@ -619,7 +619,10 @@ func _row(m, r: Rect2, y: float, icon: Texture2D, name: String, desc: String, bt
 			var sz: Vector2 = src.size * minf(30 / src.size.x, 26 / src.size.y)
 			m._ui_texture_rect_region(icon, Rect2(box.get_center() - sz / 2, sz), src)
 		else:
-			if icon in rods or icon == tool_icons.boat: m._ui_texture(icon, cell.position + Vector2(3, 2))
+			if icon == tool_icons.boat:
+				var bh: float = 30.0 * icon.get_height() / icon.get_width()
+				m._ui_texture_rect(icon, Rect2((cell.position + Vector2(3, 3 + (30.0 - bh) / 2.0)).round(), Vector2(30, bh).round()))
+			elif icon in rods: m._ui_texture(icon, cell.position + Vector2(3, 2))
 			else: m._ui_texture_rect(icon, box)
 	m._text(_short(m, name, 12, 121), cell.position + Vector2(37, 15), 12, active_style.ink, false, 121)
 	m._text(_short(m, desc, 10, 121), cell.position + Vector2(37, 29), 10, Color("675c4b"), false, 121)
