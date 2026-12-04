@@ -4,8 +4,11 @@ const ELEMENTS = ["물", "전기", "독", "빛", "어둠"]
 const TIER_SKILLS = preload("res://addons/expedition/tier_skills.gd")
 const TICK = 1.5
 const POWER = 0.2
-const BALANCE_REVISION = 1
+const BALANCE_REVISION = 2
 const ENEMY_ATTACK_SCALE = [3.0,3.5,3.2,5.0,2.5,4.5,1.5,3.5,3.5,1.0]
+# 리비전 2부터: 1성 스킬 추가 후 쉬워진 탐험을 후반 라운드 위주로 상향(진행 중 전투는 기존 수치 유지)
+const ENEMY_ATTACK_BOOST = [1.0,1.0,1.0,1.0,1.05,1.05,1.1,1.1,1.2,1.4]
+const ENEMY_HP_BOOST = [1.0,1.0,1.0,1.0,1.05,1.1,1.15,1.2,1.3,1.8]
 const START_SHIELD_RATIO = 0.044
 const POUCH_DROP_CHANCE = 0.25
 const POUCH_PRICE = 500
@@ -200,6 +203,9 @@ func spawn_enemy() -> void:
 		if str(e.id)==str(key):
 			battle.enemy=e.duplicate(true);battle.enemy.max_hp=int(e.hp);battle.enemy.poison=0
 			if revised: battle.enemy.atk=roundi(float(e.atk)*ENEMY_ATTACK_SCALE[int(battle.round)-1])
+			if int(battle.get("balance_revision",0))>=2:
+				battle.enemy.atk=roundi(float(battle.enemy.atk)*ENEMY_ATTACK_BOOST[int(battle.round)-1])
+				battle.enemy.hp=roundi(float(e.hp)*ENEMY_HP_BOOST[int(battle.round)-1]);battle.enemy.max_hp=int(battle.enemy.hp)
 			break
 	for f in battle.fighters:
 		if int(f.hp)>0 and skill(f)=="shield": f.shield=roundi(int(f.max_hp)*(START_SHIELD_RATIO if revised else 0.22))
