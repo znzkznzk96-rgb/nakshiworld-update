@@ -10,6 +10,8 @@ uniform float cell_w = 22.0;
 uniform float cell_h = 8.0;
 uniform float reflect_amount : hint_range(0.0, 1.0) = 0.5;
 uniform float glint_amount : hint_range(0.0, 1.0) = 1.0;
+uniform float band_amount : hint_range(0.0, 1.0) = 1.0;
+uniform float bottom_fade : hint_range(0.0, 1.0) = 0.0;
 uniform float night : hint_range(0.0, 1.0) = 0.0;
 uniform float left_fade : hint_range(0.0, 1.0) = 0.0;
 
@@ -43,10 +45,11 @@ void fragment() {
 
 	// 물결 명암(가로 띠)
 	float band = sin(d * 0.35 + wob * 1.3 - t * 0.9);
-	col += (band * 0.5 + 0.5 - 0.5) * 0.05;
+	col += (band * 0.5 + 0.5 - 0.5) * 0.05 * band_amount;
 
 
 	float x_fade = left_fade > 0.0 ? smoothstep(0.0, left_fade, UV.x) : 1.0;
 	float y_top = smoothstep(0.0, 0.06, UV.y);
-	COLOR = vec4(col, x_fade * y_top);
+	float y_bot = bottom_fade > 0.0 ? 1.0 - smoothstep(1.0 - bottom_fade, 1.0, UV.y) : 1.0;
+	COLOR = vec4(col, x_fade * y_top * y_bot);
 }

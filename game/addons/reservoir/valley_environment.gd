@@ -41,7 +41,7 @@ func setup(m) -> void:
 		var layer := Node2D.new()
 		layer.set_script(load("res://addons/reservoir/valley_layer.gd"));layer.kind=kind;layer.valley=self
 		root.add_child(layer);layers[kind]=layer
-	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,WATER_Y,SOURCE.x,260),0.55,Color(0.85,1.0,1.0),0.3);plate.add_child(sea_surface)
+	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,WATER_Y,SOURCE.x,260),0.55,Color(0.85,1.0,1.0),0.3);(sea_surface.material as ShaderMaterial).set_shader_parameter("band_amount",0.0);(sea_surface.material as ShaderMaterial).set_shader_parameter("glint_amount",0.0);(sea_surface.material as ShaderMaterial).set_shader_parameter("bottom_fade",0.5);plate.add_child(sea_surface)
 	var light=load("res://addons/reservoir/vertical_water_light.gd").new()
 	light.name="ValleyVerticalWaterLight";light.shader_path="res://addons/reservoir/valley_water_light.gdshader"
 	light.source_rect=Rect2(0,WATER_Y,SOURCE.x,SAND_Y-WATER_Y)
