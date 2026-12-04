@@ -2977,18 +2977,22 @@ func _draw_menu(y0: float) -> void :
 	var panel: = Rect2(6, y0 - 77, 258, 62)
 	_ui_texture_rect(preload("res://art/ui_forest/menu_bar.png"), panel)
 	for i in MENU.size():
-		var p: = Vector2(round(15.0 + i * 40.5), panel.position.y + 5)
+		var p: = Vector2(MENU_SLOT_X[i] - 20.0, panel.position.y + 5)
 		var k: = clampf((ui_clock - menu_t) / 0.12 - i * 0.4, 0, 1)
 		if k <= 0: continue
 		var py: = p.y + roundf((1 - k) * 8)
 		var ic: Texture2D = icons["m_village"] if i==0 and scene!="village" else load("res://art/ui_forest/menu_icon%d.png"%i)
 		var pop: float=lerpf(0.65,1.08,k/0.7) if k<0.7 else lerpf(1.08,1.0,(k-0.7)/0.3)
 		var icon_size: Vector2=(Vector2(40,34)*pop).round()
-		_ui_texture_rect(ic,Rect2((Vector2(p.x+20,py+17)-icon_size/2).round(),icon_size))
+		var shift: Vector2=MENU_ICON_SHIFT[i] if ic!=icons["m_village"] else Vector2.ZERO   # 그림 안쪽 중심을 칸 중심에 맞춘다
+		_ui_texture_rect(ic,Rect2((Vector2(p.x+20,py+19)-icon_size/2+shift*pop).round(),icon_size))
 		_text("낚시터" if i == 0 and scene == "village" else MENU[i][1], Vector2(p.x + 20, py + 47), 9, Color("fff0d1"), true, 40)
 		items.append(Rect2(p.x, p.y, 40, 53))
 	ui_rects.m_items = items
 
+# 하단 메뉴판 6칸의 가운데 x, 아이콘 그림 안쪽 중심 보정(40x34 기준)
+const MENU_SLOT_X := [34.0, 75.0, 115.0, 155.0, 196.0, 236.0]
+const MENU_ICON_SHIFT := [Vector2(-1.9,-1.0), Vector2(-0.3,-0.2), Vector2(-0.2,-0.5), Vector2(-1.5,-0.1), Vector2(-1.5,0.1), Vector2(-0.4,-1.0)]
 func _menu_press(pos: Vector2) -> bool:
 	if ui_rects.get("menu", Rect2()).has_point(pos):
 		menu_open = not menu_open;menu_t = ui_clock;play("ui", -5.0);return true
