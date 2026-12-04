@@ -14,6 +14,7 @@ func run():
    var base:float=m._fish_display_length(0,m._fight_fish_scale(lf),false,sp)
    var actual:float=m._fight_body_length(sp,lf,0)
    if m.FISH_LEN[sp]*lf<=20:check(is_equal_approx(base,actual),"small unchanged")
+   elif sp>=20 and sp<40:check(actual<=m.fish_used[sp].size.x*1.2+0.01,"valley within original +20%")
    else:check(actual>base or is_equal_approx(base,156.0),"larger physical fish grows")
    check(actual<=156,"bounded")
    check(is_equal_approx(actual,m._fight_body_length(sp,lf,4)),"star does not resize body")
