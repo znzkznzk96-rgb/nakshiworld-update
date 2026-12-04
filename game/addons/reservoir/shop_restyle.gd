@@ -37,7 +37,7 @@ static func hall(v,m,r:Rect2,y:float)->void:
  var x:float=r.position.x+12;var w:float=r.size.x-24
  var status:=Rect2(x,y,w,62)
  frame(m,status,TEAL,false,true)
- m._ui_fish(0,Rect2(x+8,y+17,40,25))
+ m._ui_texture_rect(preload("res://art/shop_repair/pond_status.png"),Rect2(x+6,y+8,46,46))
  m._text("어장 현황",Vector2(x+55,y+20),11,CREAM,false,104)
  m._text("%d / %d마리"%[floori(m.pond_stock),roundi(m.pond_max())],Vector2(x+55,y+37),11,CREAM,false,w-64)
  var bar:=Rect2(x+55,y+45,w-65,5);m._ui_rect(bar,Color("163d43"))
