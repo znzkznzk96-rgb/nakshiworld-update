@@ -8,6 +8,7 @@ var map_rect := Rect2()
 var native := false
 var native_canvas: CanvasLayer
 var night_glow:Node2D
+var sea_surface:ColorRect
 # 새 계곡 배경(781x2014): 플랫폼 윗면 785, 물선 885, 바닥 1830. 물선은 다른 낚시터처럼 화면의 약 51% 높이로 맞춘다
 const SOURCE:=Vector2(781,2014)
 const DECK_Y:=785.0
@@ -36,10 +37,11 @@ func setup(m) -> void:
 	plate = Sprite2D.new();plate.centered=false;plate.texture=load("res://art/bg/valley_new_781x2014.png")
 	root.add_child(plate);layers.plate=plate
 	var tone:=ShaderMaterial.new();tone.shader=load("res://addons/reservoir/valley_moon_tone.gdshader");plate.material=tone
-	for kind in ["drifting_clouds","reverse_waterfall","surface_reflection"]:
+	for kind in ["drifting_clouds","surface_reflection"]:
 		var layer := Node2D.new()
 		layer.set_script(load("res://addons/reservoir/valley_layer.gd"));layer.kind=kind;layer.valley=self
 		root.add_child(layer);layers[kind]=layer
+	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,WATER_Y,SOURCE.x,260),0.55,Color(0.85,1.0,1.0),0.3);plate.add_child(sea_surface)
 	var light=load("res://addons/reservoir/vertical_water_light.gd").new()
 	light.name="ValleyVerticalWaterLight"
 	light.source_rect=Rect2(0,WATER_Y,SOURCE.x,SAND_Y-WATER_Y)
@@ -63,9 +65,9 @@ func update(dt: float) -> void:
 		if kind != "plate": layers[kind].queue_redraw()
 func update_atmosphere(night:float) -> void:
 	plate.material.set_shader_parameter("night_strength",night)
-	night_glow.set_strength(night)
+	night_glow.set_strength(night);sea_surface.set_night(night)
 	var tint:=Color.WHITE.lerp(Color(0.42,0.59,0.88),night)
-	for kind in ["reverse_waterfall","surface_reflection","life"]:
+	for kind in ["surface_reflection","life"]:
 		layers[kind].modulate=tint
 	var cloud:Node2D=layers.drifting_clouds
 	if cloud.material!=null:cloud.material.set_shader_parameter("atmosphere_tint",tint)
