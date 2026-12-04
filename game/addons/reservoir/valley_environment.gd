@@ -37,7 +37,7 @@ func setup(m) -> void:
 	plate = Sprite2D.new();plate.centered=false;plate.texture=load("res://art/bg/valley_new_781x2014.png")
 	root.add_child(plate);layers.plate=plate
 	var tone:=ShaderMaterial.new();tone.shader=load("res://addons/reservoir/valley_moon_tone.gdshader");plate.material=tone
-	for kind in ["drifting_clouds","surface_reflection"]:
+	for kind in ["drifting_clouds"]:
 		var layer := Node2D.new()
 		layer.set_script(load("res://addons/reservoir/valley_layer.gd"));layer.kind=kind;layer.valley=self
 		root.add_child(layer);layers[kind]=layer
@@ -67,7 +67,7 @@ func update_atmosphere(night:float) -> void:
 	plate.material.set_shader_parameter("night_strength",night)
 	night_glow.set_strength(night);sea_surface.set_night(night)
 	var tint:=Color.WHITE.lerp(Color(0.42,0.59,0.88),night)
-	for kind in ["surface_reflection","life"]:
+	for kind in ["life"]:
 		layers[kind].modulate=tint
 	var cloud:Node2D=layers.drifting_clouds
 	if cloud.material!=null:cloud.material.set_shader_parameter("atmosphere_tint",tint)

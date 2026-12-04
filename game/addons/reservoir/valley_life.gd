@@ -6,27 +6,14 @@ const SHAPES=[[[0,1],[2,0],[4,1],[3,3],[1,4]],[[0,0],[3,1],[4,3],[2,4],[1,2]],[[
 var valley
 var fish=[]
 var bounds=[]
-var runs=[]
-var idles=[]
 var mist: Texture2D
 func _ready():
  texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
  for sp in SPECIES:
   var tex: Texture2D=load("res://art/fish/l1_%02d.png"%(sp-20))
   fish.append(tex);bounds.append(Rect2(tex.get_image().get_used_rect()))
- for i in 9:runs.append(load("res://art/valley094/deer_run_%02d.png"%i))
- for i in 5:idles.append(load("res://art/valley094/deer_idle_%02d.png"%i))
  mist=load("res://art/valley094/mist.png")
 static func rnd(n: float)->float:return fposmod(sin(n*127.1+42)*43758.5453,1)
-static func deer_state(t: float)->Dictionary:
- var cycle: float=fposmod(t+1,22)
- var x: float=150
- var moving:=false
- var facing:=1
- if cycle<4:x=135+cycle*3.75;moving=true
- elif cycle>=8.4 and cycle<9:facing=-1
- elif cycle>=9 and cycle<13:x=150-(cycle-9)*3.75;moving=true;facing=-1
- return {"visible":cycle<13,"x":x,"y":316,"moving":moving,"facing":facing,"alpha":clampf((x-135)/5,0,1)}
 func sprite(tex: Texture2D,pos: Vector2,size: Vector2,color: Color,flip: bool=false,source: Rect2=Rect2()):
  var dst:=Rect2(pos,size)
  if flip:dst.position.x+=dst.size.x;dst.size.x=-dst.size.x
@@ -44,10 +31,6 @@ func _draw():
   var pos:=Vector2([177,182,163][i]+sin(phase)*[51,58,46][i],[485,548,597][i]+sin(t*0.6+i)*3)
   var size: Vector2=bounds[i].size*0.375
   sprite(fish[i],pos-size/2,size,Color(0.78,0.92,0.94,[0.58,0.68,0.63][i]),cos(phase)<0,bounds[i])
- var d:=deer_state(t)
- if d.visible:
-  var frames: Array=runs if d.moving else idles
-  sprite(frames[int(t*(6 if d.moving else 4))%frames.size()],Vector2(d.x-13.5,d.y-27),Vector2(27,27),Color(0.56,0.62,0.64,d.alpha*0.93),d.facing<0)
  for i in 6:
   var x: float=85+fposmod(t*(7 if i<5 else -10)+i*19,224)
   var y: float=(139+i%3*9 if i<5 else 207)+sin(t*0.65+i)*3
