@@ -2974,9 +2974,9 @@ func _draw_menu(y0: float) -> void :
 	if not menu_open: return
 	var items: = []
 	var panel: = Rect2(6, y0 - 77, 258, 62)
-	_ui_style_box(hud_reference_style, panel)
+	_ui_texture_rect(preload("res://art/ui_forest/menu_bar.png"), panel)
 	for i in MENU.size():
-		var p: = Vector2(10 + i * 42, panel.position.y + 5)
+		var p: = Vector2(round(15.0 + i * 40.5), panel.position.y + 5)
 		var k: = clampf((ui_clock - menu_t) / 0.12 - i * 0.4, 0, 1)
 		if k <= 0: continue
 		var py: = p.y + roundf((1 - k) * 8)
