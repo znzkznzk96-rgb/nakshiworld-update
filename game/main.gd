@@ -457,10 +457,10 @@ func _layout() -> void :
 		return
 	if active_region == 1:
 		oy = 0.0;uw_bot = vs.y - bot_pad - 137.0
-		var map_scale: float = maxf(vs.x / 1080.0,vs.y / 2640.0)
-		var top: float = (vs.y - 2640.0 * map_scale) / 2.0
-		SURF = roundi(top + 2640.0 * map_scale * 0.505)
-		WATER = roundi(top + 2640.0 * map_scale * 0.565)
+		var valley_fit:Rect2=environment.valley.fit(vs)
+		var map_scale:float=valley_fit.size.x/environment.valley.SOURCE.x
+		SURF=roundi(valley_fit.position.y+environment.valley.DECK_Y*map_scale)
+		WATER=roundi(valley_fit.position.y+environment.valley.WATER_Y*map_scale)
 		PY = SURF - 57;CATY = SURF - 32;PX = 54;CATX = 33
 		environment.layout(self)
 		for r in fx_rid: RenderingServer.canvas_item_set_transform(r,Transform2D.IDENTITY)

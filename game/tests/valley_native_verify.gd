@@ -42,7 +42,7 @@ func run():
 		m.queue_redraw()
 		check(sv.size==Vector2i(270,h),"actor viewport stays logical at %d"%h)
 		check(sv.transparent_bg and valley.root.visible,"native scenery composite visible %d"%h)
-		check(absf(valley.map_rect.position.y+valley.map_rect.size.y*0.565-m.WATER)<=0.5,"water anchor matches %d"%h)
+		check(absf(valley.map_rect.position.y+valley.map_rect.size.y*valley.WATER_Y/valley.SOURCE.y-m.WATER)<=0.5,"water anchor matches %d"%h)
 		await capture(out.path_join("after_%d.png"%h))
 		# Reproduce v1.05 parentage with the same artwork, state and frame.
 		valley.root.reparent(m,false)
