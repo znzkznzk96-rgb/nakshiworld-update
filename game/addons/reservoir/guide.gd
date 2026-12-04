@@ -31,10 +31,9 @@ var text_boxes: Array=[]
 
 func draw_button(m) -> void:
 	button = Rect2(96, m.get_viewport_rect().size.y-m.bot_pad-100, 34, 32)
-	m._ui_texture_rect(m.e_slots.slot,button)
-	m._ui_texture_rect(preload("res://art/guide64/book.png"),Rect2(button.position+Vector2(5,3),Vector2(24,24)))
+	m._ui_texture_rect(preload("res://art/guide64/box.png"),button)
+	m._ui_texture_rect(preload("res://art/guide64/book.png"),Rect2(button.position+Vector2(5,4),Vector2(24,24)))
 	m._text("가이드",button.position+Vector2(17,41),8,Color("fff0d1"),true,42,true)
-	m._text("?",button.position+Vector2(19,21),10,Color("fff0d1"),true,12,true)
 
 func content(m) -> Array:
 	match "%d:%d" % [tab, topic]:
