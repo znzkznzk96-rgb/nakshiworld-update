@@ -1,6 +1,7 @@
 extends Node2D
 # Shared light field in plate/source coordinates. No game/save/RNG references.
 var source_rect:Rect2=Rect2(0,980,801,750)
+var shader_path:String="res://addons/reservoir/vertical_water_light.gdshader"
 var seed_offset:float=399.67199999999997
 var field:TextureRect
 var shader_material:ShaderMaterial
@@ -10,7 +11,7 @@ func _ready()->void:
  field.texture=ImageTexture.create_from_image(image)
  field.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;field.stretch_mode=TextureRect.STRETCH_SCALE
  field.mouse_filter=Control.MOUSE_FILTER_IGNORE;field.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
- shader_material=ShaderMaterial.new();shader_material.shader=load("res://addons/reservoir/vertical_water_light.gdshader")
+ shader_material=ShaderMaterial.new();shader_material.shader=load(shader_path)
  field.material=shader_material;add_child(field);apply_layout();update_light(0,8)
 func apply_layout()->void:
  if not is_instance_valid(field):return

@@ -15,10 +15,9 @@ func _draw() -> void:
 	if valley == null: return
 	var r: Rect2=valley.map_rect
 	var t: float=valley.elapsed
-	var top: float=r.position.y+r.size.y*0.22
+	var top: float=r.position.y+r.size.y*valley.FALL_TOP/valley.SOURCE.y
 	var surface: float=r.position.y+r.size.y*valley.WATER_Y/valley.SOURCE.y
-	var front: float=surface+r.size.y*0.015
-	var center: float=r.position.x+r.size.x*0.81
+	var center: float=r.position.x+r.size.x*0.845
 	var width: float=r.size.x*0.074
 	match kind:
 		"drifting_clouds":
@@ -39,8 +38,3 @@ func _draw() -> void:
 			for j in 3:
 				var phase: float=fposmod(t*0.4+j/3.0,1.0)
 				draw_arc(Vector2(center,surface),width*(1.0-phase)+2,0,PI,20,Color(0.77,1.0,0.98,phase*0.35),1)
-		"surface_reflection":
-			for j in 21:
-				var x: float=r.position.x+r.size.x*(0.44+fposmod(j*0.093+t*0.003,0.54))
-				var y: float=surface+fposmod(j*2.3,front-surface+1)
-				draw_rect(Rect2(floorf(x),floorf(y),3+j%5,1),Color(0.62,1.0,0.96,0.13+0.07*sin(t+j)))

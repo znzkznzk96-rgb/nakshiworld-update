@@ -10,6 +10,10 @@ uniform float cell_w = 22.0;
 uniform float cell_h = 8.0;
 uniform float reflect_amount : hint_range(0.0, 1.0) = 0.5;
 uniform float glint_amount : hint_range(0.0, 1.0) = 1.0;
+uniform float band_amount : hint_range(0.0, 1.0) = 1.0;
+uniform float bottom_fade : hint_range(0.0, 1.0) = 0.0;
+uniform float wobble_amount : hint_range(0.0, 4.0) = 1.0;
+uniform float flow_speed : hint_range(0.0, 4.0) = 1.0;
 uniform float night : hint_range(0.0, 1.0) = 0.0;
 uniform float left_fade : hint_range(0.0, 1.0) = 0.0;
 
@@ -32,7 +36,8 @@ void fragment() {
 	vec3 base = texture(screen_tex, SCREEN_UV).rgb;
 
 	// 일렁임
-	float wob = sin(lp.x * 0.05 + d * 0.16 - t * 1.4) * 0.6 + sin(lp.x * 0.021 - d * 0.1 + t * 0.8) * 0.4;
+	float ft = t * flow_speed;
+	float wob = (sin(lp.x * 0.05 + d * 0.16 - ft * 1.4) * 0.6 + sin(lp.x * 0.021 - d * 0.1 + ft * 0.8) * 0.4) * wobble_amount;
 
 	// 반사: 수평선 위를 뒤집어 읽는다(가까울수록 더 위쪽까지, 흔들림도 커짐)
 	float src = d * 0.7 + 2.0 + wob * (1.5 + depth * 6.0);
@@ -43,10 +48,11 @@ void fragment() {
 
 	// 물결 명암(가로 띠)
 	float band = sin(d * 0.35 + wob * 1.3 - t * 0.9);
-	col += (band * 0.5 + 0.5 - 0.5) * 0.05;
+	col += (band * 0.5 + 0.5 - 0.5) * 0.05 * band_amount;
 
 
 	float x_fade = left_fade > 0.0 ? smoothstep(0.0, left_fade, UV.x) : 1.0;
 	float y_top = smoothstep(0.0, 0.06, UV.y);
-	COLOR = vec4(col, x_fade * y_top);
+	float y_bot = bottom_fade > 0.0 ? 1.0 - smoothstep(1.0 - bottom_fade, 1.0, UV.y) : 1.0;
+	COLOR = vec4(col, x_fade * y_top * y_bot);
 }

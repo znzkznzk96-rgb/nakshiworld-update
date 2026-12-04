@@ -30,14 +30,14 @@ static func header(m,r:Rect2)->void:
  m._ui_rect(r,Color("2e1a0f"),false,1.0)
  m._ui_rect(Rect2(r.position+Vector2(1,1),r.size-Vector2(2,2)),Color(0.95,0.7,0.3,0.55),false,1.0)
 static func pond_icon(m,box:Rect2,pump:bool=false)->void:
- var tex:Texture2D=load("res://art/shop_repair/"+("pump" if pump else "pond")+".png")
+ var tex:Texture2D=load("res://art/shop_repair/"+("pond_regen" if pump else "pond_cap")+".png")
  var size:Vector2=tex.get_size()*minf(box.size.x/tex.get_width(),box.size.y/tex.get_height())
  m._ui_texture_rect(tex,Rect2((box.get_center()-size/2).round(),size.round()))
 static func hall(v,m,r:Rect2,y:float)->void:
  var x:float=r.position.x+12;var w:float=r.size.x-24
  var status:=Rect2(x,y,w,62)
  frame(m,status,TEAL,false,true)
- m._ui_fish(0,Rect2(x+8,y+17,40,25))
+ m._ui_texture_rect(preload("res://art/shop_repair/pond_status.png"),Rect2(x+6,y+8,46,46))
  m._text("어장 현황",Vector2(x+55,y+20),11,CREAM,false,104)
  m._text("%d / %d마리"%[floori(m.pond_stock),roundi(m.pond_max())],Vector2(x+55,y+37),11,CREAM,false,w-64)
  var bar:=Rect2(x+55,y+45,w-65,5);m._ui_rect(bar,Color("163d43"))

@@ -17,7 +17,7 @@ func run():
    var mat:ShaderMaterial=e.light_layer.material if region==0 else (e.valley.layers.underwater_light.shader_material if region==1 else e.tile.light.shader_material)
    var lamp=e.light_layer if region==0 else (e.valley.layers.underwater_light if region==1 else e.tile.light)
    check(lamp.is_visible_in_tree(),"region light visible at screen height")
-   check(mat.shader.resource_path.ends_with("vertical_water_light.gdshader"),"one shader for all")
+   check(mat.shader.resource_path.ends_with("vertical_water_light.gdshader") or (region==1 and mat.shader.resource_path.ends_with("valley_water_light.gdshader")),"shared shader except the valley own soft light")
    check(mat.get_shader_parameter("light_intensity")>.99,"noon light on")
    e.set_hour(0);check(is_zero_approx(mat.get_shader_parameter("light_intensity")),"night light off")
    m._switch_scene("village");check(not lamp.is_visible_in_tree(),"light hidden outside fishing")
