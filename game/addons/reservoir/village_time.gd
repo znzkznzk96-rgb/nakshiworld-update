@@ -13,7 +13,7 @@ static var _keys: Array = []
 static func keys() -> Array:
 	if _keys.is_empty():
 		var night := {"top": "060b2c", "mid": "122056", "hor": "2a3b86"}
-		var nt := Color(0.42, 0.50, 0.82)
+		var nt := Color(0.55, 0.63, 0.90)
 		var nc := Color(0.5, 0.55, 0.85, 0.42)
 		var nh := Color(0.3, 0.4, 0.75, 0.28)
 		var nw := Color(0.3, 0.4, 0.8, 0.0)

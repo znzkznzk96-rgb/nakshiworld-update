@@ -28,12 +28,12 @@ func _glow(p: Vector2, w: float, h: float, kind: int, a: float, t: float, seed_:
 	if kind == 2: warm = Color(1.0, 0.5, 0.18)
 	if kind == 3: warm = Color(0.25, 0.85, 1.0)
 	var r: float = maxf(w, h) * (0.5 if kind == 3 else 0.9)
-	if kind == 1: r = 9.0
-	if kind == 0: r = 11.0
+	if kind == 1: r = 13.0
+	if kind == 0: r = 14.0
 	if kind == 2: r = 24.0
-	for k in 6:
-		draw_circle(p, r * (2.0 - k * 0.22), Color(warm.r, warm.g, warm.b, a * 0.03))
-	var core := Color(1.0, 0.72, 0.32, a * 0.5) if kind != 3 else Color(0.4, 0.9, 1.0, a * 0.25)
+	for k in 8:
+		draw_circle(p, r * (2.2 - k * 0.2), Color(warm.r, warm.g, warm.b, a * 0.04))
+	var core := Color(1.0, 0.78, 0.38, a * 0.7) if kind != 3 else Color(0.4, 0.9, 1.0, a * 0.25)
 	draw_rect(Rect2((p - Vector2(w, h) * 0.5).round(), Vector2(w, h)), core)
 
 func _draw() -> void:

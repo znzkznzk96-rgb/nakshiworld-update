@@ -30,7 +30,7 @@ func _ready() -> void:
 		strips.append(strip)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
-	for i in 90: stars.append(Vector3(rng.randf(), rng.randf(), rng.randf()))
+	for i in 230: stars.append(Vector3(rng.randf(), rng.randf(), rng.randf()))
 
 var _ridge := {}
 func _ridge_tex(n: String) -> Texture2D:
@@ -70,20 +70,36 @@ func _draw() -> void:
 		var c0: Color = _sky(y0 / sky_h, st, tint)
 		var c1: Color = _sky((y0 + 19.0) / sky_h, st, tint)
 		draw_polygon(PackedVector2Array([Vector2(-ox, y0), Vector2(vw + ox, y0), Vector2(vw + ox, y0 + 19.0), Vector2(-ox, y0 + 19.0)]), PackedColorArray([c0, c0, c1, c1]))
-	# 별: 밤에만 나오고 가만히 깜빡인다
+	# 별: 밤에만 나오고 반짝인다. 작은 별 가운데 일부는 크고 색이 있으며, 가끔 별똥별이 지나간다
 	if st.star > 0.01:
+		var tones: Array = [Color(1.0, 1.0, 0.95), Color(0.8, 0.9, 1.0), Color(1.0, 0.92, 0.7)]
 		for i in stars.size():
 			var sd: Vector3 = stars[i]
 			var sx: float = roundf(sd.x * (vw + 2 * ox) - ox - cam * 0.02)
-			var sy: float = roundf(top - 10 + sd.y * (shore - top - 55))
-			var tw: float = 0.55 + 0.45 * sin(t * (1.1 + sd.z) + i * 2.1)
-			var sa: float = st.star * tw * (0.45 + 0.55 * sd.z)
-			var sc := _comp(Color(1.0, 1.0, 0.95), tint, sa)
+			var sy: float = roundf(top - 10 + sd.y * (shore - top - 45))
+			var tw: float = 0.6 + 0.4 * sin(t * (1.1 + sd.z * 1.5) + i * 2.1)
+			var sa: float = minf(1.0, st.star * tw * (0.6 + 0.6 * sd.z))
+			var sc := _comp(tones[i % 3], tint, sa)
 			draw_rect(Rect2(sx, sy, 1, 1), sc)
-			if sd.z > 0.8:
-				var arm := Color(sc.r, sc.g, sc.b, sa * 0.5)
+			if sd.z > 0.72:
+				var arm := Color(sc.r, sc.g, sc.b, sa * 0.6)
 				draw_rect(Rect2(sx - 1, sy, 3, 1), arm)
 				draw_rect(Rect2(sx, sy - 1, 1, 3), arm)
+				draw_rect(Rect2(sx, sy, 1, 1), _comp(Color.WHITE, tint, sa))
+			if sd.z > 0.93:
+				var big := Color(sc.r, sc.g, sc.b, sa * 0.35)
+				draw_rect(Rect2(sx - 2, sy, 5, 1), big)
+				draw_rect(Rect2(sx, sy - 2, 1, 5), big)
+				draw_circle(Vector2(sx + 0.5, sy + 0.5), 4.0, Color(sc.r, sc.g, sc.b, sa * 0.12))
+		# 별똥별: 약 11초마다 한 번, 위쪽 하늘을 비스듬히 가른다
+		var cyc: float = fposmod(t, 11.0) / 1.1
+		if cyc < 1.0 and st.star > 0.8:
+			var n: float = floorf(t / 11.0)
+			var from := Vector2(vw * (0.25 + 0.5 * fposmod(n * 0.37, 1.0)) - ox * 0.3, top + 8 + 30.0 * fposmod(n * 0.61, 1.0))
+			var head: Vector2 = from + Vector2(-1.0, 0.55) * 70.0 * cyc
+			for k in 8:
+				var tp: Vector2 = head + Vector2(1.0, -0.55) * k * 3.0
+				draw_rect(Rect2(roundf(tp.x), roundf(tp.y), 2 if k < 2 else 1, 1), _comp(Color(1.0, 1.0, 0.92), tint, (1.0 - k / 8.0) * sin(cyc * PI)))
 	# 해: 왼쪽 산 뒤에서 떠서 호를 그리며 지나 오른쪽 산 뒤로 진다
 	var sp: float = TIME.sun_p(s.hour)
 	var sun_vis: float = TIME.vis(sp)
