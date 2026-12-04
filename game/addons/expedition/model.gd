@@ -4,8 +4,11 @@ const ELEMENTS = ["물", "전기", "독", "빛", "어둠"]
 const TIER_SKILLS = preload("res://addons/expedition/tier_skills.gd")
 const TICK = 1.5
 const POWER = 0.2
-const BALANCE_REVISION = 1
+const BALANCE_REVISION = 2
 const ENEMY_ATTACK_SCALE = [3.0,3.5,3.2,5.0,2.5,4.5,1.5,3.5,3.5,1.0]
+# 리비전 2부터: 1성 스킬 추가 후 쉬워진 탐험을 후반 라운드 위주로 상향(진행 중 전투는 기존 수치 유지)
+const ENEMY_ATTACK_BOOST = [1.0,1.0,1.0,1.0,1.05,1.05,1.1,1.1,1.2,1.4]
+const ENEMY_HP_BOOST = [1.0,1.0,1.0,1.0,1.05,1.1,1.15,1.2,1.3,1.8]
 const START_SHIELD_RATIO = 0.044
 const POUCH_DROP_CHANCE = 0.25
 const POUCH_PRICE = 500
@@ -28,6 +31,9 @@ var pending: Dictionary = {}
 var battle: Dictionary = {}
 var recovery_until: float = 0
 var rng = RandomNumberGenerator.new()
+var support_power := 1.6   # 지원 병사 스킬(회복·보호막·버프) 위력 배율, 리비전 2부터
+var defense_power := 1.10   # 방어 병사 체력·방어력 배율, 전투 시작 시 적용
+var role_power := true
 var pet_boss := 0.0   # 보스전 추가 공격력
 var pet_cut := 0   # 용병이 처음 받는 일반 공격 피해 감소
 var pet_atk := 0.0   # 대표 펫의 용병 공격력 보너스(예: 0.15 = +15%)
@@ -188,7 +194,8 @@ func start(round_no: int,now: float) -> bool:
 		var u: Dictionary=unit(int(uid))
 		if u.is_empty(): return false
 		var st: Dictionary=stats(u)
-		fighters.append({"id":u.id,"uid":u.uid,"star":u.star,"hp":st.hp,"max_hp":st.hp,"atk":roundi(float(st.atk)*(1.0+pet_atk)),"def":st.def,"shield":0,"hits":0})
+		var role_mult: float=defense_power if role_power and str(catalog.soldiers[int(u.id)].role)=="defense" else 1.0
+		fighters.append({"id":u.id,"uid":u.uid,"star":u.star,"hp":roundi(st.hp*role_mult),"max_hp":roundi(st.hp*role_mult),"atk":roundi(float(st.atk)*(1.0+pet_atk)),"def":roundi(st.def*role_mult),"shield":0,"hits":0})
 	battle={"tier_skill_revision":1,"utility_revision":1,"utility_tick":0,"rescue_ready":0,"ward_ready":0,"reward_revision":2,"pouch_reward":0,"repeat_pouch_roll":rng.randf(),"balance_revision":BALANCE_REVISION,"status":"running","round":round_no,"index":0,"fighters":fighters,"ticks":0,"clock":0.0,"phase":"approach","phase_time":0.0,"reward":0,"cleared":0,"first":round_no not in completed,"last_damage":0,"progress":0.0,"result_seen":false}
 	spawn_enemy()
 	return true
@@ -200,6 +207,9 @@ func spawn_enemy() -> void:
 		if str(e.id)==str(key):
 			battle.enemy=e.duplicate(true);battle.enemy.max_hp=int(e.hp);battle.enemy.poison=0
 			if revised: battle.enemy.atk=roundi(float(e.atk)*ENEMY_ATTACK_SCALE[int(battle.round)-1])
+			if int(battle.get("balance_revision",0))>=2:
+				battle.enemy.atk=roundi(float(battle.enemy.atk)*ENEMY_ATTACK_BOOST[int(battle.round)-1])
+				battle.enemy.hp=roundi(float(e.hp)*ENEMY_HP_BOOST[int(battle.round)-1]);battle.enemy.max_hp=int(battle.enemy.hp)
 			break
 	for f in battle.fighters:
 		if int(f.hp)>0 and skill(f)=="shield": f.shield=roundi(int(f.max_hp)*(START_SHIELD_RATIO if revised else 0.22))

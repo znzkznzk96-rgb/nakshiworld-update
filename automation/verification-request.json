@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "25e3340efd720c02f4a0eed3f3a714ff4bb0738f",
-  "reason": "v1.92 공개 전 최종 검증(설정 화면, 계곡 정리, 계곡 물고기 크기, 아이콘 교체, 가이드)",
-  "requested_at": "2026-12-04T12:32:21.407197+00:00"
+  "source_before_request": "bde4b923e9473d8e1006d023a5f20628399ae470",
+  "reason": "v1.93 공개 전 최종 검증(탐험 적 상향, 지원·방어 상향)",
+  "requested_at": "2026-12-04T13:21:40.579085+00:00"
 }

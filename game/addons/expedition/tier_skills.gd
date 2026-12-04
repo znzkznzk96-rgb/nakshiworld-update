@@ -112,6 +112,9 @@ static func weakest(m)->Dictionary:
 	a.sort_custom(func(x,y):return float(x.hp)/float(x.max_hp)<float(y.hp)/float(y.max_hp))
 	return a[0] if not a.is_empty() else {}
 
+static func power(m,f:Dictionary)->float:
+	return float(m.support_power) if int(f.id) in [4,6,7,9,12] and int(m.battle.get("balance_revision",0))>=2 else 1.0
+
 static func cast(m,f:Dictionary)->bool:
 	var a:Array=living(m)
 	if a.is_empty() or int(m.battle.enemy.hp)<=0:return false
@@ -120,7 +123,7 @@ static func cast(m,f:Dictionary)->bool:
 	if int(f.star)==1:
 		if not cast_basic(m,f,front,t):return false
 		record_cast(m,f);return true
-	var atk:float=float(f.atk);var defense:float=float(f.def);var hp:float=float(f.max_hp)
+	var atk:float=float(f.atk)*power(m,f);var defense:float=float(f.def);var hp:float=float(f.max_hp)*power(m,f)
 	if id in [6,7,12] and int(t.hp)==int(t.max_hp):
 		var bad:bool=a.any(func(v):return not v.get("debuffs",[]).is_empty())
 		if not bad or id==6:return false
@@ -290,7 +293,7 @@ static func enemy_attack(m)->void:
 	if living(m).is_empty():m.battle.phase="defeat";m.battle.phase_time=0.0
 
 static func cast_basic(m,f:Dictionary,front:Dictionary,t:Dictionary)->bool:
-	var atk:float=float(f.atk);var hp:float=float(f.max_hp);var defense:float=float(f.def)
+	var atk:float=float(f.atk)*power(m,f);var hp:float=float(f.max_hp)*power(m,f);var defense:float=float(f.def)
 	if int(f.id) in [6,7] and int(t.hp)==int(t.max_hp):return false
 	if int(f.id)==8 and int(front.hp)==int(front.max_hp):return false
 	match int(f.id):
