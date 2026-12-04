@@ -8,7 +8,7 @@ func run():
  m.title_open=false;m.lesson_open=false;m.trans={};m.active_region=1;m._layout();m._switch_scene("fish")
  var v=m.environment.valley
  # 새 계곡 배경에는 거꾸로 폭포·사슴·물고기 장식이 없다
- check(not v.layers.has("life") and not v.layers.has("reverse_waterfall"),"old waterfall and wildlife layers removed")
+ check(v.layers.has("life") and v.layers.has("reverse_waterfall"),"waterfall and wildlife layers restored on the new plate")
  check(v.plate.texture.get_size()==v.SOURCE,"new valley plate size matches layout constants")
  for h in [480,540,660]:
   root.content_scale_size=Vector2i(270,h);await process_frame;m._layout()

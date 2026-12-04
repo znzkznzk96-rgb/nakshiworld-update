@@ -15,10 +15,10 @@ func _draw() -> void:
 	if valley == null: return
 	var r: Rect2=valley.map_rect
 	var t: float=valley.elapsed
-	var top: float=r.position.y+r.size.y*0.22
+	var top: float=r.position.y+r.size.y*valley.FALL_TOP/valley.SOURCE.y
 	var surface: float=r.position.y+r.size.y*valley.WATER_Y/valley.SOURCE.y
 	var front: float=surface+r.size.y*0.015
-	var center: float=r.position.x+r.size.x*0.81
+	var center: float=r.position.x+r.size.x*0.845
 	var width: float=r.size.x*0.074
 	match kind:
 		"drifting_clouds":
