@@ -2946,14 +2946,14 @@ func _draw_weight(y: float) -> void :
 		_ui_style_box(hud_reference_style, Rect2(x, y, w, 36))
 		if i == 0:
 			var ratio: float = clampf(bag_weight() / bag_cap(), 0.0, 1.0)
-			_ui_texture(V.art.weight, Vector2(x + 1, y + 2))
+			_ui_texture_rect(V.art.weight, Rect2(x + 3, y + 4, 28, 28))
 			var label: String = "%s/%s" % [_wtxt(bag_weight()), _wtxt(bag_cap())]
 			if bag_shoulder(): label = "어깨 보관"
 			_text(label, Vector2(x + 79, y + 14), 8, Color("fff0d1"), true, 83)
 			_ui_rect(Rect2(x + 36, y + 24, w - 42, 5), Color("27342f"))
 			_ui_rect(Rect2(x + 37, y + 25, (w - 44) * ratio, 3), _wcol(ratio))
 		else:
-			_ui_texture(V.art.stock, Vector2(x + 1, y + 2))
+			_ui_texture_rect(V.art.stock, Rect2(x + 3, y + 4, 28, 28))
 			var max_stock: float = pond_max()
 			var stock_ratio: float = clampf(pond_stock / max_stock, 0.0, 1.0)
 			_text("%d/%d" % [floori(pond_stock), roundi(max_stock)], Vector2(x + 79, y + 14), 8, Color("fff0d1"), true, 80)
