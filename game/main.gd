@@ -179,6 +179,7 @@ var SET: = {"sfx": 1.0, "music": 0.65, "vib": true, "vib_level": 3}
 var gear_rect: = Rect2()
 var set_rects: = {}
 var slider_drag: = false
+var slider_kind: = "sfx"
 var fish_mouth: = Vector2.ZERO
 var ripples: = []
 var result_t: = 0.0
@@ -987,8 +988,8 @@ func _ver_name() -> String:
 	return "0.11"
 
 func _slider_set(x: float) -> void :
-	var tr: Rect2 = set_rects.slider
-	SET.sfx = clampf((x - tr.position.x - 12) / (tr.size.x - 24), 0.0, 1.0)
+	var tr: Rect2 = set_rects.slider if slider_kind == "sfx" else set_rects.music_slider
+	SET[slider_kind] = clampf((x - tr.position.x - 8) / (tr.size.x - 16), 0.0, 1.0)
 
 
 const BOOK_KEYS: = ["swim", "tell", "rest", "jump", "spike", "dive", "charge", "clone", "sulk", "circle", "thrash", "skim", "beat", "storm"]
