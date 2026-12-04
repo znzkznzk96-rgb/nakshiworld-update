@@ -53,6 +53,7 @@ func run()->void:
  var cash:int=m.gold;var distance:float=m.S.dist;var count:int=f.success_count
  check(not f.on_press(m,false),"already held input never gets timing success")
  check(f.on_press(m,true) and f.success_count==count+1,"fresh timely press succeeds once")
+ distance=m.S.dist   # 첫 성공 입력의 판정 진행도(GREAT/PERFECT/EXCELLENT)는 의도된 보상이고, 같은 창에서 또 받을 수는 없다
  check(not f.on_press(m,true) and m.gold==cash and m.S.dist==distance,"feedback cannot add rewards or repeat")
  prepare(m,"jump");m.S.bt=0;m.update_fight(.01)
  check(f.ring(m).kind=="landing","landing ring shares actual existing landing window")
