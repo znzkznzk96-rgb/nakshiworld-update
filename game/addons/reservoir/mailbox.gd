@@ -92,7 +92,7 @@ func envelope(m, r: Rect2, col: Color) -> void :
 	m._ui_texture_rect(preload("res://art/guide64/mail.png"),Rect2(r.get_center()-Vector2(12,12),Vector2(24,24)))
 func draw_button(m) -> void:
 	button = Rect2(51, m.get_viewport_rect().size.y-m.bot_pad-100, 34, 32)
-	m._ui_texture_rect(m.e_slots.slot,button)
+	m._ui_texture_rect(preload("res://art/guide64/box.png"),button)
 	m._ui_texture_rect(preload("res://art/guide64/mail.png"),Rect2(button.position+Vector2(3,2),Vector2(28,28)))
 	m._text("우편",button.position+Vector2(17,41),8,Color("fff0d1"),true,42,true)
 	if unread() > 0:
