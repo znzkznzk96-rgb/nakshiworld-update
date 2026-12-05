@@ -44,7 +44,10 @@ out='/home/claude/mon2/s2out'
 picks={}
 for i in range(1,19):
     k='n%02d'%i; ps,p=normal(k); picks[k]=p
-    for j,f in enumerate(ps): f.save(f'{out}/s2_normal{i:02d}_{j}.png')
+    bb=ps[0].getbbox();cx=(bb[0]+bb[2])/2;by=bb[3];F=0.7
+    for j,f in enumerate(ps):
+        g=f.resize((round(128*F),round(128*F)),Image.NEAREST);o=Image.new('RGBA',(128,128),(0,0,0,0))
+        o.alpha_composite(g,(round(cx-cx*F),round(by-by*F)));o.save(f'{out}/s2_normal{i:02d}_{j}.png')
 for k in ('3R','5R','7R','10R'): boss('b'+k).save(f'{out}/s2_boss{k}.png')
 print(picks)
 # review sheet

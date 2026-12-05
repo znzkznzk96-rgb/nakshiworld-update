@@ -90,6 +90,7 @@ func setup() -> void:
 	for id in ["3R","5R","7R","10R"]: textures["S"+id]=preload("res://addons/expedition/opaque_body.gd").prepare(load("res://art/expedition/s2_boss%s.png"%id),128)
 	for e in EFILES: textures[e]=load("res://art/expedition/%s.png"%e)
 	for key in ["menu","screens","route"]: approved[key]=load("res://art/expedition/approved/%s-reference.jpg"%key)
+	approved.route2=load("res://art/expedition/approved/route2-reference.png")
 	for i in 6: approved["menu%d"%i]=atlas(approved.menu,Rect2([90,313,538,769,1005,1230][i],692,210,174))
 	textures.explore=approved.menu3;textures.alchemy=approved.menu4
 	textures.bolt=load("res://art/expedition/bolt.png")
@@ -450,8 +451,9 @@ func draw_explore(m,y: float,bottom: float) -> void:
 		return
 	# Ten distinct approved room cards; the route follows the reference's zigzag.
 	var base: int=stage_view*10
-	for i in 2: button(m,"stage_page:%d"%i,Rect2(17+i*62,y-1,58,17),"%d단계"%(i+1),i==0 or data.unlocked>=11)
-	management.select(m,Rect2(17+stage_view*62,y-1,58,17))
+	m._text("저수지 탐사 노선도" if stage_view==0 else "수영장 탐사 노선도",Vector2(21,y+9),10,Color("382619"),false,100)
+	for i in 2: button(m,"stage_page:%d"%i,Rect2(114+i*38,y,36,16),"%d단계"%(i+1),i==0 or data.unlocked>=11)
+	management.select(m,Rect2(114+stage_view*38,y,36,16))
 	m._text("%d / 10 돌파"%data.completed.filter(func(r): return r>base and r<=base+10).size(),Vector2(218,y+9),8,Color("6c553b"),true,62)
 	var tile_h: float=clampf((bottom-y-73)/5,34,72)
 	var map_y: float=y+18
@@ -463,12 +465,7 @@ func draw_explore(m,y: float,bottom: float) -> void:
 		m._ui_line(boxes[idx].get_center(),boxes[idx+1].get_center(),Color("6d391a"),1)
 	for idx in 10:
 		var r: Rect2=boxes[idx]
-		if stage_view==0: m._ui_texture_rect_region(approved.route,r,CARD_REGIONS[idx])
-		else:
-			room(m,r,base+idx)
-			m._ui_rect(Rect2(r.position,Vector2(r.size.x,13)),Color(.04,.06,.09,.62))
-			m._text("%s %s"%[stage_name(base+idx+1),ROOMS[base+idx]],r.position+Vector2(r.size.x/2,10),8,Color("fff0d1"),true,r.size.x-6)
-			if idx+1 in [3,5,7,10]: skull(m,Vector2(r.end.x-11,r.end.y-9),idx==9)
+		m._ui_texture_rect_region(approved.route if stage_view==0 else approved.route2,r,CARD_REGIONS[idx])
 		if base+idx+1>data.unlocked: m._ui_rect(r.grow(-3),Color(.04,.06,.09,.53))
 		if base+idx+1==selected_round:
 			management.select(m,r)
