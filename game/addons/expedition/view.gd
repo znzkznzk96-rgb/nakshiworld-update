@@ -81,20 +81,26 @@ func setup() -> void:
 		textures[u.id]=load("res://art/expedition/%s.png"%u.id)
 		var image:Image=textures[u.id].get_image()
 		base_idle_bounds[u.id]=image.get_region(Rect2i(0,0,int(u.frame_size[0]),int(u.frame_size[1]))).get_used_rect()
-	for i in range(1,19):
-		textures[str(i)]=[]
-		for j in 7: textures[str(i)].append(preload("res://addons/expedition/opaque_body.gd").prepare(load("res://art/expedition/normal%02d_%d.png"%[i,j]),128))
-	for id in ["3R","5R","7R","10R"]: textures[id]=preload("res://addons/expedition/opaque_body.gd").prepare(load("res://art/expedition/boss%s.png"%id),320 if id=="10R" else 224)
-	for i in range(1,19):
-		textures[str(20+i)]=[]
-		for j in 7: textures[str(20+i)].append(preload("res://addons/expedition/opaque_body.gd").prepare(load("res://art/expedition/s2_normal%02d_%d.png"%[i,j]),128))
-	for id in ["3R","5R","7R","10R"]: textures["S"+id]=preload("res://addons/expedition/opaque_body.gd").prepare(load("res://art/expedition/s2_boss%s.png"%id),128)
 	for e in EFILES: textures[e]=load("res://art/expedition/%s.png"%e)
 	for key in ["menu","screens","route"]: approved[key]=load("res://art/expedition/approved/%s-reference.jpg"%key)
 	approved.route2=load("res://art/expedition/approved/route2-reference.png")
 	for i in 6: approved["menu%d"%i]=atlas(approved.menu,Rect2([90,313,538,769,1005,1230][i],692,210,174))
 	textures.explore=approved.menu3;textures.alchemy=approved.menu4
 	textures.bolt=load("res://art/expedition/bolt.png")
+
+## 적 그림은 전투 화면에서 처음 쓸 때 불러온다(시작 때 260장을 한꺼번에 읽으면 폰에서 오래 걸린다)
+func enemy_tex(key: String):
+	if textures.has(key): return textures[key]
+	var Body=preload("res://addons/expedition/opaque_body.gd")
+	if key.ends_with("R"):
+		var s2: bool=key.begins_with("S");var id: String=key.trim_prefix("S")
+		textures[key]=Body.prepare(load("res://art/expedition/%sboss%s.png"%["s2_" if s2 else "",id]),(320 if id=="10R" else 224) if not s2 else 128)
+	else:
+		var n: int=int(key);var s2n: bool=n>20;var i: int=n-20 if s2n else n
+		var arr: Array=[]
+		for j in 7: arr.append(Body.prepare(load("res://art/expedition/%snormal%02d_%d.png"%["s2_" if s2n else "",i,j]),128))
+		textures[key]=arr
+	return textures[key]
 
 func open(m,screen: String) -> void:
 	if screen=="explore" and m.scene!="village" and not data.battle.is_empty() and not data.active():
@@ -337,7 +343,7 @@ func battle_art(m,r: Rect2) -> void:
 			var p: float=(t-.55)/.95
 			m._ui_texture_rect(textures.bolt,Rect2(lerpf(x+30,r.position.x+165,p),ground-22,13,5))
 	var key: String=str(b.enemy.id) if b.enemy.id is String else str(int(b.enemy.id))
-	var is_boss: bool=key.ends_with("R");var n: int=int(textures[key].get_height()/4) if is_boss else 128;var base_key: String=key.trim_prefix("S")
+	var is_boss: bool=key.ends_with("R");var n: int=int(enemy_tex(key).get_height()/4) if is_boss else 128;var base_key: String=key.trim_prefix("S")
 	var pose: Vector2i=enemy_pose(b);var alpha: float=1.0
 	if phase=="death": alpha=1.0-smoothstep(1.3,2.2,float(b.phase_time))
 	var display: float=minf(room_h*.94,63) if base_key=="10R" else minf(room_h*.77,49) if is_boss else minf(room_h*.95,76)
@@ -350,7 +356,7 @@ func battle_art(m,r: Rect2) -> void:
 	var visible: Rect2=target.intersection(r)
 	if visible.has_area():
 		var clipped: Rect2=Rect2(source.position+(visible.position-target.position)/display*n,visible.size/display*n)
-		m._ui_texture_rect_region(textures[key] if is_boss else textures[key][pose.x],visible,clipped,Color(1,1,1,alpha))
+		m._ui_texture_rect_region(enemy_tex(key) if is_boss else enemy_tex(key)[pose.x],visible,clipped,Color(1,1,1,alpha))
 	if is_boss and phase=="fight": boss_effects(m,fx,age,Vector2(enemy_x+display/2,ground-display*.5),ground-4,hit_at)
 	if phase!="approach" and int(b.enemy.hp)>0:
 		health_bar(m,Rect2(enemy_x+display/2-18,r.end.y-7,36,4),float(b.enemy.hp),float(b.enemy.max_hp),float(fx.get("enemy_hp_before",b.enemy.hp)) if age<.8 else float(b.enemy.hp),Color("df665a"))

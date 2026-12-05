@@ -295,6 +295,17 @@ func _mark_intro_seen() -> void:
 var progress_loaded := false
 var boot_ready:=false
 
+## 물고기 실루엣은 처음 쓸 때 만든다(시작 때 100마리를 픽셀 단위로 돌리면 폰에서 느리다)
+func fish_silhouette(sp: int) -> Texture2D:
+	if fish_sil[sp]==null:
+		var img: Image=fish_tex[sp].get_image()
+		var sil: = Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
+		for yy in img.get_height():
+			for xx in img.get_width():
+				if img.get_pixel(xx, yy).a > 0.5: sil.set_pixel(xx, yy, Color.WHITE)
+		fish_sil[sp]=ImageTexture.create_from_image(sil)
+	return fish_sil[sp]
+
 func _ready() -> void :
 	get_tree().quit_on_go_back=false
 	get_tree().root.go_back_requested.connect(_handle_back_request)
@@ -341,11 +352,7 @@ func _ready() -> void :
 		fish_tex.append(t)
 		var img: = t.get_image()
 		fish_used.append(img.get_used_rect())
-		var sil: = Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
-		for yy in img.get_height():
-			for xx in img.get_width():
-				if img.get_pixel(xx, yy).a > 0.5: sil.set_pixel(xx, yy, Color.WHITE)
-		fish_sil.append(ImageTexture.create_from_image(sil))
+		fish_sil.append(null)
 		if i < 20:
 			fish_s2.append(load("res://art/fish/s2/l0_%02d.png" % i))
 			fish_s3.append(load("res://art/fish/s3/l0_%02d.png" % i))
@@ -2169,7 +2176,7 @@ func _shadow_fish(c: Vector2, star: int, grade: int, t: float, beh: String, spik
 		var q: = Vector2(hx + ax * ct - lat * st, hy + ax * st + lat * ct)
 		q.x = c.x + (q.x - c.x) * face
 		pts.append(q)
-	var tex: Texture2D = fish_sil[sp]
+	var tex: Texture2D = fish_silhouette(sp)
 	var used: Rect2i = fish_used[sp]
 	var tsz: = tex.get_size()
 	var hw: = maxf(2.5 if alpha < 1.0 else 3.5, L * stretch * used.size.y / float(used.size.x) * 0.5)

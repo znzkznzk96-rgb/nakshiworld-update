@@ -704,7 +704,7 @@ func _draw_museum(m, r: Rect2, y: float) -> void :
 		else:
 			var used: Rect2i = m.fish_used[sp]
 			var size: Vector2 = Vector2(used.size)*minf(44.0/used.size.x,21.0/used.size.y)
-			m._ui_texture_rect_region(m.fish_sil[sp],Rect2(image.get_center()-size/2,size),Rect2(used),Color("3a4946"))
+			m._ui_texture_rect_region(m.fish_silhouette(sp),Rect2(image.get_center()-size/2,size),Rect2(used),Color("3a4946"))
 		m.inventory.label(m,m.FISH_NAME[sp] if known else "???",Vector2(cell.get_center().x,cell.position.y+33),42,8)
 		for g in 5: m._ui_rect(Rect2(cell.position+Vector2(8+g*8,pitch-7),Vector2(6,3)),m._aura_col(g,m.ui_clock*1000,1) if g in seen else Color(0.3,0.25,0.2,0.25))
 		if known: rects.rows.append([cell,"species:%d" % sp])
