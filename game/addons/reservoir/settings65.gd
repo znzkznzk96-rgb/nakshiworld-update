@@ -14,7 +14,7 @@ static func slider(m,x: float,cy: float,w: float,v: float) -> Rect2:
 	return Rect2(x-8,cy-14,w+16,28)
 static func draw(m) -> void:
 	var h: float=m.get_viewport_rect().size.y
-	var H:=214.0 if m.reset_confirm else 374.0
+	var H:=214.0 if m.reset_confirm else 450.0
 	var r:=Rect2(8,maxf(8.0,roundf((h-H)/2.0)),254,H)
 	m._ui_rect(Rect2(-m.ox,0,m.VW+2*m.ox,h),Color(0.04,0.06,0.1,0.84))
 	R.panel(m,r)
@@ -55,11 +55,38 @@ static func draw(m) -> void:
 	var intro:=Rect2(x,y,w,26);button(m,intro,"첫 실행 영상 다시 보기");m.set_rects.intro=intro
 	y+=32
 	var half:=(w-6)/2.0
+	m._text("실험용 지급 (저장됨)",Vector2(x+4,y+8),9,TEAL,false,w)
+	y+=14
+	var grants:=[]
+	for i in GRANTS.size():
+		var gb:=Rect2(x+(i%2)*(half+6),y+(i/2)*30.0,half,24);button(m,gb,GRANTS[i].label);grants.append(gb)
+	m.set_rects.grants=grants
+	y+=62
 	var license:=Rect2(x,y,half,24);button(m,license,"글꼴·라이선스");m.set_rects.license=license
 	var lab:=Rect2(x+half+6,y,half,24);button(m,lab,"테스트 낚시터");m.set_rects.lab=lab
 	y+=34
 	var reset:=Rect2(x+30,y,w-60,24);button(m,reset,"게임 데이터 초기화");m.set_rects.reset=reset
 	m._text("버전 v"+m._ver_name(),Vector2(135,r.end.y-14),9,Color("5a3e28"),true)
+# 실험용 지급: 눌러서 바로 받는다 (설정에서 몇 번이든)
+const GRANTS:=[
+	{"label":"비늘 +100,000","what":"gold","n":100000},
+	{"label":"진주 +100","what":"pearl","n":100},
+	{"label":"강화 혼 +100","what":"souls","n":100},
+	{"label":"어혼 5종 각 +100","what":"elements","n":100},
+]
+static func grant(m,g: Dictionary) -> void:
+	if m.development_preview or m.resetting: return
+	var old_gold: int=m.gold;var old_pearl: int=m.pearl;var old_souls: int=m.souls;var old_el: Array=m.expedition.data.souls.duplicate()
+	match g.what:
+		"gold": m.gold+=int(g.n)
+		"pearl": m.pearl+=int(g.n)
+		"souls": m.souls+=int(g.n)
+		"elements":
+			for i in 5: m.expedition.data.souls[i]+=int(g.n)
+	if m._save_game(): m.show_toast(str(g.label)+" 받았어요",Color("91e8dc"))
+	else:
+		m.gold=old_gold;m.pearl=old_pearl;m.souls=old_souls;m.expedition.data.souls=old_el
+		m.show_toast("저장하지 못했어요. 다시 눌러 주세요")
 static func press(m,pos: Vector2) -> void:
 	if m.set_rects.is_empty(): return
 	if m.reset_confirm:
@@ -77,6 +104,8 @@ static func press(m,pos: Vector2) -> void:
 			else: Input.vibrate_handheld(0)
 			return
 	m.audio_feedback.sound(m,"click",-14)
+	for i in m.set_rects.grants.size():
+		if m.set_rects.grants[i].has_point(pos): grant(m,GRANTS[i]);return
 	if m.set_rects.tut.has_point(pos): m.set_view="book"
 	elif m.set_rects.reset.has_point(pos): m.reset_confirm=true
 	elif m.set_rects.lab.has_point(pos): m.lab.open(m)
