@@ -1,0 +1,7 @@
+{"name": "n04", "before": 1371.0, "after": 1370.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n09", "before": 1370.0, "after": 1369.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n10", "before": 1369.0, "after": 1368.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n11", "before": 1368.0, "after": 1367.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n12", "before": 1367.0, "after": 1366.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n14", "before": 1366.0, "after": 1365.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n17", "before": 1365.0, "after": 1364.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}

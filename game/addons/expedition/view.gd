@@ -5,6 +5,7 @@ var opened: String = ""
 var tab: int = 0
 var explore_tab: int = 0
 var selected_round: int = 1
+var stage_view: int = 0
 var page: int = 0
 var selected: Array = []
 var pair: Array = [0,0]
@@ -61,7 +62,7 @@ const CARD_REGIONS = [Rect2(817,242,239,111),Rect2(1086,242,245,111),Rect2(1086,
 const ROOM_REGIONS = [Rect2(257,285,180,54),Rect2(525,285,181,54),Rect2(528,366,143,60),Rect2(211,183,508,76),Rect2(255,454,140,59),Rect2(531,454,176,59),Rect2(530,540,140,56),Rect2(255,540,181,56),Rect2(257,628,180,56),Rect2(530,645,130,38)]
 const EFILES = ["water","electric","poison","light","dark"]
 const ROLES = {"attack":"공격","defense":"방어","support":"지원"}
-const ROOMS = ["젖은 현관","비어 있는 탈의실","반짝이는 세면대","꺼지지 않는 복도","거울 없는 세면실","잠긴 관리실","물소리 나는 계단","끝없는 여과실","돌아오는 복도","출구를 닮은 문"]
+const ROOMS = ["젖은 현관","비어 있는 탈의실","반짝이는 세면대","꺼지지 않는 복도","거울 없는 세면실","잠긴 관리실","물소리 나는 계단","끝없는 여과실","돌아오는 복도","출구를 닮은 문","미끄러운 입구","텅 빈 샤워실","잠긴 펌프실","물 빠진 얕은 풀","깊은 다이빙 풀","녹슨 사다리 구역","타일 벽 회랑","끝없는 레인","배수구 통로","가라앉은 왕좌"]
 const WALLS = ["24596e","347c74","225f79","956526","3d366f","395472","263d70","1d6a67","704530","2e2352"]
 
 func setup() -> void:
@@ -70,8 +71,8 @@ func setup() -> void:
 	tier3=JSON.parse_string(FileAccess.get_file_as_string("res://art/expedition/tier3/manifest.json"))
 	for id in tier3: textures[id+"_tier3"]=load("res://art/expedition/tier3/%s.png"%id)
 	management.bind(self)
-	for i in 10:
-		var path: String="res://art/expedition/rooms/room%02d.png"%(i+1)
+	for i in 20:
+		var path: String="res://art/expedition/rooms/room%02d.png"%(i+1) if i<10 else "res://art/expedition/rooms2/room%02d.png"%(i-9)
 		if ResourceLoader.exists(path): textures["room%d"%i]=load(path)
 	for kind in ["alchemy","soldier"]: textures["fx_"+kind]=load("res://art/effects/upgrade/%s.png"%kind)
 	for role in ROLES: textures["role_"+role]=load("res://art/ui/roles/%s.png"%role)
@@ -83,6 +84,10 @@ func setup() -> void:
 		textures[str(i)]=[]
 		for j in 7: textures[str(i)].append(preload("res://addons/expedition/opaque_body.gd").prepare(load("res://art/expedition/normal%02d_%d.png"%[i,j]),128))
 	for id in ["3R","5R","7R","10R"]: textures[id]=preload("res://addons/expedition/opaque_body.gd").prepare(load("res://art/expedition/boss%s.png"%id),320 if id=="10R" else 224)
+	for i in range(1,19):
+		textures[str(20+i)]=[]
+		for j in 7: textures[str(20+i)].append(preload("res://addons/expedition/opaque_body.gd").prepare(load("res://art/expedition/s2_normal%02d_%d.png"%[i,j]),128))
+	for id in ["3R","5R","7R","10R"]: textures["S"+id]=preload("res://addons/expedition/opaque_body.gd").prepare(load("res://art/expedition/s2_boss%s.png"%id),128)
 	for e in EFILES: textures[e]=load("res://art/expedition/%s.png"%e)
 	for key in ["menu","screens","route"]: approved[key]=load("res://art/expedition/approved/%s-reference.jpg"%key)
 	for i in 6: approved["menu%d"%i]=atlas(approved.menu,Rect2([90,313,538,769,1005,1230][i],692,210,174))
@@ -95,7 +100,7 @@ func open(m,screen: String) -> void:
 	formation_uid=-1
 	start_notice_until=0.0
 	opened=screen;effect_kind="";page=0;roster_scroll=0;roster_pointer=false;formation_scroll=0;formation_pointer=false;role_filter="all";selected=[];notice="";choosing_slot=-1;m.menu_open=false;m.holding=false
-	selected_round=mini(data.unlocked,maxi(1,selected_round))
+	selected_round=mini(data.unlocked,maxi(1,selected_round));stage_view=(selected_round-1)/10
 	if screen=="explore" and not data.battle.is_empty() and not data.active(): explore_tab=0
 
 func update(m,dt: float) -> void:
@@ -126,6 +131,7 @@ func button(m,key: String,r: Rect2,label: String,enabled: bool=true) -> void:
 		preload("res://addons/reservoir/close_control.gd").draw(m,close);rects[key]=close.grow(3);return
 	m._ui_style_box(m.sb_btn,r)
 	var selected:bool=(key.begins_with("manage_filter:") or key.begins_with("role_filter:")) and key.get_slice(":",1)==role_filter
+	selected=selected or (key.begins_with("stage_page:") and int(key.get_slice(":",1))==stage_view)
 	selected=selected or (key.begins_with("tab:") and int(key.get_slice(":",1))==tab) or (key.begins_with("explore_tab:") and int(key.get_slice(":",1))==explore_tab)
 	m._ui_rect(r.grow(-4),Color("397d78") if selected else (Color("17565d") if enabled else Color("64736e")))
 	m._ui_rect(Rect2(r.position+Vector2(6,5),Vector2(r.size.x-12,2)),Color("82c7b9") if enabled else Color("89968d"))
@@ -212,7 +218,7 @@ func room(m,r: Rect2,index: int) -> void:
 	if data.active() and data.battle.get("phase","")=="approach":
 		var t: float=clampf(float(data.battle.phase_time)/4,0,1)
 		progress=1-pow(1-t,2)
-	var texture: Texture2D=textures.get("room%d"%(index%10),textures["room0"])
+	var texture: Texture2D=textures.get("room%d"%index,textures["room0"])
 	m._ui_texture_rect_region(texture,r,room_window(texture.get_size(),r.size,progress))
 
 func room_window(source: Vector2,viewport: Vector2,progress: float) -> Rect2:
@@ -232,7 +238,8 @@ func skull(m,c: Vector2,king: bool=false) -> void:
 		for x in [-6,-1,4]: m._ui_rect(Rect2(c+Vector2(x,-10),Vector2(2,4)),Color("ffd66f"))
 
 func stage_name(round_no: int) -> String:
-	return "1-%d"%clampi(round_no,1,10)
+	var r: int=clampi(round_no,1,20)
+	return "%d-%d"%[(r-1)/10+1,(r-1)%10+1]
 
 func encounter_name() -> String:
 	return "%d/3전투"%mini(3,int(data.battle.get("index",0))+1)
@@ -328,10 +335,10 @@ func battle_art(m,r: Rect2) -> void:
 			var p: float=(t-.55)/.95
 			m._ui_texture_rect(textures.bolt,Rect2(lerpf(x+30,r.position.x+165,p),ground-22,13,5))
 	var key: String=str(b.enemy.id) if b.enemy.id is String else str(int(b.enemy.id))
-	var is_boss: bool=key.ends_with("R");var n: int=320 if key=="10R" else (224 if is_boss else 128)
+	var is_boss: bool=key.ends_with("R");var n: int=int(textures[key].get_height()/4) if is_boss else 128;var base_key: String=key.trim_prefix("S")
 	var pose: Vector2i=enemy_pose(b);var alpha: float=1.0
 	if phase=="death": alpha=1.0-smoothstep(1.3,2.2,float(b.phase_time))
-	var display: float=minf(room_h*.94,63) if key=="10R" else minf(room_h*.77,49) if is_boss else minf(room_h*.95,76)
+	var display: float=minf(room_h*.94,63) if base_key=="10R" else minf(room_h*.77,49) if is_boss else minf(room_h*.95,76)
 	var enemy_x: float=r.position.x+minf(r.size.x-display-10,145)
 	if phase=="approach": enemy_x+= (r.end.x+2-enemy_x)*(1-smoothstep(0,3.8,float(b.phase_time)))
 	elif phase=="fight" and age<.38: enemy_x-=sin(age/.38*PI)*9
@@ -442,8 +449,10 @@ func draw_explore(m,y: float,bottom: float) -> void:
 			button(m,"claim",Rect2(22,bottom-65,226,29),"보상 받고 편성으로")
 		return
 	# Ten distinct approved room cards; the route follows the reference's zigzag.
-	m._text("저수지 탐사 노선도",Vector2(21,y+9),10,Color("382619"),false,164)
-	m._text("%d / 10 돌파"%data.completed.size(),Vector2(218,y+9),8,Color("6c553b"),true,62)
+	var base: int=stage_view*10
+	for i in 2: button(m,"stage_page:%d"%i,Rect2(17+i*62,y-1,58,17),"%d단계"%(i+1),i==0 or data.unlocked>=11)
+	management.select(m,Rect2(17+stage_view*62,y-1,58,17))
+	m._text("%d / 10 돌파"%data.completed.filter(func(r): return r>base and r<=base+10).size(),Vector2(218,y+9),8,Color("6c553b"),true,62)
 	var tile_h: float=clampf((bottom-y-73)/5,34,72)
 	var map_y: float=y+18
 	var boxes: Array=[]
@@ -454,9 +463,14 @@ func draw_explore(m,y: float,bottom: float) -> void:
 		m._ui_line(boxes[idx].get_center(),boxes[idx+1].get_center(),Color("6d391a"),1)
 	for idx in 10:
 		var r: Rect2=boxes[idx]
-		m._ui_texture_rect_region(approved.route,r,CARD_REGIONS[idx])
-		if idx+1>data.unlocked: m._ui_rect(r.grow(-3),Color(.04,.06,.09,.53))
-		if idx+1==selected_round:
+		if stage_view==0: m._ui_texture_rect_region(approved.route,r,CARD_REGIONS[idx])
+		else:
+			room(m,r,base+idx)
+			m._ui_rect(Rect2(r.position,Vector2(r.size.x,13)),Color(.04,.06,.09,.62))
+			m._text("%s %s"%[stage_name(base+idx+1),ROOMS[base+idx]],r.position+Vector2(r.size.x/2,10),8,Color("fff0d1"),true,r.size.x-6)
+			if idx+1 in [3,5,7,10]: skull(m,Vector2(r.end.x-11,r.end.y-9),idx==9)
+		if base+idx+1>data.unlocked: m._ui_rect(r.grow(-3),Color(.04,.06,.09,.53))
+		if base+idx+1==selected_round:
 			management.select(m,r)
 			# 선택한 방은 박동하는 금빛 네모 테두리로 또렷하게 빛나게 한다
 			var pulse: float=0.5+0.5*sin(m.ui_clock*5.0)
@@ -464,7 +478,7 @@ func draw_explore(m,y: float,bottom: float) -> void:
 			m._ui_rect(r.grow(2),Color(1.0,0.93,0.62,0.55+0.45*pulse),false,2.0)
 			m._ui_rect(r.grow(-3),Color(1.0,1.0,0.85,0.35+0.4*pulse),false,1.0)
 			for corner in [r.position,r.position+Vector2(r.size.x-4,0),r.end-Vector2(4,4),r.position+Vector2(0,r.size.y-4)]: m._ui_rect(Rect2(corner,Vector2(4,4)),Color("a7fff0"),false,1)
-		rects["round:%d"%(idx+1)]=r
+		rects["round:%d"%(base+idx+1)]=r
 	var remaining: int=maxi(0,ceili(data.recovery_until-Time.get_unix_time_from_system()))
 	m._text("편성 %d/3 · 병사 배치 탭에서 변경"%data.team.size(),Vector2(135,bottom-49),8,Color("6c553b"),true,232)
 	primary(m,"start",Rect2(18,bottom-35,234,27),"회복 중 %d초"%remaining if remaining>0 else "탐험 보내기 · "+stage_name(selected_round),data.team.size()==3 and remaining==0)
@@ -654,7 +668,13 @@ func press(m,pos: Vector2) -> void:
 	if key=="prev": page=maxi(0,page-1);return
 	if key=="next": page+=1;return
 	if key=="minimize": opened="";m.start_trans("village") if m.scene!="village" else m.play("ui");return
-	if key.begins_with("round:"):
+	if key.begins_with("stage_page:"):
+		var n: int=int(key.split(":")[1])
+		if n==1 and data.unlocked<11:
+			notice="1단계 10방을 먼저 돌파하세요";notice_title="아직 열리지 않았어요";start_notice_until=m.ui_clock+2.5
+		else:
+			stage_view=n;selected_round=mini(data.unlocked,clampi(selected_round,n*10+1,n*10+10))
+	elif key.begins_with("round:"):
 		var n: int=int(key.split(":")[1])
 		if n<=data.unlocked: selected_round=n
 		else:
@@ -1029,9 +1049,9 @@ func result_copy() -> Dictionary:
 		"win":win,
 		"heading":"탐험 성공" if win else "탐험 실패",
 		"stage":"%s · %s"%[stage_name(round_no),ROOMS[round_no-1]],
-		"message":("첫 돌파! 길이 열렸어요" if first and round_no<10 else "모든 탐사 구역을 돌파했어요" if first else "무사히 탐험을 마쳤어요") if win else ("마지막 적에게 막혔어요" if cleared==2 else "탐험대가 돌아왔어요"),
+		"message":("첫 돌파! 길이 열렸어요" if first and round_no<20 else "모든 탐사 구역을 돌파했어요" if first else "무사히 탐험을 마쳤어요") if win else ("마지막 적에게 막혔어요" if cleared==2 else "탐험대가 돌아왔어요"),
 		"record":reward if win else "처치한 적 %d / 3"%cleared,
-		"note":("다음 탐사 구역 %s 개방"%stage_name(round_no+1) if first and round_no<10 else "탐험대가 무사히 돌아왔어요") if win else ("획득 "+reward if int(b.reward)>0 else "병사를 강화하거나 편성을 바꿔 보세요")}
+		"note":("다음 탐사 구역 %s 개방"%stage_name(round_no+1) if first and round_no<20 else "탐험대가 무사히 돌아왔어요") if win else ("획득 "+reward if int(b.reward)>0 else "병사를 강화하거나 편성을 바꿔 보세요")}
 
 func draw_expedition_result(m,h: float) -> void:
 	var c: Dictionary=result_copy();var b: Dictionary=data.battle

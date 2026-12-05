@@ -1,0 +1,4 @@
+{"name": "n18", "before": 1358.0, "after": 1357.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n15", "before": 1357.0, "after": 1356.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n16", "before": 1356.0, "after": 1355.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "b3R", "before": 1355.0, "after": 1354.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
