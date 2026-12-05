@@ -726,13 +726,13 @@ func press(m,pos: Vector2) -> void:
 		var old: Dictionary=data.serialize().duplicate(true);var old_gold: int=m.gold
 		var reward: Dictionary=data.claim()
 		if not reward.is_empty():
-			m.gold+=int(reward.gold);notice="%d비늘 · 어혼 주머니 %d개 획득"%[reward.gold,reward.get("pouches",0)]
+			m.gold+=int(reward.gold);notice=""
 			if not m._save_game():
 				data.restore(old);m.gold=old_gold;notice="저장하지 못했어요. 보상을 다시 받아 주세요."
 			else:
 				explore_tab=1;choosing_slot=-1;formation_scroll=0
 				if old.battle.status!="win" and int(reward.gold)==0: notice="병사 배치를 바꿔 다시 도전해 보세요"
-			m.show_toast(notice,Color("ffdc96"))
+			if notice!="": m.show_toast(notice,Color("ffdc96"))
 		return
 	elif key.begins_with("tab:"): tab=int(key.split(":")[1]);page=0;roster_scroll=0;roster_pointer=false;selected=[]
 	elif key.begins_with("element:"): pair[pair_slot]=int(key.split(":")[1]);pair_slot=1-pair_slot

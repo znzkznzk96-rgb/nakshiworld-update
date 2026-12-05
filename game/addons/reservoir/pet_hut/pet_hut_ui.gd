@@ -913,6 +913,7 @@ func _draw_box_tab(body: Rect2) -> void:
 	draw_texture_rect_region(tex2, Rect2(dr.position + Vector2(6 + floorf((36 - th2) / 2.0), 8 + floorf((36 - th2) / 2.0)), Vector2(th2, th2)), Rect2(0, 0, th2, th2), t2)
 	_txt("%s (%s)" % [NAME[box_sel], GRADE_NAME[grade_of(box_sel)]], dr.position + Vector2(48, 20), 9, INK, false, 110)
 	_txt("보유 %d · 시간당 진주 %.2f" % [have2, RATE[grade_of(box_sel)]] if have2 >= 1 else "아직 없는 펫이에요", dr.position + Vector2(48, 38), 9, MUTED, false, 170)
+	if have2 >= 1: _txt("대표 능력: " + PetEffects.desc(box_sel), dr.position + Vector2(48, 50), 8, Color("2f8f84"), false, 172)
 	var eq := equipped.has(box_sel)
 	var ok1 := have2 >= 1
 	var b1 := Rect2(dr.position.x + 6, dr.position.y + 62, 68, 26)
