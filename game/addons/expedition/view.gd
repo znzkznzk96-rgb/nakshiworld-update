@@ -452,7 +452,7 @@ func draw_explore(m,y: float,bottom: float) -> void:
 	var base: int=stage_view*10
 	m._text("저수지 탐사 노선도" if stage_view==0 else "수영장 탐사 노선도",Vector2(21,y+9),10,Color("382619"),false,164)
 	m._text("%d / 10 돌파"%data.completed.filter(func(r): return r>base and r<=base+10).size(),Vector2(218,y+9),8,Color("6c553b"),true,62)
-	var tile_h: float=clampf((bottom-y-98)/5,34,72)
+	var tile_h: float=clampf((bottom-y-106)/5,34,72)
 	var map_y: float=y+18
 	var boxes: Array=[]
 	for idx in range(10):
@@ -474,9 +474,9 @@ func draw_explore(m,y: float,bottom: float) -> void:
 			for corner in [r.position,r.position+Vector2(r.size.x-4,0),r.end-Vector2(4,4),r.position+Vector2(0,r.size.y-4)]: m._ui_rect(Rect2(corner,Vector2(4,4)),Color("a7fff0"),false,1)
 		rects["round:%d"%(base+idx+1)]=r
 	var remaining: int=maxi(0,ceili(data.recovery_until-Time.get_unix_time_from_system()))
-	button(m,"stage_prev",Rect2(17,bottom-76,44,16),"<",stage_view>0)
-	button(m,"stage_next",Rect2(209,bottom-76,44,16),">",stage_view<1 and data.unlocked>=11)
-	m._text("%d / 2"%(stage_view+1),Vector2(135,bottom-65),10,Color("382619"),true,140)
+	button(m,"stage_prev",Rect2(17,bottom-84,44,25),"<",stage_view>0)
+	button(m,"stage_next",Rect2(209,bottom-84,44,25),">",stage_view<1 and data.unlocked>=11)
+	m._text("%d / 2"%(stage_view+1),Vector2(135,bottom-67),11,Color("382619"),true,140)
 	m._text("편성 %d/3 · 병사 배치 탭에서 변경"%data.team.size(),Vector2(135,bottom-49),8,Color("6c553b"),true,232)
 	primary(m,"start",Rect2(18,bottom-35,234,27),"회복 중 %d초"%remaining if remaining>0 else "탐험 보내기 · "+stage_name(selected_round),data.team.size()==3 and remaining==0)
 
