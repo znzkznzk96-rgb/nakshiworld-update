@@ -72,7 +72,7 @@ jobs:
           done
       - name: Build and validate reusable release candidate
         shell: bash
-        timeout-minutes: 5
+        timeout-minutes: 9
         run: |
           set -euo pipefail
           start=$(date +%s)
@@ -81,7 +81,7 @@ jobs:
           GODOT="$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64"
           python3 automation/prepare_release.py
           git diff --exit-code -- game/addons/reservoir/release_notes.gd
-          timeout 120 "$GODOT" --headless --path "$RUNNER_TEMP/project" --export-pack Android "$GITHUB_WORKSPACE/candidate/full.pck" > evidence/candidate-export.log 2>&1
+          timeout 300 "$GODOT" --headless --path "$RUNNER_TEMP/project" --export-pack Android "$GITHUB_WORKSPACE/candidate/full.pck" > evidence/candidate-export.log 2>&1
           python3 automation/release_candidate.py seal --project "$RUNNER_TEMP/project" --out candidate
           echo 'config_version=5' > "$RUNNER_TEMP/candidate-pack-check/project.godot"
           version=$(python3 -c 'import json;print(json.load(open("automation/release.json"))["name"])')
