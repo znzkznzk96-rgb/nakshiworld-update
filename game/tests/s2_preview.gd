@@ -17,10 +17,20 @@ func run() -> void:
 	root.content_scale_size=Vector2i(270,540);root.size=Vector2i(540,1080);await process_frame
 	v.open(m,"explore");await capture(m,out,"route2")
 	v.stage_view=0;await capture(m,out,"route1")
+	var ev=InputEventMouseButton.new();ev.button_index=MOUSE_BUTTON_LEFT;ev.device=0
+	ev.pressed=true;ev.position=Vector2(200,300);v.input_event(m,ev);ev=InputEventMouseButton.new();ev.button_index=MOUSE_BUTTON_LEFT;ev.pressed=false;ev.position=Vector2(60,310);v.input_event(m,ev)
+	print("swipe left -> stage_view=",v.stage_view)
+	await capture(m,out,"route_swiped")
+	ev=InputEventMouseButton.new();ev.button_index=MOUSE_BUTTON_LEFT;ev.pressed=true;ev.position=Vector2(60,300);v.input_event(m,ev);ev=InputEventMouseButton.new();ev.button_index=MOUSE_BUTTON_LEFT;ev.pressed=false;ev.position=Vector2(200,305);v.input_event(m,ev)
+	print("swipe right -> stage_view=",v.stage_view)
+	d.unlocked=5;v.turn_page(m,1);print("locked ->",v.stage_view);d.unlocked=20
 	v.stage_view=1
 	for r in [11,13,15,17,18,20]:
 		d.battle={};d.recovery_until=0;d.start(r,Time.get_unix_time_from_system());d.battle.index=2 if r in [13,15,17,20] else 0;d.battle.cleared=d.battle.index;d.spawn_enemy();d.battle.phase="fight";d.battle.clock=.3
 		v.open(m,"explore");await capture(m,out,"battle_%d"%r)
 	d.battle.phase="fight";d.battle.clock=.7;await capture(m,out,"battle_20_attack")
+	var uid=d.battle.fighters[0].uid
+	d.battle.fx={"age":.55,"hit_uid":uid,"incoming":120,"front_hp_before":100};await capture(m,out,"boss_hit_player")
+	d.battle.fx={"age":.2,"attacks":[],"outgoing":300};await capture(m,out,"boss_hit_by")
 	m.audio_feedback.dispose();m.queue_free();await process_frame
 	print("S2_PREVIEW ok");quit()

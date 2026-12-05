@@ -74,6 +74,7 @@ func setup() -> void:
 	for i in 20:
 		var path: String="res://art/expedition/rooms/room%02d.png"%(i+1) if i<10 else "res://art/expedition/rooms2/room%02d.png"%(i-9)
 		if ResourceLoader.exists(path): textures["room%d"%i]=load(path)
+	textures["bfx_spark"]=load("res://art/rhythm/fx/hit-spark.png");textures["bfx_crit"]=load("res://art/rhythm/fx/crit-hit.png");textures["bfx_splash"]=load("res://art/expedition/fx/splash.png")
 	for kind in ["alchemy","soldier"]: textures["fx_"+kind]=load("res://art/effects/upgrade/%s.png"%kind)
 	for role in ROLES: textures["role_"+role]=load("res://art/ui/roles/%s.png"%role)
 	for u in data.catalog.soldiers:
@@ -296,7 +297,7 @@ func battle_art(m,r: Rect2) -> void:
 	var fx: Dictionary=b.get("fx",{});var age: float=float(fx.get("age",99))
 	var ground: float=r.end.y-9   # 체력 막대를 발밑(아래 7px)에 두기 위해 땅을 조금 올린다
 	var room_h: float=r.size.y-7
-	var front_uid: int=-1
+	var front_uid: int=-1;var hit_at: Vector2=Vector2.ZERO
 	for fighter in b.fighters:
 		if int(fighter.hp)>0: front_uid=int(fighter.uid);break
 	for i in b.fighters.size():
@@ -316,6 +317,7 @@ func battle_art(m,r: Rect2) -> void:
 		if phase=="approach": x-=8*(1-minf(1,float(b.phase_time)/4.0))
 		var fh:float=lane.major
 		if phase=="approach": effect.y+=sin(float(b.phase_time)*12+i)*1.5
+		if int(fx.get("hit_uid",-1))==int(f.uid): hit_at=Vector2(x+20,ground-fh/2)
 		battle_sprite(m,int(f.id),Rect2(x+20-fh/2,ground-fh+float(effect.y),fh,fh),frame,float(effect.alpha),star,r)
 		if int(fx.get("hit_uid",-1))==int(f.uid) and age>=.38 and age<1.08:
 			floating_value(m,Vector2(x+20,ground-fh+10),"-%d"%int(fx.get("incoming",0)),Color("ff706b"),age-.38)
@@ -342,12 +344,14 @@ func battle_art(m,r: Rect2) -> void:
 	var enemy_x: float=r.position.x+minf(r.size.x-display-10,145)
 	if phase=="approach": enemy_x+= (r.end.x+2-enemy_x)*(1-smoothstep(0,3.8,float(b.phase_time)))
 	elif phase=="fight" and age<.38: enemy_x-=sin(age/.38*PI)*9
+	if is_boss and phase=="fight" and age>=.38 and age<.7: enemy_x+=sin(age*110)*1.6
 	var source: Rect2=Rect2(pose.x*n if is_boss else 0,pose.y*n,n,n)
 	var target: Rect2=Rect2(enemy_x,ground-display,display,display)
 	var visible: Rect2=target.intersection(r)
 	if visible.has_area():
 		var clipped: Rect2=Rect2(source.position+(visible.position-target.position)/display*n,visible.size/display*n)
 		m._ui_texture_rect_region(textures[key] if is_boss else textures[key][pose.x],visible,clipped,Color(1,1,1,alpha))
+	if is_boss and phase=="fight": boss_effects(m,fx,age,Vector2(enemy_x+display/2,ground-display*.5),ground-4,hit_at)
 	if phase!="approach" and int(b.enemy.hp)>0:
 		health_bar(m,Rect2(enemy_x+display/2-18,r.end.y-7,36,4),float(b.enemy.hp),float(b.enemy.max_hp),float(fx.get("enemy_hp_before",b.enemy.hp)) if age<.8 else float(b.enemy.hp),Color("df665a"))
 	if fx.has("attacks") or not b.get("skill_popups",[]).is_empty():
@@ -368,6 +372,22 @@ func battle_art(m,r: Rect2) -> void:
 		skill_feedback.draw_caster(m,data,f,lane.skill.get_center(),10,skill_feedback.cue(data,f))
 
 
+
+# 보스 전용 연출: 공격 때 발밑 물보라 + 맞은 병사에게 치명 타격, 병사가 때릴 때 보스에게 타격 불꽃 (pixelfx, MIT)
+func fx_frame(m,key: String,center: Vector2,age: float,cols: int,fw: int,fh: int,frames: int,sc: float) -> void:
+	var i: int=int(age*30.0)
+	if age<0 or i>=frames: return
+	var size: Vector2=Vector2(fw,fh)*sc
+	m._ui_texture_rect_region(textures[key],Rect2(center-size*.5,size),Rect2(Vector2(i%cols,i/cols)*Vector2(fw,fh),Vector2(fw,fh)),Color(1,1,1,1))
+
+func boss_effects(m,fx: Dictionary,age: float,center: Vector2,feet: float,hit_at: Vector2) -> void:
+	if fx.has("hit_uid"):
+		fx_frame(m,"bfx_splash",Vector2(center.x,feet-16),age,7,176,100,76,.8)
+		if hit_at!=Vector2.ZERO:
+			fx_frame(m,"bfx_crit",hit_at,age-.38,5,216,136,28,.5)
+			fx_frame(m,"bfx_spark",hit_at,age-.38,4,136,80,16,.55)
+	elif fx.has("attacks") or fx.has("outgoing"):
+		fx_frame(m,"bfx_spark",center,age,4,136,80,16,.7)
 
 func TICK_LENGTH() -> float: return 1.5
 
