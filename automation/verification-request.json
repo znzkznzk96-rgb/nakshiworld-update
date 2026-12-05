@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "461f0e85fbb208d60d0752fdea5739e53c1a95d4",
-  "reason": "v1.95 공개: 후보 PCK 검사 몬스터 수 44로 수정 후 재검증",
-  "requested_at": "2026-12-05T04:15:11.417472+00:00"
+  "source_before_request": "636101520bae3273d96101dc6f6597e6e683f7c5",
+  "reason": "v1.95 공개: 병사 스킬 기준 파일 갱신 후 재검증",
+  "requested_at": "2026-12-05T04:43:49.267217+00:00"
 }
