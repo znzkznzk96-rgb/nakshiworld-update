@@ -105,7 +105,8 @@ var arrival_count: = 0
 var arrived: = false
 var town_time: = 0.0
 
-func setup(coop: bool=false) -> void :
+var coop:=false   # 시작 때만 true: 준비 작업을 여러 프레임에 나눠 한다
+func setup() -> void :
 	visitors.setup()
 	if coop: await Engine.get_main_loop().process_frame
 	enhancement.setup()

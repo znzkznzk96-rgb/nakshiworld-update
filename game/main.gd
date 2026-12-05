@@ -383,7 +383,8 @@ func _ready() -> void :
 	_load_game()
 	tour.setup(self)
 	tex_sign = load("res://art/ui/title_sign.png")
-	await V.setup(cooperative_boot)
+	V.set("coop",cooperative_boot)
+	await V.setup()
 	if cooperative_boot:await get_tree().process_frame
 	await expedition.setup(cooperative_boot)
 	if cooperative_boot:await get_tree().process_frame
