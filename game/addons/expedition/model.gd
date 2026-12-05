@@ -5,17 +5,17 @@ const TIER_SKILLS = preload("res://addons/expedition/tier_skills.gd")
 const TICK = 1.5
 const POWER = 0.2
 const BALANCE_REVISION = 2
-const ENEMY_ATTACK_SCALE = [3.0,3.5,3.2,5.0,2.5,4.5,1.5,3.5,3.5,1.0]
+const ENEMY_ATTACK_SCALE = [3.0,3.5,3.2,5.0,2.5,4.5,1.5,3.5,3.5,1.0,3.0,3.5,3.2,5.0,2.5,4.5,1.5,3.5,3.5,1.0]
 # 리비전 2부터: 1성 스킬 추가 후 쉬워진 탐험을 후반 라운드 위주로 상향(진행 중 전투는 기존 수치 유지)
-const ENEMY_ATTACK_BOOST = [1.0,1.0,1.0,1.0,1.05,1.05,1.1,1.1,1.2,1.4]
-const ENEMY_HP_BOOST = [1.0,1.0,1.0,1.0,1.05,1.1,1.15,1.2,1.3,1.8]
+const ENEMY_ATTACK_BOOST = [1.0,1.0,1.0,1.0,1.05,1.05,1.1,1.1,1.2,1.4,1.0,1.0,1.62,1.56,1.58,1.30,1.68,1.27,1.33,1.12]
+const ENEMY_HP_BOOST = [1.0,1.0,1.0,1.0,1.05,1.1,1.15,1.2,1.3,1.8,1.0,1.0,1.62,1.56,1.58,1.36,1.76,1.52,1.76,5.02]
 const START_SHIELD_RATIO = 0.044
 const POUCH_DROP_CHANCE = 0.25
 const POUCH_PRICE = 500
-const FIRST_GOLD = [200,300,500,800,1200,1800,2500,3500,4500,6000]
-const REPEAT_GOLD = [10,15,25,35,50,65,85,110,140,180]
-const FIRST_POUCHES = [1,1,2,1,3,1,4,1,1,5]
-const BOSS_POUCH_CHANCE = {3:0.05,5:0.08,7:0.12,10:0.20}
+const FIRST_GOLD = [200,300,500,800,1200,1800,2500,3500,4500,6000,1000,1500,2500,4000,6000,9000,12500,17500,22500,30000]
+const REPEAT_GOLD = [10,15,25,35,50,65,85,110,140,180,50,75,125,175,250,325,425,550,700,900]
+const FIRST_POUCHES = [1,1,2,1,3,1,4,1,1,5,2,2,3,2,4,2,5,2,2,6]
+const BOSS_POUCH_CHANCE = {3:0.05,5:0.08,7:0.12,10:0.20,13:0.05,15:0.08,17:0.12,20:0.20}
 var pouches: int = 0
 const TRAINING = [0.70,0.80,0.90,1.0]
 const TRAINING_GOLD = [[100,200,400],[2000,4000,8000],[32000,64000,128000]]
@@ -65,9 +65,9 @@ func restore(d: Dictionary) -> void:
 	next_uid=maxi(next_uid,int(d.get("next_uid",1)))
 	for uid in d.get("team",[]):
 		if team.size()<3 and not int(uid) in team and not unit(int(uid)).is_empty(): team.append(int(uid))
-	unlocked=clampi(int(d.get("unlocked",1)),1,10)
+	unlocked=clampi(int(d.get("unlocked",1)),1,20)
 	for r in d.get("completed",[]):
-		if int(r) in range(1,11) and not int(r) in completed: completed.append(int(r))
+		if int(r) in range(1,21) and not int(r) in completed: completed.append(int(r))
 	pending=d.get("pending",{}).duplicate(true)
 	battle=d.get("battle",{}).duplicate(true)
 	recovery_until=maxf(0,float(d.get("recovery_until",0)))
@@ -339,7 +339,7 @@ func finish(win: bool,now: float=0) -> void:
 		elif win and float(battle.get("repeat_pouch_roll",1.0))<float(BOSS_POUCH_CHANCE.get(int(battle.round),0.0)): battle.pouch_reward=1
 	if win: battle.progress=100.0
 	if win:
-		unlocked=mini(10,maxi(unlocked,int(battle.round)+1))
+		unlocked=mini(20,maxi(unlocked,int(battle.round)+1))
 		if int(battle.round) not in completed:
 			completed.append(int(battle.round))
 			if int(battle.get("reward_revision",0))==0: battle.reward+=20*int(battle.round)

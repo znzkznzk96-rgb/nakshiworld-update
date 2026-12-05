@@ -11,7 +11,7 @@ func _initialize() -> void:
 	assert(load("res://addons/reservoir/personal_dex.gd")!=null,"personal dex exported")
 	assert(load("res://sfx/village/village.ogg").get_length()>60.0,"v1.60 village music exported")
 	var expedition=load("res://addons/expedition/view.gd").new();expedition.setup()
-	assert(expedition.data.catalog.soldiers.size()==15 and expedition.data.catalog.enemies.size()==22,"battle catalog exported")
+	assert(expedition.data.catalog.soldiers.size()==15 and expedition.data.catalog.enemies.size()==44,"battle catalog exported")
 	for texture in expedition.textures.values():
 		if texture is Array:
 			for frame in texture: assert(frame is Texture2D,"normal frame exported")
