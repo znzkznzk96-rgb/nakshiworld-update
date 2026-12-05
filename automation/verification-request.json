@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "76ae3c7b9df43865603f30700129285e0d43ab4a",
-  "reason": "v1.95 공개: 검증 워크플로 수정(굽기 260, 내보내기 300초) 후 재검증",
-  "requested_at": "2026-12-05T03:58:28.171417+00:00"
+  "source_before_request": "1dc643524895bfd984722389b45f790b34d5225d",
+  "reason": "v1.95 공개: 후보 PCK 확인 시간 제한 상향 후 재검증",
+  "requested_at": "2026-12-05T04:07:07.644509+00:00"
 }
