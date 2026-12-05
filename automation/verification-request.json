@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "427d1cb106d44c34d1762783ae4964a9c59d4154",
-  "reason": "v1.94 공개 전 최종 검증(마을 시간대 연출)",
-  "requested_at": "2026-12-04T22:02:00.817263+00:00"
+  "source_before_request": "76ae3c7b9df43865603f30700129285e0d43ab4a",
+  "reason": "v1.95 공개: 검증 워크플로 수정(굽기 260, 내보내기 300초) 후 재검증",
+  "requested_at": "2026-12-05T03:58:28.171417+00:00"
 }
