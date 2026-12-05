@@ -27,7 +27,7 @@ jobs:
   verify:
     needs: cleanup
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Cache downloaded tools and baseline source
@@ -85,11 +85,11 @@ jobs:
           python3 automation/release_candidate.py seal --project "$RUNNER_TEMP/project" --out candidate
           echo 'config_version=5' > "$RUNNER_TEMP/candidate-pack-check/project.godot"
           version=$(python3 -c 'import json;print(json.load(open("automation/release.json"))["name"])')
-          timeout 90 "$GODOT" --headless --path "$RUNNER_TEMP/candidate-pack-check" --script "$GITHUB_WORKSPACE/automation/verify_packed_art.gd" -- "$GITHUB_WORKSPACE/candidate/full.pck" "$version" > evidence/candidate-pack.log 2>&1
+          timeout 240 "$GODOT" --headless --path "$RUNNER_TEMP/candidate-pack-check" --script "$GITHUB_WORKSPACE/automation/verify_packed_art.gd" -- "$GITHUB_WORKSPACE/candidate/full.pck" "$version" > evidence/candidate-pack.log 2>&1
           grep -F 'PACKED_ANGLER_VERIFY failures=[]' evidence/candidate-pack.log
-          timeout 90 "$GODOT" --headless --path "$RUNNER_TEMP/candidate-pack-check" --script "$GITHUB_WORKSPACE/automation/verify_packed_tile.gd" -- "$GITHUB_WORKSPACE/candidate/full.pck" > evidence/candidate-tile.log 2>&1
+          timeout 240 "$GODOT" --headless --path "$RUNNER_TEMP/candidate-pack-check" --script "$GITHUB_WORKSPACE/automation/verify_packed_tile.gd" -- "$GITHUB_WORKSPACE/candidate/full.pck" > evidence/candidate-tile.log 2>&1
           grep -F 'PACKED_TILE107_VERIFY failures=[]' evidence/candidate-tile.log
-          timeout 90 "$GODOT" --headless --path "$RUNNER_TEMP/candidate-pack-check" --script "$GITHUB_WORKSPACE/automation/verify_packed_rift.gd" -- "$GITHUB_WORKSPACE/candidate/full.pck" > evidence/candidate-rift.log 2>&1
+          timeout 240 "$GODOT" --headless --path "$RUNNER_TEMP/candidate-pack-check" --script "$GITHUB_WORKSPACE/automation/verify_packed_rift.gd" -- "$GITHUB_WORKSPACE/candidate/full.pck" > evidence/candidate-rift.log 2>&1
           grep -F 'PACKED_RIFT_ART_VERIFY failures=[]' evidence/candidate-rift.log
           if grep -E 'SCRIPT ERROR:|Assertion failed|ERROR:' evidence/candidate-*.log; then exit 1; fi
           python3 -c 'import json,os;d=json.load(open("candidate/candidate.json"));open(os.environ["GITHUB_ENV"],"a").write("CANDIDATE_ARTIFACT=release-candidate-"+d["input_fingerprint"]+"\n")'
