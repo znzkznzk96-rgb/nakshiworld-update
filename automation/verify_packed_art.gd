@@ -12,6 +12,8 @@ func _initialize() -> void:
 	assert(load("res://sfx/village/village.ogg").get_length()>60.0,"v1.60 village music exported")
 	var expedition=load("res://addons/expedition/view.gd").new();expedition.setup()
 	assert(expedition.data.catalog.soldiers.size()==15 and expedition.data.catalog.enemies.size()==44,"battle catalog exported")
+	for key in range(1,19): expedition.enemy_tex(str(key));expedition.enemy_tex(str(20+key))   # 적 그림은 처음 쓸 때 불러오므로 여기서 모두 확인
+	for id in ["3R","5R","7R","10R"]: expedition.enemy_tex(id);expedition.enemy_tex("S"+id)
 	for texture in expedition.textures.values():
 		if texture is Array:
 			for frame in texture: assert(frame is Texture2D,"normal frame exported")
