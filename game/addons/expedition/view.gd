@@ -132,7 +132,6 @@ func button(m,key: String,r: Rect2,label: String,enabled: bool=true) -> void:
 		preload("res://addons/reservoir/close_control.gd").draw(m,close);rects[key]=close.grow(3);return
 	m._ui_style_box(m.sb_btn,r)
 	var selected:bool=(key.begins_with("manage_filter:") or key.begins_with("role_filter:")) and key.get_slice(":",1)==role_filter
-	selected=selected or (key.begins_with("stage_page:") and int(key.get_slice(":",1))==stage_view)
 	selected=selected or (key.begins_with("tab:") and int(key.get_slice(":",1))==tab) or (key.begins_with("explore_tab:") and int(key.get_slice(":",1))==explore_tab)
 	m._ui_rect(r.grow(-4),Color("397d78") if selected else (Color("17565d") if enabled else Color("64736e")))
 	m._ui_rect(Rect2(r.position+Vector2(6,5),Vector2(r.size.x-12,2)),Color("82c7b9") if enabled else Color("89968d"))
@@ -451,11 +450,9 @@ func draw_explore(m,y: float,bottom: float) -> void:
 		return
 	# Ten distinct approved room cards; the route follows the reference's zigzag.
 	var base: int=stage_view*10
-	m._text("저수지 탐사 노선도" if stage_view==0 else "수영장 탐사 노선도",Vector2(21,y+9),10,Color("382619"),false,100)
-	for i in 2: button(m,"stage_page:%d"%i,Rect2(114+i*38,y,36,16),"%d단계"%(i+1),i==0 or data.unlocked>=11)
-	management.select(m,Rect2(114+stage_view*38,y,36,16))
+	m._text("저수지 탐사 노선도" if stage_view==0 else "수영장 탐사 노선도",Vector2(21,y+9),10,Color("382619"),false,164)
 	m._text("%d / 10 돌파"%data.completed.filter(func(r): return r>base and r<=base+10).size(),Vector2(218,y+9),8,Color("6c553b"),true,62)
-	var tile_h: float=clampf((bottom-y-73)/5,34,72)
+	var tile_h: float=clampf((bottom-y-98)/5,34,72)
 	var map_y: float=y+18
 	var boxes: Array=[]
 	for idx in range(10):
@@ -477,6 +474,9 @@ func draw_explore(m,y: float,bottom: float) -> void:
 			for corner in [r.position,r.position+Vector2(r.size.x-4,0),r.end-Vector2(4,4),r.position+Vector2(0,r.size.y-4)]: m._ui_rect(Rect2(corner,Vector2(4,4)),Color("a7fff0"),false,1)
 		rects["round:%d"%(base+idx+1)]=r
 	var remaining: int=maxi(0,ceili(data.recovery_until-Time.get_unix_time_from_system()))
+	button(m,"stage_prev",Rect2(17,bottom-76,44,16),"<",stage_view>0)
+	button(m,"stage_next",Rect2(209,bottom-76,44,16),">",stage_view<1 and data.unlocked>=11)
+	m._text("%d / 2"%(stage_view+1),Vector2(135,bottom-65),10,Color("382619"),true,140)
 	m._text("편성 %d/3 · 병사 배치 탭에서 변경"%data.team.size(),Vector2(135,bottom-49),8,Color("6c553b"),true,232)
 	primary(m,"start",Rect2(18,bottom-35,234,27),"회복 중 %d초"%remaining if remaining>0 else "탐험 보내기 · "+stage_name(selected_round),data.team.size()==3 and remaining==0)
 
@@ -600,10 +600,19 @@ func input_event(m,e: InputEvent) -> bool:
 				for i in data.team.size():
 					if rects.get("slot:%d"%i,Rect2()).has_point(pos):
 						var uid=data.team[drag_slot];data.team[drag_slot]=data.team[i];data.team[i]=uid;m._save_game();break
+			elif opened=="explore" and explore_tab==0 and data.battle.is_empty() and absf(pos.x-drag_start.x)>40 and absf(pos.x-drag_start.x)>2.0*absf(pos.y-drag_start.y):
+				turn_page(m,-1 if pos.x>drag_start.x else 1)
 			else: press(m,pos)
 			drag_slot=-1
 	elif e is InputEventMouseMotion: drag_pos=e.position-Vector2(m.ox,0)
 	return true
+
+func turn_page(m,step: int) -> void:
+	var n: int=clampi(stage_view+step,0,1)
+	if n==stage_view: return
+	if n==1 and data.unlocked<11:
+		notice="1단계 10방을 먼저 돌파하세요";notice_title="아직 열리지 않았어요";start_notice_until=m.ui_clock+2.5;return
+	stage_view=n;selected_round=mini(data.unlocked,clampi(selected_round,n*10+1,n*10+10));m.play("ui")
 
 func press(m,pos: Vector2) -> void:
 	if formation_uid>=0 and opened=="explore" and explore_tab==1:
@@ -665,12 +674,8 @@ func press(m,pos: Vector2) -> void:
 	if key=="prev": page=maxi(0,page-1);return
 	if key=="next": page+=1;return
 	if key=="minimize": opened="";m.start_trans("village") if m.scene!="village" else m.play("ui");return
-	if key.begins_with("stage_page:"):
-		var n: int=int(key.split(":")[1])
-		if n==1 and data.unlocked<11:
-			notice="1단계 10방을 먼저 돌파하세요";notice_title="아직 열리지 않았어요";start_notice_until=m.ui_clock+2.5
-		else:
-			stage_view=n;selected_round=mini(data.unlocked,clampi(selected_round,n*10+1,n*10+10))
+	if key=="stage_prev" or key=="stage_next":
+		turn_page(m,-1 if key=="stage_prev" else 1)
 	elif key.begins_with("round:"):
 		var n: int=int(key.split(":")[1])
 		if n<=data.unlocked: selected_round=n
