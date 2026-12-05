@@ -44,3 +44,23 @@ static func amp_count(d: Dictionary, roll: float) -> int:
 	if roll < a3: return 3
 	if roll < a3 + value(d, "amp2"): return 2
 	return 1
+
+const LABEL := {
+	"income1": "★1 전시 수입", "income12": "★1~2 전시 수입", "income_all": "전시 수입",
+	"miss_sec": "놓침 유예(초)", "cut": "용병 컷", "bait_save": "미끼 절약", "bite_wait": "입질 대기 단축",
+	"tension": "파이팅 장력 완화", "scale": "비늘조각 획득", "extra": "비늘조각 추가", "first_shock": "첫 충격 완화",
+	"atk": "용병 공격력", "boss": "보스 피해", "amp2": "2성 포획 증폭", "amp3": "3성 포획 증폭",
+	"upgrade": "별의 사도 강화", "hypnosis": "최면", "miss_pct": "놓침 감소",
+}
+
+# 도감 카드용 능력 설명(대표로 지정했을 때 적용)
+static func desc(k: String) -> String:
+	var fx: Dictionary = FX.get(k, {})
+	var out: PackedStringArray = []
+	for n in fx:
+		var v: float = float(fx[n])
+		var label: String = LABEL.get(n, n)
+		if n == "cut": out.append("%s +%d" % [label, int(v)])
+		elif n == "miss_sec": out.append("%s +%.1f" % [label, v])
+		else: out.append("%s +%d%%" % [label, roundi(v * 100.0)])
+	return "  ".join(out)
