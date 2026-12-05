@@ -32,7 +32,9 @@ var rects: = {}
 var last_flash: = {}
 var wave_region: = Rect2()
 func setup(m) -> void :
+	var coop: bool=m.get("cooperative_boot")==true   # 시작 화면용 가짜 부모에는 없다
 	for name in ["plate", "guardian", "boat", "logo", "wave"]: textures[name] = load("res://art/title55/%s.png" % name)
+	if coop: await m.get_tree().process_frame
 	wave_region = SOURCE_RECTS.wave
 	textures["storm_cloud"] = load("res://art/atmosphere/cloud_cumulus.png")
 	textures["storm_wisp"] = load("res://art/atmosphere/cloud_wisp.png")

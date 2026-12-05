@@ -105,14 +105,18 @@ var arrival_count: = 0
 var arrived: = false
 var town_time: = 0.0
 
+var coop:=false   # 시작 때만 true: 준비 작업을 여러 프레임에 나눠 한다
 func setup() -> void :
 	visitors.setup()
+	if coop: await Engine.get_main_loop().process_frame
 	enhancement.setup()
+	if coop: await Engine.get_main_loop().process_frame
 	for n in ["weight", "stock", "bridge", "smith", "smoke", "mountains", "forest", "water"]:
 		art[n] = load("res://art/refresh52/%s.png" % ({"mountains": "ridge_native", "forest": "forest_native", "water": "water_native", "bridge": "bridge_joined"}.get(n, n)))
 	art["terminal"] = load("res://art/refresh52/terminal_joined.png")
 	art["water_near"] = load("res://art/refresh52/water_near.png")
 	for n in ["cloud_wisp", "cloud_cumulus", "cloud_far"]: art[n] = load("res://art/atmosphere/%s.png" % n)
+	if coop: await Engine.get_main_loop().process_frame
 	for n in ["bamboo", "carbon", "surf", "boat", "deep", "galaxy"]:
 		rods.append(load("res://art/refresh52/rod_%s.png" % n))
 	for n in ["plaque", "chief", "res1", "res2", "k_up", "k_bait", "k_aqua", "k_museum", "k_work", "i_worm", "i_stringer", "i_bucket", "i_net", "i_ice"]:
@@ -120,20 +124,24 @@ func setup() -> void :
 	for n in ["market", "tackle", "forge", "aquarium", "hall", "museum", "dock", "bridge", "boat", "tree", "lamp", "hedge", "bench", "backdrop"]:
 		tex[n] = load("res://art/town/%s.png" % n)
 	tex["pet"] = load("res://art/town/pet_hut.png")
+	if coop: await Engine.get_main_loop().process_frame
 	for person in 6:
 		var frames = []
 		for frame in 4: frames.append(load("res://art/people/resident_%d_%d.png" % [person, frame]))
 		people_frames.append(frames)
+	if coop: await Engine.get_main_loop().process_frame
 	var keeper_ids: = {"chief": 4, "k_up": 1, "k_bait": 0, "k_aqua": 3, "k_museum": 5, "k_work": 1, "res1": 0, "res2": 1}
 	for n in keeper_ids: tex[n] = people_frames[keeper_ids[n]][1]
 	tex.chief = visitors.textures[6].idle
 	for n in ["rod", "float", "hook", "line", "reel", "worm", "stringer", "bucket", "net", "ice", "hammer", "boat", "hall", "book", "coin"]:
 		tool_icons[n] = load("res://art/tools_clean/%s_24.png" % n)
+	if coop: await Engine.get_main_loop().process_frame
 	for n in preload("res://addons/reservoir/equipment_art.gd").NAMES:
 		tool_icons[n] = preload("res://addons/reservoir/equipment_art.gd").icon(n, 24)
 	tool_icons.ice = tool_icons.ice1
 	tool_icons.boat = load("res://art/tools_clean/boat_expand.png")
 	tool_icons.coin = tool_icons.scale
+	if coop: await Engine.get_main_loop().process_frame
 	for k in GREET: shop_styles[k] = preload("res://addons/reservoir/shop_theme.gd").make(k)
 	sb_plaque = StyleBoxTexture.new();sb_plaque.texture = tex.plaque
 	sb_plaque.texture_margin_left = 10;sb_plaque.texture_margin_right = 10
@@ -704,7 +712,7 @@ func _draw_museum(m, r: Rect2, y: float) -> void :
 		else:
 			var used: Rect2i = m.fish_used[sp]
 			var size: Vector2 = Vector2(used.size)*minf(44.0/used.size.x,21.0/used.size.y)
-			m._ui_texture_rect_region(m.fish_sil[sp],Rect2(image.get_center()-size/2,size),Rect2(used),Color("3a4946"))
+			m._ui_texture_rect_region(m.fish_silhouette(sp),Rect2(image.get_center()-size/2,size),Rect2(used),Color("3a4946"))
 		m.inventory.label(m,m.FISH_NAME[sp] if known else "???",Vector2(cell.get_center().x,cell.position.y+33),42,8)
 		for g in 5: m._ui_rect(Rect2(cell.position+Vector2(8+g*8,pitch-7),Vector2(6,3)),m._aura_col(g,m.ui_clock*1000,1) if g in seen else Color(0.3,0.25,0.2,0.25))
 		if known: rects.rows.append([cell,"species:%d" % sp])

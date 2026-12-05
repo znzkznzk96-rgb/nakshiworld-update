@@ -17,7 +17,7 @@ func mouth_uv(m, sp: int, seconds: float) -> Vector2:
 	var frame: int = m.rift_art.frame_index(sp, seconds) if rift else 0
 	var key := "%d:%d" % [sp, frame]
 	if anchor_cache.has(key): return anchor_cache[key]
-	var texture: Texture2D = m.rift_art.texture(sp) if rift else m.fish_sil[sp]
+	var texture: Texture2D = m.rift_art.texture(sp) if rift else m.fish_silhouette(sp)
 	if image_sp != sp:
 		image = texture.get_image();image_sp = sp
 	var source: Rect2i = Rect2i(m.rift_art.source_rect(sp, seconds)) if rift else m.fish_used[sp]
