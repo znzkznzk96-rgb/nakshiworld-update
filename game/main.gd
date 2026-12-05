@@ -315,9 +315,11 @@ func _ready() -> void :
 	add_child(headlamp_light)
 	development_preview = "--valley-preview" in OS.get_cmdline_user_args()
 	_cleanup_reset()
+	if cooperative_boot:await get_tree().process_frame
 	intro_new_player = not FileAccess.file_exists("user://save.json") and not FileAccess.file_exists("user://save.json.bak")
 	randomize()
 	_fx_init()
+	if cooperative_boot:await get_tree().process_frame
 	var neo: FontFile = load("res://font/neodgm.ttf").duplicate(true)
 	neo.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	neo.hinting = TextServer.HINTING_NONE
@@ -381,9 +383,9 @@ func _ready() -> void :
 	_load_game()
 	tour.setup(self)
 	tex_sign = load("res://art/ui/title_sign.png")
-	V.setup()
+	await V.setup(cooperative_boot)
 	if cooperative_boot:await get_tree().process_frame
-	expedition.setup()
+	await expedition.setup(cooperative_boot)
 	if cooperative_boot:await get_tree().process_frame
 	spots.setup()
 	if cooperative_boot:await get_tree().process_frame
@@ -397,7 +399,7 @@ func _ready() -> void :
 	tex_round = load("res://art/ui/round_btn.png")
 	for n in ["village", "bag", "book", "gear"]: icons["m_" + n] = load("res://art/icons/m_%s.png" % n)
 	icons["scale"] = load("res://art/icons/scale.png")
-	environment.setup(self)
+	await environment.setup(self)
 	if cooperative_boot:await get_tree().process_frame
 	bag_disp = bag_weight()
 	for n in ["gear_s", "knob", "toggle_on", "toggle_off", "close"]:
@@ -412,7 +414,7 @@ func _ready() -> void :
 	_layout()
 	audio_feedback.setup(self)
 	if cooperative_boot:await get_tree().process_frame
-	title_screen.setup(self)
+	await title_screen.setup(self)
 	if cooperative_boot:await get_tree().process_frame
 	if title_open: bg_node.hide();environment.show_scene(false)
 	get_viewport().size_changed.connect(_layout)

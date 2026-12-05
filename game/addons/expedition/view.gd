@@ -65,22 +65,26 @@ const ROLES = {"attack":"공격","defense":"방어","support":"지원"}
 const ROOMS = ["젖은 현관","비어 있는 탈의실","반짝이는 세면대","꺼지지 않는 복도","거울 없는 세면실","잠긴 관리실","물소리 나는 계단","끝없는 여과실","돌아오는 복도","출구를 닮은 문","미끄러운 입구","텅 빈 샤워실","잠긴 펌프실","물 빠진 얕은 풀","깊은 다이빙 풀","녹슨 사다리 구역","타일 벽 회랑","끝없는 레인","배수구 통로","가라앉은 왕좌"]
 const WALLS = ["24596e","347c74","225f79","956526","3d366f","395472","263d70","1d6a67","704530","2e2352"]
 
-func setup() -> void:
+func setup(coop: bool=false) -> void:
 	tier2=JSON.parse_string(FileAccess.get_file_as_string("res://art/expedition/tier2/manifest.json"))
 	for id in tier2: textures[id+"_tier2"]=load("res://art/expedition/tier2/%s.png"%id)
 	tier3=JSON.parse_string(FileAccess.get_file_as_string("res://art/expedition/tier3/manifest.json"))
 	for id in tier3: textures[id+"_tier3"]=load("res://art/expedition/tier3/%s.png"%id)
 	management.bind(self)
+	if coop: await Engine.get_main_loop().process_frame
 	for i in 20:
 		var path: String="res://art/expedition/rooms/room%02d.png"%(i+1) if i<10 else "res://art/expedition/rooms2/room%02d.png"%(i-9)
 		if ResourceLoader.exists(path): textures["room%d"%i]=load(path)
+	if coop: await Engine.get_main_loop().process_frame
 	textures["bfx_spark"]=load("res://art/rhythm/fx/hit-spark.png");textures["bfx_crit"]=load("res://art/rhythm/fx/crit-hit.png");textures["bfx_splash"]=load("res://art/expedition/fx/splash.png")
 	for kind in ["alchemy","soldier"]: textures["fx_"+kind]=load("res://art/effects/upgrade/%s.png"%kind)
 	for role in ROLES: textures["role_"+role]=load("res://art/ui/roles/%s.png"%role)
 	for u in data.catalog.soldiers:
+		if coop and textures.size()%3==0: await Engine.get_main_loop().process_frame
 		textures[u.id]=load("res://art/expedition/%s.png"%u.id)
 		var image:Image=textures[u.id].get_image()
 		base_idle_bounds[u.id]=image.get_region(Rect2i(0,0,int(u.frame_size[0]),int(u.frame_size[1]))).get_used_rect()
+	if coop: await Engine.get_main_loop().process_frame
 	for e in EFILES: textures[e]=load("res://art/expedition/%s.png"%e)
 	for key in ["menu","screens","route"]: approved[key]=load("res://art/expedition/approved/%s-reference.jpg"%key)
 	approved.route2=load("res://art/expedition/approved/route2-reference.png")

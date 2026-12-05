@@ -41,6 +41,7 @@ var game: Node2D
 var redraw_clock := 0.0
 
 func setup(m) -> void:
+	var coop: bool=m.cooperative_boot
 	game=m;backplate=m.bg_node
 	texture=load("res://art/bg/reservoir_layers/base.png")
 	material=ShaderMaterial.new();material.shader=load("res://addons/reservoir/reservoir_plate.gdshader")
@@ -50,6 +51,7 @@ func setup(m) -> void:
 	moon.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	var moon_material:=ShaderMaterial.new();moon_material.shader=load("res://addons/reservoir/reservoir_moon.gdshader");moon.material=moon_material
 	m.add_child(moon)
+	if coop: await m.get_tree().process_frame
 	front=Sprite2D.new();front.name="ReservoirTerrainOcclusion";front.centered=false;front.z_index=-26
 	front.texture=texture;front.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	front.material=material.duplicate();front.material.set_shader_parameter("terrain_only",true);m.add_child(front)
@@ -61,6 +63,7 @@ func setup(m) -> void:
 	for name in ["cloud_wisp","cloud_cumulus","cloud_far"]:
 		clouds.append(load("res://art/atmosphere/%s.png"%name))
 	for kind in LAYER_ORDER:
+		if coop: await m.get_tree().process_frame
 		var node:=Node2D.new();node.name="Reservoir_"+kind
 		node.set_script(load("res://addons/reservoir/reservoir_layer.gd"));node.environment=self;node.game=m;node.kind=kind
 		node.z_index=LAYER_ORDER[kind];node.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
@@ -73,7 +76,14 @@ func setup(m) -> void:
 	water_layers.assign([layers.surface_water,layers.post_ripples,layers.bubbles])
 	atmosphere_layers.assign([layers.clouds,layers.plants,layers.birds,layers.fireflies])
 	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,0,413,263),0.72,Color(1.0,0.96,0.82),0.6);sea_surface.z_index=-25;m.add_child(sea_surface)
-	valley.setup(m);tile.setup(m);rift.setup(m);office.setup(m)
+	if coop: await m.get_tree().process_frame
+	valley.setup(m)
+	if coop: await m.get_tree().process_frame
+	tile.setup(m)
+	if coop: await m.get_tree().process_frame
+	rift.setup(m)
+	if coop: await m.get_tree().process_frame
+	office.setup(m)
 
 func layout(m) -> void:
 	active_region=m.active_region;bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y

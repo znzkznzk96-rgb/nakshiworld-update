@@ -398,6 +398,7 @@ func _start() -> void:
 	boot_timings["mount_ms"]=Time.get_ticks_msec()-mount_tick
 	var load_tick:=Time.get_ticks_msec()
 	var script:Script
+	for font_path in ["res://font/neodgm.ttf","res://font/galmuri11.fnt"]: ResourceLoader.load_threaded_request(font_path,"",true)   # 글꼴은 배경에서 미리 읽어 둔다
 	var requested:int=ResourceLoader.load_threaded_request("res://main.gd","Script",true)
 	if requested==OK:
 		while ResourceLoader.load_threaded_get_status("res://main.gd")==ResourceLoader.THREAD_LOAD_IN_PROGRESS:

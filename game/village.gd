@@ -105,14 +105,17 @@ var arrival_count: = 0
 var arrived: = false
 var town_time: = 0.0
 
-func setup() -> void :
+func setup(coop: bool=false) -> void :
 	visitors.setup()
+	if coop: await Engine.get_main_loop().process_frame
 	enhancement.setup()
+	if coop: await Engine.get_main_loop().process_frame
 	for n in ["weight", "stock", "bridge", "smith", "smoke", "mountains", "forest", "water"]:
 		art[n] = load("res://art/refresh52/%s.png" % ({"mountains": "ridge_native", "forest": "forest_native", "water": "water_native", "bridge": "bridge_joined"}.get(n, n)))
 	art["terminal"] = load("res://art/refresh52/terminal_joined.png")
 	art["water_near"] = load("res://art/refresh52/water_near.png")
 	for n in ["cloud_wisp", "cloud_cumulus", "cloud_far"]: art[n] = load("res://art/atmosphere/%s.png" % n)
+	if coop: await Engine.get_main_loop().process_frame
 	for n in ["bamboo", "carbon", "surf", "boat", "deep", "galaxy"]:
 		rods.append(load("res://art/refresh52/rod_%s.png" % n))
 	for n in ["plaque", "chief", "res1", "res2", "k_up", "k_bait", "k_aqua", "k_museum", "k_work", "i_worm", "i_stringer", "i_bucket", "i_net", "i_ice"]:
@@ -120,20 +123,24 @@ func setup() -> void :
 	for n in ["market", "tackle", "forge", "aquarium", "hall", "museum", "dock", "bridge", "boat", "tree", "lamp", "hedge", "bench", "backdrop"]:
 		tex[n] = load("res://art/town/%s.png" % n)
 	tex["pet"] = load("res://art/town/pet_hut.png")
+	if coop: await Engine.get_main_loop().process_frame
 	for person in 6:
 		var frames = []
 		for frame in 4: frames.append(load("res://art/people/resident_%d_%d.png" % [person, frame]))
 		people_frames.append(frames)
+	if coop: await Engine.get_main_loop().process_frame
 	var keeper_ids: = {"chief": 4, "k_up": 1, "k_bait": 0, "k_aqua": 3, "k_museum": 5, "k_work": 1, "res1": 0, "res2": 1}
 	for n in keeper_ids: tex[n] = people_frames[keeper_ids[n]][1]
 	tex.chief = visitors.textures[6].idle
 	for n in ["rod", "float", "hook", "line", "reel", "worm", "stringer", "bucket", "net", "ice", "hammer", "boat", "hall", "book", "coin"]:
 		tool_icons[n] = load("res://art/tools_clean/%s_24.png" % n)
+	if coop: await Engine.get_main_loop().process_frame
 	for n in preload("res://addons/reservoir/equipment_art.gd").NAMES:
 		tool_icons[n] = preload("res://addons/reservoir/equipment_art.gd").icon(n, 24)
 	tool_icons.ice = tool_icons.ice1
 	tool_icons.boat = load("res://art/tools_clean/boat_expand.png")
 	tool_icons.coin = tool_icons.scale
+	if coop: await Engine.get_main_loop().process_frame
 	for k in GREET: shop_styles[k] = preload("res://addons/reservoir/shop_theme.gd").make(k)
 	sb_plaque = StyleBoxTexture.new();sb_plaque.texture = tex.plaque
 	sb_plaque.texture_margin_left = 10;sb_plaque.texture_margin_right = 10
