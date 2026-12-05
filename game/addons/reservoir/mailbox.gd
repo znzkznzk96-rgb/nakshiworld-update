@@ -18,6 +18,7 @@ var page: = 0
 var topic := 0
 var detail_page := 0
 var full_text := false
+var tab := -1   # 0 보상 · 1 업데이트, -1이면 열 때 자동 선택
 const Reader = preload("res://addons/reservoir/topic_reader.gd")
 func sections(letter: Dictionary) -> Array:
 	if letter.id=="1.26":
@@ -78,6 +79,12 @@ var tour_mail := false   # 튜토리얼을 끝내거나 건너뛰면(기존 플�
 const TOUR_LETTER := {"id": "tour", "label": "선물", "title": "튜토리얼 완료 선물", "summary": "강화·연성·펫 뽑기를 한 번씩 해 볼 수 있는 선물", "body": ["낚시월드에 온 걸 환영해요!", "강화 1회분 비늘과 비늘조각, 첫 병사 연성용 어혼, 펫 뽑기 1회분 진주를 보내요."]}
 func visible_letters() -> Array:
 	return ([TOUR_LETTER] if tour_mail and "tour" not in deleted_ids else []) + letters.filter( func(l): return l.id not in deleted_ids)
+func is_reward(letter: Dictionary) -> bool:
+	return not Gifts.info(str(letter.id)).is_empty()
+func tab_letters(which: int) -> Array:
+	return visible_letters().filter( func(l): return is_reward(l) == (which == 0))
+func tab_unread(which: int) -> int:
+	return tab_letters(which).filter( func(l): return l.id not in read_ids).size()
 func unread() -> int:
 	return visible_letters().filter( func(l): return l.id not in read_ids).size()
 func mark(m, id: String) -> void :
@@ -112,14 +119,21 @@ func draw(m, h: float) -> void :
 	if detail != "":
 		preload("res://addons/reservoir/mail_cards.gd").draw(self,m,r)
 		return
-	var letters: = visible_letters()
+	if tab < 0: tab = 0 if tab_unread(0) > 0 else 1
+	var letters: = tab_letters(tab)
 	var pages: = maxi(1, ceili(letters.size() / 4.0));page = clampi(page, 0, pages - 1)
-	m._text("삭제할 우편을 선택하세요" if deleting else "안 읽은 우편 %d개" % unread(), Vector2(135, r.position.y + 56), 10, Color("513b29"), true, 218)
+	rects.tabs = []
+	for t in 2:
+		var tb := Rect2(r.position.x + 10 + t * 114, r.position.y + 47, 110, 22)
+		var n := tab_unread(t)
+		preload("res://addons/reservoir/shop_restyle.gd").button(m, tb, ("보상" if t == 0 else "업데이트") + (" (%d)" % n if n > 0 else ""), t == tab)
+		rects.tabs.append(tb)
+	if deleting: m._text("삭제할 우편을 선택하세요", Vector2(135, r.end.y - 92), 9, Color("513b29"), true, 218)
 	for i in 4:
 		var index: = page * 4 + i
 		if index >= letters.size(): break
 		var letter: Dictionary = letters[index]
-		var row: = Rect2(r.position.x + 10, r.position.y + 67 + i * 55, 224, 50)
+		var row: = Rect2(r.position.x + 10, r.position.y + 73 + i * 52, 224, 48)
 		m._ui_style_box(m.sb_chip, row)
 		if deleting:
 			var check: = Rect2(row.position + Vector2(6, 18), Vector2(13, 13));m._ui_rect(check, Color("6e6048"));m._ui_rect(check.grow(-2), Color("faf0d8"))
@@ -131,7 +145,7 @@ func draw(m, h: float) -> void :
 			m._text("NEW", Vector2(row.end.x - 28, row.position.y + 15), 9, Color(0.85, 0.32, 0.12, 0.7 + 0.3 * sin(m.ui_clock * 5)), true, 46)
 		m._text(_ellipsis(m, str(letter.title), 9, 174), Vector2(x, row.position.y + 35),9,Color("513b29"),false,174)
 		rects.rows.append([row, letter.id])
-	if letters.is_empty(): m._text("우편함이 비었어요", Vector2(135, r.position.y + 150), 12, Color("796b58"), true, 218)
+	if letters.is_empty(): m._text("보상 우편이 없어요" if tab == 0 else "업데이트 우편이 없어요", Vector2(135, r.position.y + 150), 12, Color("796b58"), true, 218)
 	m._text("%d / %d" % [page + 1, pages], Vector2(135, r.end.y - 64), 9, Color("513b29"), true, 80)
 	rects.prev = Rect2(35, r.end.y - 80, 28, 25);rects.next = Rect2(207, r.end.y - 80, 28, 25)
 	for key in ["prev", "next"]:
@@ -143,7 +157,7 @@ func draw(m, h: float) -> void :
 		m._text(text, rects[key].get_center() + Vector2(0, 4), 10, Color("513b29"), true, 99)
 func press(m, p: Vector2) -> void :
 	m.play("ui")
-	if rects.get("close", Rect2()).has_point(p): opened = false;detail = "";full_text=false;deleting = false;checked.clear();return
+	if rects.get("close", Rect2()).has_point(p): opened = false;detail = "";full_text=false;deleting = false;checked.clear();tab = -1;return
 	if detail != "":
 		var gift: Dictionary=Gifts.info(detail)
 		if not gift.is_empty() and rects.get("gift",Rect2()).has_point(p):
@@ -156,6 +170,8 @@ func press(m, p: Vector2) -> void :
 		if reader.get("previous",Rect2()).has_point(p): detail_page=maxi(0,detail_page-1)
 		if reader.get("following",Rect2()).has_point(p): detail_page=mini(reader.count-1,detail_page+1)
 		return
+	for t in rects.get("tabs", []).size():
+		if rects.tabs[t].has_point(p): tab = t;page = 0;checked.clear();return
 	for row in rects.get("rows", []):
 		if not row[0].has_point(p): continue
 		if deleting:
@@ -168,7 +184,7 @@ func press(m, p: Vector2) -> void :
 	if rects.get("read", Rect2()).has_point(p):
 		if deleting: deleting = false;checked.clear()
 		else:
-			for letter in visible_letters():
+			for letter in tab_letters(maxi(tab, 0)):
 				if letter.id not in read_ids: read_ids.append(letter.id)
 			m._save_game()
 	if rects.get("delete", Rect2()).has_point(p):
