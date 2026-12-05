@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "636101520bae3273d96101dc6f6597e6e683f7c5",
-  "reason": "v1.95 공개: 병사 스킬 기준 파일 갱신 후 재검증",
-  "requested_at": "2026-12-05T04:43:49.267217+00:00"
+  "source_before_request": "6a5ad638d194c324ac93016edcf752b40e4d18ea",
+  "reason": "v1.98 패키지 검증 스크립트 수정 후 재검증",
+  "requested_at": "2026-12-05T23:01:58.147576+00:00"
 }
