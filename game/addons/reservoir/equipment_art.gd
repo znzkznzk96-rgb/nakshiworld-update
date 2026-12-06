@@ -1,6 +1,6 @@
 extends RefCounted
 
-const NAMES: = ["rod", "float", "hook", "line", "reel", "worm", "lugworm", "stringer", "bucket", "net", "landing_net", "ice1", "ice2", "ice3", "ice4", "ice5", "soul", "hammer", "scale", "pearl"]
+const NAMES: = ["rod", "float", "hook", "line", "reel", "worm", "lugworm", "stringer", "bucket", "net", "landing_net", "ice1", "ice2", "ice3", "ice4", "ice5", "bag1", "bag2", "bag3", "bag4", "bag5", "bag6", "bag7", "bag8", "bag9", "bag10", "bag11", "bag12", "bag13", "soul", "hammer", "scale", "pearl"]
 
 static func icon(name: String, size: int) -> Texture2D:
 	var master: Texture2D = load("res://art/tools_pixellab/%s.png" % name)
@@ -18,4 +18,4 @@ static func icon(name: String, size: int) -> Texture2D:
 	return texture
 
 static func container_name(level: int) -> String:
-	return ["", "stringer", "stringer", "bucket", "bucket", "net", "net", "ice1", "ice1", "ice2", "ice3", "ice4", "ice4", "ice5"][clampi(level, 0, 13)]
+	return "" if level <= 0 else "bag%d" % mini(level, 13)
