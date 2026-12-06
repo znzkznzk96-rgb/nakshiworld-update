@@ -28,7 +28,7 @@ const COST := 10                                   # 슬롯 1회 진주
 const COST10 := COST * 10                          # 10회 진주(할인 없음)
 const GRADE_COL := [Color("8a7a66"), Color("4f9a5b"), Color("3f78c4"), Color("8a54c4"), Color("e08a2a"), Color("d6453d"), Color("e0b020")]
 const GRADE_P := [69.9, 13.0, 8.0, 5.0, 3.0, 0.8, 0.3]   # 등급별 확률(%), 합 100
-const PITY := 100                                  # SS 이상이 안 나온 채로 이만큼 뽑으면 다음 한 번은 SS 이상 확정
+const PITY := 100                                  # SS 이상이 안 나온 채로 이만큼 뽑으면 다음 한 번은 SS 확정
 var tab := "pets"
 var owned: Array = []          # 가진 펫(counts 1 이상), PETS 순서
 var counts := {}               # 펫별 보유 수
@@ -507,7 +507,7 @@ static func pet_percent(k: String) -> float:
 func roll_pet() -> String:
 	var g := 6
 	if pity >= PITY - 1:
-		g = 5 if _grng.randf() * (GRADE_P[5] + GRADE_P[6]) < GRADE_P[5] else 6
+		g = 5
 	else:
 		var x := _grng.randf() * 100.0
 		var acc := 0.0
@@ -728,7 +728,7 @@ func _draw_odds(body: Rect2) -> void:
 		_txt("%s%%" % String.num(GRADE_P[g], 1), rr.position + Vector2(46, 15), 9, INK, false, 50)
 		_txt("펫 %d종 · 각 %s%%" % [n, String.num(GRADE_P[g] / n, 2)], rr.position + Vector2(100, 15), 8, INK, false, 120)
 	_txt("같은 등급 안에서는 모두 같은 확률", Vector2(pr.get_center().x, pr.end.y - 38), 11, MUTED, true, pr.size.x - 10)
-	_txt("SS 이상 안 나오면 %d번째는 확정" % PITY, Vector2(pr.get_center().x, pr.end.y - 25), 11, MUTED, true, pr.size.x - 10)
+	_txt("SS 이상 안 나오면 %d번째는 SS 확정" % PITY, Vector2(pr.get_center().x, pr.end.y - 25), 11, MUTED, true, pr.size.x - 10)
 	var xb := Rect2(pr.end.x - 38, pr.position.y + 5, 32, 16)
 	_art("button", xb)
 	_txt("닫기", xb.get_center() + Vector2(0, 4), 8, CREAM, true, 30)

@@ -21,7 +21,7 @@ func run() -> void:
 		if g==5 or g==6: want*=1.0
 		check(absf(counts[g]/float(n)-want)<0.012+(0.002 if g>=5 else 0.0),"grade %d share %.4f"%[g,counts[g]/float(n)])
 	u.pity=U.PITY-1
-	var g2=U.grade_of(u.roll_pet());check(g2>=5 and u.pity==0,"pity forces SS+ and resets")
+	var g2=U.grade_of(u.roll_pet());check(g2==5 and u.pity==0,"pity forces SS and resets")
 	var d=u.serialize();u.pity=0;u.restore(d,Time.get_unix_time_from_system());check(u.pity==0,"pity saved")
 	u.pity=37;var d2=u.serialize();var v=U.new();v.restore(d2,Time.get_unix_time_from_system());check(v.pity==37,"pity restored")
 	print("PET_PITY_VERIFY failures=",failures," maxgap=",maxgap," counts=",counts)
