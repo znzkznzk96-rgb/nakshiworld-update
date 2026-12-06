@@ -540,8 +540,8 @@ func soul_row(m,y: float) -> void:
 		m._text(str(data.souls[i]),Vector2(x+29,y+17),9,Color("382619"),true,23)
 
 func craft_geometry(y: float,bottom: float) -> Dictionary:
-	var size: float=clampf((bottom-y-185)*.4,36,48)
-	var result_h: float=clampf((bottom-y)*.25,52,92)
+	var size: float=clampf((bottom-y-185)*.4,32,48)
+	var result_h: float=clampf((bottom-y)*.27,70,98)
 	var result_y: float=y+16+size+24
 	var owned_y: float=result_y+result_h+34
 	return {"size":size,"result_h":result_h,"result_y":result_y,"owned_y":owned_y,"craft_y":owned_y+64}
@@ -574,7 +574,7 @@ func draw_alchemy(m,y: float,bottom: float) -> void:
 		m._ui_rect(Rect2(mid-Vector2(8,3),Vector2(16,6)),Color("54270f"));m._ui_rect(Rect2(mid-Vector2(3,8),Vector2(6,16)),Color("54270f"))
 		m._ui_rect(Rect2(mid-Vector2(6,1),Vector2(12,2)),Color("ffe9a0"));m._ui_rect(Rect2(mid-Vector2(1,6),Vector2(2,12)),Color("ffe9a0"))
 		m._text("▼",Vector2(135,result_y-4),11,Color("ffd35c"),true,20)
-		var box: Rect2=Rect2(80,result_y,110,result_h)
+		var box: Rect2=Rect2(66,result_y,138,result_h)
 		m._ui_style_box(m.hud_reference_style,box);m._ui_rect(box.grow(-5),Color("07505a"))
 		m._ui_rect(Rect2(box.position+Vector2(8,8),Vector2(box.size.x-16,box.size.y-16)),Color("082c35"))
 		var id: int=data.recipe(int(pair[0]),int(pair[1]));var u: Dictionary=data.catalog.soldiers[id]
