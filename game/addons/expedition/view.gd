@@ -539,10 +539,10 @@ func soul_row(m,y: float) -> void:
 		m._text(str(data.souls[i]),Vector2(x+29,y+17),9,Color("382619"),true,23)
 
 func craft_geometry(y: float,bottom: float) -> Dictionary:
-	var size: float=clampf((bottom-y-185)*.55,42,64)
-	var result_h: float=clampf((bottom-y)*.27,72,100)
-	var result_y: float=y+16+size+18
-	var owned_y: float=result_y+result_h+24
+	var size: float=clampf((bottom-y-185)*.4,40,52)
+	var result_h: float=clampf((bottom-y)*.27,70,98)
+	var result_y: float=y+16+size+26
+	var owned_y: float=result_y+result_h+36
 	return {"size":size,"result_h":result_h,"result_y":result_y,"owned_y":owned_y,"craft_y":owned_y+64}
 
 func draw_alchemy(m,y: float,bottom: float) -> void:
@@ -558,31 +558,47 @@ func draw_alchemy(m,y: float,bottom: float) -> void:
 		var result_h: float=layout.result_h
 		var size: float=layout.size
 		var result_y: float=layout.result_y
+		# 재료 · 연결 효과 · 결과를 한 연성 구역에 모은다
+		var area:=Rect2(17,y+13,236,result_y+result_h+33-(y+13))
+		m._ui_rect(area,Color("68411d"));m._ui_rect(area.grow(-1),Color("b97b44"));m._ui_rect(area.grow(-2),Color("06303a"))
+		var top_mid:=Vector2(135,result_y)
+		var starts:Array[float]=[]
 		for i in 2:
-			var r: Rect2=Rect2(84+i*102-size/2,y+16,size,size)
+			var r: Rect2=Rect2(70+i*130-size/2,y+16,size,size)
 			m._ui_style_box(m.hud_reference_style,r);m._ui_rect(r.grow(-4),Color("092b39"))
 			m._ui_texture_rect(textures[EFILES[int(pair[i])]],r.grow(-8))
 			if pair_slot==i: management.select(m,r,"✓ "+str(i+1))
-			m._text(data.ELEMENTS[int(pair[i])],r.get_center()+Vector2(0,size/2+12),9,Color("382619"),true,63)
+			m._text(data.ELEMENTS[int(pair[i])],r.get_center()+Vector2(0,size/2+9),8,Color("fff0d1"),true,63)
 			rects["pair:%d"%i]=r
-		var plus: Vector2=Vector2(135,y+16+size/2)
-		m._ui_rect(Rect2(plus-Vector2(8,3),Vector2(16,6)),Color("54270f"));m._ui_rect(Rect2(plus-Vector2(3,8),Vector2(6,16)),Color("54270f"))
-		m._ui_rect(Rect2(plus-Vector2(6,1),Vector2(12,2)),Color("b97b44"));m._ui_rect(Rect2(plus-Vector2(1,6),Vector2(2,12)),Color("b97b44"))
-		m._text("▼",Vector2(135,result_y-6),11,Color("d79825"),true,20)
-		var box: Rect2=Rect2(66,result_y,138,result_h)
+			starts.append(r.get_center().x)
+		# 연결 효과: 재료 아래로 내려와 가운데로 모이고 결과로 흘러드는 도트
+		var y0: float=y+16+size+13;var jy: float=result_y-8
+		for i in 2:
+			var sx: float=starts[i]
+			var l1: float=jy-y0;var l2: float=absf(135-sx);var l3: float=6.0;var total: float=l1+l2+l3
+			for k in 7:
+				var d: float=fmod(float(k)/7.0+m.ui_clock*.6,1.0)*total
+				var at:Vector2
+				if d<l1: at=Vector2(sx,y0+d)
+				elif d<l1+l2: at=Vector2(sx+signf(135-sx)*(d-l1),jy)
+				else: at=Vector2(135,jy+(d-l1-l2))
+				var c:=Color("8fe9ff") if (k+i)%2==0 else Color("ffe9a0")
+				m._ui_rect(Rect2(at.round()-Vector2(1,1),Vector2(3,3) if k%3==0 else Vector2(2,2)),Color(c.r,c.g,c.b,.9))
+		var mid:=Vector2(135,y+16+size/2)
+		m._ui_rect(Rect2(mid-Vector2(5,1),Vector2(10,2)),Color("ffe9a0"))
+		m._ui_rect(Rect2(mid-Vector2(1,5),Vector2(2,10)),Color("ffe9a0"))
+		var box: Rect2=Rect2(80,result_y,110,result_h)
 		m._ui_style_box(m.hud_reference_style,box);m._ui_rect(box.grow(-5),Color("07505a"))
-		m._ui_rect(Rect2(box.position+Vector2(13,21),Vector2(box.size.x-26,box.size.y-42)),Color("082c35"))
-		m._ui_style_box(m.hud_reference_style,Rect2(box.position+Vector2(14,-4),Vector2(110,19)))
-		m._text("결과 미리보기",Vector2(135,result_y+9),10,Color("fff0d1"),true,104)
+		m._ui_rect(Rect2(box.position+Vector2(8,8),Vector2(box.size.x-16,box.size.y-16)),Color("082c35"))
 		var id: int=data.recipe(int(pair[0]),int(pair[1]));var u: Dictionary=data.catalog.soldiers[id]
 		if data.is_discovered(id):
-			sprite(m,id,Rect2(box.position+Vector2(36,18),Vector2(66,result_h-40)))
-			m._ui_style_box(m.sb_btn,Rect2(97,box.end.y-20,76,18))
-			m._text(ROLES[u.role],Vector2(135,box.end.y-8),9,Color("382619"),true,68)
-			m._text(u.name+" · "+u.description,Vector2(135,box.end.y+10),6,Color("6c553b"),true,244)
+			sprite(m,id,Rect2(box.position+Vector2(10,8),Vector2(box.size.x-20,box.size.y-16)),int(m.ui_clock*7),1.0,1,true)
+			m._ui_texture_rect(textures["role_"+str(u.role)],Rect2(box.position+Vector2(11,11),Vector2(11,11)))
+			m._text(u.name,Vector2(135,box.end.y+12),10,Color("fff0d1"),true,226)
+			m._text(ROLES[u.role]+" · "+u.description,Vector2(135,box.end.y+25),7,Color("cfe3dc"),true,228)
 		else:
-			m._text("?",box.get_center()+Vector2(0,8),28,Color("b6ccc9"),true,100)
-			m._text("아직 만들지 않은 병사",Vector2(135,box.end.y+12),9,Color("6c553b"),true,231)
+			m._text("?",box.get_center()+Vector2(0,10),30,Color("b6ccc9"),true,100)
+			m._text("아직 만들지 않은 병사",Vector2(135,box.end.y+20),9,Color("cfe3dc"),true,226)
 		rects["preview"]=box
 		m._ui_style_box(m.hud_reference_style,Rect2(17,owned_y-3,70,16))
 		m._text("보유 어혼",Vector2(52,owned_y+8),9,Color("fff0d1"),true,64)
@@ -1048,6 +1064,17 @@ func draw_upgrade_effect(m,y: float,bottom: float) -> void:
 			var center: Vector2=box.get_center()+Vector2(cos(angle),sin(angle))*(36*(1-t))
 			m._ui_texture_rect(textures[EFILES[int(effect_pair[i])]],Rect2((center-Vector2(16,16)).round(),Vector2(32,32)))
 	else: m._ui_texture_rect_region(textures["fx_"+effect_kind],box,Rect2(fi*128,0,128,128),Color(1,1,1,fade))
+	if effect_kind=="alchemy" and effect_time>0.7:
+		# 픽셀 마법: 중심에서 사방으로 번지는 도트 불꽃
+		var t2: float=effect_time-0.7
+		for i in 40:
+			var ang: float=i*2.399
+			var dist: float=(10+t2*(34+(i%5)*9))
+			var at: Vector2=(box.get_center()+Vector2(cos(ang),sin(ang)*.85)*dist-Vector2(0,t2*10)).round()
+			var a: float=clampf(1.0-t2/1.6,0,1)
+			var c: Color=[Color("8fe9ff"),Color("ffe9a0"),Color("ffffff"),Color("d7a8ff")][i%4]
+			var px: float=4.0 if i%4==0 else 3.0
+			m._ui_rect(Rect2(at,Vector2(px,px)),Color(c.r,c.g,c.b,a))
 	var label: String="어혼이 하나로 모이고 있어요" if effect_kind=="alchemy" else "병사의 힘이 깨어납니다"
 	if effect_time>1.4: label="연성 완료!" if effect_kind=="alchemy" else "강화 완료! +%d"%int(u.level)
 	m._text(label,Vector2(135,box.end.y+22),12,Color("855c26"),true,232)
