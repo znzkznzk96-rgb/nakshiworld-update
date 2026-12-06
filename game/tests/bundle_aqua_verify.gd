@@ -77,7 +77,7 @@ func run() -> void:
 	for i in 20: m.bag.append(fish(i))
 	m.trans={};m.inventory.selected=-1;m.market_open=false;m.settings_open=false;m.lesson_open=false;m.guide.opened=false;m.mailbox.opened=false;m.expedition.opened=""
 	v.draw_shop(m,660);a.scroll=a.maximum();v.draw_shop(m,660)
-	check(v.rects.rows.any(func(row):return row[1]=="put:19"),"last specimen reachable by scroll")
+	check(v.rects.rows.any(func(row):return row[1]=="put:18"),"last displayable specimen reachable by scroll")
 	a.scroll=0;v.draw_shop(m,660)
 	var touch:=InputEventScreenTouch.new();touch.index=0;touch.position=a.viewport.get_center()+Vector2(m.ox,0);touch.pressed=true
 	m._unhandled_input(touch)
@@ -90,23 +90,19 @@ func run() -> void:
 	check(m.aqua_count()==1 and m.bag.size()==19 and v.aqua_manage and v.shop=="aqua","native tap inserts once and leaves UI open")
 	m._load_game();check(m.aqua_count()==1 and m.bag.size()==19,"aquarium transfer persists")
 	# Owner cap is by stable species, independent of grade/size/stored price.
-	m.development_preview=false;m.boat_lv=0;m.aqua_lv=2;m.aqua=[fish(19),null,null,null,null,null]
-	m.bag=[fish(19,4),fish(39),fish(59),fish(1),fish(1)]
+	m.development_preview=false;m.boat_lv=0;m.aqua_lv=2;m.aqua=[null,null,null,null,null,null]
+	m.bag=[fish(19,4),fish(1),fish(2),fish(3)]
 	var before_bag:Array=m.bag.duplicate(true)
 	a.act(v,m,"put:0")
-	check(m.bag==before_bag and m.aqua_count()==1 and "1마리" in v.aqua_notice,"same owner grade variant blocked without losing fish")
-	a.act(v,m,"put:1");a.act(v,m,"put:1")
-	check(m.aqua_count()==3 and m.aqua[1].sp==39 and m.aqua[2].sp==59,"different regional owners coexist")
-	a.act(v,m,"put:1");a.act(v,m,"put:1")
-	check(m.aqua_count()==5,"ordinary duplicates remain allowed")
-	a.act(v,m,"take:0");a.act(v,m,"put:0")
-	check(m.aqua[0].sp==19 and m.aqua[0].grade==4,"withdraw then replace owner with better specimen")
+	check(m.bag==before_bag and m.aqua_count()==0,"owner fish cannot be displayed (sold at double instead)")
+	a.act(v,m,"put:1");a.act(v,m,"put:2")
+	check(m.aqua_count()==2 and m.bag.size()==2,"non-owner species still display")
 	# Legacy duplicate migration preserves exact specimens even above bag capacity.
 	var low:Dictionary=fish(59);low.price=500000;low.w=5.0
 	var high:Dictionary=fish(59,4);high.price=1500000;high.w=5.0
 	var tied:Dictionary=high.duplicate(true);tied.len=99.0
 	m.aqua=[low,high,tied,fish(39),fish(19),fish(1)];m.bag=[fish(2)];m.bag[0].w=999.0
-	check(is_equal_approx(m.aqua_rate(),(1500000.0+100+100+100)/300*.75),"duplicate owner cannot multiply live income before migration")
+	check(is_equal_approx(m.aqua_rate(),(1500000.0+100+100+100)/300*.5),"duplicate owner cannot multiply live income before migration")
 	check(m._save_game(),"legacy fixture saved")
 	m._load_game()
 	check(m.aqua_count()==4 and m.aqua[1]==JSON.parse_string(JSON.stringify(high)) and m.aqua[0]==null and m.aqua[2]==null,"highest owner retained, equal-price first slot wins")

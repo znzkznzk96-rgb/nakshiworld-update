@@ -3089,7 +3089,7 @@ func aqua_rate() -> float:
 		if sp>=0 and sp%20==19: owners[sp]=maxf(float(owners.get(sp,0.0)),float(f.price))
 		else: r+=float(f.price)/300.0*PetEffects.income_mul(pet_hut,int(f.get("star",0)))
 	for value in owners.values(): r+=float(value)/300.0
-	return r * V.multiplier(self) * 0.75 # Approved aquarium income adjustment; visitor multiplier unchanged.
+	return r * V.multiplier(self) * 0.5 # 수족관은 부가 수입(전체의 30~40%): 기존 0.75의 2/3
 
 func _load_game() -> void :
 	var d: Dictionary = preload("res://addons/reservoir/save_store.gd").read("user://save.json")
