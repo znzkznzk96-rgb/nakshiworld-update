@@ -9,6 +9,7 @@ const ICONS = {
  "speed":preload("res://art/ui/capture_robot_b/speed_master.png"),
  "storage":preload("res://art/ui/capture_robot_b/storage_master.png"),
  "precision":preload("res://art/ui/capture_robot_b/precision_master.png"),
+ "detector":preload("res://art/ui/capture_robot_b/detector_master.png"),
 }
 func icon(key: String) -> Texture2D:
  return ICONS[key]

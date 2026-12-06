@@ -32,10 +32,10 @@ func run():
  b.update(m,1000);check(m.pond_stock==40 and b.job.is_empty(),"full storage reserves nothing")
  b.fish=[job.duplicate()];m.bag_lv=0;m.bag=[job.duplicate()];m.bag[0].w=10
  b.transact(m,"collect");check(b.fish.size()==1,"full player bag retains robot fish")
- b.restore({"owned":true,"enabled":true});m.gold=999999;b.speed=3
+ b.restore({"owned":true,"enabled":true});m.gold=999999;b.speed=4
  check(not b.transact(m,"speed"),"license gates speed")
  m.progression.certificates[0]=true;m.progression.main_completed[0]=true
- check(b.transact(m,"speed") and b.speed==4,"licensed speed purchase")
+ check(b.transact(m,"speed") and b.speed==5,"licensed speed purchase")
  check(b.transact(m,"precision") and b.precision==1,"licensed precision")
  m.active_region=1;m.pond_stock=1;b.update(m,1);var sp: int=b.job.sp;m.active_region=0;b.update(m,1000)
  check(int(b.fish[0].sp)==sp and sp>=20,"location change keeps reserved fish")

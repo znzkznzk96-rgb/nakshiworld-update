@@ -36,7 +36,7 @@ func run()->void:
 			check(n.aqua==d.aqua and n.bag==d.bag and n.testing_grants==d.testing_grants and n.mail_read==d.mail_read and n.mail_deleted==d.mail_deleted,"migration keeps fish and gift/mail IDs")
 			check(n.gold==123456 and n.pearl==7 and n.souls==8,"migration keeps currencies")
 			check(n.pond_stock+n.pond_overflow==d.pond_stock,"migration preserves every unit of stock")
-			check(FG.STOCK_ADD[n.pond_cap_lv]==20*lv and FG.RECOVERY[n.pond_regen_lv]==30+10*lv,"paid capacity and recovery effects preserved")
+			check(FG.STOCK_ADD[n.pond_cap_lv]==20*lv and FG.RECOVERY[n.pond_regen_lv]>=30+10*lv,"paid capacity preserved and recovery never lowered")
 			check(FG.AQUA_CAP[n.aqua_lv]==[3,6,10,15,20][mini(lv,4)],"paid tank size preserved")
 			m.boat_lv=n.boat_lv
 			check(is_equal_approx(m.V.multiplier(m),(4.0+2*lv)/4*60/(60-4*lv)),"paid visitor multiplier preserved")

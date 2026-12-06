@@ -1,10 +1,19 @@
 extends RefCounted
-const RATES := [12,16,20,24,28,32,36,42,48,54,60,66,72]
-const COSTS := [240,360,480,2000,3000,4000,390000,390000,1100000,1100000,2600000,2600000]
-const GATES := [0,0,0,0,1,1,1,2,3,4,4,5,5]
-const CAPS := [20,30,40,50,60]
-const CAP_COST := [300,800,1800,4000]
-const PREC_COST := [12000,65000,210000]
+const RATES := [12,16,20,24,29,34,39,44,50,56,64,72,82,94,108,126,146,170]
+const COSTS := [120,250,600,1500,4500,10000,22500,50000,125000,300000,700000,2500000,6000000,14000000,30000000,60000000,125000000]
+const GATES := [0,0,0,0,0,1,1,1,1,2,2,2,3,3,3,4,4,4]
+const SPEED_FROM_OLD := [0,1,2,3,4,5,6,7,8,9,10,11,11]
+const CAPS := [20,30,40,50,60,80,100,130,160]
+const CAP_COST := [150,400,900,2000,15000,200000,4000000,40000000]
+const CAP_GATES := [0,0,0,0,1,2,3,4]
+# 정밀: 홀수 단계는 나오는 별·등급 상한이 오르고, 짝수 단계는 높은 별·등급이 나올 확률이 오른다.
+const PREC_COST := [6000,20000,225000,750000,4500000,15000000]
+const PREC_GATES := [1,1,2,2,3,3]
+const BOOST := .35
+# 대물 탐지기: 로봇이 낚는 물고기의 길이 배율(값은 배율의 제곱으로 오른다).
+const DET_LF := [1.0,1.08,1.16,1.24,1.32,1.40]
+const DET_COST := [25000,150000,1500000,10000000,50000000]
+const DET_GATES := [1,2,3,3,4]
 const ART = preload("res://art/ui/capture_robot_b/motions.png")
 const SLEEP = preload("res://art/ui/capture_robot_b/sleep.png")
 const CAPTURE = preload("res://art/ui/capture_robot_b/capture.png")
@@ -25,6 +34,7 @@ var enabled := false
 var speed := 0
 var capacity := 0
 var precision := 0
+var detector := 0
 var escrow := 0.0
 var progress := 0.0
 var job: Dictionary = {}
@@ -44,12 +54,17 @@ var since_save := 0.0
 var notice := ""
 
 func serialize() -> Dictionary:
-	return {"owned":owned,"enabled":enabled,"speed":speed,"capacity":capacity,"precision":precision,"escrow":escrow,"progress":progress,"job":job.duplicate(true),"fish":fish.duplicate(true)}
+	return {"owned":owned,"enabled":enabled,"speed":speed,"capacity":capacity,"precision":precision,"detector":detector,"rv":2,"escrow":escrow,"progress":progress,"job":job.duplicate(true),"fish":fish.duplicate(true)}
 func valid_fish(f: Variant) -> bool:
 	return f is Dictionary and int(f.get("sp",-1)) in range(100) and int(f.get("star",-1)) in range(4) and int(f.get("grade",-1)) in range(4) and is_finite(float(f.get("w",0))) and float(f.get("w",0))>0
 func restore(d: Dictionary) -> void:
 	owned=bool(d.get("owned",false));enabled=owned and bool(d.get("enabled",false))
-	speed=clampi(int(d.get("speed",0)),0,RATES.size()-1);capacity=clampi(int(d.get("capacity",0)),0,CAPS.size()-1);precision=clampi(int(d.get("precision",0)),0,3)
+	speed=clampi(int(d.get("speed",0)),0,RATES.size()-1);capacity=clampi(int(d.get("capacity",0)),0,CAPS.size()-1);precision=clampi(int(d.get("precision",0)),0,PREC_COST.size())
+	detector=clampi(int(d.get("detector",0)),0,DET_COST.size())
+	if int(d.get("rv",1))<2:
+		# 옛 저장: 같은 효과가 되도록 단계 번호만 옮긴다.
+		speed=SPEED_FROM_OLD[clampi(int(d.get("speed",0)),0,SPEED_FROM_OLD.size()-1)]
+		precision=maxi(0,2*clampi(int(d.get("precision",0)),0,3)-1)
 	escrow=clampf(float(d.get("escrow",0)),0,1);progress=maxf(0,float(d.get("progress",0)))
 	if not is_finite(escrow): escrow=0
 	if not is_finite(progress): progress=0
@@ -65,20 +80,26 @@ func make_fish(m) -> Dictionary:
 	for slot in ["float","hook","line"]:
 		if m.region_shop.has_active(m,slot,m.active_region): unlocked+=1
 		else: break
-	var top:=mini(precision,unlocked)
+	var tier:=(precision+1)/2
+	var boost: bool=precision>0 and precision%2==0
+	var top:=mini(tier,unlocked)
 	var base: Array=m.STAR_P if m.active_region==0 else m.OTHER_REGION_STAR_P
 	var weights: Array=[]
 	var ratio: float=maxf(.7,m.pond_stock/m.pond_max())
-	for i in 5: weights.append(float(base[i])*pow(.04+.96*ratio,i) if i<=top else 0.0)
+	for i in 5: weights.append(float(base[i])*pow(.04+.96*ratio,i)*(1.0+BOOST if boost and i>0 else 1.0) if i<=top else 0.0)
 	var star: int=m.pick(weights)
 	var grades: Array=(m.GRADE_P if m.active_region==0 else m.OTHER_REGION_GRADE_P).duplicate()
-	for g in range(precision+1,5): grades[0]+=grades[g];grades[g]=0.0
+	for g in range(tier+1,5): grades[0]+=grades[g];grades[g]=0.0
+	if boost:
+		for g in range(1,tier+1):
+			var extra: float=float(grades[g])*BOOST;grades[g]+=extra;grades[0]-=extra
 	var grade: int=m.pick(grades)
 	var list: Array=m.CATALOG.by_star(m.active_region,star)
 	var sp: int=list[randi()%list.size()]
 	# Robot average-sized fish; preserve normal per-species valuation without forge bonus.
-	var price: int=roundi(m.fish_price(sp,star,grade,1.0)/(1.0+.05*m.forge_lv))
-	return {"sp":sp,"star":star,"grade":grade,"len":float(m.FISH_LEN[sp]),"w":float(m.W_BASE[star])*float(m.W_GRADE[grade]),"price":price,"shoulder":false,"robot":true}
+	var lf: float=DET_LF[detector]
+	var price: int=roundi(m.fish_price(sp,star,grade,lf)/(1.0+.05*m.forge_lv))
+	return {"sp":sp,"star":star,"grade":grade,"len":float(m.FISH_LEN[sp])*lf,"w":float(m.W_BASE[star])*float(m.W_GRADE[grade])*lf*lf,"price":price,"shoulder":false,"robot":true}
 func checkpoint(m,before: Dictionary,stock_before: float) -> bool:
 	if m._save_game(): since_save=0;return true
 	restore(before);m.pond_stock=stock_before;enabled=false
@@ -106,6 +127,9 @@ func update(m,dt: float) -> void:
 		job={};progress=0;flash=2.0
 		checkpoint(m,before,stock_before)
 	elif since_save>=15: checkpoint(m,before,stock_before)
+func prec_label(m,p: int) -> String:
+	var tier:=(p+1)/2
+	return "★%d %s%s"%[tier+1,m.GRADE_N[tier],"+" if p>0 and p%2==0 else ""]
 func can_level(m,level: int) -> bool:
 	return level in m.progression.available_regions and m.progression.licensed(level)
 func transact(m,action: String) -> bool:
@@ -119,11 +143,14 @@ func transact(m,action: String) -> bool:
 			if not owned or speed>=COSTS.size() or not can_level(m,GATES[speed+1]) or m.gold<COSTS[speed]: return false
 			m.gold-=COSTS[speed];speed+=1
 		"capacity":
-			if not owned or capacity>=CAP_COST.size() or m.gold<CAP_COST[capacity]: return false
+			if not owned or capacity>=CAP_COST.size() or not can_level(m,CAP_GATES[capacity]) or m.gold<CAP_COST[capacity]: return false
 			m.gold-=CAP_COST[capacity];capacity+=1
 		"precision":
-			if not owned or precision>=PREC_COST.size() or not m.progression.licensed(precision+1) or m.gold<PREC_COST[precision]: return false
+			if not owned or precision>=PREC_COST.size() or not can_level(m,PREC_GATES[precision]) or m.gold<PREC_COST[precision]: return false
 			m.gold-=PREC_COST[precision];precision+=1
+		"detector":
+			if not owned or detector>=DET_COST.size() or not can_level(m,DET_GATES[detector]) or m.gold<DET_COST[detector]: return false
+			m.gold-=DET_COST[detector];detector+=1
 		"toggle":
 			if not owned: return false
 			enabled=not enabled
@@ -147,7 +174,7 @@ func transact(m,action: String) -> bool:
 func action(m,a: String) -> bool:
 	if not a.begins_with("robot:"): return false
 	var key:=a.get_slice(":",1)
-	if key.begins_with("tab_"): shop_tab=clampi(int(key.trim_prefix("tab_")),0,2)
+	if key.begins_with("tab_"): shop_tab=clampi(int(key.trim_prefix("tab_")),0,3)
 	else: transact(m,key)
 	return true
 func row(m,r: Rect2,label: String,key: String) -> void:
@@ -188,13 +215,13 @@ func draw_shop(m,r: Rect2,y: float) -> void:
 		m._text("로봇 구매",Vector2(x+w-48,buy.position.y+21),11,Color("493421"),true,83)
 		rects.buy=buy
 	else:
-		var names: Array=["속도","보관","정밀"]
-		var values: Array=["%d마리/h"%RATES[speed],"%d마리"%CAPS[capacity],"★%d %s"%[precision+1,m.GRADE_N[precision]]]
-		for i in 3:
-			var tr:=Rect2(roundf(x+i*(w+3)/3),y,floorf((w-6)/3),72)
+		var names: Array=["속도","보관","정밀","탐지기"]
+		var values: Array=["%d마리/h"%RATES[speed],"%d마리"%CAPS[capacity],prec_label(m,precision),"×%.2f"%DET_LF[detector]]
+		for i in 4:
+			var tr:=Rect2(roundf(x+i*(w+3)/4),y,floorf((w-9)/4),72)
 			m._ui_style_box(m.V.shop_styles.forge.header if i==shop_tab else m.V.shop_styles.forge.card,tr)
 			var icon_box:=Rect2(tr.position+Vector2((tr.size.x-34)/2,7),Vector2(34,30))
-			visual_bounds["tab_icon_%d"%i]=icon_art.draw(m,["speed","storage","precision"][i],icon_box)
+			visual_bounds["tab_icon_%d"%i]=icon_art.draw(m,["speed","storage","precision","detector"][i],icon_box)
 			visual_bounds["tab_%d"%i]=tr
 			var ink:=Color("fff0d1") if i==shop_tab else Color("493421")
 			m._text(names[i],tr.position+Vector2(tr.size.x/2,51),10,ink,true,tr.size.x-6)
@@ -203,8 +230,8 @@ func draw_shop(m,r: Rect2,y: float) -> void:
 		y+=77
 		var detail:=Rect2(x,y,w,112)
 		m._ui_style_box(m.V.shop_styles.forge.card,detail)
-		m._text(["포획 속도 강화","보관 공간 강화","정밀 장치 강화"][shop_tab],Vector2(x+w/2,y+15),11,Color("493421"),true,w-12)
-		var maxed: bool=[speed>=COSTS.size(),capacity>=CAP_COST.size(),precision>=PREC_COST.size()][shop_tab]
+		m._text(["포획 속도 강화","보관 공간 강화","정밀 장치 강화","대물 탐지기 강화"][shop_tab],Vector2(x+w/2,y+15),11,Color("493421"),true,w-12)
+		var maxed: bool=[speed>=COSTS.size(),capacity>=CAP_COST.size(),precision>=PREC_COST.size(),detector>=DET_COST.size()][shop_tab]
 		var cost: int=0
 		var gate:=0
 		var allowed:=true
@@ -212,8 +239,9 @@ func draw_shop(m,r: Rect2,y: float) -> void:
 		if not maxed:
 			match shop_tab:
 				0: cost=COSTS[speed];gate=GATES[speed+1];allowed=can_level(m,gate);after="%d마리/h"%RATES[speed+1]
-				1: cost=CAP_COST[capacity];after="%d마리"%CAPS[capacity+1]
-				2: cost=PREC_COST[precision];gate=precision+1;allowed=m.progression.licensed(gate);after="★%d %s"%[precision+2,m.GRADE_N[precision+1]]
+				1: cost=CAP_COST[capacity];gate=CAP_GATES[capacity];allowed=can_level(m,gate);after="%d마리"%CAPS[capacity+1]
+				2: cost=PREC_COST[precision];gate=PREC_GATES[precision];allowed=can_level(m,gate);after=prec_label(m,precision+1)
+				3: cost=DET_COST[detector];gate=DET_GATES[detector];allowed=can_level(m,gate);after="크기 ×%.2f"%DET_LF[detector+1]
 		m._text("현재",Vector2(x+w*.25,y+31),8,Color("866449"),true)
 		m._text("강화 후",Vector2(x+w*.75,y+31),8,Color("338a85"),true)
 		m._text(values[shop_tab],Vector2(x+w*.25,y+46),11,Color("493421"),true,w*.43)
@@ -229,7 +257,7 @@ func draw_shop(m,r: Rect2,y: float) -> void:
 		var buy:=Rect2(x+w*.5,y+78,w*.5-7,27)
 		m._ui_style_box(m.V.shop_styles.forge.header,buy)
 		m._text("완료" if maxed else ("강화" if allowed else "잠김"),buy.get_center()+Vector2(0,4),10,Color("fff0d1"),true,buy.size.x-6)
-		if not maxed and allowed: rects[["speed","capacity","precision"][shop_tab]]=buy
+		if not maxed and allowed: rects[["speed","capacity","precision","detector"][shop_tab]]=buy
 		visual_bounds.detail=detail
 		y+=117
 		var storage:=Rect2(x,y,w,29)
