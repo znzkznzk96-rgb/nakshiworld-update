@@ -419,8 +419,7 @@ func draw(m,h: float) -> void:
 	m._text("탐험" if opened=="explore" else "연성",Vector2(50,y+24),14,Color("fff0d1"),false,128)
 	if opened=="explore": button(m,"go_alchemy",Rect2(185,y+9,44,20),"연성")
 	else:
-		button(m,"go_explore",Rect2(113,y+9,44,20),"탐험")
-		button(m,"roster",Rect2(159,y+9,70,20),"병사 관리")
+		button(m,"go_explore",Rect2(185,y+9,44,20),"탐험")
 	button(m,"close",Rect2(233,y+8,22,23),"×")
 	if effect_kind!="": draw_upgrade_effect(m,y+37,bottom);return
 	if not data.pending.is_empty(): draw_pending(m,y+37,bottom);return
@@ -548,7 +547,7 @@ func craft_geometry(y: float,bottom: float) -> Dictionary:
 func draw_alchemy(m,y: float,bottom: float) -> void:
 	for i in 3:
 		var r: Rect2=Rect2(17+i*79,y,77,25)
-		button(m,"tab:%d"%i,r,["어혼 연성","병사 합성","병사"][i])
+		button(m,"tab:%d"%i,r,["어혼 연성","병사 합성","병사 관리"][i])
 		if tab==i:management.select(m,r)
 	y+=35
 	if tab==0:
