@@ -42,21 +42,25 @@ func frame(path: String, n: int) -> Texture2D:
 		_tex[key] = a
 	return _tex[key]
 
-## 과제 종류별 도트 아이콘(이미 있는 그림을 돌려 쓴다)
+## 과제 종류별 도트 아이콘(art/quest)
+func quest_icon(name: String) -> Texture2D: return tex("res://art/quest/%s.png" % name)
+
 func icon_for(m, q: Dictionary) -> Texture2D:
 	var kind := str(q.get("kind", q.get("metric", "")))
+	var grades := ["fish", "rare", "unique", "legend", "mythic"]
 	match kind:
-		"grade": return tex("res://art/ui/grade/g%d.png" % clampi(int(q.arg), 0, 4))
-		"spot_grade": return tex("res://art/ui/grade/g%d.png" % clampi(int(q.grade), 0, 4))
-		"fish": return tex("res://art/ui/grade/g0.png")
-		"rare": return tex("res://art/ui/grade/g1.png")
-		"uni": return tex("res://art/ui/grade/g2.png")
+		"grade": return quest_icon(grades[clampi(int(q.arg), 0, 4)])
+		"spot_grade": return quest_icon(grades[clampi(int(q.grade), 0, 4)])
+		"fish", "aqua": return quest_icon("aqua" if kind == "aqua" else "fish")
+		"rare": return quest_icon("rare")
+		"uni": return quest_icon("unique")
 		"part": return m.icons[["float", "hook", "line", "reel"][clampi(int(q.slot), 0, 3)]]
-		"dex", "spot_dex": return tex("res://art/guide64/book.png")
-		"spot": return tex("res://art/guide64/box.png")
-		"pull", "pulls", "pets": return frame("res://art/pet_hut/prop_star.png", 0)
-		"run", "round", "soldiers": return tex("res://art/items/soul_pouch_brown.png")
-		"aqua": return tex("res://art/ui/grade/g0.png")
+		"dex", "spot_dex": return quest_icon("dex")
+		"spot": return quest_icon("map")
+		"pull", "pulls": return quest_icon("pull")
+		"pets": return quest_icon("pet")
+		"run", "round": return quest_icon("explore")
+		"soldiers": return quest_icon("forge")
 	return tex("res://art/guide64/quest.png")
 
 func _fit(m, t: Texture2D, box: Rect2) -> void:
@@ -128,7 +132,7 @@ func _draw_row(m, q: Dictionary, row: Rect2) -> void:
 	var ib := Rect2(row.position + Vector2(6, 8), Vector2(32, 32))
 	m._ui_rect(ib, Color("b7d9a6") if got else Color("e2cc9d"))
 	m._ui_rect(Rect2(ib.position + Vector2(1, 1), ib.size - Vector2(2, 2)), Color("cfe8bf") if got else Color("efdcb0"))
-	_fit(m, icon_for(m, q), ib.grow(-4))
+	_fit(m, icon_for(m, q), ib.grow(-2))
 	var value := mini(quests.value(m, q), int(q.goal))
 	m._text(_ellipsis(m, str(q.title), 10, 108), Vector2(row.position.x + 44, row.position.y + 15), 10, ink, false, 108)
 	_gauge(m, Rect2(row.position + Vector2(44, 21), Vector2(58, 7)), int(q.goal) if got else value, int(q.goal))
