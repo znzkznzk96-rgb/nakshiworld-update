@@ -288,7 +288,7 @@ func press(p: Vector2) -> void:
 	if tab == "plans" and _plans_press(p): return
 	for t in TABS:
 		if rects.get("tab:" + t[0], Rect2()).has_point(p):
-			tab = t[0]; picker = -1; show_odds = false; plan_msg = ""; box_msg = ""; queue_redraw(); return
+			tab = t[0]; picker = -1; show_odds = false; plan_msg = ""; box_msg = ""; detail = false; queue_redraw(); return
 
 # ───────── 내 펫 탭: 돌아다니며 진주 캐기 ─────────
 static func grade_of(k: String) -> int:
@@ -357,6 +357,8 @@ func step(dt: float) -> void:
 
 func _process(delta: float) -> void:
 	if visible and tab == "pets": step(delta)
+	elif visible and tab == "box" and detail:
+		_clock += delta;queue_redraw()
 	if _slot != null:
 		_sea_t += delta
 		_slot.queue_redraw()
@@ -892,20 +894,63 @@ func unequip(k: String) -> bool:
 	state_changed.emit()
 	return true
 
+# ───────── 보관함: 4열 소형 도감 카드 + 펫 상세 화면 ─────────
+## 등급별 [카드 위색, 아래색, 테두리색, 반짝이색]. D 회색 · C 녹색 · B 파랑 · A 보라 · S 금 · SS 붉은색 · SSS 흑보라+금테
+const THEME := [
+	[Color("4b4f58"), Color("2b2e35"), Color("9aa0ab"), Color("d4d8e0")],
+	[Color("2f6b45"), Color("173b27"), Color("5fcf86"), Color("b6ffcf")],
+	[Color("2c5c9a"), Color("142f55"), Color("4aa3ff"), Color("b5dcff")],
+	[Color("6a3aa8"), Color("361a5c"), Color("b886ff"), Color("e5ccff")],
+	[Color("a07a1c"), Color("55400b"), Color("ffd24a"), Color("fff0a0")],
+	[Color("a02c2c"), Color("501010"), Color("ff5a4a"), Color("ffb09a")],
+	[Color("2a1244"), Color("0b0416"), Color("e8bf4a"), Color("ffe7a0")],
+]
+const BOX_COLS := 4
+const BOX_CW := 52.0
+const BOX_CH := 66.0
+const BOX_GAP := 3.0
+var detail := false            # 보관함에서 펫 상세 화면이 열려 있음(box_sel이 보고 있는 펫)
+
+## 보관함 목록 순서: 높은 등급이 위
+func box_order() -> Array:
+	var out: Array = PETS.duplicate()
+	out.reverse()
+	return out
+
+func _fill_v(r: Rect2, top: Color, bot: Color, bands := 8) -> void:
+	for i in bands:
+		var y0 := r.position.y + floorf(r.size.y * i / bands)
+		var y1 := r.position.y + floorf(r.size.y * (i + 1) / bands)
+		draw_rect(Rect2(r.position.x, y0, r.size.x, y1 - y0), top.lerp(bot, float(i) / maxf(1.0, bands - 1.0)))
+
+func _cfill_v(r: Rect2, top: Color, bot: Color, bands := 6) -> void:
+	for i in bands:
+		var y0 := r.position.y + floorf(r.size.y * i / bands)
+		var y1 := r.position.y + floorf(r.size.y * (i + 1) / bands)
+		_crect(Rect2(r.position.x, y0, r.size.x, y1 - y0), top.lerp(bot, float(i) / maxf(1.0, bands - 1.0)))
+
 func _draw_box_tab(body: Rect2) -> void:
+	if detail and box_sel != "":
+		_draw_detail(body)
+		return
+	detail = false
 	var b := body.position
 	var cx := b.x + body.size.x / 2.0
 	_txt(box_msg if box_msg != "" else "도감 %d/%d · 장착 %d/3 · 조각 %d" % [owned.size(), PETS.size(), equipped.size(), frags], Vector2(cx, b.y + 17), 9, Color("2f8f84") if box_msg != "" else INK, true, 224)
-	var lv := Rect2(b.x + 4, b.y + 26, body.size.x - 8, 193)
+	var dh := 60.0
+	var lv := Rect2(b.x + 4, b.y + 26, body.size.x - 8, body.size.y - 26 - dh - 12)
 	rects["list"] = lv
 	_clip = lv
 	draw_rect(lv, Color(0.17, 0.11, 0.07, 0.3))
-	var rows := (PETS.size() + 1) / 2
-	_box_max = maxf(0.0, rows * 94.0 + 4.0 - lv.size.y)
+	var order := box_order()
+	var rows := ceili(order.size() / float(BOX_COLS))
+	var pitch := BOX_CH + BOX_GAP
+	_box_max = maxf(0.0, rows * pitch + 3.0 - lv.size.y)
 	box_scroll = clampf(box_scroll, 0.0, _box_max)
-	for n in PETS.size():
-		var k: String = PETS[PETS.size() - 1 - n]    # 높은 등급이 위
-		var cr := Rect2(lv.position.x + 1 + (n % 2) * 112.0, lv.position.y + 3 + (n / 2) * 94.0 - box_scroll, 108, 90)
+	var x0 := lv.position.x + floorf((lv.size.x - (BOX_COLS * BOX_CW + (BOX_COLS - 1) * BOX_GAP)) / 2.0)
+	for n in order.size():
+		var k: String = order[n]
+		var cr := Rect2(x0 + (n % BOX_COLS) * (BOX_CW + BOX_GAP), lv.position.y + 3 + (n / BOX_COLS) * pitch - box_scroll, BOX_CW, BOX_CH)
 		if cr.end.y < lv.position.y or cr.position.y > lv.end.y: continue
 		_draw_dex_card(k, cr)
 		rects["bx:" + k] = cr.intersection(lv)
@@ -913,95 +958,287 @@ func _draw_box_tab(body: Rect2) -> void:
 		var th3 := maxf(12.0, lv.size.y * lv.size.y / (lv.size.y + _box_max))
 		_crect(Rect2(lv.end.x - 3, lv.position.y + (lv.size.y - th3) * box_scroll / _box_max, 2, th3), Color(0.9, 0.8, 0.6, 0.8))
 	_clip = Rect2()
-	var dr := Rect2(b.x + 4, b.y + 223, body.size.x - 8, 96)
+	var dr := Rect2(b.x + 4, lv.end.y + 5, body.size.x - 8, dh)
 	_art("card", dr)
-	if box_sel == "":
-		_draw_bulk_panel(dr)
-		return
-	var have2: int = counts.get(box_sel, 0)
-	var tex2: Texture2D = _strip(box_sel, "move")
-	var th2 := tex2.get_height()
-	var t2 := Color(1, 1, 1, 1) if have2 >= 1 else Color(0.1, 0.08, 0.07, 0.75)
-	draw_texture_rect_region(tex2, Rect2(dr.position + Vector2(6 + floorf((36 - th2) / 2.0), 8 + floorf((36 - th2) / 2.0)), Vector2(th2, th2)), Rect2(0, 0, th2, th2), t2)
-	_txt("%s (%s)" % [NAME[box_sel], GRADE_NAME[grade_of(box_sel)]], dr.position + Vector2(48, 20), 9, INK, false, 110)
-	_txt("보유 %d · 시간당 진주 %.2f" % [have2, RATE[grade_of(box_sel)]] if have2 >= 1 else "아직 없는 펫이에요", dr.position + Vector2(48, 38), 9, MUTED, false, 170)
-	if have2 >= 1: _txt("대표 능력: " + PetEffects.desc(box_sel), dr.position + Vector2(48, 50), 8, Color("2f8f84"), false, 172)
-	var eq := equipped.has(box_sel)
-	var ok1 := have2 >= 1
-	var b1 := Rect2(dr.position.x + 6, dr.position.y + 62, 68, 26)
-	_art("button" if ok1 else "card", b1)
-	_txt("빼기" if eq else "장착", b1.get_center() + Vector2(0, 4), 9, CREAM if ok1 else Color("6e5c49"), true, 62)
-	rects["bx_equip"] = b1
-	var is_l := get_leader() == box_sel
-	var b3 := Rect2(dr.position.x + 78, dr.position.y + 62, 68, 26)
-	var ok3 := ok1 and not is_l
-	_art("button" if ok3 else "card", b3)
-	_txt("대표 중" if is_l else "대표 지정", b3.get_center() + Vector2(0, 4), 8, CREAM if ok3 else Color("6e5c49"), true, 62)
-	rects["bx_leader"] = b3
-	var b2 := Rect2(dr.position.x + 150, dr.position.y + 62, 68, 26)
-	var ok2 := can_dismantle(box_sel)
-	_art("button" if ok2 else "card", b2)
-	if ok2:
-		draw_texture(_t("icon/frag16"), (b2.get_center() + Vector2(-22, -8)).round())
-		_txt("+%d" % frag_of(box_sel), b2.get_center() + Vector2(8, 4), 8, CREAM, true, 40)
-	else:
-		_txt("분해 불가", b2.get_center() + Vector2(0, 4), 8, Color("6e5c49"), true, 62)
-	rects["bx_dis"] = b2
+	_draw_bulk_panel(dr)
 
-## 도감 카드: 등급색 테두리 + 받침대 위에 2배로 크게 세운 펫(못 얻은 펫은 그림자 + ???)
+## 작은 도감 카드(52×66): 등급색 배경·테두리, 좌상 등급, 우상 장착, 하단 이름·수량. 못 얻은 펫은 회색 + 어두운 실루엣 + ?
 func _draw_dex_card(k: String, cr: Rect2) -> void:
 	var have: int = counts.get(k, 0)
 	var g := grade_of(k)
-	var gc: Color = GCOL[g]
-	if have < 1: gc = Color(0.35, 0.3, 0.27)
+	var th_: Array = THEME[g]
+	var edge: Color = th_[2] if have >= 1 else Color(0.38, 0.35, 0.33)
+	var top: Color = th_[0] if have >= 1 else Color(0.27, 0.26, 0.25)
+	var bot: Color = th_[1] if have >= 1 else Color(0.15, 0.14, 0.14)
 	if box_sel == k: _crect(cr.grow(2), CREAM)
-	_crect(cr, gc)
+	_crect(cr, edge)
 	var inn := cr.grow(-2)
-	_crect(inn, Color(0.1, 0.07, 0.06))
-	var tint := gc.darkened(0.7) if have >= 1 else Color(0.14, 0.11, 0.1)
-	_crect(Rect2(inn.position.x, inn.position.y, inn.size.x, 36), tint)
-	_crect(Rect2(inn.position.x, inn.position.y + 36, inn.size.x, 18), tint.darkened(0.2))
+	_cfill_v(inn, top, bot)
+	if g == 6 and have >= 1: _crect(inn.grow(-1), Color(0.91, 0.75, 0.29, 0.22))   # SSS: 안쪽 금빛 테두리
+	if g == 6 and have >= 1: _crect(inn.grow(-2), th_[1])
+	# 받침 그림자
+	var foot := cr.position.y + 44.0
+	_crect(Rect2(cr.get_center().x - 15, foot, 30, 3), Color(0, 0, 0, 0.35))
+	# 펫(원본 도트, 최근접 확대: 작은 펫만 2배)
 	var tex: Texture2D = _strip(k, "move")
 	var th := tex.get_height()
-	var foot := cr.position.y + 67.0
-	var pw := th * 2.0
-	_crect(Rect2(cr.get_center().x - 26, foot - 1, 52, 4), gc.darkened(0.2))
-	_crect(Rect2(cr.get_center().x - 20, foot + 3, 40, 2), gc.darkened(0.5))
-	_cr(tex, Rect2(Vector2(roundf(cr.get_center().x - pw / 2.0), foot - pw), Vector2(pw, pw)), Rect2(0, 0, th, th), Color.WHITE if have >= 1 else Color(0.03, 0.02, 0.02, 0.85))
-	_crect(Rect2(cr.position.x + 3, cr.position.y + 3, 20, 12), gc)
-	_ctxt(GRADE_NAME[g], Vector2(cr.position.x + 13, cr.position.y + 13), 9, Color("1c120c"), true, 20)
-	if have >= 2:    # 보유 수: 어두운 배지 위에 크게
-		_crect(Rect2(cr.end.x - 27, cr.position.y + 3, 24, 13), Color(0.08, 0.05, 0.04, 0.9))
-		_ctxt("x%d" % have, Vector2(cr.end.x - 15, cr.position.y + 14), 10, Color("ffe08a"), true, 24)
+	var used: Rect2i = _plan_used(k, tex, th)
+	var sc := 2.0 if used.size.x * 2 <= 44 and used.size.y * 2 <= 34 else 1.0
+	var ucx := used.position.x + used.size.x / 2.0
+	var dx := roundf(cr.get_center().x - ucx * sc)
+	var dy := roundf(foot + 1.0 - (used.position.y + used.size.y) * sc)
+	_cr(tex, Rect2(Vector2(dx, dy), Vector2(th * sc, th * sc)), Rect2(0, 0, th, th), Color.WHITE if have >= 1 else Color(0.02, 0.02, 0.02, 0.92))
+	if have < 1:
+		_ctxt("?", Vector2(cr.get_center().x, cr.position.y + 32), 14, Color(0.72, 0.66, 0.6), true, 20)
+	# 좌상 등급
+	var gl: String = GRADE_NAME[g]
+	var gw := 7.0 + 5.0 * gl.length()
+	_crect(Rect2(cr.position.x + 2, cr.position.y + 2, gw, 11), edge)
+	_ctxt(gl, Vector2(cr.position.x + 2 + gw / 2.0, cr.position.y + 11.5), 10, Color("1c120c") if g != 6 else Color("1c0a2a"), true, gw)
+	# 우상 장착 / 대표
 	if equipped.has(k):
-		_crect(Rect2(cr.position.x + 3, cr.position.y + 18, 13, 12), Color("2f8f84"))
-		_ctxt("장", Vector2(cr.position.x + 9.5, cr.position.y + 28), 10, CREAM, true, 13)
-	if get_leader() == k:
-		_crect(Rect2(cr.position.x + 3, cr.position.y + 32, 13, 12), Color("c8962b"))
-		_ctxt("대", Vector2(cr.position.x + 9.5, cr.position.y + 42), 10, CREAM, true, 13)
-	_ctxt(NAME[k] if have >= 1 else "???", Vector2(cr.get_center().x, cr.position.y + 83), 9, CREAM if have >= 1 else Color(0.55, 0.48, 0.42), true, 100)
+		_crect(Rect2(cr.end.x - 16, cr.position.y + 2, 14, 11), Color("2f8f84"))
+		_ctxt("장", Vector2(cr.end.x - 9, cr.position.y + 11.5), 10, CREAM, true, 14)
+		if get_leader() == k:
+			_crect(Rect2(cr.end.x - 16, cr.position.y + 14, 14, 11), Color("c8962b"))
+			_ctxt("대", Vector2(cr.end.x - 9, cr.position.y + 23.5), 10, CREAM, true, 14)
+	# 하단 이름 · 수량
+	if have >= 1:
+		_crect(Rect2(cr.end.x - 21, cr.position.y + 36, 19, 10), Color(0.06, 0.04, 0.04, 0.78))
+		_ctxt("x%d" % have, Vector2(cr.end.x - 11.5, cr.position.y + 45), 10, Color("ffe08a"), true, 19)
+	_crect(Rect2(cr.position.x + 2, cr.end.y - 17, cr.size.x - 4, 15), Color(0.05, 0.03, 0.03, 0.62))
+	_ctxt(SHORT.get(k, NAME[k]) if have >= 1 else "???", Vector2(cr.get_center().x, cr.end.y - 5), 10, CREAM if have >= 1 else Color(0.62, 0.56, 0.5), true, cr.size.x - 4)
 
-## 펫을 고르지 않았을 때 아래 카드에 보이는 분해 관리: 범위 / 일괄 분해 / 자동 분해(큰 버튼 3줄)
+## 목록 아래 분해 관리(2줄): [분해 범위][자동 분해] / [일괄 분해]
 func _draw_bulk_panel(dr: Rect2) -> void:
 	var pv := bulk_preview()
 	var armed := Time.get_ticks_msec() / 1000.0 - _bulk_arm < 3.0
-	var w := dr.size.x - 16.0
-	var rg := Rect2(dr.position.x + 8, dr.position.y + 6, w, 26)
+	var w := dr.size.x - 12.0
+	var bw := floorf((w - 4.0) / 2.0)
+	var rg := Rect2(dr.position.x + 6, dr.position.y + 5, bw, 24)
 	_art("button", rg)
-	_txt("분해 범위  D~%s  (눌러서 바꾸기)" % GRADE_NAME[bulk_grade] if bulk_grade > 0 else "분해 범위  D만  (눌러서 바꾸기)", rg.get_center() + Vector2(0, 4), 9, CREAM, true, w - 10)
+	_txt("분해 범위 D~%s" % GRADE_NAME[bulk_grade] if bulk_grade > 0 else "분해 범위 D만", rg.get_center() + Vector2(0, 4), 9, CREAM, true, bw - 6)
 	rects["bx_range"] = rg
-	var rb := Rect2(rg.position.x, rg.end.y + 3, w, 26)
+	var ra := Rect2(rg.end.x + 4, rg.position.y, bw, 24)
+	_art("button" if auto_on else "card", ra)
+	_txt("자동 분해 켬" if auto_on else "자동 분해 끔", ra.get_center() + Vector2(0, 4), 9, CREAM if auto_on else INK, true, bw - 6)
+	rects["bx_auto"] = ra
+	var rb := Rect2(rg.position.x, rg.end.y + 4, w, 24)
 	_art("button" if pv.x > 0 else "card", rb)
 	var lb := "분해할 중복 펫이 없어요"
 	if pv.x > 0: lb = ("한 번 더 누르면 분해! 조각 +%d" % pv.y) if armed else ("일괄 분해  %d마리 → 조각 +%d" % [pv.x, pv.y])
-	_txt(lb, rb.get_center() + Vector2(0, 4), 9, CREAM if pv.x > 0 else Color("6e5c49"), true, w - 10)
+	_txt(lb, rb.get_center() + Vector2(0, 4), 9, CREAM if pv.x > 0 else Color("6e5c49"), true, w - 8)
 	rects["bx_bulk"] = rb
-	var ra := Rect2(rg.position.x, rb.end.y + 3, w, 26)
-	_art("button" if auto_on else "card", ra)
-	_txt("자동 분해  켬  (뽑을 때 D~%s 중복)" % GRADE_NAME[bulk_grade] if auto_on else "자동 분해  끔  (눌러서 켜기)", ra.get_center() + Vector2(0, 4), 9, CREAM if auto_on else INK, true, w - 10)
-	rects["bx_auto"] = ra
+
+# ── 상세 화면 ──
+func _hash(i: int, salt: int) -> float:
+	return fposmod(sin(float(i) * 12.9898 + float(salt) * 78.233) * 43758.5453, 1.0)
+
+func _px(p: Vector2, s: float, col: Color) -> void:
+	draw_rect(Rect2(p.round() - Vector2(s, s) * 0.5, Vector2(s, s)), col)
+
+func _star(p: Vector2, s: float, col: Color) -> void:
+	var c := p.round()
+	draw_rect(Rect2(c.x - s, c.y, s * 2.0 + 1.0, 1), col)
+	draw_rect(Rect2(c.x, c.y - s, 1, s * 2.0 + 1.0), col)
+
+func _draw_hero_bg(hr: Rect2, g: int, have: int) -> void:
+	var th_: Array = THEME[g]
+	if have < 1:
+		_fill_v(hr, Color(0.27, 0.26, 0.25), Color(0.13, 0.12, 0.12), 10)
+		return
+	_fill_v(hr, th_[0], th_[1], 12)
+	var c := hr.get_center() + Vector2(0, 8)
+	var t := _clock
+	if g >= 3:   # A 이상: 펫 뒤 오라
+		var pulse := 0.5 + 0.5 * sin(t * (1.6 + 0.4 * (g - 3)))
+		var n := 3 if g < 6 else 5
+		for i in n:
+			var rr := 30.0 + i * 13.0 + pulse * 4.0
+			var a := (0.07 + 0.02 * (g - 3)) * (1.0 - i / float(n + 1))
+			var col: Color = th_[2]
+			col.a = a
+			draw_circle(c, rr, col)
+	if g >= 5:   # SS 이상: 위에서 내려오는 빛줄기
+		for i in 4:
+			var bx := hr.position.x + hr.size.x * (0.18 + 0.21 * i) + sin(t * 0.7 + i) * 5.0
+			var col2: Color = th_[3]
+			col2.a = (0.05 + 0.04 * sin(t * 1.3 + i * 1.7)) * (1.5 if g == 6 else 1.0)
+			draw_rect(Rect2(bx - 3 - i % 2 * 2, hr.position.y, 6 + i % 2 * 4, hr.size.y), col2)
+
+func _draw_hero_particles(hr: Rect2, g: int) -> void:
+	var th_: Array = THEME[g]
+	var cnt: int = [0, 4, 6, 9, 13, 17, 26][g]
+	for i in cnt:
+		var spd := 0.10 + 0.10 * _hash(i, 3) + 0.03 * g
+		var ph := fposmod(_clock * spd + _hash(i, 1), 1.0)
+		var x := hr.position.x + 8.0 + _hash(i, 2) * (hr.size.x - 16.0) + sin(_clock * 1.3 + i) * 3.0
+		var y := hr.end.y - 8.0 - ph * (hr.size.y - 16.0)
+		var a := sin(PI * ph)
+		var col: Color = th_[3]
+		col.a = clampf(a * 0.9, 0.0, 1.0)
+		if g >= 4 and i % 3 == 0: _star(Vector2(x, y), 2.0 if g < 6 else 3.0, col)
+		elif g >= 3 and i % 4 == 1: _star(Vector2(x, y), 1.0, col)
+		else: _px(Vector2(x, y), 2.0 if i % 2 == 0 else 1.0, col)
+
+func _draw_hero_frame(hr: Rect2, g: int, have: int) -> void:
+	var th_: Array = THEME[g]
+	var edge: Color = th_[2] if have >= 1 else Color(0.4, 0.37, 0.35)
+	draw_rect(hr, edge, false, 2.0)
+	draw_rect(hr.grow(-2), Color(0, 0, 0, 0.35), false, 1.0)
+	if g == 6 and have >= 1:
+		draw_rect(hr.grow(-3), Color(0.91, 0.75, 0.29, 0.55), false, 1.0)
+		for sx in [0, 1]:
+			for sy in [0, 1]:
+				var cc := Vector2(hr.position.x + sx * (hr.size.x - 1), hr.position.y + sy * (hr.size.y - 1))
+				var dxs := 1.0 if sx == 0 else -1.0
+				var dys := 1.0 if sy == 0 else -1.0
+				draw_rect(Rect2(cc.x + (0 if sx == 0 else -9), cc.y + (0 if sy == 0 else -1), 10, 2), Color("ffe7a0"))
+				draw_rect(Rect2(cc.x + (0 if sx == 0 else -1), cc.y + (0 if sy == 0 else -9), 2, 10), Color("ffe7a0"))
+				_px(cc + Vector2(dxs * 4.0, dys * 4.0), 2.0, Color("fff6d0"))
+		# 테두리를 도는 반짝임
+		var per := 2.0 * (hr.size.x + hr.size.y)
+		var d := fposmod(_clock * 60.0, per)
+		var p := Vector2.ZERO
+		if d < hr.size.x: p = hr.position + Vector2(d, 0)
+		elif d < hr.size.x + hr.size.y: p = hr.position + Vector2(hr.size.x, d - hr.size.x)
+		elif d < 2.0 * hr.size.x + hr.size.y: p = hr.position + Vector2(hr.size.x - (d - hr.size.x - hr.size.y), hr.size.y)
+		else: p = hr.position + Vector2(0, hr.size.y - (d - 2.0 * hr.size.x - hr.size.y))
+		_star(p, 4.0, Color(1, 0.95, 0.75, 0.95))
+	elif g == 5 and have >= 1:
+		draw_rect(hr.grow(-3), Color(1.0, 0.45, 0.3, 0.35), false, 1.0)
+	elif g == 4 and have >= 1:
+		draw_rect(hr.grow(-3), Color(1.0, 0.9, 0.5, 0.3), false, 1.0)
+
+func _arrow_btn(r: Rect2, left: bool, key: String) -> void:
+	_art("button", r)
+	var c := r.get_center().round()
+	for i in 5:   # 5단 계단식 삼각형(왼쪽/오른쪽)
+		var h := (2 + 2 * i) if left else (10 - 2 * i)
+		draw_rect(Rect2(c.x - 5 + i * 2, c.y - h / 2.0, 2, h), CREAM)
+	rects[key] = r
+
+func _draw_detail(body: Rect2) -> void:
+	var k := box_sel
+	var have: int = counts.get(k, 0)
+	var g := grade_of(k)
+	var th_: Array = THEME[g]
+	var b := body.position
+	var cx := b.x + body.size.x / 2.0
+	var order := box_order()
+	var idx := order.find(k)
+	# 맨 윗줄: 뒤로 · 번호
+	var bk := Rect2(b.x + 6, b.y + 5, 52, 22)
+	_art("card", bk)
+	_txt("< 뒤로", bk.get_center() + Vector2(0, 4), 9, INK, true, 48)
+	rects["d_back"] = bk
+	_txt(box_msg if box_msg != "" else "도감 %d/%d · 조각 %d" % [owned.size(), PETS.size(), frags], Vector2(cx + 28, b.y + 20), 9, Color("2f8f84") if box_msg != "" else INK, true, 160)
+	# 영웅 패널
+	var hr := Rect2(b.x + 6, b.y + 32, body.size.x - 12, 128)
+	_draw_hero_bg(hr, g, have)
+	var ctr := Vector2(hr.get_center().x, hr.end.y - 26)
+	# 받침
+	var pw := 78.0 if g < 4 else 92.0
+	draw_rect(Rect2(ctr.x - pw / 2.0, ctr.y, pw, 5), Color(0, 0, 0, 0.4))
+	draw_rect(Rect2(ctr.x - pw / 2.0 + 6, ctr.y + 5, pw - 12, 3), Color(0, 0, 0, 0.25))
+	if have >= 1 and g >= 4:
+		var col: Color = th_[2]
+		col.a = 0.5
+		draw_rect(Rect2(ctr.x - pw / 2.0, ctr.y, pw, 1), col)
+	var tex: Texture2D = _strip(k, "move")
+	var th := tex.get_height()
+	var used: Rect2i = _plan_used(k, tex, th)
+	var sc := maxf(2.0, floorf(min(112.0 / used.size.x, 100.0 / used.size.y)))
+	var bob := roundf(sin(_clock * 2.2) * 2.0) if have >= 1 else 0.0
+	var ucx := used.position.x + used.size.x / 2.0
+	var dpos := Vector2(roundf(ctr.x - ucx * sc), roundf(ctr.y + 3.0 - (used.position.y + used.size.y) * sc + bob))
+	draw_texture_rect_region(tex, Rect2(dpos, Vector2(th * sc, th * sc)), Rect2(0, 0, th, th), Color.WHITE if have >= 1 else Color(0.02, 0.02, 0.02, 0.93))
+	if have < 1:
+		_txt("?", Vector2(hr.get_center().x, hr.get_center().y + 10), 16, Color(0.75, 0.7, 0.64), true, 24)
+	if have >= 1: _draw_hero_particles(hr, g)
+	_draw_hero_frame(hr, g, have)
+	# 등급 · 장착 표시
+	var gl: String = GRADE_NAME[g]
+	var gw := 12.0 + 7.0 * gl.length()
+	draw_rect(Rect2(hr.position.x + 5, hr.position.y + 5, gw, 15), th_[2] if have >= 1 else Color(0.38, 0.35, 0.33))
+	_txt(gl, Vector2(hr.position.x + 5 + gw / 2.0, hr.position.y + 17), 10, Color("1c0a2a") if g == 6 else Color("1c120c"), true, gw)
+	if equipped.has(k):
+		draw_rect(Rect2(hr.end.x - 39, hr.position.y + 5, 34, 15), Color("2f8f84"))
+		_txt("장착중", Vector2(hr.end.x - 22, hr.position.y + 17), 10, CREAM, true, 34)
+		if get_leader() == k:
+			draw_rect(Rect2(hr.end.x - 39, hr.position.y + 22, 34, 15), Color("c8962b"))
+			_txt("대표", Vector2(hr.end.x - 22, hr.position.y + 34), 10, CREAM, true, 34)
+	# 이전 · 다음
+	_arrow_btn(Rect2(hr.position.x + 3, hr.get_center().y - 22, 22, 44), true, "d_prev")
+	_arrow_btn(Rect2(hr.end.x - 25, hr.get_center().y - 22, 22, 44), false, "d_next")
+	# 이름 · 정보
+	var y := hr.end.y + 18.0
+	_txt(NAME[k] if have >= 1 else "???", Vector2(cx, y), 14, INK, true, 200)
+	var info := "%s 등급 · 보유 %d마리" % [gl, have] if have >= 1 else "아직 만나지 못한 펫이에요"
+	_txt(info, Vector2(cx, y + 16), 9, MUTED, true, 214)
+	# 능력 카드
+	var er := Rect2(b.x + 6, y + 23, body.size.x - 12, 84)
+	_art("card", er)
+	if have >= 1:
+		_txt("대표 능력", er.position + Vector2(8, 16), 9, Color("2f8f84"), false, 80)
+		var lines: PackedStringArray = PetEffects.desc(k).split("  ")
+		var ly := er.position.y + 31.0
+		for ln in lines:
+			if ln != "":
+				_txt(ln, Vector2(er.position.x + 10, ly), 10, INK, false, er.size.x - 20)
+				ly += 14.0
+		_txt("장착하면 시간당 진주 +%.2f" % RATE[g], Vector2(er.position.x + 10, er.end.y - 20), 9, MUTED, false, er.size.x - 20)
+		_txt("대표 펫으로 지정하면 능력이 적용돼요", Vector2(er.position.x + 10, er.end.y - 8), 8, MUTED, false, er.size.x - 20)
+	else:
+		_txt("뽑기나 도면으로 얻으면 정보가 열려요", er.get_center() + Vector2(0, 4), 9, MUTED, true, er.size.x - 16)
+	# 하단 버튼: 장착/빼기 · 대표 지정 · 분해
+	var by := body.end.y - 32.0
+	var bwid := floorf((body.size.x - 12.0 - 8.0) / 3.0)
+	var ok1 := have >= 1
+	var eq := equipped.has(k)
+	var b1 := Rect2(b.x + 6, by, bwid, 26)
+	_art("button" if ok1 else "card", b1)
+	_txt("장착 해제" if eq else "장착", b1.get_center() + Vector2(0, 4), 9, CREAM if ok1 else Color("6e5c49"), true, bwid - 4)
+	rects["bx_equip"] = b1
+	var is_l := get_leader() == k
+	var ok3 := ok1 and not is_l
+	var b3 := Rect2(b1.end.x + 4, by, bwid, 26)
+	_art("button" if ok3 else "card", b3)
+	_txt("대표 중" if is_l else "대표 지정", b3.get_center() + Vector2(0, 4), 9, CREAM if ok3 else Color("6e5c49"), true, bwid - 4)
+	rects["bx_leader"] = b3
+	var ok2 := can_dismantle(k)
+	var b2 := Rect2(b3.end.x + 4, by, bwid, 26)
+	_art("button" if ok2 else "card", b2)
+	if ok2:
+		draw_texture(_t("icon/frag16"), (b2.get_center() + Vector2(-bwid / 2.0 + 6.0, -8)).round())
+		_txt("분해 +%d" % frag_of(k), b2.get_center() + Vector2(8, 4), 9, CREAM, true, bwid - 20)
+	else:
+		_txt("분해 불가", b2.get_center() + Vector2(0, 4), 9, Color("6e5c49"), true, bwid - 4)
+	rects["bx_dis"] = b2
+
+func _detail_step(d: int) -> void:
+	var order := box_order()
+	var i := order.find(box_sel)
+	if i < 0: return
+	box_sel = order[posmod(i + d, order.size())]
+	box_msg = ""
+	queue_redraw()
 
 func _box_press(p: Vector2) -> bool:
+	if detail:
+		if rects.get("d_back", Rect2()).has_point(p): detail = false; box_msg = ""; queue_redraw(); return true
+		if rects.get("d_prev", Rect2()).has_point(p): _detail_step(-1); return true
+		if rects.get("d_next", Rect2()).has_point(p): _detail_step(1); return true
+		if box_sel != "" and rects.get("bx_equip", Rect2()).has_point(p):
+			if equipped.has(box_sel): unequip(box_sel)
+			else: equip(box_sel)
+			queue_redraw(); return true
+		if box_sel != "" and rects.get("bx_leader", Rect2()).has_point(p):
+			set_leader(box_sel); queue_redraw(); return true
+		if box_sel != "" and rects.get("bx_dis", Rect2()).has_point(p):
+			if dismantle(box_sel): box_msg = plan_msg
+			queue_redraw(); return true
+		return false
 	if rects.get("bx_range", Rect2()).has_point(p):
 		bulk_grade = (bulk_grade + 1) % 4; _bulk_arm = -100.0; box_msg = ""; state_changed.emit(); queue_redraw(); return true
 	if rects.get("bx_bulk", Rect2()).has_point(p):
@@ -1012,14 +1249,5 @@ func _box_press(p: Vector2) -> bool:
 	if rects.get("bx_auto", Rect2()).has_point(p):
 		auto_on = not auto_on; box_msg = "자동 분해 %s (D~%s 중복)" % ["켬" if auto_on else "끔", GRADE_NAME[bulk_grade]]; state_changed.emit(); queue_redraw(); return true
 	for k in PETS:
-		if rects.get("bx:" + k, Rect2()).has_point(p): box_sel = "" if box_sel == k else k; box_msg = ""; queue_redraw(); return true
-	if box_sel != "" and rects.get("bx_equip", Rect2()).has_point(p):
-		if equipped.has(box_sel): unequip(box_sel)
-		else: equip(box_sel)
-		queue_redraw(); return true
-	if box_sel != "" and rects.get("bx_leader", Rect2()).has_point(p):
-		set_leader(box_sel); queue_redraw(); return true
-	if box_sel != "" and rects.get("bx_dis", Rect2()).has_point(p):
-		if dismantle(box_sel): box_msg = plan_msg
-		queue_redraw(); return true
+		if rects.get("bx:" + k, Rect2()).has_point(p): box_sel = k; detail = true; box_msg = ""; queue_redraw(); return true
 	return false
