@@ -44,6 +44,8 @@ static func draw(v, m, r: Rect2, u: Dictionary, picked: int = 0, dim: bool = fal
 	var i: int = m._font_idx(6)
 	m.text_items.append(FitText.item(m.fonts[i], m.FONT_PX[i], m.FONT_SC[i], str(spec.name), r.position.x + r.size.x / 2.0, r.position.y + 49, r.size.x - 6, NAME_INK))
 	m._text("★".repeat(int(u.star)), r.position + Vector2(r.size.x / 2.0, 61), 6, STAR_INK, true, 52)
+	if dim:
+		m._ui_rect(r.grow(-2), Color(0.1, 0.08, 0.05, 0.35))
 	if picked > 0:
 		m._ui_rect(r.grow(-1), DARK, false, 3)
 		m._ui_rect(r.grow(-2), GOLD, false, 2)

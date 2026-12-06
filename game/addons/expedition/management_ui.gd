@@ -156,62 +156,58 @@ func result(m,u:Dictionary):
  v.primary(m,'pending_again',Rect2(29,y+285,212,25),'어혼 연성으로 돌아가기')
  v.button(m,'pending_done',Rect2(29,y+316,212,24),'병사 보관함으로')
 
+func merge_ok(u:Dictionary)->bool:
+ if int(u.star)>=3 or int(u.get('level',0))!=3 or bool(u.locked):return false
+ if v.selected.size()==1:
+  var first:Dictionary=v.data.unit(v.selected[0])
+  if not first.is_empty() and int(first.star)!=int(u.star):return false
+ return true
+func empty_slot(m,r:Rect2,label:String):
+ m._ui_rect(r,Color('68411d'));m._ui_rect(r.grow(-1),Color('b99460'));m._ui_rect(r.grow(-2),Color('e8dcc0'))
+ text(m,'+',r.get_center()+Vector2(0,-1),14,true,30,Color('b99460'))
+ text(m,label,r.get_center()+Vector2(0,15),7,true,52)
 func merge_list(m,y:float,bottom:float):
  var d=v.data
- text(m,'합성할 병사 2마리를 선택하세요',Vector2(135,y+8),10,true)
- text(m,'같은 별 · +3 병사 2마리',Vector2(135,y+23),8,true)
+ var q:Dictionary=d.merge_cost(v.selected[0],v.selected[1]) if v.selected.size()==2 else {}
  for i in 2:
-  var r:=Rect2(47+i*101,y+29,75,62)
-  v.card(m,r)
+  var r:=Rect2(22+i*72,y,56,66)
   if i<v.selected.size():
-   var u:Dictionary=d.unit(v.selected[i]);v.sprite(m,u.id,Rect2(r.position+Vector2(20,1),Vector2(34,28)),0,1.0,int(u.star))
-   text(m,'★'.repeat(int(u.star))+' +%d'%u.level,r.position+Vector2(37,38),8,true,68)
-   select(m,r,str(i+1))
-  else:text(m,'+ 선택',r.position+Vector2(37,31),12,true,68)
-  text(m,'재료 %d'%(i+1),r.position+Vector2(37,54),7,true,68)
- text(m,'+',Vector2(135,y+63),16,true,20)
- text(m,'선택 %d / 2'%v.selected.size(),Vector2(135,y+105),9,true)
- y+=114
- text(m,'보유 병사',Vector2(22,y+9),10)
- y+=16
- var pitch:float=64
- var rows:int=maxi(1,int((bottom-y-59)/pitch))
- v.roster_viewport=Rect2(18,y,234,rows*pitch)
- v.roster_max_scroll=maxf(0,d.soldiers.size()*pitch-rows*pitch)
+   var u:Dictionary=d.unit(v.selected[i]);SoldierCard.draw(v,m,r,u)
+   v.rects['unpick:%d'%u.uid]=r
+  else:empty_slot(m,r,'재료 %d'%(i+1))
+ text(m,'+',Vector2(86,y+37),14,true,16)
+ text(m,'→',Vector2(158,y+37),14,true,22)
+ var res:=Rect2(180,y,56,66)
+ m._ui_rect(res,Color('68411d'));m._ui_rect(res.grow(-1),Color('d09a22'));m._ui_rect(res.grow(-2),Color('faeec6') if not q.is_empty() else Color('e8dcc0'))
+ text(m,'?',res.get_center()+Vector2(0,-4),20,true,40,Color('a57425') if not q.is_empty() else Color('b99460'))
+ text(m,'★'.repeat(int(q.star)) if not q.is_empty() else '결과',res.get_center()+Vector2(0,20),8,true,52,Color('a57425'))
+ var hint:String=v.notice if v.notice!='' else ('선택 %d / 2 · 같은 별 · +3 · 잠금 제외'%v.selected.size())
+ text(m,hint,Vector2(135,y+80),8,true,234,Color('9b4329') if v.notice!='' else Color('493421'))
+ var fr:=Rect2(18,y+86,236,20)
+ v.button(m,'merge_filter',fr,'합성 가능 병사만 보기 ✓' if v.merge_only else '합성 가능 병사만 보기',true)
+ if v.merge_only:select(m,fr)
+ y+=112
+ var units:Array=d.soldiers.filter(func(u):return not v.merge_only or merge_ok(u))
+ var rows:int=maxi(1,int((bottom-y-38)/70))
+ v.roster_viewport=Rect2(18,y,236,rows*70)
+ v.roster_max_scroll=maxf(0,ceilf(units.size()/4.0)*70-rows*70)
  v.roster_scroll=clampf(v.roster_scroll,0,v.roster_max_scroll)
  var first_command:int=m.ui_commands.size()
  var first_text:int=m.text_items.size()
- for i in d.soldiers.size():
-  var u:Dictionary=d.soldiers[i];var spec:Dictionary=d.catalog.soldiers[int(u.id)];var st:Dictionary=d.stats(u)
-  var r:=Rect2(18,y+i*pitch-roundf(v.roster_scroll),234,61)
+ for i in units.size():
+  var u:Dictionary=units[i]
+  var r:Rect2=SoldierCard.rect_at(18,y,i,v.roster_scroll)
   var visible:Rect2=r.intersection(v.roster_viewport)
   if not visible.has_area():continue
-  v.card(m,r)
-  v.sprite(m,u.id,Rect2(r.position+Vector2(6,13),Vector2(40,37)),0,1.0,int(u.star))
-  text(m,spec.name,r.position+Vector2(52,15),10,false,172)
-  text(m,'★'.repeat(int(u.star))+'  +%d'%u.level,r.position+Vector2(52,29),8,false,110)
-  text(m,'체%d  공%d  방%d'%[st.hp,st.atk,st.def],r.position+Vector2(52,39),8,false,172)
-  text(m,m._ui_wrap(skill_description(u),7,172,1),r.position+Vector2(52,51),7,false,172)
+  SoldierCard.draw(v,m,r,u,v.selected.find(int(u.uid))+1,not merge_ok(u) and not int(u.uid) in v.selected)
   if bool(u.locked):
-   v.lock_icon(m,'lock_status:%d'%u.uid,Rect2(r.end.x-25,r.position.y+18,20,22),true)
    v.rects['lock_status:%d'%u.uid]=v.rects['lock_status:%d'%u.uid].intersection(v.roster_viewport)
-  elif int(u.uid) in d.team:text(m,'출전',r.position+Vector2(199,28),7,true,40,Color('39715c'))
-  elif int(u.level)<3:text(m,'+3 필요',r.position+Vector2(199,28),7,true,40,Color('946a48'))
-  if int(u.uid) in v.selected:select(m,r,str(v.selected.find(int(u.uid))+1))
   v.rects['select:%d'%u.uid]=visible
- # 카드 그림·글자를 한 클립 층에 담아 한 줄씩 튀지 않고 픽셀 단위로 부드럽게 올라가게 한다
  var card_commands:Array=m.ui_commands.slice(first_command)
  var card_text:Array=m.text_items.slice(first_text)
  m.ui_commands.resize(first_command);m.text_items.resize(first_text)
  m.ui_commands.append(['clip_group',v.roster_viewport,card_commands,card_text])
- if v.roster_max_scroll>0:
-  var vh:float=v.roster_viewport.size.y
-  m._ui_rect(Rect2(254,y,2,vh),Color('d3c39e'))
-  var th:float=maxf(12,vh*vh/(d.soldiers.size()*pitch))
-  m._ui_rect(Rect2(254,y+v.roster_scroll/v.roster_max_scroll*(vh-th),2,th),Color('9d7c4c'))
+ if units.is_empty():text(m,'합성할 수 있는 병사가 없어요',Vector2(135,y+35),9,true)
  var foot:float=v.roster_viewport.end.y
- text(m,'%d마리 · 위아래로 밀기'%d.soldiers.size(),Vector2(135,foot+11),8,true)
- var q:Dictionary=d.merge_cost(v.selected[0],v.selected[1]) if v.selected.size()==2 else {}
  var caption:String='합성 결과 · 소모 재료 확인' if v.selected.size()==2 else '병사 %d마리를 더 선택하세요'%(2-v.selected.size())
- v.button(m,'merge_review',Rect2(18,foot+18,234,26),caption,not q.is_empty() and not d.active())
- text(m,'잠금 병사는 보호됩니다',Vector2(135,foot+55),8,true)
+ v.button(m,'merge_review',Rect2(18,foot+6,236,26),caption,not q.is_empty() and not d.active())

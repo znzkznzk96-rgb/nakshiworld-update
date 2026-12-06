@@ -36,19 +36,28 @@ func run():
  root.size=Vector2i(270,660);v.open(m,'alchemy');v.tab=1;v.draw(m,660)
  var first_rect:Rect2=v.rects['select:%d'%d.soldiers[0].uid]
  var second_rect:Rect2=v.rects['select:%d'%d.soldiers[1].uid]
- check(first_rect.position.x==second_rect.position.x and first_rect.end.y<=second_rect.position.y,'A uses distinct full-width list rows')
+ check(first_rect.end.x<=second_rect.position.x and first_rect.position.y==second_rect.position.y and first_rect.size.x>=48 and first_rect.size.y>=60,'merge list uses 4-column touch-sized cards')
  v.press(m,first_rect.get_center());v.draw(m,660)
  check(v.selected.size()==1,'first material selected')
  v.press(m,second_rect.get_center());v.draw(m,660)
  check(v.selected.size()==2,'second material selected')
  v.roster_scroll=v.roster_max_scroll;v.draw(m,660)
  check(v.rects.has('select:%d'%d.soldiers[-1].uid),'scroll reaches last soldier')
+ for i in d.soldiers.size():d.soldiers[i].level=3 if i<3 else 0
+ d.soldiers[1].locked=true
+ v.selected=[];v.merge_only=true;v.roster_scroll=0;v.draw(m,660)
+ var shown:int=0
+ for key in v.rects:
+  if str(key).begins_with('select:'):shown+=1
+ var ready:int=d.soldiers.filter(func(u):return int(u.level)==3 and not u.locked and int(u.star)<3).size()
+ check(shown==ready and ready==2 and ready<d.soldiers.size(),'merge filter shows only synthesizable soldiers')
+ v.press(m,v.rects.merge_filter.get_center());check(not v.merge_only,'merge filter toggles off')
  check(v.management.SKILLS.size()==15,'15 skill icons')
  for key in v.management.SKILLS:
   var icon=load('res://art/ui/soldier_skills/'+key+'.png')
   check(icon is Texture2D and icon.get_size()==Vector2(64,64),'skill icon loads: '+key)
  # Exact shortage information without spending or changing inventory.
- v.selected=[d.soldiers[0].uid,d.soldiers[1].uid];d.soldiers[0].level=3;d.soldiers[1].level=3
+ d.soldiers[1].locked=false;v.selected=[d.soldiers[0].uid,d.soldiers[1].uid];d.soldiers[0].level=3;d.soldiers[1].level=3
  d.souls=[0,0,0,0,0];m.gold=0;v.opened="merge_confirm"
  for height in [480,540,660]:
   m.text_items=[];m.ui_commands=[];v.draw(m,height)

@@ -31,6 +31,7 @@ var effect_time: float = 0.0
 var effect_uid: int = -1
 var effect_pair: Array = [0,0]
 var role_filter: String = "all"
+var merge_only := false
 var roster_scroll := 0.0
 var roster_viewport := Rect2()
 var roster_max_scroll := 0.0
@@ -660,6 +661,8 @@ func press(m,pos: Vector2) -> void:
 		else: return
 	if key.begins_with("manage_filter:"):role_filter=key.get_slice(":",1);roster_scroll=0;return
 	if key=="manage_back":opened="alchemy";tab=2;return
+	if key=="merge_filter":merge_only=not merge_only;roster_scroll=0;return
+	if key.begins_with("unpick:"):selected.erase(int(key.get_slice(":",1)));return
 	if key=="manage_lock":
 		var u:Dictionary=data.unit(management.uid)
 		if not u.is_empty():
