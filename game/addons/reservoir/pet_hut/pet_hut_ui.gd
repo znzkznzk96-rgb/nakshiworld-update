@@ -34,6 +34,7 @@ var counts := {}               # 펫별 보유 수
 var equipped: Array = []
 var stored := 0.0
 var pearl_total := 0
+var pulls := 0   # 펫 뽑기 누적 횟수(도전 과제용)
 var _dust: Array = []
 var time_scale := 1.0          # 시험용: 시간 가속
 var picker := -1               # 펫 고르는 슬롯 번호, -1이면 닫힘
@@ -93,7 +94,7 @@ func _ready() -> void:
 
 # ── 저장/불러오기 ──
 func serialize() -> Dictionary:
-	return {"c": counts.duplicate(), "e": equipped.duplicate(), "l": leader, "f": frags, "bg": bulk_grade, "ao": auto_on, "s": stored, "t": Time.get_unix_time_from_system()}
+	return {"c": counts.duplicate(), "e": equipped.duplicate(), "l": leader, "f": frags, "bg": bulk_grade, "ao": auto_on, "s": stored, "p": pulls, "t": Time.get_unix_time_from_system()}
 
 # now: 현재 시각. 저장 시각이 미래(시계를 돌림)면 그동안은 진주가 쌓이지 않는다.
 func restore(d: Dictionary, now: float) -> void:
@@ -108,6 +109,7 @@ func restore(d: Dictionary, now: float) -> void:
 		for k in e:
 			if PETS.has(str(k)) and counts.get(str(k), 0) >= 1 and not equipped.has(str(k)) and equipped.size() < 3: equipped.append(str(k))
 	leader = str(d.get("l", ""))
+	pulls = maxi(0, int(d.get("p", 0)))
 	frags = maxi(0, int(d.get("f", 0)))
 	bulk_grade = clampi(int(d.get("bg", 1)), 0, 3)
 	auto_on = bool(d.get("ao", false))
@@ -519,6 +521,7 @@ func _auto_dismantles(k: String) -> bool:
 func pull() -> bool:
 	if not can_pull(): return false
 	pearl_total -= COST
+	pulls += 1
 	var k := roll_pet()
 	last_new = counts.get(k, 0) == 0
 	_auto_frag = 0; _auto_n = 0
@@ -538,6 +541,7 @@ var _res_shown := 0
 func pull10() -> bool:
 	if not can_pull(10): return false
 	pearl_total -= COST10
+	pulls += 10
 	var got: Dictionary = {}   # 펫 → {k, n, new}
 	_auto_frag = 0; _auto_n = 0
 	var top := ""

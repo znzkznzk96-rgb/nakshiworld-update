@@ -18,6 +18,8 @@ var page: = 0
 var topic := 0
 var detail_page := 0
 var full_text := false
+var quests = preload("res://addons/reservoir/quests.gd").new()
+var quest_page := 0
 var tab := -1   # 0 보상 · 1 업데이트, -1이면 열 때 자동 선택
 const Reader = preload("res://addons/reservoir/topic_reader.gd")
 func sections(letter: Dictionary) -> Array:
@@ -102,7 +104,7 @@ func draw_button(m) -> void:
 	m._ui_texture_rect(preload("res://art/guide64/box.png"),button)
 	m._ui_texture_rect(preload("res://art/guide64/mail.png"),Rect2(button.position+Vector2(5,4),Vector2(24,24)))
 	m._text("우편",button.position+Vector2(17,41),8,Color("fff0d1"),true,42,true)
-	if unread() > 0:
+	if unread() > 0 or quests.claimable(m) > 0:
 		m._ui_rect(Rect2(button.position+Vector2(27,1),Vector2(6,6)),Color("a43b30"))
 		m._ui_rect(Rect2(button.position+Vector2(28,2),Vector2(2,2)),Color("ffb999"))
 
@@ -119,15 +121,18 @@ func draw(m, h: float) -> void :
 	if detail != "":
 		preload("res://addons/reservoir/mail_cards.gd").draw(self,m,r)
 		return
-	if tab < 0: tab = 0 if tab_unread(0) > 0 else 1
+	if tab < 0: tab = 0 if tab_unread(0) > 0 else 2 if quests.claimable(m) > 0 else 1
 	var letters: = tab_letters(tab)
 	var pages: = maxi(1, ceili(letters.size() / 4.0));page = clampi(page, 0, pages - 1)
 	rects.tabs = []
-	for t in 2:
-		var tb := Rect2(r.position.x + 10 + t * 114, r.position.y + 47, 110, 22)
-		var n := tab_unread(t)
-		preload("res://addons/reservoir/shop_restyle.gd").button(m, tb, ("보상" if t == 0 else "업데이트") + (" (%d)" % n if n > 0 else ""), t == tab)
+	for t in 3:
+		var tb := Rect2(r.position.x + 10 + t * 76, r.position.y + 47, 72, 22)
+		var n: int = quests.claimable(m) if t == 2 else tab_unread(t) if t == 0 else 0   # 업데이트는 개수가 커서 탭이 좁아 표시하지 않는다
+		preload("res://addons/reservoir/shop_restyle.gd").button(m, tb, ["보상", "업데이트", "도전"][t] + (" (%d)" % n if n > 0 else ""), t == tab)
 		rects.tabs.append(tb)
+	if tab == 2:
+		_draw_quests(m, r)
+		return
 	if deleting: m._text("삭제할 우편을 선택하세요", Vector2(135, r.end.y - 92), 9, Color("513b29"), true, 218)
 	for i in 4:
 		var index: = page * 4 + i
@@ -171,7 +176,10 @@ func press(m, p: Vector2) -> void :
 		if reader.get("following",Rect2()).has_point(p): detail_page=mini(reader.count-1,detail_page+1)
 		return
 	for t in rects.get("tabs", []).size():
-		if rects.tabs[t].has_point(p): tab = t;page = 0;checked.clear();return
+		if rects.tabs[t].has_point(p): tab = t;page = 0;quest_page = 0;checked.clear();deleting = false;return
+	if tab == 2:
+		_press_quests(m, p)
+		return
 	for row in rects.get("rows", []):
 		if not row[0].has_point(p): continue
 		if deleting:
@@ -193,3 +201,47 @@ func press(m, p: Vector2) -> void :
 			for id in checked:
 				if id not in deleted_ids: deleted_ids.append(id)
 			checked.clear();deleting = false;m._save_game()
+
+## 도전 탭: 한 번만 받는 과제 목록. 받을 수 있는 것이 위로 온다.
+func _draw_quests(m, r: Rect2) -> void:
+	var list: Array = quests.ordered(m)
+	var pages := maxi(1, ceili(list.size() / 4.0));quest_page = clampi(quest_page, 0, pages - 1)
+	rects.claims = []
+	for i in 4:
+		var index := quest_page * 4 + i
+		if index >= list.size(): break
+		var q: Dictionary = list[index]
+		var row := Rect2(r.position.x + 10, r.position.y + 73 + i * 52, 224, 48)
+		m._ui_style_box(m.sb_chip, row)
+		var got: bool = quests.is_claimed(q.id)
+		var ready: bool = not got and quests.done(m, q)
+		var ink := Color("8a7d68") if got else Color("513b29")
+		m._text(_ellipsis(m, str(q.title), 10, 128), Vector2(row.position.x + 8, row.position.y + 15), 10, ink, false, 132)
+		m._text(_ellipsis(m, quests.reward_text(q), 9, 128), Vector2(row.position.x + 8, row.position.y + 35), 9, ink, false, 132)
+		var box := Rect2(row.end.x - 76, row.position.y + 8, 68, 32)
+		if ready:
+			m._ui_style_box(m.sb_btn, box);m._text("받기", box.get_center() + Vector2(0, 4), 10, Color("513b29"), true, 62)
+			rects.claims.append([box, q.id])
+		elif got: m._text("완료", box.get_center() + Vector2(0, 4), 10, Color("3c654a"), true, 62)
+		else: m._text("%d/%d" % [mini(quests.value(m, q), int(q.goal)), int(q.goal)], box.get_center() + Vector2(0, 4), 10, Color("796b58"), true, 62)
+	m._text("%d / %d" % [quest_page + 1, pages], Vector2(135, r.end.y - 64), 9, Color("513b29"), true, 80)
+	rects.prev = Rect2(35, r.end.y - 80, 28, 25);rects.next = Rect2(207, r.end.y - 80, 28, 25)
+	for key in ["prev", "next"]:
+		m._ui_style_box(m.sb_chip, rects[key]);m._text("<" if key == "prev" else ">", rects[key].get_center() + Vector2(0, 4), 10, Color("513b29"), true, 24)
+	rects.all = Rect2(25, r.end.y - 42, 220, 28)
+	m._ui_style_box(m.sb_btn, rects.all)
+	var n: int = quests.claimable(m)
+	m._text("모두 받기 (%d)" % n if n > 0 else "받을 보상이 없어요", rects.all.get_center() + Vector2(0, 4), 10, Color("513b29") if n > 0 else Color("8a7d68"), true, 210)
+
+func _press_quests(m, p: Vector2) -> void:
+	if rects.get("prev", Rect2()).has_point(p): quest_page = maxi(0, quest_page - 1);return
+	if rects.get("next", Rect2()).has_point(p): quest_page += 1;return
+	for c in rects.get("claims", []):
+		if c[0].has_point(p):
+			var q: Dictionary = quests.quest(c[1])
+			if quests.claim(m, c[1]): m.show_toast("%s · %s" % [q.title, quests.reward_text(q)], Color("91e8dc"))
+			else: m.show_toast("저장하지 못했어요. 다시 눌러 주세요")
+			return
+	if rects.get("all", Rect2()).has_point(p):
+		var n: int = quests.claim_all(m)
+		if n > 0: m.show_toast("도전 보상 %d개를 받았어요" % n, Color("91e8dc"))
