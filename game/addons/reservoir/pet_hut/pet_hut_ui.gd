@@ -27,7 +27,8 @@ const BP_COST := {3: [150, 50], 4: [450, 100], 5: [1200, 200], 6: [2100, 300]}  
 const COST := 10                                   # 슬롯 1회 진주
 const COST10 := COST * 10                          # 10회 진주(할인 없음)
 const GRADE_COL := [Color("8a7a66"), Color("4f9a5b"), Color("3f78c4"), Color("8a54c4"), Color("e08a2a"), Color("d6453d"), Color("e0b020")]
-const GRADE_P := [71.3, 13.0, 8.0, 5.0, 2.0, 0.5, 0.2]   # 등급별 확률(%), 합 100
+const GRADE_P := [69.9, 13.0, 8.0, 5.0, 3.0, 0.8, 0.3]   # 등급별 확률(%), 합 100
+const PITY := 100                                  # SS 이상이 안 나온 채로 이만큼 뽑으면 다음 한 번은 SS 확정
 var tab := "pets"
 var owned: Array = []          # 가진 펫(counts 1 이상), PETS 순서
 var counts := {}               # 펫별 보유 수
@@ -35,6 +36,7 @@ var equipped: Array = []
 var stored := 0.0
 var pearl_total := 0
 var pulls := 0   # 펫 뽑기 누적 횟수(도전 과제용)
+var pity := 0    # SS 이상이 안 나온 연속 횟수
 var _dust: Array = []
 var time_scale := 1.0          # 시험용: 시간 가속
 var picker := -1               # 펫 고르는 슬롯 번호, -1이면 닫힘
@@ -94,7 +96,7 @@ func _ready() -> void:
 
 # ── 저장/불러오기 ──
 func serialize() -> Dictionary:
-	return {"c": counts.duplicate(), "e": equipped.duplicate(), "l": leader, "f": frags, "bg": bulk_grade, "ao": auto_on, "s": stored, "p": pulls, "t": Time.get_unix_time_from_system()}
+	return {"c": counts.duplicate(), "e": equipped.duplicate(), "l": leader, "f": frags, "bg": bulk_grade, "ao": auto_on, "s": stored, "p": pulls, "pt": pity, "t": Time.get_unix_time_from_system()}
 
 # now: 현재 시각. 저장 시각이 미래(시계를 돌림)면 그동안은 진주가 쌓이지 않는다.
 func restore(d: Dictionary, now: float) -> void:
@@ -110,6 +112,7 @@ func restore(d: Dictionary, now: float) -> void:
 			if PETS.has(str(k)) and counts.get(str(k), 0) >= 1 and not equipped.has(str(k)) and equipped.size() < 3: equipped.append(str(k))
 	leader = str(d.get("l", ""))
 	pulls = maxi(0, int(d.get("p", 0)))
+	pity = clampi(int(d.get("pt", 0)), 0, PITY - 1)
 	frags = maxi(0, int(d.get("f", 0)))
 	bulk_grade = clampi(int(d.get("bg", 1)), 0, 3)
 	auto_on = bool(d.get("ao", false))
@@ -502,12 +505,16 @@ static func pet_percent(k: String) -> float:
 
 # 등급을 먼저 확률로 정하고, 같은 등급 안에서는 균등하게 한 마리를 정한다
 func roll_pet() -> String:
-	var x := _grng.randf() * 100.0
 	var g := 6
-	var acc := 0.0
-	for i in 7:
-		acc += GRADE_P[i]
-		if x < acc: g = i; break
+	if pity >= PITY - 1:
+		g = 5
+	else:
+		var x := _grng.randf() * 100.0
+		var acc := 0.0
+		for i in 7:
+			acc += GRADE_P[i]
+			if x < acc: g = i; break
+	pity = 0 if g >= 5 else pity + 1
 	var list := pets_of(g)
 	return list[_grng.randi() % list.size()]
 
@@ -721,7 +728,7 @@ func _draw_odds(body: Rect2) -> void:
 		_txt("%s%%" % String.num(GRADE_P[g], 1), rr.position + Vector2(46, 15), 9, INK, false, 50)
 		_txt("펫 %d종 · 각 %s%%" % [n, String.num(GRADE_P[g] / n, 2)], rr.position + Vector2(100, 15), 8, INK, false, 120)
 	_txt("같은 등급 안에서는 모두 같은 확률", Vector2(pr.get_center().x, pr.end.y - 38), 11, MUTED, true, pr.size.x - 10)
-	_txt("결과를 먼저 정한 뒤 릴이 멈춰요", Vector2(pr.get_center().x, pr.end.y - 25), 11, MUTED, true, pr.size.x - 10)
+	_txt("SS 이상 안 나오면 %d번째는 SS 확정" % PITY, Vector2(pr.get_center().x, pr.end.y - 25), 11, MUTED, true, pr.size.x - 10)
 	var xb := Rect2(pr.end.x - 38, pr.position.y + 5, 32, 16)
 	_art("button", xb)
 	_txt("닫기", xb.get_center() + Vector2(0, 4), 8, CREAM, true, 30)
