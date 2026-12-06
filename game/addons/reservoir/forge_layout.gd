@@ -41,10 +41,10 @@ func draw_rods(v,m,r:Rect2,y:float):
   var b:=Rect2(x+7+i*113,cy,99,comparison_h-5)
   skin.frame(m,b,Color("fff0d1"),false,i==1)
   label(m,("현재 "+["대나무","카본","원투","선상","심해","은하"][m.rod_lv]) if i==0 else "선택 장비",Vector2(b.get_center().x,b.position.y+13),9,Color("493421"),true,91)
-  label(m,"+%d%%"%roundi(((current_power if i==0 else selected_power)-1)*100),Vector2(b.get_center().x,b.end.y-8),12,Color("08646b"),true,90)
+  label(m,"감는 힘 ×%.2f"%(current_power if i==0 else selected_power),Vector2(b.get_center().x,b.end.y-8),12,Color("08646b"),true,92)
  label(m,"→",Vector2(x+113,cy+comparison_h/2+3),10,Color("fff0d1"),true,12)
  y=hero.end.y+5
- label(m,"감기 성능 · "+("지역 보정 적용" if m.active_region in [1,2] else "저수지 기준"),Vector2(x,y+10),8,Color("68533d"),false,225)
+ label(m,"감는 힘이 클수록 대물이 수월해요",Vector2(x,y+10),8,Color("68533d"),false,225)
  y+=18
  label(m,"장비 선택",Vector2(x,y+10),9)
  label(m,"보유 %d / 6"%m.equipment.rods.size(),Vector2(x+w-42,y+10),9,Color("68533d"),true,80)
@@ -63,7 +63,7 @@ func draw_rods(v,m,r:Rect2,y:float):
  y+=cell_h*2+5
  m._ui_texture_rect(m.icons.scale,Rect2(x,y+1,13,15))
  label(m,"보유 중" if owned else m.spots.price_text(v.ROD_COST[selected])+" 비늘",Vector2(x+17,y+13),10,Color("493421"),false,107)
- label(m,"보유 "+m.spots.price_text(m.gold),Vector2(x+17,y+27),8,Color("68533d"),false,104)
+ label(m,"보유 "+m.spots.price_text(m.gold) if current or owned else "현재의 ×%.1f"%(selected_power/maxf(0.01,current_power)),Vector2(x+17,y+27),8,Color("68533d") if current or owned else Color("08646b"),false,104)
  var caption:String="사용 중" if current else "장착하기" if owned else "잠김" if locked else "구매하기" if m.gold>=v.ROD_COST[selected] else "비늘 부족"
  var br:=Rect2(x+126,y,100,32)
  skin.button(m,br,caption,(owned and not current) or (not owned and not locked and m.gold>=v.ROD_COST[selected]))

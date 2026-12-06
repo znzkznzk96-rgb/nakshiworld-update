@@ -7,6 +7,7 @@ const SPOTS = preload("res://addons/reservoir/spot_selection.gd")
 const FISH_PER_SPOT := 20
 const MULT := [1.0, 1.5, 2.0, 2.5, 3.0, 4.0]
 const OPEN_PEARL := [0, 30, 40, 50, 60, 80]
+const SHORT := ["저수지", "계곡", "타일 바다", "균열 해역", "심해 사무실", "우주 바다"]
 const PART_NAMES := ["찌", "바늘", "줄", "릴"]
 const PART_PEARL := [5, 10, 10, 15]
 const DEX_STEPS := [[25, 10], [50, 15], [75, 20], [100, 25]]
@@ -19,11 +20,11 @@ const DAILY_COUNT := 3
 const DAILY_POOL := [
 	{"id": "fish20", "title": "물고기 20마리 낚기", "group": "fish", "metric": "fish", "goal": 20},
 	{"id": "fish50", "title": "물고기 50마리 낚기", "group": "fish", "metric": "fish", "goal": 50},
-	{"id": "rare3", "title": "레어 이상 3마리 낚기", "group": "grade", "metric": "rare", "goal": 3},
-	{"id": "rare8", "title": "레어 이상 8마리 낚기", "group": "grade", "metric": "rare", "goal": 8},
-	{"id": "uni1", "title": "유니크 이상 1마리 낚기", "group": "grade", "metric": "uni", "goal": 1},
-	{"id": "dex1", "title": "새 물고기 1종 도감 등록", "group": "dex", "metric": "dex", "goal": 1, "need": "dex"},
-	{"id": "dex3", "title": "새 물고기 3종 도감 등록", "group": "dex", "metric": "dex", "goal": 3, "need": "dex3"},
+	{"id": "rare3", "title": "레어 이상 3마리", "group": "grade", "metric": "rare", "goal": 3},
+	{"id": "rare8", "title": "레어 이상 8마리", "group": "grade", "metric": "rare", "goal": 8},
+	{"id": "uni1", "title": "유니크 이상 1마리", "group": "grade", "metric": "uni", "goal": 1},
+	{"id": "dex1", "title": "새 물고기 1종 등록", "group": "dex", "metric": "dex", "goal": 1, "need": "dex"},
+	{"id": "dex3", "title": "새 물고기 3종 등록", "group": "dex", "metric": "dex", "goal": 3, "need": "dex3"},
 	{"id": "pull1", "title": "펫 1회 뽑기", "group": "pull", "metric": "pull", "goal": 1, "need": "pull1"},
 	{"id": "pull3", "title": "펫 3회 뽑기", "group": "pull", "metric": "pull", "goal": 3, "need": "pull3"},
 	{"id": "run1", "title": "탐험 1번 출발하기", "group": "run", "metric": "run", "goal": 1, "need": "run"},
@@ -56,9 +57,9 @@ func _build_main() -> Array:
 		elif rd[0] == 20: title = "탐험 2단계 돌파"
 		list.append({"id": "r%d" % rd[0], "title": title, "kind": "round", "arg": rd[0], "goal": 1, "pearl": rd[1], "pouch": rd[2], "spot": -1, "stage": 2 if rd[0] > 10 else 1})
 	for r in 6:
-		var nm: String = SPOTS.NAMES[r]
+		var nm: String = SHORT[r]
 		var mult: float = MULT[r]
-		if r > 0: list.append({"id": "s%d" % r, "title": "%s 열기" % nm, "kind": "spot", "arg": r, "goal": 1, "pearl": OPEN_PEARL[r], "spot": r, "show_before": true})
+		if r > 0: list.append({"id": "s%d" % r, "title": "%s 열기" % SPOTS.NAMES[r], "kind": "spot", "arg": r, "goal": 1, "pearl": OPEN_PEARL[r], "spot": r, "show_before": true})
 		for slot in 4:
 			list.append({"id": "p%d_%d" % [r, slot], "title": "%s %s 장만" % [nm, PART_NAMES[slot]], "kind": "part", "arg": r, "slot": slot, "goal": 1, "pearl": _round(PART_PEARL[slot] * mult), "spot": r})
 		var total := _spot_size(r)
