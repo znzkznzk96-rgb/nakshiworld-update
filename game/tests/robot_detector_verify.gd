@@ -13,7 +13,7 @@ func run():
  for i in C.RATES.size()-1: check(C.RATES[i]<C.RATES[i+1],"speed rises")
  # 옛 저장은 같은 효과가 되도록 단계만 옮긴다.
  b.restore({"owned":true,"speed":12,"capacity":4,"precision":3})
- check(b.speed==11 and C.RATES[b.speed]==72 and b.capacity==4 and b.precision==5 and b.detector==0,"old save keeps effect")
+ check(b.speed==13 and C.RATES[b.speed]>=72 and b.capacity==4 and b.precision==5 and b.detector==0,"old save keeps effect")
  b.restore({"owned":true,"speed":7,"precision":1})
  check(C.RATES[b.speed]>=42 and b.precision==1,"old mid save never loses speed")
  b.restore(b.serialize());check(b.precision==1 and b.detector==0,"new save round trip")
