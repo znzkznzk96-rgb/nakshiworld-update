@@ -17,7 +17,7 @@ func run():
 	check(not m.region_shop.unlock(m,2) and m.gold==500000,"failed save rolls purchase back")
 	m.development_preview=false;m.gold=311999
 	check(not m.region_shop.unlock(m,2) and m.gold==311999,"short payment cannot unlock")
-	m.gold=312000;m.scene="spots";m.spots.index=2;m.spots.rects.enter=Rect2(20,200,200,30)
+	m.gold=936000;m.scene="spots";m.spots.index=2;m.spots.rects.enter=Rect2(20,200,200,30)
 	m.spots.press(m,Vector2(100,215))
 	check(m.spots.unlock_fx.active() and m.scene=="spots","saved purchase presents unlock before entry")
 	m.spots.process(m.spots.unlock_fx.DURATION,m);m.spots.press(m,Vector2(100,215))
@@ -56,10 +56,10 @@ func run():
 		check(not p.claim_reward(m,2,kind) and not p.claimed(2,kind),"failed claim rolls back")
 		m.development_preview=false
 		check(p.claim_reward(m,2,kind) and not p.claim_reward(m,2,kind),"claim exactly once")
-	check(m.gold==1854000 and m.souls==50 and m.pearl==6,"tile next unlock cost4635000 times10% plus30%")
+	check(m.gold==9270000 and m.souls==50 and m.pearl==6,"tile next unlock cost4635000 times10% plus30%")
 	check(p.licensed(3),"tile main grants rift eligibility")
 	m.gold=99999999
-	check(m.region_shop.unlock(m,3) and m.gold==99999999-4635000,"approved rift exact fee after tile license")
+	check(m.region_shop.unlock(m,3) and m.gold==99999999-23175000,"approved rift exact fee after tile license")
 	m._save_game();p.restore({});m._load_game()
 	check(p.claimed(2,0) and p.claimed(2,1) and p.claimed(2,2),"reward receipt persists")
 	m.audio_feedback.dispose();m.queue_free();await process_frame

@@ -2908,7 +2908,8 @@ func bag_shoulder() -> bool:
 
 func fish_price(sp: int, _star: int, grade: int, lf: float) -> int:
 	var base:float=FISH_ECONOMY.BASE[CATALOG.region(sp)][sp%20]
-	return int(round(base * PRICE_GRADE[grade] * minf(lf * lf, 2.5) * (1.0 + 0.05 * forge_lv)))
+	var owner_mul:float=2.0 if sp%20==19 else 1.0
+	return int(round(base * owner_mul * PRICE_GRADE[grade] * minf(lf * lf, 2.5) * (1.0 + 0.05 * forge_lv)))
 
 func keep_fish() -> void :
 	var before:Array=bag.duplicate(true)
@@ -3060,10 +3061,7 @@ func _save_game() -> bool:
 
 func aqua_can_add(f: Dictionary) -> bool:
 	var sp:int=int(f.get("sp",-1))
-	if sp<0 or sp%20!=19: return true
-	for existing in aqua:
-		if existing!=null and int(existing.get("sp",-1))==sp: return false
-	return true
+	return sp<0 or sp%20!=19   # 주인 물고기는 수족관에 전시할 수 없다(판매가를 2배로 쳐준다)
 
 func _aqua_restore_owner_limit() -> int:
 	# Return legacy duplicates intact, even when the bag is already full.

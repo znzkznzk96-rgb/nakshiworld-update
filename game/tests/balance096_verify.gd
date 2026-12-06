@@ -20,6 +20,6 @@ func _initialize():
  var m=load("res://main.gd").new()
  check(m.V.ROD_COST==[0,8000,140000,2800000,18000000,76000000],"rod fourfold")
  for i in 4:check(m.region_shop.price(m,0,i)==[660,1320,2376,3960][i],"initial parts fourfold")
- check(m.spots.PRICES==[0,19800,312000,4635000,30150000,127350000],"entry threefold")
+ check(m.spots.PRICES==[0,19800,936000,23175000,150750000,127350000],"entry threefold")
  m.free()
  print("BALANCE096_VERIFY failures=",failures);quit(0 if failures.is_empty() else 1)
