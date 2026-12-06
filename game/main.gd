@@ -1472,6 +1472,9 @@ func _unhandled_input(e: InputEvent) -> void :
 	if mailbox.opened:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed: mailbox.press(self, e.position - Vector2(ox, 0))
 		return
+	if quest_panel.opened:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed: quest_panel.press(self, e.position - Vector2(ox, 0))
+		return
 	if scene == "village" and V.aquarium.input_event(V,self,e): return
 	if scene == "village" and V.market_list.input_event(V,self,e): return
 	if inventory.input_event(self,e): return

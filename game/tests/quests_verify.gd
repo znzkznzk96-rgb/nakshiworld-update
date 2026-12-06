@@ -87,5 +87,12 @@ func run()->void:
 		P.page=3;m.queue_redraw();await process_frame;await process_frame;await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(out.path_join("quests_main_p4.png"))
 	check(P.rects.get("tabs",[]).size()==2,"탭 2개")
+	# 퀘스트 창이 열려 있는 동안 끝난 탐험 결과 창이 위로 겹쳐 열리면 안 된다
+	m.expedition.data.battle={"status":"win","round":1,"result_seen":false}
+	m.expedition.opened="";P.opened=true
+	m.expedition.update(m,0.1)
+	check(m.expedition.opened=="" and P.opened,"퀘스트 창이 열려 있으면 탐험 결과가 겹쳐 열리지 않음")
+	P.opened=false;m.expedition.update(m,0.1)
+	check(m.expedition.opened!="","퀘스트 창을 닫으면 탐험 결과가 열림")
 	print("QUESTS_VERIFY failures=",failures)
 	m.audio_feedback.dispose();m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)

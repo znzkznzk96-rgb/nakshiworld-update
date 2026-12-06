@@ -124,7 +124,7 @@ func update(m,dt: float) -> void:
 	if was_active and not data.active(): result_notice=6.0
 	result_notice=maxf(0,result_notice-dt)
 	if not data.battle.is_empty() and not data.active() and not bool(data.battle.get("result_seen",false)):
-		if m.scene=="village" and m.V.shop=="" and opened=="" and not m.menu_open and not m.mailbox.opened and not m.guide.opened and not m.personal_dex.opened and not m.settings_open and not m.market_open and m.trans.is_empty():
+		if m.scene=="village" and m.V.shop=="" and opened=="" and not m.menu_open and not m.mailbox.opened and not m.quest_panel.opened and not m.guide.opened and not m.personal_dex.opened and not m.settings_open and not m.market_open and m.trans.is_empty():
 			open(m,"explore");data.battle.result_seen=true;m._save_game()
 
 func panel(m,r: Rect2) -> void:
