@@ -38,7 +38,7 @@ func run() -> void:
 						check(m.fish_price(sp,star,grade,lf)==expected,"approved60species grade/length/forge value %d/%d/%s/%d"%[sp,grade,lf,forge])
 	m.forge_lv=0
 	m.boat_lv=0
-	check(is_equal_approx(m.aqua_rate(),13.0/300.0*.375),"legacy displayed fish income retains stored price")
+	check(is_equal_approx(m.aqua_rate(),13.0/300.0*.3),"legacy displayed fish income retains stored price")
 	m.gold=1000;m.buyback.restore({});m.sell_all()
 	check(m.gold==1013 and m.buyback.entries[0].sold_price==13 and m.buyback.entries[0].fish.price==13,"old specimen sells at stored13 after new table")
 	m._save_game();m.buyback.restore({});m._load_game()

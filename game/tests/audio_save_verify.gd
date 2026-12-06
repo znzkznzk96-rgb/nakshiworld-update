@@ -26,14 +26,14 @@ func run() -> void:
 	m.gold=0;m.forge_pending={};m._load_game()
 	check(m.gold==paid and m.forge_lv==level and not m.forge_pending.success,"failure/cost persisted before animation")
 	var saved: Dictionary=store.read("user://save.json")
-	saved.boat_lv=0;saved.aqua=[{"price":400.0},null,null];saved.time=Time.get_unix_time_from_system()-3600
+	saved.boat_lv=0;saved.aqua=[{"price":500.0},null,null];saved.time=Time.get_unix_time_from_system()-3600
 	store.write("user://save.json",saved);m._load_game();var settled: int=m.gold;m._load_game()
 	check(settled-int(saved.gold)==30,"one offline hour pays two thirds of former 45")
 	check(m.gold==settled,"offline reward cannot repeat on reload")
 	check(is_equal_approx(m.aqua_rate(),0.5),"base aquarium rate reduced to two thirds")
 	# Isolated save timestamps exercise the actual offline settlement path.
 	for hours in [0.0,2.0,3.0,4.0,8.0,12.0,-1.0]:
-		saved.gold=10000;saved.boat_lv=0;saved.aqua=[{"price":400.0},null,null]
+		saved.gold=10000;saved.boat_lv=0;saved.aqua=[{"price":500.0},null,null]
 		saved.pond_base=30.0;saved.pond_cap_lv=6;saved.pond_overflow=0;saved.pond_regen_lv=0;saved.pond_stock=0.0
 		saved.time=Time.get_unix_time_from_system()-hours*3600.0
 		store.write("user://save.json",saved);m._load_game()

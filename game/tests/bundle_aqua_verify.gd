@@ -102,7 +102,7 @@ func run() -> void:
 	var high:Dictionary=fish(59,4);high.price=1500000;high.w=5.0
 	var tied:Dictionary=high.duplicate(true);tied.len=99.0
 	m.aqua=[low,high,tied,fish(39),fish(19),fish(1)];m.bag=[fish(2)];m.bag[0].w=999.0
-	check(is_equal_approx(m.aqua_rate(),(1500000.0+100+100+100)/300*.375),"duplicate owner cannot multiply live income before migration")
+	check(is_equal_approx(m.aqua_rate(),(1500000.0+100+100+100)/300*.3),"duplicate owner cannot multiply live income before migration")
 	check(m._save_game(),"legacy fixture saved")
 	m._load_game()
 	check(m.aqua_count()==4 and m.aqua[1]==JSON.parse_string(JSON.stringify(high)) and m.aqua[0]==null and m.aqua[2]==null,"highest owner retained, equal-price first slot wins")

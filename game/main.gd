@@ -89,9 +89,10 @@ var tex_star: Texture2D
 var icons: = {}
 var gold: = 0
 
-const BAG_NAME: = ["맨손", "꿰미", "양동이", "그물망", "아이스박스 1", "아이스박스 2", "아이스박스 3", "아이스박스 4", "아이스박스 5"]
-const BAG_CAP: = [0.5, 1.5, 3.0, 6.0, 12.0, 20.0, 30.0, 45.0, 65.0]
-const BAG_PRICE: = [0, 150, 800, 4000, 20000, 80000, 300000, 1200000, 5000000]
+const BAG_NAME: = ["맨손", "짧은 꿰미", "꿰미", "양동이", "큰 양동이", "그물망", "큰 그물망", "아이스박스 1", "아이스박스 1 확장", "아이스박스 2", "아이스박스 3", "아이스박스 4", "아이스박스 4 확장", "아이스박스 5"]
+const BAG_CAP: = [0.5, 1.0, 1.5, 3.0, 4.5, 6.0, 9.0, 12.0, 16.0, 20.0, 30.0, 45.0, 55.0, 65.0]
+const BAG_PRICE: = [0, 150, 400, 800, 2000, 4000, 9000, 20000, 45000, 100000, 300000, 1200000, 3000000, 6000000]
+const BAG_FROM_OLD: = [0, 2, 3, 5, 7, 9, 10, 11, 13]   # 옛 9단계 보관통을 같은 용량의 새 단계로 옮긴다
 const FISH_ECONOMY = preload("res://addons/reservoir/fish_economy.gd")
 const PRICE_GRADE: = [1.0, 1.3, 1.7, 2.2, 3.0]
 var bag: = []
@@ -3050,7 +3051,7 @@ func _draw_title(_t: float, h: float) -> void :
 const SAVE_VER: = 1
 func _save_game() -> bool:
 	if not progress_loaded or resetting or development_preview: return false
-	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":active_region,"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "parts": parts_owned, "tips": tips_seen,
+	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":active_region,"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "bag_v": 2, "parts": parts_owned, "tips": tips_seen,
 		"town_zoom": V.zoom, "boat_lv": boat_lv, "town_lv": town_lv, "forge_lv": forge_lv, "rod_lv": rod_lv, "rod_owned": rod_owned, "rod_enh": rod_enh, "protection_tickets": protection_tickets, "forge_pending": forge_pending, "forge_seen": forge_seen, 
 		"capture_robot":capture_robot.serialize(),"facility_rev":FACILITIES.REV,"pond_overflow":pond_overflow,"pond_base":pond_base,"pond_cap_lv": pond_cap_lv, "pond_regen_lv": pond_regen_lv, "pond_stock": pond_stock,
 		"expedition": expedition.data.serialize(), "bait": bait, "souls": souls, "aqua_lv": aqua_lv, "aqua": aqua, "dex": DEX, "personal_dex": personal_dex.serialize(), "catch_counts": catch_counts, "catch_legacy": catch_legacy, "world_time": environment.day_seconds, "time": Time.get_unix_time_from_system()})
@@ -3089,7 +3090,7 @@ func aqua_rate() -> float:
 		if sp>=0 and sp%20==19: owners[sp]=maxf(float(owners.get(sp,0.0)),float(f.price))
 		else: r+=float(f.price)/300.0*PetEffects.income_mul(pet_hut,int(f.get("star",0)))
 	for value in owners.values(): r+=float(value)/300.0
-	return r * V.multiplier(self) * 0.375 # 수족관은 부가 수입(전체의 30~40%): 원래 0.75의 절반
+	return r * V.multiplier(self) * 0.3 # 수족관은 부가 수입(전체의 30~40%): 원래 0.75의 40%
 
 func _load_game() -> void :
 	var d: Dictionary = preload("res://addons/reservoir/save_store.gd").read("user://save.json")
@@ -3108,7 +3109,7 @@ func _load_game() -> void :
 	mailbox.read_ids = d.get("mail_read", []);mailbox.deleted_ids = d.get("mail_deleted", [])
 	quest_panel.quests.restore(d.get("quests", {}))
 	environment.day_seconds = maxf(0.0, float(d.get("world_time", 0.0)))
-	gold = int(d.get("gold", 0));pearl = int(d.get("pearl", 0));pet_hut = d.get("pet_hut", {}) if d.get("pet_hut", {}) is Dictionary else {};apply_pet_effects();bag_lv = int(d.get("bag_lv", 0))
+	gold = int(d.get("gold", 0));pearl = int(d.get("pearl", 0));pet_hut = d.get("pet_hut", {}) if d.get("pet_hut", {}) is Dictionary else {};apply_pet_effects();bag_lv = int(d.get("bag_lv", 0));if int(d.get("bag_v", 1)) < 2: bag_lv = BAG_FROM_OLD[clampi(bag_lv, 0, BAG_FROM_OLD.size() - 1)]
 	region_shop.restore(d.get("region_shop", {}))
 	progression.restore(d.get("regional_progress", {}))
 	progression.recover_unlock_evidence(region_shop.unlocked)
@@ -3128,7 +3129,12 @@ func _load_game() -> void :
 	protection_tickets = maxi(0, int(d.get("protection_tickets", 0)))
 	forge_pending = d.get("forge_pending", {})
 	forge_seen = bool(d.get("forge_seen", false))
-	equipment.restore(self, d.get("equipment", {}))
+	var eq_data: Dictionary = d.get("equipment", {}).duplicate(true)
+	if int(d.get("bag_v", 1)) < 2:
+		var old_bags: Array = eq_data.get("bags", range(int(d.get("bag_lv", 0)) + 1))
+		eq_data["bags"] = old_bags.map(func(n): return BAG_FROM_OLD[clampi(int(n), 0, BAG_FROM_OLD.size() - 1)])
+		if eq_data.has("bag_progress"): eq_data["bag_progress"] = BAG_FROM_OLD[clampi(int(eq_data.bag_progress), 0, BAG_FROM_OLD.size() - 1)]
+	equipment.restore(self, eq_data)
 	capture_robot.restore(d.get("capture_robot",{}))
 	pond_base=FACILITIES.BASE_STOCK
 	pond_overflow=maxf(0,float(d.get("pond_overflow",0)))
