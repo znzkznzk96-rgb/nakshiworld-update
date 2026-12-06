@@ -80,15 +80,12 @@ func press(m, p: Vector2) -> void:
 	if rects.get("next", Rect2()).has_point(p): page += 1;return
 	for c in rects.get("claims", []):
 		if c[0].has_point(p):
-			var q: Dictionary = quests.quest(c[1])
-			var bonus: bool = q.get("daily", false) and quests.daily_bonus_ready()
-			if quests.claim(m, c[1]):
-				var extra: String = " + 보너스 진주 %d" % quests.DAILY_BONUS if q.get("daily", false) and quests.daily_bonus_ready() and not bonus else ""
-				m.show_toast("%s · %s%s" % [q.title, quests.reward_text(q), extra], Color("91e8dc"))
+			var old: int = m.pearl
+			if quests.claim(m, c[1]): m.spend_fx.gain(m, "pearl", m.pearl - old, old, m.pearl, c[0])
 			else: m.show_toast("저장하지 못했어요. 다시 눌러 주세요")
 			return
 	if rects.get("all", Rect2()).has_point(p):
-		var n := 0
+		var old: int = m.pearl;var n := 0
 		for q in rows(m):
 			if quests.can_claim(m, q) and quests.claim(m, q.id): n += 1
-		if n > 0: m.show_toast("퀘스트 보상 %d개를 받았어요" % n, Color("91e8dc"))
+		if n > 0: m.spend_fx.gain(m, "pearl", m.pearl - old, old, m.pearl, rects.all)
