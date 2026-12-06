@@ -1,5 +1,6 @@
 extends RefCounted
 var pending: = {}
+var origin := Rect2()   # 구매 확인창을 연 목록 버튼 자리: 코인 연출은 확인창이 아니라 이 버튼에서 터진다
 var rects: = {}
 var notice: = ""
 var notice_time: = -10.0
@@ -92,7 +93,7 @@ func quote(v, m, a: String) -> Dictionary:
 func request(v, m, a: String) -> bool:
 	var q: = quote(v, m, a)
 	if q.is_empty(): return false
-	pending = q;m.holding = false;m.play("ui", -8.0);return true
+	pending = q;origin = m.spend_fx.btn;m.holding = false;m.play("ui", -8.0);return true
 func balance(m, q: Dictionary) -> int: return m.pearl if q.currency == "pearl" else m.gold
 func confirm(v, m) -> bool:
 	if pending.is_empty(): return false
