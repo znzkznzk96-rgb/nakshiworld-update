@@ -62,6 +62,7 @@ var role_badges: Array = []
 const CARD_REGIONS = [Rect2(817,242,239,111),Rect2(1086,242,245,111),Rect2(1086,365,245,120),Rect2(817,365,239,120),Rect2(817,495,239,113),Rect2(1086,495,245,113),Rect2(1086,619,245,121),Rect2(817,619,239,121),Rect2(817,750,239,122),Rect2(1086,750,245,122)]
 const ROOM_REGIONS = [Rect2(257,285,180,54),Rect2(525,285,181,54),Rect2(528,366,143,60),Rect2(211,183,508,76),Rect2(255,454,140,59),Rect2(531,454,176,59),Rect2(530,540,140,56),Rect2(255,540,181,56),Rect2(257,628,180,56),Rect2(530,645,130,38)]
 const EFILES = ["water","electric","poison","light","dark"]
+const ECOLORS = [Color("5ab8ff"),Color("ffc83c"),Color("7ed957"),Color("fff2a8"),Color("a070e0")]
 const ROLES = {"attack":"공격","defense":"방어","support":"지원"}
 const ROOMS = ["젖은 현관","비어 있는 탈의실","반짝이는 세면대","꺼지지 않는 복도","거울 없는 세면실","잠긴 관리실","물소리 나는 계단","끝없는 여과실","돌아오는 복도","출구를 닮은 문","미끄러운 입구","텅 빈 샤워실","잠긴 펌프실","물 빠진 얕은 풀","깊은 다이빙 풀","녹슨 사다리 구역","타일 벽 회랑","끝없는 레인","배수구 통로","가라앉은 왕좌"]
 const WALLS = ["24596e","347c74","225f79","956526","3d366f","395472","263d70","1d6a67","704530","2e2352"]
@@ -539,9 +540,9 @@ func soul_row(m,y: float) -> void:
 		m._text(str(data.souls[i]),Vector2(x+29,y+17),9,Color("382619"),true,23)
 
 func craft_geometry(y: float,bottom: float) -> Dictionary:
-	var size: float=clampf((bottom-y-185)*.4,40,52)
-	var result_h: float=clampf((bottom-y)*.27,70,98)
-	var result_y: float=y+16+size+26
+	var size: float=clampf((bottom-y-185)*.4,38,48)
+	var result_h: float=clampf((bottom-y)*.2,58,78)
+	var result_y: float=y+16+size+48
 	var owned_y: float=result_y+result_h+36
 	return {"size":size,"result_h":result_h,"result_y":result_y,"owned_y":owned_y,"craft_y":owned_y+64}
 
@@ -571,19 +572,18 @@ func draw_alchemy(m,y: float,bottom: float) -> void:
 			m._text(data.ELEMENTS[int(pair[i])],r.get_center()+Vector2(0,size/2+9),8,Color("fff0d1"),true,63)
 			rects["pair:%d"%i]=r
 			starts.append(r.get_center().x)
-		# 연결 효과: 재료 아래로 내려와 가운데로 모이고 결과로 흘러드는 도트
-		var y0: float=y+16+size+13;var jy: float=result_y-8
+		# 연결 효과: 두 재료에서 대각선으로 내려와 한 점에서 합쳐진 뒤 결과로 흘러드는 도트
+		var y0: float=y+16+size+12;var jy: float=result_y-14
+		var cols:Array[Color]=[ECOLORS[int(pair[0])],ECOLORS[int(pair[1])]]
 		for i in 2:
-			var sx: float=starts[i]
-			var l1: float=jy-y0;var l2: float=absf(135-sx);var l3: float=6.0;var total: float=l1+l2+l3
+			var from:=Vector2(starts[i],y0);var join:=Vector2(135,jy)
+			var l1: float=from.distance_to(join);var l2: float=result_y-3-jy;var total: float=l1+l2
+			var c:Color=cols[i].lerp(cols[1-i],clampf(0.0,0,1))
 			for k in 7:
 				var d: float=fmod(float(k)/7.0+m.ui_clock*.6,1.0)*total
-				var at:Vector2
-				if d<l1: at=Vector2(sx,y0+d)
-				elif d<l1+l2: at=Vector2(sx+signf(135-sx)*(d-l1),jy)
-				else: at=Vector2(135,jy+(d-l1-l2))
-				var c:=Color("8fe9ff") if (k+i)%2==0 else Color("ffe9a0")
-				m._ui_rect(Rect2(at.round()-Vector2(1,1),Vector2(3,3) if k%3==0 else Vector2(2,2)),Color(c.r,c.g,c.b,.9))
+				var at:Vector2=from.lerp(join,d/l1) if d<l1 else Vector2(135,jy+(d-l1))
+				if d>=l1: c=cols[0].lerp(cols[1],.5)
+				m._ui_rect(Rect2(at.round()-Vector2(1,1),Vector2(3,3) if k%3==0 else Vector2(2,2)),Color(c.r,c.g,c.b,.95))
 		var mid:=Vector2(135,y+16+size/2)
 		m._ui_rect(Rect2(mid-Vector2(5,1),Vector2(10,2)),Color("ffe9a0"))
 		m._ui_rect(Rect2(mid-Vector2(1,5),Vector2(2,10)),Color("ffe9a0"))
@@ -1063,16 +1063,33 @@ func draw_upgrade_effect(m,y: float,bottom: float) -> void:
 			var angle: float=PI*i+t*PI*1.5
 			var center: Vector2=box.get_center()+Vector2(cos(angle),sin(angle))*(36*(1-t))
 			m._ui_texture_rect(textures[EFILES[int(effect_pair[i])]],Rect2((center-Vector2(16,16)).round(),Vector2(32,32)))
+	elif effect_kind=="alchemy":
+		# 실제로 고른 두 어혼 색을 섞은 도트 마법
+		var c0: Color=ECOLORS[int(effect_pair[0])];var c1: Color=ECOLORS[int(effect_pair[1])];var mix: Color=c0.lerp(c1,.5)
+		var t2: float=effect_time-0.77
+		var core: float=clampf(1.0-t2/0.5,0,1)
+		if core>0:
+			var sz: float=roundf(10+t2*60)
+			m._ui_rect(Rect2((box.get_center()-Vector2(sz,sz)/2).round(),Vector2(sz,sz)),Color(mix.r,mix.g,mix.b,core*.8))
+			m._ui_rect(Rect2((box.get_center()-Vector2(sz,sz)/4).round(),Vector2(sz,sz)/2),Color(1,1,1,core))
+		for k in 3:
+			var rr: float=(t2-k*0.12)*80
+			if rr>2 and rr<64:
+				for j in 20:
+					var an: float=j*TAU/20.0
+					var pt: Vector2=(box.get_center()+Vector2(cos(an),sin(an))*rr).round()
+					m._ui_rect(Rect2(pt-Vector2(1,1),Vector2(3,3)),Color(mix.r,mix.g,mix.b,clampf(1.0-rr/64.0,0,1)))
 	else: m._ui_texture_rect_region(textures["fx_"+effect_kind],box,Rect2(fi*128,0,128,128),Color(1,1,1,fade))
 	if effect_kind=="alchemy" and effect_time>0.7:
-		# 픽셀 마법: 중심에서 사방으로 번지는 도트 불꽃
-		var t2: float=effect_time-0.7
+		# 픽셀 마법: 중심에서 사방으로 번지는 도트 불꽃(고른 어혼 색)
+		var e0: Color=ECOLORS[int(effect_pair[0])];var e1: Color=ECOLORS[int(effect_pair[1])]
+		var t3: float=effect_time-0.7
 		for i in 40:
 			var ang: float=i*2.399
-			var dist: float=(10+t2*(34+(i%5)*9))
-			var at: Vector2=(box.get_center()+Vector2(cos(ang),sin(ang)*.85)*dist-Vector2(0,t2*10)).round()
-			var a: float=clampf(1.0-t2/1.6,0,1)
-			var c: Color=[Color("8fe9ff"),Color("ffe9a0"),Color("ffffff"),Color("d7a8ff")][i%4]
+			var dist: float=(10+t3*(34+(i%5)*9))
+			var at: Vector2=(box.get_center()+Vector2(cos(ang),sin(ang)*.85)*dist-Vector2(0,t3*10)).round()
+			var a: float=clampf(1.0-t3/1.6,0,1)
+			var c: Color=[e0,e1,e0.lerp(e1,.5),Color("ffffff")][i%4]
 			var px: float=4.0 if i%4==0 else 3.0
 			m._ui_rect(Rect2(at,Vector2(px,px)),Color(c.r,c.g,c.b,a))
 	var label: String="어혼이 하나로 모이고 있어요" if effect_kind=="alchemy" else "병사의 힘이 깨어납니다"
