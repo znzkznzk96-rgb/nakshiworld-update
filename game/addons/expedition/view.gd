@@ -120,7 +120,7 @@ func open(m,screen: String) -> void:
 func update(m,dt: float) -> void:
 	if effect_kind!="":
 		effect_time+=dt
-		if effect_time>=2.0: effect_kind=""
+		if effect_time>=(2.8 if effect_kind=="alchemy" else 2.0): effect_kind=""
 	var was_active: bool=data.active()
 	if data.update(dt,Time.get_unix_time_from_system()): m._save_game()
 	if was_active and not data.active(): result_notice=6.0
@@ -542,7 +542,7 @@ func soul_row(m,y: float) -> void:
 func craft_geometry(y: float,bottom: float) -> Dictionary:
 	var size: float=clampf((bottom-y-185)*.4,36,48)
 	var result_h: float=clampf((bottom-y)*.25,52,92)
-	var result_y: float=y+16+size+34
+	var result_y: float=y+16+size+24
 	var owned_y: float=result_y+result_h+34
 	return {"size":size,"result_h":result_h,"result_y":result_y,"owned_y":owned_y,"craft_y":owned_y+64}
 
@@ -563,7 +563,6 @@ func draw_alchemy(m,y: float,bottom: float) -> void:
 		var area:=Rect2(17,y+13,236,result_y+result_h+31-(y+13))
 		m._ui_rect(area,Color("68411d"));m._ui_rect(area.grow(-1),Color("b97b44"));m._ui_rect(area.grow(-2),Color("06303a"))
 		var top_mid:=Vector2(135,result_y)
-		var starts:Array[float]=[]
 		for i in 2:
 			var r: Rect2=Rect2(70+i*130-size/2,y+16,size,size)
 			m._ui_style_box(m.hud_reference_style,r);m._ui_rect(r.grow(-4),Color("092b39"))
@@ -571,24 +570,10 @@ func draw_alchemy(m,y: float,bottom: float) -> void:
 			if pair_slot==i: management.select(m,r,"✓ "+str(i+1))
 			m._text(data.ELEMENTS[int(pair[i])],r.get_center()+Vector2(0,size/2+9),8,Color("fff0d1"),true,63)
 			rects["pair:%d"%i]=r
-			starts.append(r.get_center().x)
-		# 연결 효과: 재료에서 곧게 내려와 아래쪽에서 하나로 모이고 결과로 흘러드는 도트
-		var y0: float=y+16+size+12;var jy: float=result_y-8
-		for i in 2:
-			var sx: float=starts[i]
-			var l1: float=jy-y0;var l2: float=absf(135-sx);var l3: float=7.0;var total: float=l1+l2+l3
-			var c:Color=ECOLORS[int(pair[i])]
-			for k in 8:
-				var d: float=fmod(float(k)/8.0+m.ui_clock*.6,1.0)*total
-				var at:Vector2
-				if d<l1: at=Vector2(sx,y0+d)
-				elif d<l1+l2: at=Vector2(sx+signf(135-sx)*(d-l1),jy)
-				else: at=Vector2(135,jy+(d-l1-l2))
-				var cc:Color=c if d<l1+l2 else ECOLORS[int(pair[0])].lerp(ECOLORS[int(pair[1])],.5)
-				m._ui_rect(Rect2(at.round()-Vector2(1,1),Vector2(3,3) if k%3==0 else Vector2(2,2)),Color(cc.r,cc.g,cc.b,.95))
 		var mid:=Vector2(135,y+16+size/2)
-		m._ui_rect(Rect2(mid-Vector2(5,1),Vector2(10,2)),Color("ffe9a0"))
-		m._ui_rect(Rect2(mid-Vector2(1,5),Vector2(2,10)),Color("ffe9a0"))
+		m._ui_rect(Rect2(mid-Vector2(8,3),Vector2(16,6)),Color("54270f"));m._ui_rect(Rect2(mid-Vector2(3,8),Vector2(6,16)),Color("54270f"))
+		m._ui_rect(Rect2(mid-Vector2(6,1),Vector2(12,2)),Color("ffe9a0"));m._ui_rect(Rect2(mid-Vector2(1,6),Vector2(2,12)),Color("ffe9a0"))
+		m._text("▼",Vector2(135,result_y-4),11,Color("ffd35c"),true,20)
 		var box: Rect2=Rect2(80,result_y,110,result_h)
 		m._ui_style_box(m.hud_reference_style,box);m._ui_rect(box.grow(-5),Color("07505a"))
 		m._ui_rect(Rect2(box.position+Vector2(8,8),Vector2(box.size.x-16,box.size.y-16)),Color("082c35"))
@@ -1066,32 +1051,82 @@ func draw_upgrade_effect(m,y: float,bottom: float) -> void:
 			var center: Vector2=box.get_center()+Vector2(cos(angle),sin(angle))*(36*(1-t))
 			m._ui_texture_rect(textures[EFILES[int(effect_pair[i])]],Rect2((center-Vector2(16,16)).round(),Vector2(32,32)))
 	elif effect_kind=="alchemy":
-		# 고른 두 어혼 그림이 겹쳐 커지며 번지다가 병사가 나타난다
-		var t2: float=clampf((effect_time-0.77)/0.63,0,1)
-		for k in 4:
-			var grow: float=32+t2*(26+k*14)
-			var fa: float=(1.0-t2)*(0.9-k*0.2)
-			if fa<=0: continue
-			for i in 2:
-				var off:=Vector2((i*2-1)*(1.0-t2)*5,0)
-				m._ui_texture_rect(textures[EFILES[int(effect_pair[i])]],Rect2((box.get_center()+off-Vector2(grow,grow)/2).round(),Vector2(grow,grow)),false,Color(1,1,1,fa*.7))
+		_alchemy_burst(m,box)
 	else: m._ui_texture_rect_region(textures["fx_"+effect_kind],box,Rect2(fi*128,0,128,128),Color(1,1,1,fade))
-	if effect_kind=="alchemy" and effect_time>0.7:
-		# 픽셀 마법: 중심에서 사방으로 번지는 도트 불꽃(고른 어혼 색)
-		var e0: Color=ECOLORS[int(effect_pair[0])];var e1: Color=ECOLORS[int(effect_pair[1])]
-		var t3: float=effect_time-0.7
-		for i in 18:
-			var ang: float=i*2.399
-			var dist: float=(10+t3*(34+(i%5)*9))
-			var at: Vector2=(box.get_center()+Vector2(cos(ang),sin(ang)*.85)*dist-Vector2(0,t3*10)).round()
-			var a: float=clampf(1.0-t3/1.6,0,1)
-			var c: Color=[e0,e1,e0.lerp(e1,.5),Color("ffffff")][i%4]
-			var px: float=4.0 if i%4==0 else 3.0
-			m._ui_rect(Rect2(at,Vector2(px,px)),Color(c.r,c.g,c.b,a))
 	var label: String="어혼이 하나로 모이고 있어요" if effect_kind=="alchemy" else "병사의 힘이 깨어납니다"
 	if effect_time>1.4: label="연성 완료!" if effect_kind=="alchemy" else "강화 완료! +%d"%int(u.level)
 	m._text(label,Vector2(135,box.end.y+22),12,Color("855c26"),true,232)
 	if effect_time>1.4: m._text(data.catalog.soldiers[int(u.id)].name,Vector2(135,box.end.y+42),10,Color("382619"),true,230)
+
+func _disc(m,c: Vector2,r: float,col: Color) -> void:
+	var rr: int=int(r)
+	for dy in range(-rr,rr+1,2):
+		var w: float=sqrt(maxf(0.0,r*r-dy*dy))
+		m._ui_rect(Rect2((c+Vector2(-w,dy)).round(),Vector2(w*2,2)),col)
+
+func _spark(m,p: Vector2,size: float,col: Color) -> void:
+	var q: Vector2=p.round()
+	m._ui_rect(Rect2(q-Vector2(size,.5),Vector2(size*2,1.5)),col)
+	m._ui_rect(Rect2(q-Vector2(.5,size),Vector2(1.5,size*2)),col)
+	m._ui_rect(Rect2(q-Vector2(1,1),Vector2(3,3)),Color(1,1,1,col.a))
+
+# 연성 완료: 섬광 · 회전 빛줄기 · 별 고리 · 폭죽. 색은 실제로 고른 두 어혼 색.
+func _alchemy_burst(m,box: Rect2) -> void:
+	var c0: Color=ECOLORS[int(effect_pair[0])];var c1: Color=ECOLORS[int(effect_pair[1])];var mix: Color=c0.lerp(c1,.5)
+	var ctr: Vector2=box.get_center()
+	var t: float=effect_time-0.77
+	if t<0:return
+	# 어혼 그림이 겹쳐 커지며 터진다
+	var t2: float=clampf(t/0.63,0,1)
+	for k in 3:
+		var grow: float=32+t2*(30+k*16);var fa: float=(1.0-t2)*(0.9-k*0.25)
+		if fa<=0: continue
+		for i in 2:
+			m._ui_texture_rect(textures[EFILES[int(effect_pair[i])]],Rect2((ctr+Vector2((i*2-1)*(1.0-t2)*5,0)-Vector2(grow,grow)/2).round(),Vector2(grow,grow)),false,Color(1,1,1,fa*.8))
+	# 섬광 원
+	if t<1.0:
+		var f: float=1.0-t
+		_disc(m,ctr,16+t*70,Color(mix.r,mix.g,mix.b,f*.22))
+		_disc(m,ctr,10+t*46,Color(mix.r,mix.g,mix.b,f*.32))
+		_disc(m,ctr,6+t*20,Color(1,1,1,clampf(1.0-t/0.45,0,1)*.9))
+	# 회전 빛줄기
+	if t<1.4:
+		for j in 12:
+			var ang: float=j*TAU/12.0+t*1.6
+			var col: Color=c0 if j%2==0 else c1
+			for k in 7:
+				var dist: float=12+k*8+t*26
+				if dist>62: break
+				m._ui_rect(Rect2((ctr+Vector2(cos(ang),sin(ang))*dist).round()-Vector2(1,1),Vector2(3,3) if k%2==0 else Vector2(2,2)),Color(col.r,col.g,col.b,clampf(1.0-t/1.4,0,1)*(1.0-k*.1)))
+	# 별 고리
+	if t>0.15 and t<1.9:
+		for j in 8:
+			var an: float=j*TAU/8.0-t*.8
+			var tw: float=3.0+absf(sin(m.ui_clock*9+j))*3
+			_spark(m,ctr+Vector2(cos(an),sin(an))*(44+t*10),tw,Color(1,.93,.62,clampf(1.0-(t-0.15)/1.75,0,1)))
+	# 폭죽
+	var bursts:Array=[[0.2,Vector2(-44,-40)],[0.45,Vector2(46,-34)],[0.7,Vector2(0,-56)],[0.95,Vector2(-38,22)],[1.15,Vector2(42,26)]]
+	var pal:Array=[c0,c1,Color("ffffff"),Color("ffd35c")]
+	for bi in bursts.size():
+		var bt: float=t-float(bursts[bi][0])
+		if bt<=0 or bt>1.0: continue
+		var org: Vector2=ctr+bursts[bi][1]
+		if bt<0.12: _disc(m,org,6+bt*60,Color(1,1,1,1.0-bt/0.12))
+		for i in 16:
+			var dir: Vector2=Vector2.from_angle(i*TAU/16.0+bi*.4)
+			var sp: float=34+(i%3)*10
+			var p: Vector2=org+dir*sp*bt+Vector2(0,46*bt*bt)
+			var col: Color=pal[(i+bi)%4];col.a=clampf(1.0-bt,0,1)
+			var sz: float=3.0 if bt<0.5 else 2.0
+			m._ui_rect(Rect2(p.round(),Vector2(sz,sz)),col)
+			var tail: Vector2=p-dir*5
+			m._ui_rect(Rect2(tail.round(),Vector2(2,2)),Color(col.r,col.g,col.b,col.a*.5))
+	# 올라가는 반짝임
+	if t>0.4:
+		for i in 14:
+			var x: float=ctr.x-50+fmod(i*37.0,100.0)
+			var up: float=fmod(t*40+i*13.0,70.0)
+			_spark(m,Vector2(x,ctr.y+30-up),2.0,Color(1,.95,.7,clampf(1.0-up/70.0,0,1)*clampf(2.8-effect_time,0,1)))
 
 # Role icon + damage only. No invented position/role labels.
 func damage_value(m,at: Vector2,amount: int,role: String,age: float,skill_event:Dictionary={}) -> void:
