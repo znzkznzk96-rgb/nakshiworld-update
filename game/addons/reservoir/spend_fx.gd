@@ -6,12 +6,13 @@ const PRESS_T := 0.08
 const HOLD_T := 0.06
 const SETTLE_T := 0.22
 const FLY_T := 0.34
-const BURST_T := 0.55
+const BURST_T := 0.85
 const COIN_GAP := 0.07
 const NO_PRICE := ["+", "판매", "받기", "수령", "획득", "보상"]
 var tap := Vector2(-999, -999)
 var tap_t := -10.0
 var btn := Rect2()
+var fx_rect := Rect2()   # 코인이 터질 자리(확인창을 거친 구매는 목록의 원래 버튼)
 var deny_price := {}
 var spent_t := -10.0
 var prev := {"gold": -1, "pearl": -1}
@@ -25,6 +26,8 @@ func on_tap(m, e: InputEvent) -> void:
 	tap_t = m.ui_clock
 	btn = _find(m, tap)
 	deny_price = _price_text(m)
+	var cm = m.V.commerce
+	fx_rect = cm.origin if not cm.pending.is_empty() and cm.origin.size.x > 0.0 else btn
 
 # 눌린 자리를 덮는 가장 작은 버튼 모양 그림을 찾는다.
 func _find(m, pos: Vector2) -> Rect2:
@@ -85,7 +88,7 @@ func _spend(m, cur: String, amount: int, old: int, now: int) -> void:
 	var n := 8 if amount < 100 else (11 if amount < 2000 else 14)
 	var big := amount >= 2000 or cur == "pearl"
 	var start: Vector2 = m.V.commerce.currency_anchors.get(cur, Vector2(195, m.top_y + 28)) + Vector2(0, -12)
-	fx.append({"t0": m.ui_clock, "rect": btn, "cur": cur, "n": n, "big": big, "from": start, "burst": true, "played": 0, "done": false})
+	fx.append({"t0": m.ui_clock, "rect": fx_rect if fx_rect.size.x > 0.0 else btn, "cur": cur, "n": n, "big": big, "from": start, "burst": true, "played": 0, "done": false})
 	count[cur] = {"old": old, "new": now, "t0": m.ui_clock}
 
 ## 보상을 받을 때: 버튼에서 상단 재화로 코인이 날아가고 숫자가 올라간다(퀘스트 받기).
@@ -167,12 +170,13 @@ func _redden(items: Array, area: Rect2, k: float) -> void:
 		ni[6] = (it[6] as Color).lerp(Color(1.0, 0.28, 0.22), clampf(k, 0.0, 1.0))
 		items[i] = ni
 
-# 구매: 버튼 자리에서 코인이 사방으로 흩어지며 희미하게 사라진다.
+# 구매: 버튼 자리에서 코인이 사방으로 흩뿌려지고, 위로 튀었다가 동전처럼 아래로 떨어지며 사라진다.
 func _burst(m, f: Dictionary, age: float) -> void:
 	var c: Vector2 = f.rect.get_center()
 	for i in f.n:
-		var t0: float = 0.05 + i * 0.02
-		var u: float = (age - t0) / BURST_T
+		var t0: float = 0.04 + i * 0.015
+		var t: float = age - t0
+		var u: float = t / BURST_T
 		if u < 0.0: continue
 		if f.played <= i and i < 4:
 			f.played = i + 1
@@ -183,9 +187,10 @@ func _burst(m, f: Dictionary, age: float) -> void:
 				m.audio_feedback.sound(m, "spend_done", -7.0, 1.0)
 			continue
 		var ang: float = i * 2.399 + 0.6
-		var dist: float = (26.0 + 30.0 * fmod(i * 0.37, 1.0)) * (1.0 - pow(1.0 - u, 2.0))
-		var p: Vector2 = c + Vector2(cos(ang) * dist * 1.4, sin(ang) * dist - 10.0 * u + 14.0 * u * u)
-		_coin(m, p.round(), f.cur, clampf((1.0 - u) * 2.2, 0.0, 1.0))
+		var speed: float = 70.0 + 60.0 * fmod(i * 0.37, 1.0)
+		var vel := Vector2(cos(ang) * speed * 1.3, sin(ang) * speed * 0.7 - 70.0)
+		var p: Vector2 = c + vel * t + Vector2(0, 0.5 * 320.0 * t * t)
+		_coin(m, p.round(), f.cur, clampf((1.0 - u) / 0.4, 0.0, 1.0))
 
 func _coins(m, f: Dictionary, age: float) -> void:
 	if f.get("burst", false):
