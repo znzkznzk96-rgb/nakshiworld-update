@@ -6,6 +6,7 @@ const PRESS_T := 0.08
 const HOLD_T := 0.06
 const SETTLE_T := 0.22
 const FLY_T := 0.34
+const BURST_T := 0.55
 const COIN_GAP := 0.07
 const NO_PRICE := ["+", "판매", "받기", "수령", "획득", "보상"]
 var tap := Vector2(-999, -999)
@@ -81,10 +82,10 @@ func update(m, dt: float) -> void:
 
 func _spend(m, cur: String, amount: int, old: int, now: int) -> void:
 	spent_t = m.ui_clock
-	var n := 3 if amount < 100 else (6 if amount < 2000 else 9)
+	var n := 8 if amount < 100 else (11 if amount < 2000 else 14)
 	var big := amount >= 2000 or cur == "pearl"
 	var start: Vector2 = m.V.commerce.currency_anchors.get(cur, Vector2(195, m.top_y + 28)) + Vector2(0, -12)
-	fx.append({"t0": m.ui_clock, "rect": btn, "cur": cur, "n": n, "big": big, "from": start, "played": 0, "done": false})
+	fx.append({"t0": m.ui_clock, "rect": btn, "cur": cur, "n": n, "big": big, "from": start, "burst": true, "played": 0, "done": false})
 	count[cur] = {"old": old, "new": now, "t0": m.ui_clock}
 
 ## 보상을 받을 때: 버튼에서 상단 재화로 코인이 날아가고 숫자가 올라간다(퀘스트 받기).
@@ -166,7 +167,30 @@ func _redden(items: Array, area: Rect2, k: float) -> void:
 		ni[6] = (it[6] as Color).lerp(Color(1.0, 0.28, 0.22), clampf(k, 0.0, 1.0))
 		items[i] = ni
 
+# 구매: 버튼 자리에서 코인이 사방으로 흩어지며 희미하게 사라진다.
+func _burst(m, f: Dictionary, age: float) -> void:
+	var c: Vector2 = f.rect.get_center()
+	for i in f.n:
+		var t0: float = 0.05 + i * 0.02
+		var u: float = (age - t0) / BURST_T
+		if u < 0.0: continue
+		if f.played <= i and i < 4:
+			f.played = i + 1
+			m.audio_feedback.sound(m, "spend_coin_%d" % (i % 3 + 1), -7.0, 1.0 + 0.035 * i)
+		if u >= 1.0:
+			if i == f.n - 1 and f.big and f.played <= f.n:
+				f.played = f.n + 1
+				m.audio_feedback.sound(m, "spend_done", -7.0, 1.0)
+			continue
+		var ang: float = i * 2.399 + 0.6
+		var dist: float = (26.0 + 30.0 * fmod(i * 0.37, 1.0)) * (1.0 - pow(1.0 - u, 2.0))
+		var p: Vector2 = c + Vector2(cos(ang) * dist * 1.4, sin(ang) * dist - 10.0 * u + 14.0 * u * u)
+		_coin(m, p.round(), f.cur, clampf((1.0 - u) * 2.2, 0.0, 1.0))
+
 func _coins(m, f: Dictionary, age: float) -> void:
+	if f.get("burst", false):
+		_burst(m, f, age)
+		return
 	var end: Vector2 = f.rect.get_center()
 	var start: Vector2 = f.from
 	if f.get("rev", false):
@@ -186,10 +210,11 @@ func _coins(m, f: Dictionary, age: float) -> void:
 		var p: Vector2 = start.lerp(mid, e).lerp(mid.lerp(end, e), e)
 		_coin(m, p.round(), f.cur)
 
-func _coin(m, p: Vector2, cur: String) -> void:
+func _coin(m, p: Vector2, cur: String, a: float = 1.0) -> void:
 	var edge := Color("8a5a14") if cur == "gold" else Color("6c5a9a")
 	var fill := Color("f6c445") if cur == "gold" else Color("e8e0ff")
 	var shine := Color("fff3a6") if cur == "gold" else Color("ffffff")
+	edge.a = a;fill.a = a;shine.a = a
 	m._ui_rect(Rect2(p + Vector2(-2, -3), Vector2(4, 6)), edge)
 	m._ui_rect(Rect2(p + Vector2(-3, -2), Vector2(6, 4)), edge)
 	m._ui_rect(Rect2(p + Vector2(-2, -2), Vector2(4, 4)), fill)

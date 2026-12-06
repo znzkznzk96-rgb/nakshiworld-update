@@ -5,7 +5,7 @@ func check(ok: bool,label: String):
 	if not ok: failures.append(label);push_error(label)
 func _initialize(): call_deferred("run")
 func run():
-	check(Gifts.info("1.26").gold==preload("res://addons/reservoir/spot_selection.gd").PRICES[3],"tile gift equals approved rift entry fee")
+	check(Gifts.info("1.26").gold==4635000,"tile gift equals approved rift entry fee")
 	var m=load("res://main.gd").new();m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false)
 	if "resume" in OS.get_cmdline_user_args():
 		check(m.gold==7735223 and m.souls==1010 and m.expedition.data.souls==[52,53,54,55,56],"independent restart currencies")

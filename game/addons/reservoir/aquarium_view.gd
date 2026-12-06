@@ -245,7 +245,7 @@ func _manage(v, m, r: Rect2, y: float) -> void:
 		var i: int=items[j]
 		var f: Dictionary=m.bag[i] if list_bag else m.aqua[i]
 		var allowed:bool=not list_bag or m.aqua_can_add(f)
-		v._row(m,r,yy,m.fish_tex[int(f.sp)],m.FISH_NAME[int(f.sp)],"%s · %.1fcm"%[m.GRADE_N[int(f.grade)],float(f.len)],("넣기" if allowed else "전시 중") if list_bag else "빼기",0,allowed,("put:" if list_bag else "take:")+str(i))
+		v._row(m,r,yy,m.fish_tex[int(f.sp)],m.FISH_NAME[int(f.sp)],"%s · %.1fcm"%[m.GRADE_N[int(f.grade)],float(f.len)],("넣기" if allowed else "전시 불가") if list_bag else "빼기",0,allowed,("put:" if list_bag else "take:")+str(i))
 	if items.is_empty(): m._text("보관통이 비었어요" if list_bag else "전시 중인 물고기가 없어요",Vector2(135,y+25),11,v.active_style.ink,true,220)
 	if maximum()>0:
 		var thumb:=maxf(12,viewport.size.y*viewport.size.y/(count*44.0-8))
@@ -272,7 +272,7 @@ func act(v, m, a: String) -> bool:
 			if i >= 0 and i < m.aqua.size() and m.aqua[i] == null: v.pick_slot = i;v.aqua_manage=true;list_bag=true;reset();v.aqua_notice = ""
 		"put":
 			if i<0 or i>=m.bag.size(): return true
-			if not m.aqua_can_add(m.bag[i]): v.aqua_notice="같은 종류의 주인은 1마리만 전시할 수 있어요";return true
+			if not m.aqua_can_add(m.bag[i]): v.aqua_notice="주인 물고기는 전시할 수 없어요. 판매하면 2배로 쳐줘요";return true
 			var slot: int=m.aqua.find(null)
 			if slot<0: v.aqua_notice="수족관이 가득 찼어요";return true
 			var old_bag: Array=m.bag.duplicate(true)

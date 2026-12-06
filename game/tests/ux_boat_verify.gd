@@ -32,7 +32,7 @@ func run():
  m.gold=2000000;m.V.commerce.request(m.V,m,"boat");m.region_shop.unlocked=[0,1,2]
  check(not m.V.commerce.confirm(m.V,m) and m.gold==2000000 and m.boat_lv==5,"stale quote rechecks unlock")
  m.boat_lv=8;check(fg.max_level("boat")==8 and not fg.unlocked(m,"boat") and fg.lock_label(m,"boat")=="최대 단계","eight-tier cap")
- m.pond_cap_lv=6;check(fg.lock_label(m,"pondcap")=="강화 준비 중","unfinished content distinct from unlock")
+ m.pond_cap_lv=10;check(fg.lock_label(m,"pondcap")=="강화 준비 중","unfinished content distinct from unlock")
  m.guide.tab=2;m.guide.topic=0
  for stock in [0.0,0.5,0.75,0.999]:
   m.pond_stock=stock;check(m.guide.content(m)[0].begins_with("현재 재고: 0 /"),"guide counts usable stock")

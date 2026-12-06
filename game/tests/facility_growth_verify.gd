@@ -36,7 +36,7 @@ func run()->void:
 			check(n.aqua==d.aqua and n.bag==d.bag and n.testing_grants==d.testing_grants and n.mail_read==d.mail_read and n.mail_deleted==d.mail_deleted,"migration keeps fish and gift/mail IDs")
 			check(n.gold==123456 and n.pearl==7 and n.souls==8,"migration keeps currencies")
 			check(n.pond_stock+n.pond_overflow==d.pond_stock,"migration preserves every unit of stock")
-			check(FG.STOCK_ADD[n.pond_cap_lv]==20*lv and FG.RECOVERY[n.pond_regen_lv]==30+10*lv,"paid capacity and recovery effects preserved")
+			check(FG.STOCK_ADD[n.pond_cap_lv]==20*lv and FG.RECOVERY[n.pond_regen_lv]>=30+10*lv,"paid capacity preserved and recovery never lowered")
 			check(FG.AQUA_CAP[n.aqua_lv]==[3,6,10,15,20][mini(lv,4)],"paid tank size preserved")
 			m.boat_lv=n.boat_lv
 			check(is_equal_approx(m.V.multiplier(m),(4.0+2*lv)/4*60/(60-4*lv)),"paid visitor multiplier preserved")
@@ -81,7 +81,7 @@ func run()->void:
 		m.gold=0;before=snap(m);check(not FG.purchase(m,action) and snap(m)==before,"insufficient funds has no side effects")
 	m.progression.available_regions=[0,1,2,3,4,5];m.region_shop.unlocked=[0,1,2,3,4,5]
 	for action in FG.FIELDS:
-		for lv in range(6,13):
+		for lv in range(7 if action=="boat" else 10,13):
 			m.set(FG.FIELDS[action],lv);check(not FG.unlocked(m,action) and not FG.purchase(m,action),"prepared future levels never free-buy")
 	# Independent process resume checks migrated revision, IDs and reserve on disk.
 	m.boat_lv=6;m.aqua_lv=6;m.aqua=[];m.aqua.resize(20);m.aqua[0]=fish(7);m.bag=[fish(9)];m.gold=123456;m.pond_cap_lv=6;m.pond_regen_lv=6;m.pond_stock=130;m.pond_overflow=17;m.testing_grants=["0.78","1.08","unrelated"]

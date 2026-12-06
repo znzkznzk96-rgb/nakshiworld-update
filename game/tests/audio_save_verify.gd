@@ -26,25 +26,25 @@ func run() -> void:
 	m.gold=0;m.forge_pending={};m._load_game()
 	check(m.gold==paid and m.forge_lv==level and not m.forge_pending.success,"failure/cost persisted before animation")
 	var saved: Dictionary=store.read("user://save.json")
-	saved.boat_lv=0;saved.aqua=[{"price":300.0},null,null];saved.time=Time.get_unix_time_from_system()-3600
+	saved.boat_lv=0;saved.aqua=[{"price":500.0},null,null];saved.time=Time.get_unix_time_from_system()-3600
 	store.write("user://save.json",saved);m._load_game();var settled: int=m.gold;m._load_game()
-	check(settled-int(saved.gold)==45,"one offline hour pays 75 percent of former 60")
+	check(settled-int(saved.gold)==30,"one offline hour pays two thirds of former 45")
 	check(m.gold==settled,"offline reward cannot repeat on reload")
-	check(is_equal_approx(m.aqua_rate(),0.75),"base aquarium rate reduced by 25 percent")
+	check(is_equal_approx(m.aqua_rate(),0.5),"base aquarium rate reduced to two thirds")
 	# Isolated save timestamps exercise the actual offline settlement path.
 	for hours in [0.0,2.0,3.0,4.0,8.0,12.0,-1.0]:
-		saved.gold=10000;saved.boat_lv=0;saved.aqua=[{"price":300.0},null,null]
+		saved.gold=10000;saved.boat_lv=0;saved.aqua=[{"price":500.0},null,null]
 		saved.pond_base=30.0;saved.pond_cap_lv=6;saved.pond_overflow=0;saved.pond_regen_lv=0;saved.pond_stock=0.0
 		saved.time=Time.get_unix_time_from_system()-hours*3600.0
 		store.write("user://save.json",saved);m._load_game()
-		var expected_income:int=int(clampf(hours,0,3)*45)
+		var expected_income:int=int(clampf(hours,0,3)*30)
 		check(m.gold==10000+expected_income,"offline income capped3h at %s hours"%hours)
 		check(absf(m.pond_stock-minf(130.0,maxf(0,hours)*30.0))<.1,"pond recovery remains8h independent of income cap at %s"%hours)
 		var paid_once:int=m.gold;m._load_game()
 		check(m.gold==paid_once,"repeat reload never duplicates capped income at %s"%hours)
 	m.gold=settled
 	m.boat_lv=6
-	check(is_equal_approx(m.V.multiplier(m),5.25) and is_equal_approx(m.aqua_rate(),3.9375),"maximum visitor multiplier remains unchanged")
+	check(is_equal_approx(m.V.multiplier(m),5.25) and is_equal_approx(m.aqua_rate(),2.625),"maximum visitor multiplier remains unchanged")
 	m.boat_lv=0
 	m.settings_open=true;m.set_view="main";m.reset_confirm=false;m._draw_settings()
 	m._settings_press(m.set_rects.reset.get_center());check(m.reset_confirm,"reset requires confirmation")

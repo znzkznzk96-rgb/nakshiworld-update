@@ -12,7 +12,7 @@ func _initialize()->void:
 	assert(FileAccess.file_exists("res://art/rift/sky_rift.json"),"sky rift art packed")
 	assert(load("res://addons/reservoir/rift_underwater.gd") is GDScript,"underwater decorations packed")
 	var p=load("res://addons/reservoir/regional_progress.gd").new()
-	assert(p.bundle_targets(3,0).size()==6 and p.reward_gold(3,1)==3015000 and p.reward_gold(3,2)==9045000,"rift bundles and next-fee rewards packed")
+	assert(p.bundle_targets(3,0).size()==6 and p.reward_gold(3,1)==12060000 and p.reward_gold(3,2)==36180000,"rift bundles and next-fee rewards packed")
 	assert(load(art.BACKGROUND).get_size()==Vector2(1080,2640))
 	for sp in range(60,80):
 		assert(art.texture(sp) is Texture2D)

@@ -34,11 +34,11 @@ func run() -> void:
 				m.forge_lv=forge
 				for grade in 5:
 					for lf in [.5,1.0,1.2,2.0]:
-						var expected:int=roundi(approved_prices[area][local]*m.PRICE_GRADE[grade]*minf(lf*lf,2.5)*(1+.05*forge))
+						var expected:int=roundi(approved_prices[area][local]*(2 if local==19 else 1)*m.PRICE_GRADE[grade]*minf(lf*lf,2.5)*(1+.05*forge))
 						check(m.fish_price(sp,star,grade,lf)==expected,"approved60species grade/length/forge value %d/%d/%s/%d"%[sp,grade,lf,forge])
 	m.forge_lv=0
 	m.boat_lv=0
-	check(is_equal_approx(m.aqua_rate(),13.0/300.0*.75),"legacy displayed fish income retains stored price")
+	check(is_equal_approx(m.aqua_rate(),13.0/300.0*.3),"legacy displayed fish income retains stored price")
 	m.gold=1000;m.buyback.restore({});m.sell_all()
 	check(m.gold==1013 and m.buyback.entries[0].sold_price==13 and m.buyback.entries[0].fish.price==13,"old specimen sells at stored13 after new table")
 	m._save_game();m.buyback.restore({});m._load_game()
@@ -49,7 +49,7 @@ func run() -> void:
 	check(m.bag[-1].price==100 and m.bag[0].price==13,"new catch receives new value without repricing old fish")
 	m.S={"sp":59,"star":4,"grade":0,"len":180.0,"weight":.08,"lf":1.0}
 	m.keep_fish()
-	check(m.bag[-1].price==500000 and m.bag[0].price==13,"new owner gets500000 while legacy specimen retains13")
+	check(m.bag[-1].price==1000000 and m.bag[0].price==13,"new owner gets500000 while legacy specimen retains13")
 	check(m.AQUARIUM_OFFLINE_HOURS==3,"three-hour offline cap preserved")
 	check(m.measurement_max_cm(25)==10 and m.measurement_max_cm(28)==60 and m.measurement_max_cm(39)==300,"species-fixed valley ruler ranges")
 	seed(92469)

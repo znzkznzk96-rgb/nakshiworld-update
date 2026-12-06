@@ -12,8 +12,8 @@ func run():
   check(m.active_region==3 and m.region_shop.is_unlocked(3),"independent process rift saved entry")
   check(m.progression.bundle_done(2,0) and m.progression.claimed(2,0),"independent process tile license preserved")
   print("RIFT_UNLOCK_RELOAD_VERIFY failures=",JSON.stringify(failures));m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1);return
- var p=m.progression;p.restore({});m.region_shop.unlocked=[0,1,2];m.gold=4635000
- check(not m.region_shop.unlock(m,3) and m.gold==4635000,"tile main license required")
+ var p=m.progression;p.restore({});m.region_shop.unlocked=[0,1,2];m.gold=23175000
+ check(not m.region_shop.unlock(m,3) and m.gold==23175000,"tile main license required")
  p.main_completed[2]=true;check(not m.region_shop.unlock(m,3),"receive certificate first")
  check(p.claim_reward(m,2,0),"tile certificate claimed")
  var path_unlock="user://unlock-fixture.json"
@@ -29,10 +29,10 @@ func run():
  m.region_shop.unlocked=[0];check(not m.region_shop.unlock(m,3) and m.region_shop.unlock_error.contains("해금 기록"),"previous location reason with exact fee")
  m.region_shop.unlocked=[0,1,2]
  m.development_preview=true
- check(not m.region_shop.unlock(m,3) and m.gold==4635000 and not m.region_shop.is_unlocked(3),"failed write rolls purchase back")
- m.development_preview=false;m.gold=4634999
+ check(not m.region_shop.unlock(m,3) and m.gold==23175000 and not m.region_shop.is_unlocked(3),"failed write rolls purchase back")
+ m.development_preview=false;m.gold=23174999
  check(not m.region_shop.unlock(m,3),"exact fee shortage blocked");check(m.region_shop.unlock_error=="1비늘이 부족해요","exact shortage shown")
- m.gold=4635000;m.spots.index=3;m.spots.rects.enter=Rect2(20,200,200,30);m.spots.press(m,Vector2(100,215));m.trans={}
+ m.gold=23175000;m.spots.index=3;m.spots.rects.enter=Rect2(20,200,200,30);m.spots.press(m,Vector2(100,215));m.trans={}
  check(m.spots.unlock_fx.active() and m.scene=="spots","saved purchase presents unlock before entry")
  m.spots.process(m.spots.unlock_fx.DURATION,m);m.spots.press(m,Vector2(100,215))
  check(m.active_region==3 and m.region_shop.is_unlocked(3) and m.gold==0,"actual spot button unlocks rift exact fee")

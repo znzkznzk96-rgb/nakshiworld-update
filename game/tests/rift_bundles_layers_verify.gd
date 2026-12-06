@@ -7,12 +7,12 @@ func run():
 	var m=load("res://main.gd").new();m.SET.music=0;m.SET.sfx=0;m.development_preview=true;root.add_child(m);await process_frame;m.set_process(false);m.development_preview=true
 	if "--reload" in OS.get_cmdline_user_args():
 		var gold:int=m.gold
-		check(m.progression.claimed(3,2) and gold==9045100,"independent reload persisted exact owner payout")
+		check(m.progression.claimed(3,2) and gold==36180100,"independent reload persisted exact owner payout")
 		check(not m.progression.claim_reward(m,3,2) and m.gold==gold,"independent restart duplicate blocked")
 		m.audio_feedback.dispose();m.queue_free();await process_frame
 		print("RIFT_BUNDLE_RELOAD_VERIFY failures=",failures);quit(0 if failures.is_empty() else 1);return
 	var p=m.progression;var ui=m.V.bundle_preview
-	check(m.spots.PRICES[3]==4635000 and m.spots.PRICES[4]==30150000,"existing entry fees")
+	check(m.spots.PRICES[3]==23175000 and m.spots.PRICES[4]==120600000,"existing entry fees")
 	check(p.bundle_targets(3,0).size()==6 and p.bundle_targets(3,1).size()==6 and p.bundle_targets(3,2).size()==1,"6/6/1 structure")
 	for kind in 3:
 		for target in p.bundle_targets(3,kind):check(int(target.grade)==0 and int(target.count)==1,"normal minimum one specimen")
@@ -20,7 +20,7 @@ func run():
 	for kind in [1,2]:
 		p.restore({});m.gold=100;m.souls=0;m.pearl=0
 		p.extra_completed[p.bundle_key(3,kind)]=true
-		var expected:int=3015000 if kind==1 else 9045000
+		var expected:int=12060000 if kind==1 else 36180000
 		check(ui.reward_amount(m,3,kind)==expected and ui.reward_preview_amount(m,3,kind)==expected,"next-fee reward display")
 		check(not p.claim_reward(m,3,kind) and m.gold==100 and not p.claimed(3,kind),"actual failed save rolls back")
 		m.development_preview=false

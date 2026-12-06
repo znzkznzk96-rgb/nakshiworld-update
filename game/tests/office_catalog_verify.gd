@@ -28,7 +28,7 @@ func run():
 	for kind in 2:
 		for t in p.bundle_targets(4,kind):keys[t.species]=true
 	check(keys.size()==12,"main and sub bundles use twelve distinct species")
-	check(m.spots.PRICES[4]==30150000 and m.spots.PRICES[5]==127350000,"existing entry fees kept")
+	check(m.spots.PRICES[4]==120600000 and m.spots.PRICES[5]==127350000,"existing entry fees kept")
 	check(p.reward_gold(4,1)==12735000 and p.reward_gold(4,2)==38205000,"next-fee rewards 10% and 30%")
 	check(m._fish_display_length(2,2.2,false,94)==160.0 and m._fish_display_length(3,2.2,false,97)==170.0 and m._fish_display_length(4,2.2,false,99)==180.0,"star 3/4/5 display caps")
 	for sp in range(80,94):check(m._fish_display_length(0,2.2,false,sp)<=150.0,"star 1-2 below star 3 cap %d"%sp)
