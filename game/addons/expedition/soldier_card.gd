@@ -14,30 +14,36 @@ const DARK := Color("68411d")
 static func rect_at(x: float, y: float, i: int, scroll: float) -> Rect2:
 	return Rect2(x + (i % 4) * PITCH_X, y + floori(i / 4.0) * PITCH_Y - roundf(scroll), W, H)
 
-static func short_name(n: String) -> String:
-	n = n.replace(" ", "")
-	return n.trim_suffix("병") if n.length() > 5 else n
+const FitText := preload("res://addons/reservoir/fit_text.gd")
+const STRIP := Color("efdcae")
+const NAME_INK := Color("5a3a1e")
+const STAR_INK := Color("d9a21b")
 
 static func draw(v, m, r: Rect2, u: Dictionary, picked: int = 0, dim: bool = false) -> void:
 	var spec: Dictionary = v.data.catalog.soldiers[int(u.id)]
 	var s: int = clampi(int(u.star), 1, 3) - 1
-	var ink: Color = ROLE_INK[spec.role]
 	m._ui_rect(r, DARK)
 	m._ui_rect(r.grow(-1), EDGE[s])
 	m._ui_rect(r.grow(-2), BG[s])
 	m._ui_rect(Rect2(r.position + Vector2(2, 2), Vector2(r.size.x - 4, 3)), TOP[s])
 	if int(u.star) >= 3:
 		m._ui_rect(r.grow(-3), Color("fff0b0"), false, 1)
-	v.sprite(m, int(u.id), Rect2(r.position + Vector2(5, 9), Vector2(r.size.x - 10, 30)), 0, 0.45 if dim else 1.0, int(u.star))
+	# 고정 영역: 윗줄(0~14) · 그림(14~40) · 하단 띠(40~64: 이름 줄, 별 줄). 이름 길이와 상관없이 위치가 같다.
+	var strip := Rect2(r.position + Vector2(2, 40), Vector2(r.size.x - 4, 24))
+	m._ui_rect(strip, STRIP)
+	m._ui_rect(Rect2(strip.position, Vector2(strip.size.x, 1)), EDGE[s])
+	v.sprite(m, int(u.id), Rect2(r.position + Vector2(5, 14), Vector2(r.size.x - 10, 25)), 0, 0.45 if dim else 1.0, int(u.star))
 	m._ui_texture_rect(v.textures["role_" + str(spec.role)], Rect2(r.position + Vector2(3, 3), Vector2(11, 11)))
-	m._text("+%d" % int(u.level), r.position + Vector2(r.size.x - 13, 12), 8, DARK, true, 22)
-	m._text(short_name(str(spec.name)), r.position + Vector2(r.size.x / 2.0, 49), 6, ink, true, 56)
-	m._text("★".repeat(int(u.star)), r.position + Vector2(r.size.x / 2.0, 60), 7, Color("a57425"), true, 52)
-	if bool(u.locked):
-		v.lock_icon(m, "lock_status:%d" % int(u.uid), Rect2(r.position + Vector2(r.size.x - 18, 38), Vector2(15, 17)), true)
+	m._text("+%d" % int(u.level), r.position + Vector2(r.size.x - 11, 12), 8, DARK, true, 18)
 	if int(u.uid) in v.data.team:
-		m._ui_rect(Rect2(r.position + Vector2(3, 29), Vector2(20, 9)), Color("39715c"))
-		m._text("출전", r.position + Vector2(13, 36), 6, Color("fff4d6"), true, 30)
+		var bx := r.position + Vector2(r.size.x / 2.0 - 9, 3)
+		m._ui_rect(Rect2(bx, Vector2(18, 9)), Color("39715c"))
+		m._text("출전", bx + Vector2(9, 7.5), 6, Color("fff4d6"), true, 30)
+	if bool(u.locked):
+		v.lock_icon(m, "lock_status:%d" % int(u.uid), Rect2(r.position + Vector2(r.size.x - 17, 23), Vector2(14, 16)), true)
+	var i: int = m._font_idx(6)
+	m.text_items.append(FitText.item(m.fonts[i], m.FONT_PX[i], m.FONT_SC[i], str(spec.name), r.position.x + r.size.x / 2.0, r.position.y + 49, r.size.x - 6, NAME_INK))
+	m._text("★".repeat(int(u.star)), r.position + Vector2(r.size.x / 2.0, 61), 6, STAR_INK, true, 52)
 	if picked > 0:
 		m._ui_rect(r.grow(-1), DARK, false, 3)
 		m._ui_rect(r.grow(-2), GOLD, false, 2)
