@@ -911,11 +911,13 @@ const BOX_CH := 66.0
 const BOX_GAP := 3.0
 var detail := false            # 보관함에서 펫 상세 화면이 열려 있음(box_sel이 보고 있는 펫)
 
-## 보관함 목록 순서: 높은 등급이 위
+## 보관함 목록 순서: 가진 펫이 앞(높은 등급부터), 못 얻은 펫은 뒤(높은 등급부터)
 func box_order() -> Array:
 	var out: Array = PETS.duplicate()
 	out.reverse()
-	return out
+	var have: Array = out.filter(func(k): return counts.get(k, 0) >= 1)
+	var none: Array = out.filter(func(k): return counts.get(k, 0) < 1)
+	return have + none
 
 func _fill_v(r: Rect2, top: Color, bot: Color, bands := 8) -> void:
 	for i in bands:

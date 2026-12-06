@@ -13,6 +13,7 @@ func run() -> void:
 	u.restore({"c":c,"e":["a_owl"],"l":"a_owl","f":10,"s":0.0,"t":now},now)
 	u.tab="box";await draw(u)
 	check(u.rects.has("bx:sss_seraph") and u.rects.has("bx:ss_golem"),"4열 카드가 위쪽 등급부터 보임")
+	check(u.box_order().slice(0,6)==["sss_seraph","ss_golem","s_tome","a_owl","c_slime","d_chick"] and u.counts.get(u.box_order()[6],0)==0,"가진 펫이 높은 등급부터 앞에, 못 얻은 펫은 뒤")
 	var cw: float=u.rects["bx:sss_seraph"].size.x
 	check(cw>=44.0 and u.rects["bx:sss_seraph"].size.y>=44.0,"카드 터치 영역 확보")
 	var before=u.serialize().duplicate(true)
