@@ -44,9 +44,7 @@ func draw_rods(v,m,r:Rect2,y:float):
   label(m,"감는 힘 ×%.2f"%(current_power if i==0 else selected_power),Vector2(b.get_center().x,b.end.y-8),12,Color("08646b"),true,92)
  label(m,"→",Vector2(x+113,cy+comparison_h/2+3),10,Color("fff0d1"),true,12)
  y=hero.end.y+5
- var res:Array=m.FISHING_DIFFICULTY.REGION_RESISTANCE
- var ar:int=clampi(int(m.active_region),0,5)
- label(m,"이 낚시터 물고기 저항 "+("×%.1f"%res[ar] if ar<res.size() else "-"),Vector2(x,y+10),8,Color("68533d"),false,225)
+ label(m,"감는 힘이 클수록 대물이 수월해요",Vector2(x,y+10),8,Color("68533d"),false,225)
  y+=18
  label(m,"장비 선택",Vector2(x,y+10),9)
  label(m,"보유 %d / 6"%m.equipment.rods.size(),Vector2(x+w-42,y+10),9,Color("68533d"),true,80)
