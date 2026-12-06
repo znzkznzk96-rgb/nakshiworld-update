@@ -830,7 +830,7 @@ func _draw_plans_tab(body: Rect2) -> void:
 		var th2 := maxf(12.0, lv.size.y * lv.size.y / (lv.size.y + _plan_max))
 		_crect(Rect2(lv.end.x - 3, lv.position.y + (lv.size.y - th2) * plan_scroll / _plan_max, 2, th2), Color(0.22, 0.15, 0.1, 0.7))
 	_clip = Rect2()
-	var dr := Rect2(b.x + 6, b.y + 228, body.size.x - 12, 64)
+	var dr := Rect2(b.x + 6, b.y + 228, body.size.x - 12, 76)
 	_art("card", dr)
 	if plan_sel == "":
 		_txt("살 도면을 골라요 (흐린 칸은 재료 부족)", dr.get_center() + Vector2(0, 4), 8, MUTED, true, dr.size.x - 10)
@@ -845,6 +845,7 @@ func _draw_plans_tab(body: Rect2) -> void:
 		_art("button" if ok else "card", bt)
 		_txt("구매", bt.get_center() + Vector2(0, 4), 9, CREAM if ok else Color("6e5c49"), true, 44)
 		rects["buy"] = bt
+		_txt("능력: " + PetEffects.desc(plan_sel), dr.position + Vector2(8, 64), 8, Color("2f8f84"), false, dr.size.x - 16)
 
 var _used_cache := {}
 func _plan_used(k: String, tex: Texture2D, th: int) -> Rect2i:
