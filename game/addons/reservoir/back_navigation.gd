@@ -44,6 +44,8 @@ static func close_top(m)->bool:
   elif m.guide.screen=="topics":m.guide.change_screen("home")
   else:m.guide.opened=false
   return true
+ if m.quest_panel.opened:
+  m.quest_panel.opened=false;return true
  if m.mailbox.opened:
   if m.mailbox.detail!="":m.mailbox.detail="";m.mailbox.topic=0;m.mailbox.detail_page=0;m.mailbox.full_text=false
   elif m.mailbox.deleting:m.mailbox.deleting=false;m.mailbox.checked.clear()

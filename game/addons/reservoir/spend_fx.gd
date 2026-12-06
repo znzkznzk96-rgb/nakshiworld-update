@@ -87,6 +87,14 @@ func _spend(m, cur: String, amount: int, old: int, now: int) -> void:
 	fx.append({"t0": m.ui_clock, "rect": btn, "cur": cur, "n": n, "big": big, "from": start, "played": 0, "done": false})
 	count[cur] = {"old": old, "new": now, "t0": m.ui_clock}
 
+## 보상을 받을 때: 버튼에서 상단 재화로 코인이 날아가고 숫자가 올라간다(퀘스트 받기).
+func gain(m, cur: String, amount: int, old: int, now: int, rect: Rect2) -> void:
+	if amount <= 0: return
+	var n := 3 if amount < 10 else 6
+	var to: Vector2 = m.V.commerce.currency_anchors.get(cur, Vector2(195, m.top_y + 28)) + Vector2(0, -12)
+	fx.append({"t0": m.ui_clock, "rect": rect, "cur": cur, "n": n, "big": false, "from": to, "rev": true, "played": 0, "done": false})
+	count[cur] = {"old": old, "new": now, "t0": m.ui_clock + 0.3}
+
 # 상단 재화 숫자: 쓴 직후 코인이 날아드는 동안 촘촘히 줄어든다.
 func shown(m, cur: String, actual: int) -> int:
 	if not count.has(cur): return actual
@@ -160,6 +168,9 @@ func _redden(items: Array, area: Rect2, k: float) -> void:
 
 func _coins(m, f: Dictionary, age: float) -> void:
 	var end: Vector2 = f.rect.get_center()
+	var start: Vector2 = f.from
+	if f.get("rev", false):
+		start = end;end = f.from
 	for i in f.n:
 		var t0: float = 0.05 + i * COIN_GAP
 		var u: float = (age - t0) / FLY_T
@@ -171,8 +182,8 @@ func _coins(m, f: Dictionary, age: float) -> void:
 				if i == f.n - 1 and f.big: m.audio_feedback.sound(m, "spend_done", -7.0, 1.0)
 			continue
 		var e: float = u * u * (1.2 - 0.2 * u)
-		var mid: Vector2 = (f.from + end) * 0.5 + Vector2((i - f.n * 0.5) * 9.0, -26.0)
-		var p: Vector2 = f.from.lerp(mid, e).lerp(mid.lerp(end, e), e)
+		var mid: Vector2 = (start + end) * 0.5 + Vector2((i - f.n * 0.5) * 9.0, -26.0)
+		var p: Vector2 = start.lerp(mid, e).lerp(mid.lerp(end, e), e)
 		_coin(m, p.round(), f.cur)
 
 func _coin(m, p: Vector2, cur: String) -> void:

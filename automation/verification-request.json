@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "a2484143298cbb7d6ffa5ccaaadf3e44040e6478",
-  "reason": "v1.98 마을 비교 단계 호환 수정 후 재검증",
-  "requested_at": "2026-12-05T23:11:45.823206+00:00"
+  "source_before_request": "859799f4af3bd5d44ce487483313fdd5171be06b",
+  "reason": "v2.00 final",
+  "requested_at": "2026-12-06T01:16:11.654249+00:00"
 }
