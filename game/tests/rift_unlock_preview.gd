@@ -13,7 +13,7 @@ func run():
  var text:=Node2D.new();text.set_script(load("res://text_layer.gd"));ui.add_child(text)
  var m=load("res://main.gd").new();m.text_layer=text;m.SET.music=0;m.SET.sfx=0;root.add_child(m);await process_frame;m.set_process(false)
  m.title_open=false;m.title_screen.leaving=false;m.title_screen.root.hide();m.lesson_open=false;m.guide.opened=false;m.mailbox.opened=false;m.trans={};m.TUT.done=true;m.tip_t=0
- m.region_shop.unlocked=[0,1,2];m.progression.restore({"main_completed":[true,true,true],"certificates":[true,true,true]});m.gold=4635000
+ m.region_shop.unlocked=[0,1,2];m.progression.restore({"main_completed":[true,true,true],"certificates":[true,true,true]});m.gold=23175000
  m.spots.index=3;m.spots.scroll=3;m.spots.shift=0
  var renders:int=0
  for h in [480,540,660]:

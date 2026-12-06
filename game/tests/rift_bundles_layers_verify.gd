@@ -7,7 +7,7 @@ func run():
 	var m=load("res://main.gd").new();m.SET.music=0;m.SET.sfx=0;m.development_preview=true;root.add_child(m);await process_frame;m.set_process(false);m.development_preview=true
 	if "--reload" in OS.get_cmdline_user_args():
 		var gold:int=m.gold
-		check(m.progression.claimed(3,2) and gold==9045100,"independent reload persisted exact owner payout")
+		check(m.progression.claimed(3,2) and gold==36180100,"independent reload persisted exact owner payout")
 		check(not m.progression.claim_reward(m,3,2) and m.gold==gold,"independent restart duplicate blocked")
 		m.audio_feedback.dispose();m.queue_free();await process_frame
 		print("RIFT_BUNDLE_RELOAD_VERIFY failures=",failures);quit(0 if failures.is_empty() else 1);return
