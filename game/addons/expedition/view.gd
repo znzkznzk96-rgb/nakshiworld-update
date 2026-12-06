@@ -728,6 +728,7 @@ func press(m,pos: Vector2) -> void:
 		elif data.team.size()<3: data.team.append(uid)
 	elif key=="start":
 		if data.start(selected_round,Time.get_unix_time_from_system()):
+			m.quest_panel.quests.runs+=1
 			opened="";m.start_trans("village") if m.scene!="village" else m.play("ui")
 		else:
 			notice="병사 3마리를 편성하고 회복을 기다리세요";notice_title="탐험을 시작할 수 없어요"
