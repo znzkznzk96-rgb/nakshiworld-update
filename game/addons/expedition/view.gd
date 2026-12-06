@@ -413,7 +413,7 @@ func draw(m,h: float) -> void:
 	flow_layout={}
 	if opened=="alchemy" and tab==0 and data.pending.is_empty() and effect_kind=="":
 		flow_layout=craft_geometry(y+72,bottom)
-		bottom=minf(bottom,float(flow_layout.craft_y)+39)
+		bottom=minf(bottom,float(flow_layout.craft_y)+46)
 	panel_bounds=Rect2(6,y,258,bottom-y)
 	panel(m,panel_bounds);rects={}
 	m._ui_style_box(m.hud_reference_style,Rect2(11,y+4,248,31))
@@ -540,11 +540,11 @@ func soul_row(m,y: float) -> void:
 		m._text(str(data.souls[i]),Vector2(x+29,y+17),9,Color("382619"),true,23)
 
 func craft_geometry(y: float,bottom: float) -> Dictionary:
-	var size: float=clampf((bottom-y-185)*.4,32,48)
-	var result_h: float=clampf((bottom-y)*.27,70,98)
-	var result_y: float=y+16+size+24
-	var owned_y: float=result_y+result_h+34
-	return {"size":size,"result_h":result_h,"result_y":result_y,"owned_y":owned_y,"craft_y":owned_y+64}
+	var size: float=clampf((bottom-y-185)*.3,34,42)
+	var zone_h: float=clampf(bottom-y-167-size,76,128)
+	var zone_y: float=y+14+size+8
+	var owned_y: float=zone_y+zone_h+47
+	return {"size":size,"zone_h":zone_h,"zone_y":zone_y,"result_h":zone_h,"result_y":zone_y,"owned_y":owned_y,"craft_y":owned_y+52}
 
 func draw_alchemy(m,y: float,bottom: float) -> void:
 	for i in 3:
@@ -553,51 +553,7 @@ func draw_alchemy(m,y: float,bottom: float) -> void:
 		if tab==i:management.select(m,r)
 	y+=35
 	if tab==0:
-		m._text(notice if notice!="" else "어혼 두 개를 선택하세요.",Vector2(135,y+9),10,Color("9b4329") if notice!="" else Color("382619"),true,234)
-		var layout: Dictionary=flow_layout if not flow_layout.is_empty() else craft_geometry(y,bottom)
-		var owned_y: float=layout.owned_y
-		var result_h: float=layout.result_h
-		var size: float=layout.size
-		var result_y: float=layout.result_y
-		# 재료 · 연결 효과 · 결과를 한 연성 구역에 모은다
-		var area:=Rect2(17,y+13,236,result_y+result_h+31-(y+13))
-		m._ui_rect(area,Color("68411d"));m._ui_rect(area.grow(-1),Color("b97b44"));m._ui_rect(area.grow(-2),Color("06303a"))
-		var top_mid:=Vector2(135,result_y)
-		for i in 2:
-			var r: Rect2=Rect2(70+i*130-size/2,y+16,size,size)
-			m._ui_style_box(m.hud_reference_style,r);m._ui_rect(r.grow(-4),Color("092b39"))
-			m._ui_texture_rect(textures[EFILES[int(pair[i])]],r.grow(-8))
-			if pair_slot==i: management.select(m,r,"✓ "+str(i+1))
-			m._text(data.ELEMENTS[int(pair[i])],r.get_center()+Vector2(0,size/2+9),8,Color("fff0d1"),true,63)
-			rects["pair:%d"%i]=r
-		var mid:=Vector2(135,y+16+size/2)
-		m._ui_rect(Rect2(mid-Vector2(8,3),Vector2(16,6)),Color("54270f"));m._ui_rect(Rect2(mid-Vector2(3,8),Vector2(6,16)),Color("54270f"))
-		m._ui_rect(Rect2(mid-Vector2(6,1),Vector2(12,2)),Color("ffe9a0"));m._ui_rect(Rect2(mid-Vector2(1,6),Vector2(2,12)),Color("ffe9a0"))
-		m._text("▼",Vector2(135,result_y-4),11,Color("ffd35c"),true,20)
-		var box: Rect2=Rect2(66,result_y,138,result_h)
-		m._ui_style_box(m.hud_reference_style,box);m._ui_rect(box.grow(-5),Color("07505a"))
-		m._ui_rect(Rect2(box.position+Vector2(8,8),Vector2(box.size.x-16,box.size.y-16)),Color("082c35"))
-		var id: int=data.recipe(int(pair[0]),int(pair[1]));var u: Dictionary=data.catalog.soldiers[id]
-		if data.is_discovered(id):
-			sprite(m,id,Rect2(box.position+Vector2(10,8),Vector2(box.size.x-20,box.size.y-16)),int(m.ui_clock*7),1.0,1,true)
-			m._ui_texture_rect(textures["role_"+str(u.role)],Rect2(box.position+Vector2(11,11),Vector2(11,11)))
-			m._text(u.name,Vector2(135,box.end.y+12),10,Color("fff0d1"),true,226)
-			m._text(ROLES[u.role]+" · "+u.description,Vector2(135,box.end.y+25),7,Color("cfe3dc"),true,228)
-		else:
-			m._text("?",box.get_center()+Vector2(0,10),30,Color("b6ccc9"),true,100)
-			m._text("아직 만들지 않은 병사",Vector2(135,box.end.y+20),9,Color("cfe3dc"),true,226)
-		rects["preview"]=box
-		m._ui_style_box(m.hud_reference_style,Rect2(17,owned_y-3,70,16))
-		m._text("보유 어혼",Vector2(52,owned_y+8),9,Color("fff0d1"),true,64)
-		for i in 5:
-			var r: Rect2=Rect2(17+i*48,owned_y+14,44,31)
-			m._ui_style_box(m.hud_reference_style,r);m._ui_rect(r.grow(-3),Color("092c38"))
-			m._ui_texture_rect(textures[EFILES[i]],Rect2(r.position+Vector2(10,2),Vector2(24,24)))
-			if i in pair: management.select(m,r,"2개" if pair[0]==i and pair[1]==i else "1개")
-			m._text(str(data.souls[i]),r.position+Vector2(35,26),8,Color("fff0d1"),true,16,true)
-			m._text(data.ELEMENTS[i],r.position+Vector2(22,41),8,Color("382619"),true,42)
-			rects["element:%d"%i]=r
-		primary(m,"craft",Rect2(18,float(layout.craft_y),234,25),"연성하기 · 어혼 2개")
+		preload("res://addons/expedition/alchemy_ui.gd").draw(self,m,y,bottom)
 		return
 	management.grid(m,y,bottom)
 
