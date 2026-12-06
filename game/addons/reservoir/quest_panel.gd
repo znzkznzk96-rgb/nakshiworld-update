@@ -10,7 +10,7 @@ var rects := {}
 func draw_button(m) -> void:
 	button = Rect2(141, m.get_viewport_rect().size.y - m.bot_pad - 100, 34, 32)
 	m._ui_texture_rect(preload("res://art/guide64/box.png"), button)
-	m._ui_texture_rect(preload("res://art/guide64/book.png"), Rect2(button.position + Vector2(5, 4), Vector2(24, 24)))
+	m._ui_texture_rect(preload("res://art/guide64/quest.png"), Rect2(button.position + Vector2(5, 4), Vector2(24, 24)))
 	m._text("퀘스트", button.position + Vector2(17, 41), 8, Color("fff0d1"), true, 42, true)
 	if quests.claimable(m) > 0:
 		m._ui_rect(Rect2(button.position + Vector2(27, 1), Vector2(6, 6)), Color("a43b30"))
