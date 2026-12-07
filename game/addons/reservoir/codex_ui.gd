@@ -57,11 +57,11 @@ static func fish_page(d, m, r: Rect2) -> void:
 	var count := 0
 	for sp in ids:
 		if not d.best(m, sp, "grade").is_empty() or not d.best(m, sp, "length").is_empty(): count += 1
-	# 대형 배너: 낚시터 원본 풍경 5배 확대
-	var banner := Rect2(22, y, 225, 80)
+	# 대형 배너: 픽셀랩 낚시터 배너 (224x80 원본 크기)
+	var banner := Rect2(23, y, 224, 80)
 	m._ui_rect(banner.grow(2), Color("5a3a1e"))
-	var tex: Texture2D = d.codex_tex("region%d" % d.region)
-	if tex != null: m._ui_texture_rect_region(tex, banner, Rect2(1, 12, 45, 16))
+	var tex: Texture2D = d.codex_tex("banner%d" % d.region)
+	if tex != null: m._ui_texture_rect(tex, banner)
 	m._ui_rect(Rect2(banner.position.x, banner.end.y - 30, banner.size.x, 30), Color(0.08, 0.05, 0.03, 0.66))
 	m._text(d.REGIONS[d.region], Vector2(banner.position.x + 8, banner.end.y - 15), 12, Color("fff4d4"), false, 150, true)
 	var prog: String = "발견 %d / %d종" % [count, ids.size()] if not ids.is_empty() else "준비 중"
