@@ -8,10 +8,13 @@ func run() -> void:
 	m.title_open=false;m.TUT.done=true;m.trans={};m.market_open=true;m.market_sell=false;m.inventory.tab="inventory"
 	var d=m.expedition.data;d.restore({});d.pouches=7
 	m.inventory.draw(m)
-	var rows: Array=m.equipment.rects.rows
-	check(rows[0][1]=="pouch","pouch first visible inventory item")
-	for pressed in [true,false]:
-		var e=InputEventScreenTouch.new();e.position=rows[0][0].get_center()+Vector2(m.ox,0);e.pressed=pressed;m.inventory.input_event(m,e)
+	var slots=m.equipment.slots
+	check(slots.slot_rects[0].key=="pouch","pouch first visible inventory item")
+	for target in [slots.slot_rects[0].rect,slots.action_rect]:
+		if target==slots.action_rect: m.inventory.draw(m)
+		for pressed in [true,false]:
+			var e=InputEventScreenTouch.new();e.position=target.get_center()+Vector2(m.ox,0);e.pressed=pressed;m.inventory.input_event(m,e)
+		m.inventory.draw(m)
 	var bag=m.inventory.pouch
 	check(bag.opened,"inventory opens pouch dialog")
 	var before: Dictionary=d.serialize().duplicate(true);m.fail_saves=true

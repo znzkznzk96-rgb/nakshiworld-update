@@ -142,7 +142,8 @@ func draw(m) -> void:
 		var key: String=["fish","inventory","equipment"][i]
 		var tr:=Rect2(r.position+Vector2(10+i*78,45),Vector2(74,25))
 		m._ui_style_box(m.sb_btn if i==0 else m.sb_chip,tr)
-		m._text(["물고기","인벤토리","장비"][i],tr.get_center()+Vector2(0,4),10,Color("513b29"),true,70)
+		if i==0: m._ui_rect(tr.grow(-3),Color("3f9c8f"))
+		m._text(["물고기","인벤토리","장비"][i],tr.get_center()+Vector2(0,4),10,Color("fff6dc") if i==0 else Color("513b29"),true,70)
 		inv.tab_rects[key]=tr
 	refresh_groups(m.bag);sort_groups();rows=[];image_bounds=[];badge_bounds=[];sort_rects=[]
 	var strip:=Rect2(r.position+Vector2(10,77),Vector2(230,40))

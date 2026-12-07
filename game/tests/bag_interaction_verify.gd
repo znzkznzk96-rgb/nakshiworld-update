@@ -35,6 +35,10 @@ func run() -> void:
 	m.parts_owned=["float","hook","line","reel"];m.equipment.active_parts=[]
 	for tab in ["inventory","equipment"]:
 		m.inventory.tab=tab
+		if tab=="inventory":
+			# 5-column slots need more owned items than the old one-row list to overflow.
+			for n in range(2,6):
+				for slot in 4: m.parts_owned.append(m.region_shop.part_key(n,slot))
 		if tab=="equipment":
 			# Legacy saves may contain active parts from more than one region.
 			for slot in 4: m.parts_owned.append(m.region_shop.part_key(1,slot))
