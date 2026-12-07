@@ -246,7 +246,7 @@ static func soldier_detail(d, m, r: Rect2) -> void:
 	var x0: float = 135.0 - 82.0
 	for i in 2:
 		var el: int = int(spec.elements[i]);var x: float = x0 + i * 44
-		d.icon(m, "soul%d" % el, Rect2(x, cy, 26, 26))
+		m._ui_texture_rect(m.expedition.textures[m.expedition.EFILES[el]], Rect2(x - 1, cy - 1, 28, 28))
 		m._text(data.ELEMENTS[el], Vector2(x + 13, cy + 36), 9, INK, true, 40)
 	d.icon(m, "plus", Rect2(x0 + 29, cy + 7, 12, 12))
 	d.icon(m, "right", Rect2(x0 + 88, cy + 6, 15, 15))
