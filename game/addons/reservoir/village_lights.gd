@@ -27,14 +27,16 @@ func _glow(p: Vector2, w: float, h: float, kind: int, a: float, t: float, seed_:
 	var warm := Color(1.0, 0.68, 0.3)
 	if kind == 2: warm = Color(1.0, 0.5, 0.18)
 	if kind == 3: warm = Color(0.25, 0.85, 1.0)
-	var r: float = maxf(w, h) * (0.5 if kind == 3 else 0.9)
-	if kind == 1: r = 13.0
-	if kind == 0: r = 14.0
-	if kind == 2: r = 24.0
-	for k in 8:
-		draw_circle(p, r * (2.2 - k * 0.2), Color(warm.r, warm.g, warm.b, a * 0.04))
-	var core := Color(1.0, 0.78, 0.38, a * 0.7) if kind != 3 else Color(0.4, 0.9, 1.0, a * 0.25)
-	draw_rect(Rect2((p - Vector2(w, h) * 0.5).round(), Vector2(w, h)), core)
+	# 네모 심지 없이 부드러운 타원 번짐만 쓴다. 창·수조의 가로세로 비율대로 퍼져서 창 모양이 사각형 틀로 보이지 않는다.
+	var spread := Vector2(w, h) * (0.45 if kind == 3 else 0.5) + Vector2(10.0, 10.0)
+	if kind == 1: spread = Vector2(13.0, 13.0)
+	if kind == 2: spread = Vector2(24.0, 22.0)
+	for k in 14:
+		var f: float = 1.0 - k / 14.0
+		var sc: float = 0.35 + 0.95 * f
+		draw_set_transform(p, 0.0, Vector2(spread.x * sc, spread.y * sc))
+		draw_circle(Vector2.ZERO, 1.0, Color(warm.r, warm.g, warm.b, a * (0.018 if kind == 3 else 0.026)))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw() -> void:
 	if v == null or s.is_empty(): return

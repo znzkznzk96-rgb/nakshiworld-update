@@ -36,13 +36,21 @@ static func fit_name(m, nm: String, size: int, width: float) -> Array:
 		nm = cut + ".."
 	return [nm, fs]
 
-# 미발견 어종: 어두운 실루엣. 균열·사무실 어종은 그림 합성 방식이 달라 물음표만 쓴다.
+# 미발견 어종: 어두운 실루엣. 균열·심해 어종은 rift_art 그림으로 같은 방식으로 그린다.
 static func silhouette(m, sp: int, box: Rect2) -> bool:
-	if m.rift_art.has_species(sp): return false
+	var dark := Color(0.2, 0.16, 0.12, 0.85)
+	if m.rift_art.has_species(sp):
+		var rs: Rect2 = m.rift_art.source_rect(sp, 0)
+		var rsize: Vector2 = rs.size * minf(box.size.x / rs.size.x, box.size.y / rs.size.y)
+		var rr := Rect2(box.get_center() - rsize / 2, rsize)
+		var rt: Texture2D = m.rift_art.texture(sp)
+		var rts: Vector2 = rt.get_size()
+		var ruv := PackedVector2Array([Vector2(rs.end.x, rs.position.y) / rts, rs.position / rts, Vector2(rs.position.x, rs.end.y) / rts, rs.end / rts])
+		m._ui_polygon(PackedVector2Array([rr.position, Vector2(rr.end.x, rr.position.y), rr.end, Vector2(rr.position.x, rr.end.y)]), PackedColorArray([dark, dark, dark, dark]), ruv, rt)
+		return true
 	var source := Rect2(m.fish_used[sp])
 	var size: Vector2 = source.size * minf(box.size.x / source.size.x, box.size.y / source.size.y)
 	var r := Rect2(box.get_center() - size / 2, size)
-	var dark := Color(0.2, 0.16, 0.12, 0.85)
 	if (sp < 40 or sp >= 60) and sp != 22: m._ui_texture_rect_region(m.fish_tex[sp], r, source, dark)
 	else:
 		var ts: Vector2 = m.fish_tex[sp].get_size()
