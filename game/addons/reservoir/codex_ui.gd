@@ -36,13 +36,21 @@ static func fit_name(m, nm: String, size: int, width: float) -> Array:
 		nm = cut + ".."
 	return [nm, fs]
 
-# 미발견 어종: 어두운 실루엣. 균열·사무실 어종은 그림 합성 방식이 달라 물음표만 쓴다.
+# 미발견 어종: 어두운 실루엣. 균열·심해 어종은 rift_art 그림으로 같은 방식으로 그린다.
 static func silhouette(m, sp: int, box: Rect2) -> bool:
-	if m.rift_art.has_species(sp): return false
+	var dark := Color(0.2, 0.16, 0.12, 0.85)
+	if m.rift_art.has_species(sp):
+		var rs: Rect2 = m.rift_art.source_rect(sp, 0)
+		var rsize: Vector2 = rs.size * minf(box.size.x / rs.size.x, box.size.y / rs.size.y)
+		var rr := Rect2(box.get_center() - rsize / 2, rsize)
+		var rt: Texture2D = m.rift_art.texture(sp)
+		var rts: Vector2 = rt.get_size()
+		var ruv := PackedVector2Array([Vector2(rs.end.x, rs.position.y) / rts, rs.position / rts, Vector2(rs.position.x, rs.end.y) / rts, rs.end / rts])
+		m._ui_polygon(PackedVector2Array([rr.position, Vector2(rr.end.x, rr.position.y), rr.end, Vector2(rr.position.x, rr.end.y)]), PackedColorArray([dark, dark, dark, dark]), ruv, rt)
+		return true
 	var source := Rect2(m.fish_used[sp])
 	var size: Vector2 = source.size * minf(box.size.x / source.size.x, box.size.y / source.size.y)
 	var r := Rect2(box.get_center() - size / 2, size)
-	var dark := Color(0.2, 0.16, 0.12, 0.85)
 	if (sp < 40 or sp >= 60) and sp != 22: m._ui_texture_rect_region(m.fish_tex[sp], r, source, dark)
 	else:
 		var ts: Vector2 = m.fish_tex[sp].get_size()
@@ -246,8 +254,9 @@ static func soldier_detail(d, m, r: Rect2) -> void:
 	var x0: float = 135.0 - 82.0
 	for i in 2:
 		var el: int = int(spec.elements[i]);var x: float = x0 + i * 44
-		m._ui_texture_rect(m.expedition.textures[m.expedition.EFILES[el]], Rect2(x - 1, cy - 1, 28, 28))
-		m._text(data.ELEMENTS[el], Vector2(x + 13, cy + 36), 9, INK, true, 40)
+		# 혼 그림은 32x32 원본 그대로(정확히 2배로 확대) 그려야 가는 꼬리·불꽃 픽셀이 끊기지 않는다
+		m._ui_texture_rect(m.expedition.textures[m.expedition.EFILES[el]], Rect2(x - 3, cy - 3, 32, 32))
+		m._text(data.ELEMENTS[el], Vector2(x + 13, cy + 37), 9, INK, true, 40)
 	d.icon(m, "plus", Rect2(x0 + 29, cy + 7, 12, 12))
 	d.icon(m, "right", Rect2(x0 + 88, cy + 6, 15, 15))
 	m.expedition.sprite(m, id, Rect2(x0 + 108, cy - 2, 56, 28), 0, 1.0, d.soldier_star)
@@ -257,11 +266,17 @@ static func soldier_detail(d, m, r: Rect2) -> void:
 	y += combo_h + 6
 	# 기본 능력치: 같은 크기 미니 패널 3개
 	var stats: Dictionary = spec.stars[str(d.soldier_star)]
-	d.section(m, Rect2(21, y, 228, 58 + extra * .12), "기본 능력치 · ★%d 기준" % d.soldier_star)
+	d.section(m, Rect2(21, y, 228, 60 + extra * .12), "기본 능력치 · ★%d 기준" % d.soldier_star)
 	for i in 3:
-		var p := Rect2(27 + i * 74, y + 31, 70, 22 + extra * .1)
+		var p := Rect2(27 + i * 74, y + 31, 70, 26 + extra * .1)
 		m._ui_rect(p, Color("d7c394"));m._ui_rect(p.grow(-1), Color("f2e4bf"))
-		d.icon(m, ["heart", "attack", "defense"][i], Rect2(p.position + Vector2(4, 4), Vector2(14, 14)))
-		m._text(["체력", "공격", "방어"][i], p.position + Vector2(21, 9), 8, MUTED, false, 40)
-		m._text(str(int(stats[["hp", "atk", "def"][i]])), p.position + Vector2(21, 20), 11, INK, false, 46)
+		var lab: String = ["체력", "공격", "방어"][i]
+		var val: String = str(int(stats[["hp", "atk", "def"][i]]))
+		# 아이콘+글자 묶음을 칸 가운데에 놓는다
+		var tw: float = maxf(m._text_w(lab, 8), m._text_w(val, 11))
+		var gx: float = p.position.x + roundf((p.size.x - (14 + 4 + tw)) / 2)
+		var mid: float = p.position.y + p.size.y / 2
+		d.icon(m, ["heart", "attack", "defense"][i], Rect2(gx, roundf(mid - 7), 14, 14))
+		m._text(lab, Vector2(gx + 18, mid - 4), 8, MUTED, false, 40)
+		m._text(val, Vector2(gx + 18, mid + 8), 11, INK, false, 46)
 	m._text("합성 후에도 제작 기록은 남아요", Vector2(135, r.end.y - 14), 9, MUTED, true, 230)
