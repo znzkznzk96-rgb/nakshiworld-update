@@ -51,9 +51,9 @@ func draw(m, eq, r: Rect2) -> void:
 	filter_rects = [];slot_rects = [];action_rect = Rect2();action_name = ""
 	for i in 4:
 		var fr := Rect2(r.position + Vector2(10 + i * 58, 77), Vector2(56, 24))
-		if i == filter: m._ui_style_box(m.sb_btn, fr);m._ui_rect(fr.grow(-3), Color("3f9c8f"))
+		if i == filter: m._ui_style_box(m.sb_btn, fr);m._ui_rect(fr.grow(-3), Color("e0a93c"))
 		else: m._ui_style_box(m.sb_chip, fr)
-		m._text(FILTERS[i], fr.get_center() + Vector2(0, 4), 10, Color("fff6dc") if i == filter else Color("513b29"), true, 50)
+		m._text(FILTERS[i], fr.get_center() + Vector2(0, 4), 10, Color("3a2410") if i == filter else Color("513b29"), true, 50)
 		filter_rects.append(fr)
 	var detail := Rect2(r.position.x + 10, r.end.y - 104, 230, 94)
 	var vp := Rect2(r.position.x + 11, r.position.y + 109, 228, detail.position.y - r.position.y - 109 - 6)
