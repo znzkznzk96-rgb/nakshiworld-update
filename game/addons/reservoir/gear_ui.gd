@@ -78,12 +78,18 @@ func icon_box(m, tex: Texture2D, center: Vector2, tint: Color = Color.WHITE, fix
 	m._ui_texture_rect(tex, Rect2((center - size / 2).round(), size), false, tint)
 
 # 도트를 정수 배율로만 키워 깨지지 않게 한다(회전은 이 한 장을 그대로 돌린다).
-func big_rod(tex: Texture2D, limit: float) -> Texture2D:
-	var key: String = "%d:%d" % [tex.get_rid().get_id(), int(limit)]
+func big_rod(tex: Texture2D, limit: Vector2, shadow: bool = false) -> Texture2D:
+	var key: String = "%d:%d:%d:%s" % [tex.get_rid().get_id(), int(limit.x), int(limit.y), shadow]
 	if big_cache.has(key): return big_cache[key]
 	var img: Image = tex.get_image()
-	var k: int = maxi(1, floori(limit / maxf(img.get_width(), img.get_height())))
+	img.convert(Image.FORMAT_RGBA8)
+	img = img.get_region(img.get_used_rect())   # 투명 여백은 빼고 실제 그려진 부분만 기준으로
+	var k: int = maxi(1, mini(floori(limit.x / img.get_width()), floori(limit.y / img.get_height())))
 	img.resize(img.get_width() * k, img.get_height() * k, Image.INTERPOLATE_NEAREST)
+	if shadow:
+		for y in img.get_height():
+			for x in img.get_width():
+				if img.get_pixel(x, y).a > 0.1: img.set_pixel(x, y, Color(0.16, 0.12, 0.08, 0.28))
 	var out: Texture2D = ImageTexture.create_from_image(img)
 	big_cache[key] = out
 	return out
@@ -97,10 +103,10 @@ func gear_slot(m, eq, id: String, r: Rect2) -> void:
 	var d: Dictionary = equipped(m, eq, id)
 	var on: bool = not d.is_empty()
 	m._ui_rect(r, Color("5fb3a8") if on else Color("34666b"))
-	m._ui_rect(r.grow(-2), Color("e6dcc0") if on else Color("1b3f45"))
+	m._ui_rect(r.grow(-2), Color("e6dcc0") if on else Color("2a5a60"))
 	var fixed: float = 32.0 if id != "bag" else 0.0   # 찌·바늘·줄·릴은 같은 크기
 	if on: icon_box(m, d.icon, r.get_center(), Color.WHITE, fixed)
-	else: icon_box(m, slot_icon(m, id), r.get_center(), Color(0.05, 0.12, 0.14, 0.55), fixed)
+	else: icon_box(m, slot_icon(m, id), r.get_center(), Color(0.55, 0.78, 0.78, 0.7), fixed)
 	slot_rects.append({"rect": r, "id": id})
 
 func blueprint(m, r: Rect2) -> void:
@@ -109,10 +115,10 @@ func blueprint(m, r: Rect2) -> void:
 	var inner: Rect2 = r.grow(-2)
 	var x: float = inner.position.x
 	while x < inner.end.x:
-		m._ui_rect(Rect2(x, inner.position.y, 1, inner.size.y), Color("21545a", 0.55));x += 12
+		m._ui_rect(Rect2(x, inner.position.y, 1, inner.size.y), Color("2a4f53", 0.3));x += 12
 	var y: float = inner.position.y
 	while y < inner.end.y:
-		m._ui_rect(Rect2(inner.position.x, y, inner.size.x, 1), Color("21545a", 0.55));y += 12
+		m._ui_rect(Rect2(inner.position.x, y, inner.size.x, 1), Color("2a4f53", 0.3));y += 12
 
 func draw(m, eq, r: Rect2) -> void:
 	if m.ui_clock - last_draw > 0.4: reset()
@@ -120,38 +126,52 @@ func draw(m, eq, r: Rect2) -> void:
 	slot_rects = [];cand_rects = [];back_rect = Rect2();detach_rect = Rect2();swap_rect = Rect2()
 	eq.inventory_viewport = Rect2();eq.slots_content = 0.0
 	if slot != "": detail(m, eq, r);return
-	var a := Rect2(r.position + Vector2(10, 78), Vector2(230, 190))
+	var a := Rect2(r.position + Vector2(10, 78), Vector2(230, 198))
 	blueprint(m, a)
 	var side: float = SLOT_SIZE
 	var cx: float = a.get_center().x
-	var cells := {"float": Vector2(a.position.x + 8, a.position.y + 14), "hook": Vector2(a.position.x + 8, a.position.y + 82), "line": Vector2(a.end.x - 8 - side, a.position.y + 14), "reel": Vector2(a.end.x - 8 - side, a.position.y + 82)}
+	var cells := {"float": Vector2(a.position.x + 8, a.position.y + 12), "hook": Vector2(a.position.x + 8, a.position.y + 84), "line": Vector2(a.end.x - 8 - side, a.position.y + 12), "reel": Vector2(a.end.x - 8 - side, a.position.y + 84)}
 	for id in cells:
 		var cell := Rect2(cells[id], Vector2(side, side))
 		gear_slot(m, eq, id, cell)
-		m._text(LABELS[id], cell.position + Vector2(side / 2, side + 11), 8, Color("a9d8d0"), true, 56)
-	# 낚싯대: 가운데에 크게
+		m._text(LABELS[id], cell.position + Vector2(side / 2, side + 11), 9, Color("c4e6e0"), true, 56)
+	# 낚싯대 전시 칸: 밝은 바탕에 한 장 그림을 크게, 좌우 장비와 대칭
 	var rod: Dictionary = equipped(m, eq, "rod")
-	var box := Rect2(cx - 48, a.position.y + 4, 96, 96)
-	# 도트 한 장을 원래 크기 그대로, 손잡이 쪽을 축 삼아 살짝 흔들린다.
-	var tex: Texture2D = big_rod(rod.icon if not rod.is_empty() else m.V.rods[0], 88.0)
-	if rod.is_empty(): m._ui_texture_rect(tex, Rect2(box.get_center().round() - tex.get_size() / 2, tex.get_size()), false, Color(0.05, 0.12, 0.14, 0.55))
-	else: m.ui_commands.append(["rotated_texture", tex, box.get_center().round(), sin(m.ui_clock * 1.3) * 0.07])
-	slot_rects.append({"rect": box, "id": "rod"})
-	m._text(rod.name if not rod.is_empty() else "낚싯대 없음", Vector2(cx, a.position.y + 112), 10, Color("fff6dc"), true, 110)
+	var case := Rect2(cx - 49, a.position.y + 6, 98, 102)
+	m._ui_rect(case, Color("0f2428"));m._ui_rect(case.grow(-1), Color("7fc3b8"));m._ui_rect(case.grow(-3), Color("ece2c6"))
+	var inner: Rect2 = case.grow(-5)
+	var tex: Texture2D = big_rod(rod.icon if not rod.is_empty() else m.V.rods[0], inner.size)
+	var shadow: Texture2D = big_rod(rod.icon if not rod.is_empty() else m.V.rods[0], inner.size, true)
+	var pos: Vector2 = case.get_center().round()
+	if rod.is_empty(): m._ui_texture_rect(tex, Rect2(pos - tex.get_size() / 2, tex.get_size()), false, Color(0.45, 0.55, 0.55, 0.6))
+	else:
+		var sway: float = sin(m.ui_clock * 1.3) * 0.05
+		m.ui_commands.append(["rotated_texture", shadow, pos + Vector2(2, 3), sway])
+		m.ui_commands.append(["rotated_texture", tex, pos, sway])
+	slot_rects.append({"rect": case, "id": "rod"})
+	m._text(rod.name if not rod.is_empty() else "낚싯대 없음", Vector2(cx, a.position.y + 123), 10, Color("fff6dc"), true, 120)
 	if not rod.is_empty():
-		var enh: String = "+%d" % int(m.rod_enh[rod_n(rod)])
-		var chip := Rect2(cx - 22, a.position.y + 118, 44, 17)
+		var chip := Rect2(cx - 22, a.position.y + 128, 44, 17)
 		m._ui_rect(chip, Color("2b1a0e"));m._ui_rect(chip.grow(-1), Color("e0a93c"))
-		m._text(enh, chip.get_center() + Vector2(0, 4), 10, Color("3a2410"), true, 40)
-	var bag_cell := Rect2(cx - side / 2, a.position.y + 138, side, 46)
-	gear_slot(m, eq, "bag", Rect2(cx - 23, a.position.y + 139, 46, 46))
-	m._text("보관 장비", Vector2(cx + 30, a.position.y + 166), 8, Color("a9d8d0"), false, 60)
+		m._text("+%d" % int(m.rod_enh[rod_n(rod)]), chip.get_center() + Vector2(0, 4), 10, Color("3a2410"), true, 40)
+	# 보관 장비: 아래 가로 슬롯
+	var bag: Dictionary = equipped(m, eq, "bag")
+	var bs := Rect2(a.position.x + 8, a.end.y - 46, 214, 40)
+	m._ui_rect(bs, Color("5fb3a8") if not bag.is_empty() else Color("34666b"))
+	m._ui_rect(bs.grow(-2), Color("e6dcc0") if not bag.is_empty() else Color("2a5a60"))
+	var ic := Vector2(bs.position.x + 22, bs.get_center().y)
+	if not bag.is_empty(): icon_box(m, bag.icon, ic, Color.WHITE, 32.0)
+	else: icon_box(m, slot_icon(m, "bag"), ic, Color(0.55, 0.78, 0.78, 0.7), 32.0)
+	var dark: Color = Color("382619") if not bag.is_empty() else Color("c4e6e0")
+	m._text(bag.name if not bag.is_empty() else "맨손", Vector2(bs.position.x + 46, bs.position.y + 17), 10, dark, false, 110)
+	m._text("보관 용량 %s" % m._wtxt(bag_cap(m, bag) if not bag.is_empty() else float(m.BAG_CAP[0])), Vector2(bs.position.x + 46, bs.position.y + 32), 9, Color("77644d") if not bag.is_empty() else Color("a9d8d0"), false, 150)
+	m._text("보관 장비", Vector2(bs.end.x - 8 - m._text_w("보관 장비", 8), bs.position.y + 17), 8, Color("8a5a1c") if not bag.is_empty() else Color("a9d8d0"), false, 60)
+	slot_rects.append({"rect": bs, "id": "bag"})
 	# 하단 요약
 	var b := Rect2(r.position.x + 10, a.end.y + 6, 230, r.end.y - a.end.y - 16)
 	m._ui_style_box(m.sb_chip, b)
 	var lines: Array = []
 	lines.append(["낚싯대", ("%s +%d · 힘 ×%.1f" % [rod.name, int(m.rod_enh[rod_n(rod)]), rod_force(m, rod_n(rod))]) if not rod.is_empty() else "장착 안 함"])
-	var bag: Dictionary = equipped(m, eq, "bag")
 	lines.append(["보관", ("%s · %s" % [bag.name, m._wtxt(bag_cap(m, bag))]) if not bag.is_empty() else "맨손 · %s" % m._wtxt(float(m.BAG_CAP[0]))])
 	var stars: Array = ["★1"]
 	for pair in [["float", "★2"], ["hook", "★3"], ["line", "★4"]]:
