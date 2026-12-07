@@ -1,6 +1,14 @@
 extends RefCounted
 # View-only grouping. The original bag specimens and their individual values stay intact.
 const PITCH := 54.0
+const COLS := 3
+const CARD := Vector2(72,84)
+const GAP := Vector2(7,6)
+const SORTS := ["등급순","무게순","획득순"]
+var sort_mode := 0
+var sort_rects: Array=[]
+var sorted_cache: Array=[]
+var sorted_key := ""
 var scroll := 0.0
 var detail_scroll := 0.0
 var viewport := Rect2()
@@ -26,9 +34,9 @@ static func groups(items: Array) -> Array:
 		var f: Dictionary=items[i]
 		var key: String="%d:%d"%[int(f.sp),int(f.grade)]
 		if not lookup.has(key):
-			lookup[key]=result.size();result.append({"sp":int(f.sp),"grade":int(f.grade),"indices":[],"min_weight":float(f.w),"max_weight":float(f.w)})
+			lookup[key]=result.size();result.append({"sp":int(f.sp),"grade":int(f.grade),"indices":[],"min_weight":float(f.w),"max_weight":float(f.w),"total":0.0,"last":i})
 		var g: Dictionary=result[int(lookup[key])]
-		g.indices.append(i);g.min_weight=minf(g.min_weight,float(f.w));g.max_weight=maxf(g.max_weight,float(f.w))
+		g.indices.append(i);g.total+=float(f.w);g.last=i;g.min_weight=minf(g.min_weight,float(f.w));g.max_weight=maxf(g.max_weight,float(f.w))
 	return result
 func reset() -> void:
 	scroll=0;detail_scroll=0;pointer=false;dragged=false;touch_index=-1
@@ -66,13 +74,53 @@ func badge(m, grade: int, r: Rect2, left: bool = false) -> void:
 		var sx: float=x+roundf(w*fmod(m.ui_clock,1.6)/0.35)
 		m._ui_rect(Rect2(sx,baseline-11,2,2),Color.WHITE)
 	badge_bounds.append({"rect":r,"text_center":Vector2(x+w/2.0,baseline),"grade":grade,"left":left})
+func grid_height() -> float:
+	return maxf(0,ceilf(sorted_cache.size()/float(COLS))*(CARD.y+GAP.y)-GAP.y)
 func max_scroll(detail: bool=false) -> float:
-	return maxf(0,detail_indices.size()*PITCH-detail_viewport.size.y) if detail else maxf(0,groups_cache.size()*PITCH-viewport.size.y)
-func scrollbar(m, area: Rect2, offset: float, maximum: float, count: int) -> void:
+	return maxf(0,detail_indices.size()*PITCH-detail_viewport.size.y) if detail else maxf(0,grid_height()-viewport.size.y)
+func scrollbar(m, area: Rect2, offset: float, maximum: float, content: float) -> void:
 	if maximum<=0: return
-	var size: float=maxf(20,area.size.y*area.size.y/(count*PITCH))
+	var size: float=maxf(20,area.size.y*area.size.y/content)
 	m._ui_rect(Rect2(area.end.x+2,area.position.y,2,area.size.y),Color("d3c39e"))
 	m._ui_rect(Rect2(area.end.x+2,area.position.y+offset/maximum*(area.size.y-size),2,size),Color("9d7c4c"))
+func sort_groups() -> void:
+	var key:="%d:%d:%d"%[sort_mode,regroup_count,groups_cache.size()]
+	if key==sorted_key: return
+	sorted_key=key;sorted_cache=groups_cache.duplicate()
+	match sort_mode:
+		0: sorted_cache.sort_custom(func(a,b):return int(a.grade)>int(b.grade) if a.grade!=b.grade else int(a.sp)<int(b.sp))
+		1: sorted_cache.sort_custom(func(a,b):return float(a.total)>float(b.total))
+		_: sorted_cache.sort_custom(func(a,b):return int(a.last)>int(b.last))
+const CARD_BG: = [Color("e6dcc0"),Color("dde8ea"),Color("e6dcee"),Color("f0e3bb"),Color("f0dde6")]
+const CARD_EDGE: = [Color("a39373"),Color("3f84c9"),Color("8a52cc"),Color("d9962a"),Color("e0709a")]
+const SILHOUETTE: = ["...xxxx.....",".xxxxxxxx.x.","xxxxxxxxxxxx",".xxxxxxxx.x.","...xxxx....."]
+func empty_slot(m, r: Rect2) -> void:
+	m._ui_rect(r,Color("c9b88f",0.5))
+	m._ui_rect(r.grow(-1),Color("e3d8b8",0.55))
+	var o:=r.get_center()-Vector2(12,5)
+	for y in SILHOUETTE.size():
+		for x in 12:
+			if SILHOUETTE[y][x]=="x": m._ui_rect(Rect2(o+Vector2(x*2,y*2),Vector2(2,2)),Color("c9b88f",0.5))
+func card(m, r: Rect2, g: Dictionary) -> void:
+	var grade: int=int(g.grade)
+	var edge: Color=CARD_EDGE[grade] if grade<4 else m._aura_col(4,m.ui_clock*1000,1)
+	m._ui_rect(r,edge)
+	m._ui_rect(r.grow(-2),CARD_BG[grade])
+	m._ui_rect(Rect2(r.position+Vector2(2,2),Vector2(r.size.x-4,15)),edge.lerp(CARD_BG[grade],0.72))
+	badge(m,grade,Rect2(r.position+Vector2(4,3),Vector2(r.size.x-8,13)))
+	var box:=Rect2(r.position+Vector2(6,19),Vector2(60,34))
+	var actual: Rect2=m._ui_fish(int(g.sp),box)
+	image_bounds.append({"row":r,"box":box,"image":actual})
+	var nm: String=m.FISH_NAME[int(g.sp)]
+	var fs:int=9 if m._text_w(nm,9)<=66 else 8
+	if m._text_w(nm,fs)>66:
+		var cut: String=nm
+		while cut.length()>1 and m._text_w(cut+"..",fs)>66: cut=cut.left(cut.length()-1)
+		nm=cut+".."
+	m._text(nm,r.position+Vector2(r.size.x/2,62),fs,Color("382619"),true,68)
+	m._text("%d마리"%g.indices.size(),r.position+Vector2(6,77),8,Color("513b29"),false,32)
+	var wt: String=m._wtxt(float(g.total))
+	m._text(wt,r.position+Vector2(r.size.x-6-m._text_w(wt,8),77),8,Color("7c6448"),false,38)
 func draw(m) -> void:
 	var inv=m.inventory
 	var h: float=m.get_viewport_rect().size.y
@@ -96,28 +144,45 @@ func draw(m) -> void:
 		m._ui_style_box(m.sb_btn if i==0 else m.sb_chip,tr)
 		m._text(["물고기","인벤토리","장비"][i],tr.get_center()+Vector2(0,4),10,Color("513b29"),true,70)
 		inv.tab_rects[key]=tr
-	refresh_groups(m.bag);rows=[];image_bounds=[];badge_bounds=[]
-	m._text("보유 %d마리 · %d묶음"%[m.bag.size(),groups_cache.size()],r.position+Vector2(13,87),10,Color("513b29"),false,218)
-	viewport=Rect2(r.position+Vector2(10,97),Vector2(230,r.size.y-144))
+	refresh_groups(m.bag);sort_groups();rows=[];image_bounds=[];badge_bounds=[];sort_rects=[]
+	var strip:=Rect2(r.position+Vector2(10,77),Vector2(230,40))
+	m._ui_style_box(m.sb_chip,strip)
+	var bag_icon=m.V.tool_icons.get(preload("res://addons/reservoir/equipment_art.gd").container_name(m.bag_lv))
+	if bag_icon: m._ui_texture_rect(bag_icon,Rect2(strip.position+Vector2(6,6),Vector2(28,28)))
+	var gx: float=strip.position.x+(40 if bag_icon else 10)
+	m._text(m.BAG_NAME[m.bag_lv],Vector2(gx,strip.position.y+16),10,Color("382619"),false,100)
+	var wtext:="%s / %s"%[m._wtxt(m.bag_weight()),m._wtxt(m.bag_cap())]
+	m._text(wtext,Vector2(strip.end.x-8-m._text_w(wtext,9),strip.position.y+16),9,Color("513b29"),false,100)
+	var gauge:=Rect2(gx,strip.position.y+23,strip.end.x-8-gx,9)
+	var ratio: float=clampf(m.bag_weight()/maxf(0.001,m.bag_cap()),0,1)
+	m._ui_rect(gauge,Color("3a2a18"));m._ui_rect(gauge.grow(-1),Color("6f5a3c"))
+	if ratio>0: m._ui_rect(Rect2(gauge.position+Vector2(1,1),Vector2(roundf((gauge.size.x-2)*ratio),gauge.size.y-2)),Color("d9783a") if ratio>=0.9 else Color("3f9c8f"))
+	for i in 3:
+		var sr:=Rect2(r.position+Vector2(10+i*60,122),Vector2(56,20))
+		m._ui_style_box(m.sb_btn if i==sort_mode else m.sb_chip,sr)
+		if i==sort_mode: m._ui_rect(sr.grow(-3),Color("3f9c8f"))
+		m._text(SORTS[i],sr.get_center()+Vector2(0,4),9,Color("fff6dc") if i==sort_mode else Color("513b29"),true,52)
+		sort_rects.append(sr)
+	var cnt:="%d마리"%m.bag.size()
+	m._text(cnt,Vector2(r.end.x-10-m._text_w(cnt,9),r.position.y+136),9,Color("7c6448"),false,60)
+	viewport=Rect2(r.position+Vector2(10,148),Vector2(230,r.size.y-158))
 	scroll=clampf(scroll,0,max_scroll())
-	if groups_cache.is_empty(): m._text("보관통이 비었어요",viewport.get_center(),11,Color("7c6448"),true,210)
-	for i in groups_cache.size():
-		var yy: float=viewport.position.y+i*PITCH-roundf(scroll)
-		var row:=Rect2(viewport.position.x,yy,230,50)
-		if row.position.y<viewport.position.y or row.end.y>viewport.end.y: continue
-		var g: Dictionary=groups_cache[i]
-		m._ui_style_box(m.sb_chip,row)
-		var image_box:=Rect2(row.position+Vector2(12,8),Vector2(34,34))
-		var actual: Rect2=m._ui_fish(int(g.sp),image_box)
-		image_bounds.append({"row":row,"box":image_box,"image":actual})
-		m._text(m.FISH_NAME[int(g.sp)],row.position+Vector2(54,18),11,Color("382619"),false,166)
-		badge(m,int(g.grade),Rect2(row.position+Vector2(54,24),Vector2(58,20)),true)
-		m._text("%d마리"%g.indices.size(),row.position+Vector2(104,40),9,Color("513b29"),false,38)
-		m._text(weight(m,g),Vector2(row.end.x-34,row.position.y+40),9,Color("7c6448"),true,64)
-		rows.append({"rect":row,"sp":int(g.sp),"grade":int(g.grade)})
-	scrollbar(m,viewport,scroll,max_scroll(),groups_cache.size())
-	m._text("%s / %s"%[m._wtxt(m.bag_weight()),m._wtxt(m.bag_cap())],Vector2(135,r.end.y-27),10,Color("513b29"),true,226)
-	m._text("위아래로 밀기 · 누르면 개체 정보",Vector2(135,r.end.y-11),9,Color("7c6448"),true,228)
+	var first_command: int=m.ui_commands.size();var first_text: int=m.text_items.size()
+	var pitch_y: float=CARD.y+GAP.y
+	var total_cells: int=sorted_cache.size()+COLS*(ceili(viewport.size.y/pitch_y)+1)
+	for i in total_cells:
+		var cell:=Rect2(viewport.position+Vector2((i%COLS)*(CARD.x+GAP.x),(i/COLS)*pitch_y-roundf(scroll)),CARD)
+		var visible: Rect2=cell.intersection(viewport)
+		if not visible.has_area(): continue
+		if i<sorted_cache.size():
+			card(m,cell,sorted_cache[i])
+			rows.append({"rect":visible,"sp":int(sorted_cache[i].sp),"grade":int(sorted_cache[i].grade)})
+		else: empty_slot(m,cell)
+	if sorted_cache.is_empty(): m._text("보관통이 비었어요",viewport.get_center(),11,Color("7c6448"),true,150)
+	var cmds: Array=m.ui_commands.slice(first_command);var txts: Array=m.text_items.slice(first_text)
+	m.ui_commands.resize(first_command);m.text_items.resize(first_text)
+	m.ui_commands.append(["clip_group",viewport,cmds,txts])
+	scrollbar(m,viewport,scroll,max_scroll(),grid_height())
 	inv._finish(m,first,anchor,scale,k)
 func press(m,p: Vector2) -> void:
 	var inv=m.inventory
@@ -125,6 +190,8 @@ func press(m,p: Vector2) -> void:
 		m.market_open=false;inv.displayed=false;pointer=false;return
 	for key in inv.tab_rects:
 		if inv.tab_rects[key].has_point(p): inv.tab=key;m.equipment.page=0;pointer=false;return
+	for i in sort_rects.size():
+		if sort_rects[i].has_point(p): sort_mode=i;scroll=0;pointer=false;return
 	for row in rows:
 		if row.rect.has_point(p): inv.open_group(row.sp,row.grade);pointer=false;return
 func draw_detail(m) -> void:
@@ -152,7 +219,7 @@ func draw_detail(m) -> void:
 		m._text("%d번 · %.1fcm"%[i+1,float(f.get("len",0))],row.position+Vector2(8,18),10,Color("513b29"),false,122)
 		m._text(m._wtxt(float(f.w)),row.position+Vector2(172,18),10,Color("513b29"),true,58)
 		m._text("판매가 %d 비늘"%int(f.get("price",0)),row.position+Vector2(8,37),9,Color("7c6448"),false,192)
-	scrollbar(m,detail_viewport,detail_scroll,max_scroll(true),detail_indices.size())
+	scrollbar(m,detail_viewport,detail_scroll,max_scroll(true),detail_indices.size()*PITCH)
 	var stats:=Rect2(31,r.end.y-43,102,27);var close:=Rect2(139,r.end.y-43,99,27)
 	for button in [stats,close]: m._ui_style_box(m.sb_btn,button)
 	m._text("도감 통계",stats.get_center()+Vector2(0,4),10,Color("513b29"),true,94)
