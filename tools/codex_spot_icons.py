@@ -6,130 +6,183 @@ def px(d,pts,c):
     for x,y in pts:
         if 0<=x<W and 0<=y<H:d.point((x,y),fill=c)
 def rect(d,x0,y0,x1,y1,c):d.rectangle((x0,y0,x1,y1),fill=c)
+def blob(d,box,ol,c,hi=None,sh=None):
+    x0,y0,x1,y1=box
+    d.ellipse(box,fill=ol);d.ellipse((x0+1,y0+1,x1-1,y1-1),fill=c)
+    if sh:d.pieslice((x0+1,y0+1,x1-1,y1-1),20,160,fill=sh)
+    if hi:px(d,[(x0+2,y0+2),(x0+3,y0+2),(x0+2,y0+3)],hi)
 
-# 1 저수지
 def lake():
-    im,d=new("#bfe3ef")
-    rect(d,3,3,8,3,"#ffffff");rect(d,5,2,10,2,"#ffffff");rect(d,24,5,29,5,"#ffffff");rect(d,26,4,31,4,"#ffffff")
-    rect(d,0,12,33,16,"#7fb069");rect(d,0,11,10,11,"#7fb069");rect(d,22,11,33,11,"#7fb069")   # hills
-    rect(d,0,16,33,26,"#5c9a4a")
-    d.ellipse((7,18,30,26),fill="#2b6f9f");d.ellipse((8,19,29,25),fill="#4aa3d8")
-    rect(d,12,21,17,21,"#8fd3f0");rect(d,20,23,25,23,"#8fd3f0");rect(d,10,24,13,24,"#2f84b8")
+    im,d=new("#9fd4ec")
+    rect(d,0,6,33,10,"#bfe3ef");rect(d,0,11,33,14,"#d6eef3")
+    for (x,y,w) in ((2,2,6),(22,3,7),(12,6,5)):
+        rect(d,x,y,x+w,y,"#ffffff");rect(d,x+1,y-1,x+w-1,y-1,"#ffffff");rect(d,x,y+1,x+w,y+1,"#cfe3ee")
+    d.polygon([(0,15),(0,11),(6,8),(13,12),(20,9),(27,12),(34,10),(34,15)],fill="#8fbf8a")
+    d.polygon([(0,17),(0,14),(8,12),(16,15),(25,13),(34,14),(34,17)],fill="#6fa75a")
+    rect(d,0,17,33,26,"#5c9a4a")
+    for x,y in ((1,19),(4,24),(11,18),(30,18),(28,25),(21,17),(2,22)):px(d,[(x,y),(x+1,y)],"#7bbd62")
+    for x,y in ((6,25),(31,21),(24,26),(12,24)):px(d,[(x,y)],"#3f7a38")
+    # pond
+    d.ellipse((8,19,31,26),fill="#1f5a85");d.ellipse((9,20,30,25),fill="#3f98d0");d.ellipse((10,20,29,22),fill="#59b0e3")
+    rect(d,13,21,17,21,"#a8e0f4");rect(d,22,23,27,23,"#8fd3f0");rect(d,12,24,15,24,"#2f7db3");rect(d,19,24,23,24,"#2f7db3")
+    px(d,[(8,22),(9,22),(8,23)],"#a8c46a")
+    px(d,[(14,22),(15,22),(14,23)],"#8a5430")   # reflection
+    # dock
+    rect(d,17,19,24,20,"#3a2412");rect(d,18,19,23,19,"#b27a40");rect(d,18,20,23,20,"#8a5430")
+    px(d,[(17,21),(24,21)],"#3a2412")
     # cabin
     OL="#2b1a0e"
-    rect(d,3,12,16,18,OL);rect(d,4,13,15,17,"#a8693a");rect(d,4,16,15,17,"#8a5430")
-    for x in (6,9,12):rect(d,x,13,x,15,"#c98a54")
-    rect(d,7,15,10,18,OL);rect(d,8,16,9,18,"#4a2c14")
-    # roof
-    d.polygon([(2,12),(9,6),(17,12)],fill=OL);d.polygon([(4,11),(9,8),(14,11)],fill="#7a4524")
-    rect(d,5,11,13,11,"#7a4524");rect(d,9,8,9,8,"#9b5a2e");rect(d,13,5,14,8,OL);rect(d,13,6,13,7,"#6b6b6b")
+    rect(d,3,12,16,19,OL)
+    for y,c in ((13,"#b97a44"),(14,"#9a6034"),(15,"#b97a44"),(16,"#9a6034"),(17,"#b97a44"),(18,"#9a6034")):rect(d,4,y,15,y,c)
+    px(d,[(4,13),(4,15),(4,17)],"#d89a60")
+    rect(d,11,14,14,16,OL);rect(d,12,15,13,15,"#ffe08a");px(d,[(12,14),(13,14)],"#ffcf5a")
+    rect(d,6,15,9,19,OL);rect(d,7,16,8,19,"#4a2c14");px(d,[(8,17)],"#ffcf5a")
+    d.polygon([(1,13),(9,5),(18,13)],fill=OL)
+    d.polygon([(3,12),(9,7),(16,12)],fill="#7a4524")
+    for y,c in ((9,"#9b5a2e"),(10,"#6b3a1c"),(11,"#9b5a2e"),(12,"#6b3a1c")):
+        pass
+    d.line([(4,11),(14,11)],fill="#9b5a2e");d.line([(6,9),(12,9)],fill="#9b5a2e");d.line([(5,12),(15,12)],fill="#5c3318")
+    px(d,[(9,7),(8,8),(7,9)],"#b8713a")
+    rect(d,13,4,14,8,OL);rect(d,13,5,13,8,"#6b6b6b");px(d,[(14,2),(15,1),(13,0)],"#ffffff");px(d,[(16,2)],"#e8f4fa")
     # tree
-    rect(d,26,15,27,19,"#4a2c14");d.ellipse((22,8,31,16),fill="#1f5a2a");d.ellipse((23,9,30,15),fill="#3f8f3a");rect(d,25,10,27,11,"#6bbf5a")
-    # dock
-    rect(d,16,19,23,20,"#6b4423");rect(d,17,19,22,19,"#a8743c")
+    rect(d,26,15,27,19,OL);rect(d,26,16,26,19,"#6b4423")
+    blob(d,(22,6,32,16),"#17441f","#2f7a32","#6bbf5a","#245f28")
+    px(d,[(25,10),(26,10),(25,11),(28,12),(29,12)],"#4aa045")
     return im
-# 2 거꾸로 폭포
+
 def fall():
     im,d=new("#b9e3e8")
-    rect(d,24,4,30,4,"#ffffff");rect(d,26,3,32,3,"#ffffff")
-    OL="#2a3a46"
-    # cliffs
-    d.polygon([(0,0),(9,0),(11,10),(10,20),(12,27),(0,27)],fill=OL)
-    d.polygon([(0,0),(8,0),(10,10),(9,20),(10,27),(0,27)],fill="#6f7f86")
-    d.polygon([(0,0),(3,0),(4,12),(3,27),(0,27)],fill="#8fa0a6")
-    d.polygon([(34,0),(25,0),(23,10),(24,20),(22,27),(34,27)],fill=OL)
-    d.polygon([(34,0),(26,0),(24,10),(25,20),(24,27),(34,27)],fill="#5d6d74")
-    d.polygon([(34,0),(31,0),(30,12),(31,27),(34,27)],fill="#7c8d94")
-    for y in (6,13,20):rect(d,0,y,6,y,"#556870");rect(d,28,y+2,33,y+2,"#46565d")
-    # water column widening upward
-    d.polygon([(11,27),(23,27),(25,12),(27,0),(7,0),(9,12)],fill="#1f8fb0")
-    d.polygon([(12,27),(22,27),(24,12),(25,0),(9,0),(10,12)],fill="#5fd0ea")
-    rect(d,14,6,19,27,"#a8eef8")
-    # upward chevrons
-    for y in (3,9,15,21):
+    rect(d,0,0,33,4,"#a2d6e2")
+    OL="#1f2e38"
+    d.polygon([(0,0),(10,0),(12,10),(11,20),(13,27),(0,27)],fill=OL)
+    d.polygon([(0,0),(9,0),(11,10),(10,20),(11,27),(0,27)],fill="#6a7b84")
+    d.polygon([(0,0),(4,0),(5,12),(3,27),(0,27)],fill="#8fa2aa")
+    d.polygon([(34,0),(24,0),(22,10),(23,20),(21,27),(34,27)],fill=OL)
+    d.polygon([(34,0),(25,0),(23,10),(24,20),(23,27),(34,27)],fill="#566870")
+    d.polygon([(34,0),(30,0),(29,12),(31,27),(34,27)],fill="#738690")
+    for x0,y0,x1,y1 in ((0,6,7,6),(2,13,8,13),(0,20,6,20),(27,8,33,8),(26,16,32,16),(28,23,33,23)):
+        d.line([(x0,y0),(x1,y1)],fill="#4a5a62")
+    px(d,[(9,2),(10,3),(9,9),(8,16)],"#5e8f4a");px(d,[(24,3),(25,2),(25,11)],"#5e8f4a")
+    # upward stream with outline
+    d.polygon([(12,27),(22,27),(24,12),(27,0),(7,0),(10,12)],fill="#146b8c")
+    d.polygon([(13,27),(21,27),(23,12),(25,0),(9,0),(11,12)],fill="#35b8da")
+    d.polygon([(14,27),(20,27),(21,12),(22,0),(12,0),(13,12)],fill="#7fe0f0")
+    rect(d,15,0,17,27,"#d4f8ff")
+    for y in (2,8,14,20):
         px(d,[(16,y),(17,y),(15,y+1),(18,y+1),(14,y+2),(19,y+2)],"#ffffff")
-    # droplets rising
-    px(d,[(12,2),(21,1),(17,0)],"#ffffff")
-    # pool
-    rect(d,11,24,23,26,"#1f8fb0");rect(d,12,25,22,26,"#5fd0ea");rect(d,14,25,17,25,"#a8eef8")
+    # mist at top
+    for x,y,w in ((7,0,6),(18,0,7),(11,1,5)):rect(d,x,y,x+w,y,"#e8fbff");rect(d,x+1,y+1,x+w-1,y+1,"#cfeff6")
+    # droplets
+    px(d,[(11,3),(22,2),(13,6),(21,5),(19,1)],"#ffffff")
+    # pool + foam
+    rect(d,12,23,22,26,"#146b8c");rect(d,13,24,21,26,"#35b8da");rect(d,15,25,19,25,"#7fe0f0")
+    px(d,[(12,22),(14,22),(20,22),(22,22),(13,23),(21,23)],"#ffffff")
     return im
-# 3 타일 바다
+
 def tile():
-    im,d=new("#f0e6c8")
-    OL="#6b5a3c"
-    d.rectangle((3,2,30,26),fill=OL)
-    d.rectangle((4,3,29,26),fill="#f6efd8")
-    # tile grid on wall
-    for y in range(4,26,4):rect(d,4,y,29,y,"#dcd0a8")
-    for x in range(8,29,6):rect(d,x,3,x,26,"#dcd0a8")
-    rect(d,4,3,5,26,"#e7dcb9");rect(d,28,3,29,26,"#d6c99f")
-    # opening
-    d.rounded_rectangle((9,7,24,26),radius=7,fill=OL)
-    d.rounded_rectangle((10,8,23,26),radius=6,fill="#9fe0ea")
-    rect(d,10,15,23,26,"#9fe0ea")
-    rect(d,10,17,23,26,"#2fb7b9")
-    rect(d,10,19,23,26,"#1f9ea4")
-    for x0,y in ((11,18),(17,18),(14,21),(19,23),(11,24)):rect(d,x0,y,x0+3,y,"#bff3f0")
-    rect(d,10,26,23,26,"#157a85")
-    # arch top highlight
-    rect(d,11,9,22,9,"#ffffff") if False else None
+    im,d=new("#efe5c6")
+    OL="#5f4e33"
+    # columns left/right
+    for x0 in (1,28):
+        rect(d,x0,6,x0+4,26,OL);rect(d,x0+1,7,x0+3,26,"#f6efd8");rect(d,x0+1,7,x0+1,26,"#fffdf0");rect(d,x0+3,7,x0+3,26,"#d9cca4")
+        rect(d,x0-1,5,x0+5,6,OL);rect(d,x0,5,x0+4,5,"#e7dcb9")
+    # main arch wall
+    rect(d,6,2,27,26,OL)
+    rect(d,7,3,26,26,"#f6efd8")
+    for y in range(6,26,4):rect(d,7,y,26,y,"#d9cca4")
+    for r,y in enumerate(range(3,26,4)):
+        off=0 if r%2==0 else 3
+        for x in range(7+off,27,6):rect(d,x,y,x,y+3,"#d9cca4")
+    rect(d,7,3,26,3,"#fffdf0")
+    # arch opening
+    d.rounded_rectangle((10,6,23,26),radius=7,fill=OL)
+    d.rounded_rectangle((11,7,22,26),radius=6,fill="#6a5a3a")
+    d.rounded_rectangle((12,8,21,26),radius=5,fill="#9fdfe8")
+    rect(d,12,14,21,26,"#9fdfe8")
+    rect(d,12,10,21,12,"#c9f0f4");rect(d,14,9,18,9,"#ffffff")
+    rect(d,12,16,21,26,"#2fb7b9");rect(d,12,16,21,16,"#7fdad8")
+    rect(d,12,20,21,26,"#1f9ea4")
+    for x0,y in ((13,18),(17,18),(14,21),(18,23),(13,24)):rect(d,x0,y,x0+2,y,"#bff3f0")
+    rect(d,11,26,22,26,"#157a85")
+    # keystone
+    rect(d,15,5,18,6,"#c7b88a");rect(d,16,5,17,5,"#fffdf0")
     return im
-# 4 균열 해역
+
 def rift():
-    im,d=new("#8d82b8")
-    rect(d,0,0,33,12,"#8d82b8");rect(d,0,13,33,26,"#4a3d73")
-    rect(d,0,13,33,13,"#2d2450")
-    for x0,y in ((2,16),(22,18),(6,22),(25,24),(14,25)):rect(d,x0,y,x0+4,y,"#6a5aa0")
-    for x0,y in ((3,4),(26,3),(20,8)):rect(d,x0,y,x0+3,y,"#b2a8d6")
-    # dark rocks both sides of crack
-    d.polygon([(0,6),(10,0),(12,10),(8,18),(11,27),(0,27)],fill="#2d2450")
-    d.polygon([(34,4),(24,0),(22,9),(26,17),(23,27),(34,27)],fill="#2d2450")
-    d.polygon([(0,7),(9,2),(10,10),(6,18),(9,27),(0,27)],fill="#3f3466")
-    d.polygon([(34,5),(25,2),(24,9),(28,17),(25,27),(34,27)],fill="#3f3466")
-    # crack zigzag
-    pts=[(15,0),(19,0),(17,5),(21,9),(18,13),(22,18),(19,22),(21,27),(14,27),(15,22),(12,17),(16,13),(12,9),(15,5)]
-    d.polygon(pts,fill="#1a1236")
-    pts2=[(16,1),(18,1),(16,5),(19,9),(16,13),(20,18),(17,22),(18,26),(15,26),(16,22),(14,17),(17,13),(14,9),(16,5)]
-    d.polygon(pts2,fill="#d63fc4")
-    d.line([(17,3),(17,7),(18,10),(17,14),(18,19),(17,24)],fill="#ffb3f0")
+    im,d=new("#7e72ad")
+    rect(d,0,0,33,4,"#6a5e9a");rect(d,0,5,33,9,"#8a7fba");rect(d,0,10,33,13,"#a79ccc")
+    rect(d,0,14,33,26,"#3d3068");rect(d,0,14,33,14,"#6b5fa0")
+    for x0,y in ((2,16),(24,17),(6,20),(26,22),(13,24),(1,25),(22,26)):rect(d,x0,y,x0+4,y,"#5a4a90")
+    for x0,y in ((3,18),(27,19),(9,23)):rect(d,x0,y,x0+2,y,"#7c6cb8")
+    for x,y in ((4,3),(28,2),(23,7),(9,6),(30,10)):px(d,[(x,y)],"#e0d8ff")
+    # rocks
+    d.polygon([(0,5),(10,0),(13,10),(8,18),(12,27),(0,27)],fill="#1d1540")
+    d.polygon([(34,3),(24,0),(21,9),(26,17),(22,27),(34,27)],fill="#1d1540")
+    d.polygon([(0,6),(9,2),(11,10),(6,18),(9,27),(0,27)],fill="#32275c")
+    d.polygon([(34,4),(25,2),(23,9),(28,17),(25,27),(34,27)],fill="#32275c")
+    d.line([(1,8),(6,5)],fill="#5a4a90");d.line([(33,6),(28,4)],fill="#5a4a90")
+    d.line([(2,14),(6,12)],fill="#4a3c7a");d.line([(32,13),(28,11)],fill="#4a3c7a")
+    # crack
+    pts=[(15,0),(20,0),(18,5),(22,9),(19,13),(23,18),(20,22),(22,27),(13,27),(15,22),(11,17),(16,13),(11,9),(15,5)]
+    d.polygon(pts,fill="#120b2a")
+    pts2=[(16,1),(19,1),(17,5),(20,9),(17,13),(21,18),(18,22),(19,26),(15,26),(16,22),(13,17),(17,13),(13,9),(16,5)]
+    d.polygon(pts2,fill="#c836b8")
+    d.line([(17,3),(17,7),(18,10),(17,14),(18,19),(17,24)],fill="#ff9be8")
+    px(d,[(13,10),(21,16),(14,19)],"#58e0f0")
+    # floating fragments
+    rect(d,24,10,26,11,"#1d1540");rect(d,24,10,25,10,"#5a4a90");rect(d,7,8,8,9,"#1d1540")
     return im
-# 5 심해
+
 def deep():
-    im,d=new("#10243b")
-    OL="#07131f"
-    d.polygon([(0,0),(10,0),(8,8),(11,16),(9,27),(0,27)],fill="#1d4259")
-    d.polygon([(34,0),(24,0),(26,8),(23,16),(25,27),(34,27)],fill="#1d4259")
-    d.polygon([(0,0),(5,0),(4,10),(6,18),(4,27),(0,27)],fill="#2b6179")
-    d.polygon([(34,0),(29,0),(30,10),(28,18),(30,27),(34,27)],fill="#2b6179")
-    # canyon light shaft
-    d.polygon([(10,0),(24,0),(21,27),(13,27)],fill="#15433f")
-    d.polygon([(13,0),(21,0),(19,27),(15,27)],fill="#1f7f78")
-    rect(d,16,0,18,27,"#4fd0b8")
-    # seabed
-    d.polygon([(0,27),(0,23),(8,24),(13,26),(21,26),(27,24),(34,23),(34,27)],fill=OL)
-    rect(d,13,26,21,26,"#1f7f78")
-    # glow corals
-    for x,y in ((3,19),(7,22),(28,20),(31,22)):rect(d,x,y,x,y+2,"#3fd8c4");px(d,[(x-1,y),(x+1,y)],"#3fd8c4")
-    px(d,[(14,6),(20,12),(15,18),(19,3)],"#9ff5e4")
+    im,d=new("#0d1f33")
+    OL="#050f1a"
+    # cave ring
+    d.ellipse((4,-2,29,28),fill=OL)
+    d.ellipse((6,0,27,26),fill="#1d4259")
+    d.ellipse((7,1,26,25),fill="#12303f")
+    d.ellipse((9,3,24,23),fill="#15433f")
+    d.ellipse((11,5,22,20),fill="#1f7f78")
+    d.ellipse((13,7,20,17),fill="#4fd0b8")
+    d.ellipse((15,9,18,14),fill="#b8fff0")
+    # rock highlight on ring
+    px(d,[(8,6),(7,9),(8,12),(25,7),(26,10),(24,13)],"#2f6f87")
+    # side walls
+    d.polygon([(0,0),(6,0),(4,10),(5,18),(3,27),(0,27)],fill="#16364a")
+    d.polygon([(34,0),(28,0),(30,10),(29,18),(31,27),(34,27)],fill="#16364a")
+    d.line([(1,4),(3,4)],fill="#2b6179");d.line([(31,6),(33,6)],fill="#2b6179")
+    # seabed rocks
+    d.polygon([(0,27),(0,22),(7,23),(12,25),(22,25),(27,23),(34,22),(34,27)],fill=OL)
+    d.line([(1,22),(6,23)],fill="#1d4259");d.line([(28,23),(33,22)],fill="#1d4259")
+    # coral
+    for x,y,c in ((3,18,"#2fd8c4"),(7,21,"#3fe8b0"),(27,19,"#2fd8c4"),(31,20,"#3fe8b0")):
+        rect(d,x,y,x,y+3,c);px(d,[(x-1,y),(x+1,y),(x-1,y+1),(x+1,y-1)],c)
+    px(d,[(14,6),(21,9),(11,14),(22,17),(17,4)],"#9ff5e4")
     return im
-# 6 우주 바다
+
 def cosmos():
-    im,d=new("#2a2358")
-    rect(d,0,15,33,26,"#5a3fa3")
-    rect(d,0,15,33,15,"#8466d0")
-    for x0,y in ((2,18),(22,17),(8,21),(26,22),(14,24),(1,25),(20,26)):rect(d,x0,y,x0+4,y,"#7c5cc8")
-    for x,y in ((3,3),(8,8),(28,4),(30,10),(24,2),(5,13),(31,14),(12,2)):px(d,[(x,y)],"#e8e0ff")
-    # planet
+    im,d=new("#241c4e")
+    rect(d,0,0,33,4,"#1a1440")
+    # nebula
+    d.ellipse((-4,2,14,10),fill="#3a2a78");d.ellipse((20,0,38,8),fill="#34286c")
+    d.ellipse((0,3,10,8),fill="#4c3a96")
+    rect(d,0,15,33,26,"#4d36a0");rect(d,0,15,33,15,"#9a7de0")
+    rect(d,0,16,33,19,"#5a40b0")
+    for x0,y in ((2,18),(23,17),(8,21),(26,22),(14,24),(1,25),(21,26),(29,19)):rect(d,x0,y,x0+4,y,"#7a5cd0")
+    for x,y in ((3,6),(9,10),(29,5),(31,11),(25,3),(5,13),(32,14),(13,2),(21,13)):px(d,[(x,y)],"#e8e0ff")
+    px(d,[(29,4),(28,5),(30,5),(29,6)],"#ffffff");px(d,[(5,4),(4,5),(6,5),(5,6)],"#ffffff")
     cx,cy=17,9
-    d.ellipse((cx-11,cy-3,cx+11,cy+3),outline="#241a4a")
-    d.ellipse((cx-10,cy-2,cx+10,cy+2),outline="#cdb8f0")
-    d.ellipse((cx-6,cy-6,cx+6,cy+6),fill="#6b3a1a");d.ellipse((cx-5,cy-5,cx+5,cy+5),fill="#d98f45")
-    d.pieslice((cx-5,cy-5,cx+5,cy+5),30,150,fill="#b4682c")
-    rect(d,cx-3,cy-3,cx-2,cy-3,"#f4c47a");px(d,[(cx-4,cy-2)],"#f4c47a")
-    d.arc((cx-10,cy-2,cx+10,cy+2),10,170,fill="#cdb8f0")
-    d.arc((cx-11,cy-3,cx+11,cy+3),10,170,fill="#241a4a")
-    # reflection on water
-    rect(d,13,17,21,17,"#c0a8f0");rect(d,15,19,19,19,"#a88ae0");rect(d,16,21,18,21,"#8f6fd4")
+    d.ellipse((cx-12,cy-3,cx+12,cy+3),outline="#1a1240")
+    d.ellipse((cx-11,cy-2,cx+11,cy+2),outline="#cdb8f0")
+    d.ellipse((cx-7,cy-7,cx+7,cy+7),fill="#4a2410")
+    d.ellipse((cx-6,cy-6,cx+6,cy+6),fill="#e0954a")
+    d.pieslice((cx-6,cy-6,cx+6,cy+6),25,155,fill="#a85e28")
+    rect(d,cx-5,cy-3,cx+5,cy-3,"#f0b868");rect(d,cx-6,cy-1,cx+6,cy-1,"#c97a38")
+    px(d,[(cx-4,cy-5),(cx-3,cy-5),(cx-5,cy-4)],"#ffe0a8")
+    d.arc((cx-11,cy-2,cx+11,cy+2),5,175,fill="#e4d4ff")
+    d.arc((cx-12,cy-3,cx+12,cy+3),5,175,fill="#1a1240")
+    # reflection
+    rect(d,12,17,22,17,"#d8c4ff");rect(d,14,19,20,19,"#b89aee");rect(d,15,21,19,21,"#9a7de0")
+    px(d,[(17,23)],"#7a5cd0")
     return im
 ICONS=[lake,fall,tile,rift,deep,cosmos]
 if __name__=="__main__":
@@ -140,4 +193,4 @@ if __name__=="__main__":
     S=8
     sh=Image.new("RGB",(W*S*3+20,H*S*2+10),(40,40,40))
     for i,im in enumerate(ims):sh.paste(im.convert("RGB").resize((W*S,H*S),Image.NEAREST),((i%3)*(W*S+10),(i//3)*(H*S+10)))
-    sh.save("/tmp/pil_icons.png")
+    sh.save("/tmp/pil2.png")
