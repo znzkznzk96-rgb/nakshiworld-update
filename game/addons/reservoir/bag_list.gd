@@ -202,7 +202,7 @@ func draw_detail(m) -> void:
 	var r:=Rect2(18,roundf(h/2)-170,234,340)
 	m._ui_style_box(m.sb_panel,r)
 	m._text(m.FISH_NAME[inv.selected],Vector2(135,r.position.y+27),13,Color("382619"),true,210)
-	badge(m,inv.selected_grade,Rect2(106,r.position.y+36,58,20))
+	badge(m,inv.selected_grade,Rect2(106,r.position.y+39,58,20))
 	m._ui_fish(inv.selected,Rect2(85,r.position.y+61,100,42))
 	detail_indices=[]
 	for i in m.bag.size():

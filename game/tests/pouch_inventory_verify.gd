@@ -17,6 +17,8 @@ func run() -> void:
 		m.inventory.draw(m)
 	var bag=m.inventory.pouch
 	check(bag.opened,"inventory opens pouch dialog")
+	m.ui_commands=[];m.text_items=[];m.inventory.draw(m);m.inventory.detail(m)
+	check(not m.ui_commands.any(func(c):return c[0]=="clip_group"),"pouch dialog hides list layer underneath")
 	var before: Dictionary=d.serialize().duplicate(true);m.fail_saves=true
 	check(not bag.open_count(m,1) and d.serialize()==before and bag.result.is_empty(),"save failure restores all owned inventory")
 	m.fail_saves=false
