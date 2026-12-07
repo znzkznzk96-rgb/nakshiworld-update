@@ -75,7 +75,7 @@ static func fish_page(d, m, r: Rect2) -> void:
 		var t := Rect2(21 + roundf(area * 38.8), y, 34, 27)
 		var on: bool = area == d.region
 		m._ui_rect(t.grow(2 if on else 1), Color("e0a93c") if on else Color("5a3a1e"))
-		var tt: Texture2D = d.codex_tex("region%d" % area)
+		var tt: Texture2D = d.codex_tex("spot%d" % area)
 		if tt != null: m._ui_texture_rect(tt, t, false, Color.WHITE if on else Color(0.78, 0.78, 0.78, 1))
 		d.rects.regions.append(t.grow(2))
 	y += 36
