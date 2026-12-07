@@ -4,8 +4,8 @@ const COLS := 5
 const SLOT := 40.0
 const GAP := 7.0
 const PITCH := SLOT + GAP
-const FILTERS: = ["전체", "소모품", "장비", "파츠", "미끼"]
-const CATS: = ["", "소모품", "장비", "파츠", "미끼"]
+const FILTERS: = ["전체", "소모품", "장비", "파츠"]
+const CATS: = ["", "소모품", "장비", "파츠"]
 var filter := 0
 var selected := ""
 var filter_rects: Array = []
@@ -20,10 +20,10 @@ func collect(m, eq) -> Array:
 	for d in eq.entries(m, false):
 		var kind: String = String(d.key).get_slice(":", 0)
 		out.append({"key": d.key, "cat": "파츠" if kind == "part" else "장비", "name": d.name, "icon": d.icon, "count": 0, "effect": "%s\n장착하면 바로 적용돼요" % d.desc, "action": "장착"})
-	if int(m.bait) > 0: out.append({"key": "bait", "cat": "미끼", "name": "지렁이", "icon": m.V.tool_icons.worm, "count": int(m.bait), "effect": "기본 미끼예요\n사용할 미끼는 상점에서 골라요", "action": ""})
+	if int(m.bait) > 0: out.append({"key": "bait", "cat": "소모품", "name": "지렁이", "icon": m.V.tool_icons.worm, "count": int(m.bait), "effect": "기본 미끼예요\n사용할 미끼는 상점에서 골라요", "action": ""})
 	for i in range(1, 6):
 		var n: int = m.region_shop.stock(m, i)
-		if n > 0: out.append({"key": "bait%d" % i, "cat": "미끼", "name": m.region_shop.BAIT_NAMES[i], "icon": m.region_shop.bait_icon(i), "count": n, "effect": "지역 미끼예요\n사용할 미끼는 상점에서 골라요", "action": ""})
+		if n > 0: out.append({"key": "bait%d" % i, "cat": "소모품", "name": m.region_shop.BAIT_NAMES[i], "icon": m.region_shop.bait_icon(i), "count": n, "effect": "지역 미끼예요\n사용할 미끼는 상점에서 골라요", "action": ""})
 	if int(m.protection_tickets) > 0:
 		out.append({"key": "ticket", "cat": "소모품", "name": "하락 보호권", "icon": preload("res://art/ui/ticket_32.png"), "count": int(m.protection_tickets), "effect": "강화가 하락할 때 막아 줘요", "action": ""})
 	return out
@@ -49,14 +49,14 @@ func draw(m, eq, r: Rect2) -> void:
 	var keys: Array = list.map(func(d): return d.key)
 	if selected not in keys: selected = "" if list.is_empty() else String(list[0].key)
 	filter_rects = [];slot_rects = [];action_rect = Rect2();action_name = ""
-	for i in 5:
-		var fr := Rect2(r.position + Vector2(10 + i * 46, 78), Vector2(44, 20))
+	for i in 4:
+		var fr := Rect2(r.position + Vector2(10 + i * 58, 77), Vector2(56, 24))
 		if i == filter: m._ui_style_box(m.sb_btn, fr);m._ui_rect(fr.grow(-3), Color("3f9c8f"))
 		else: m._ui_style_box(m.sb_chip, fr)
-		m._text(FILTERS[i], fr.get_center() + Vector2(0, 4), 9, Color("fff6dc") if i == filter else Color("513b29"), true, 40)
+		m._text(FILTERS[i], fr.get_center() + Vector2(0, 4), 10, Color("fff6dc") if i == filter else Color("513b29"), true, 50)
 		filter_rects.append(fr)
 	var detail := Rect2(r.position.x + 10, r.end.y - 104, 230, 94)
-	var vp := Rect2(r.position.x + 11, r.position.y + 106, 228, detail.position.y - r.position.y - 106 - 6)
+	var vp := Rect2(r.position.x + 11, r.position.y + 109, 228, detail.position.y - r.position.y - 109 - 6)
 	eq.inventory_viewport = vp;eq.inventory_count = list.size()
 	var rows: int = ceili(list.size() / float(COLS))
 	eq.slots_content = maxf(0, rows * PITCH - GAP)

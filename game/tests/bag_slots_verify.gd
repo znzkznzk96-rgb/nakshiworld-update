@@ -24,8 +24,8 @@ func run() -> void:
 	var key: String=s.slot_rects.back().key
 	m.inventory.press(m,s.slot_rects.back().rect.get_center());paint(m)
 	check(s.selected==key and key in m.SET.bag_seen,"tap selects and clears NEW")
-	m.inventory.press(m,s.filter_rects[4].get_center());paint(m)
-	check(s.filter==4 and s.slot_rects.size()==3,"bait filter shows only bait")
+	m.inventory.press(m,s.filter_rects[1].get_center());paint(m)
+	check(s.filter==1 and s.slot_rects.size()==5,"consumable filter includes baits, pouch and tickets")
 	m.inventory.press(m,s.filter_rects[3].get_center());paint(m)
 	check(s.slot_rects.is_empty(),"empty category is safe")
 	m.inventory.press(m,s.filter_rects[2].get_center());paint(m)
