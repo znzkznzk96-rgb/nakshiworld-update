@@ -159,8 +159,12 @@ func _draw_chest(m, a: Rect2) -> void:
 		var seg := Rect2(a.position + Vector2(52 + k * 42, 24), Vector2(38, 9))
 		_gauge(m, seg, 1 if k < done_n else 0, 1)
 	m._text("%d/%d" % [done_n, total], Vector2(a.position.x + 52, a.position.y + 48), 9, INK, false, 40)
-	m._ui_texture(m.icons.pearl_s, Vector2(a.end.x - 50, a.position.y + 38))
-	m._text("+%d" % quests.DAILY_BONUS, Vector2(a.end.x - 35, a.position.y + 48), 10, INK, false, 36)
+	# 진주 보상: 게이지 오른쪽 옆, 게이지 줄(세로 가운데)에 맞춰 놓는다
+	var gx: float = a.position.x + 52 + 2 * 42 + 38 + 7
+	var gy: float = a.position.y + 24 + 4.5
+	var ps: Vector2 = m.icons.pearl_s.get_size()
+	m._ui_texture(m.icons.pearl_s, Vector2(gx, roundf(gy - ps.y / 2)))
+	m._text("+%d" % quests.DAILY_BONUS, Vector2(gx + ps.x + 3, roundf(gy + 4)), 10, INK, false, 36)
 
 func press(m, p: Vector2) -> void:
 	if rects.get("close", Rect2()).has_point(p): opened = false;return
