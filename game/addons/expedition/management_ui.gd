@@ -63,7 +63,7 @@ func grid(m,y:float,bottom:float):
    if v.role_filter==['all','attack','defense','support'][i]:select(m,r)
   y+=29
  var units:Array=d.soldiers.filter(func(u):return v.tab==1 or v.role_filter=='all' or d.catalog.soldiers[int(u.id)].role==v.role_filter)
- var vh:float=maxf(70.0,floorf(bottom-y-22))
+ var vh:float=maxf(70.0,floorf(bottom-y-38))
  v.roster_viewport=Rect2(18,y,236,vh)
  v.roster_max_scroll=maxf(0,ceilf(units.size()/4.0)*70-vh)
  v.roster_scroll=clampf(v.roster_scroll,0,v.roster_max_scroll)
@@ -74,7 +74,8 @@ func grid(m,y:float,bottom:float):
   var r:Rect2=SoldierCard.rect_at(18,y,i,v.roster_scroll)
   var visible:Rect2=r.intersection(v.roster_viewport)
   if not visible.has_area():continue
-  SoldierCard.draw(v,m,r,u)
+  if v.bulk_mode:SoldierCard.draw(v,m,r,u,1 if int(u.uid) in v.bulk_picks else 0,not d.can_salvage(int(u.uid)))
+  else:SoldierCard.draw(v,m,r,u)
   if bool(u.locked):
    v.rects['lock_status:%d'%u.uid]=v.rects['lock_status:%d'%u.uid].intersection(v.roster_viewport)
   v.rects['select:%d'%u.uid]=visible
@@ -83,12 +84,47 @@ func grid(m,y:float,bottom:float):
  m.ui_commands.resize(first_command);m.text_items.resize(first_text)
  m.ui_commands.append(['clip_group',v.roster_viewport,card_commands,card_text])
  if units.is_empty():text(m,'어혼을 연성해 병사를 만들어 주세요',Vector2(135,y+35),9,true)
- text(m,'%d마리 · 눌러서 상세 · 위아래로 밀기'%units.size(),Vector2(135,v.roster_viewport.end.y+12),8,true)
+ var foot:float=v.roster_viewport.end.y
+ if v.bulk_mode:
+  v.button(m,'bulk_exit',Rect2(18,foot+6,62,26),'취소')
+  var n:int=v.bulk_picks.size()
+  v.button(m,'bulk_review',Rect2(86,foot+6,168,26),'%d마리 분해하기'%n if n>0 else '분해할 병사를 고르세요',n>0)
+ else:
+  text(m,'%d마리 보유'%units.size(),Vector2(18,foot+23),9,false,92)
+  v.button(m,'bulk_open',Rect2(116,foot+6,138,26),'분해하기',not units.is_empty())
 func rewards(m,element:int,y:float):
  m._ui_texture_rect(v.textures[v.EFILES[element]],Rect2(37,y,25,25))
  text(m,v.data.ELEMENTS[element]+' 어혼 1개',Vector2(73,y+17),9,false,95)
  m._ui_texture_rect(m.icons['coin_s'],Rect2(165,y+2,18,20))
  text(m,'250 비늘',Vector2(188,y+17),9,false,56)
+func bulk_modal(m):
+ var d=v.data;var counts:Array=[0,0,0,0,0];var risky:int=0
+ for uid in v.bulk_picks:
+  var u:Dictionary=d.unit(int(uid))
+  if u.is_empty():continue
+  counts[d.native_element(int(uid))]+=1
+  if int(u.star)>=2 or int(u.get('level',0))>0:risky+=1
+ var rows:Array=[]
+ for e in 5:
+  if counts[e]>0:rows.append(e)
+ var height:float=56.0+ceilf(rows.size()/2.0)*28+4+34+(14 if risky>0 else 0)+14+46
+ var y:float=modal(m,height)
+ text(m,'병사 %d마리를 분해할까요?'%v.bulk_picks.size(),Vector2(135,y+24),12,true)
+ text(m,'돌려받는 보상',Vector2(135,y+46),10,true)
+ var ry:float=y+56
+ for i in rows.size():
+  var e:int=rows[i];var x:float=28+(i%2)*108;var yy:float=ry+floorf(i/2.0)*28
+  m._ui_texture_rect(v.textures[v.EFILES[e]],Rect2(x,yy,25,25))
+  text(m,d.ELEMENTS[e]+' 어혼 ×%d'%counts[e],Vector2(x+30,yy+17),9,false,74)
+ var cy:float=ry+ceilf(rows.size()/2.0)*28+4
+ m._ui_texture_rect(m.icons['coin_s'],Rect2(28,cy,18,20))
+ text(m,'%d 비늘'%(250*v.bulk_picks.size()),Vector2(52,cy+16),10,false,120)
+ var wy:float=cy+34
+ if risky>0:
+  text(m,'★2 이상·강화한 병사 %d마리가 있어요'%risky,Vector2(135,wy),9,true,216,Color('a44e3c'));wy+=14
+ text(m,'분해한 병사는 사라져요',Vector2(135,wy),9,true,210,Color('a44e3c'))
+ v.button(m,'bulk_back',Rect2(28,y+height-40,103,28),'취소')
+ v.button(m,'bulk_confirm',Rect2(139,y+height-40,103,28),'분해 확정')
 func detail(m):
  var d=v.data;var u:Dictionary=d.unit(uid)
  if u.is_empty():v.opened='alchemy';return
