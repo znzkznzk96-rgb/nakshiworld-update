@@ -33,6 +33,9 @@ var effect_pair: Array = [0,0]
 var role_filter: String = "all"
 var merge_only := false
 var bulk_mode := false
+var route_seen := -1
+var route_anim_t := -1.0
+var route_anim_round := 0
 var bulk_picks: Array = []
 var bulk_confirm := false
 var roster_scroll := 0.0
@@ -62,6 +65,7 @@ var formation_in_list := false
 var formation_native_until := 0
 var training_rows: Array = []
 var role_badges: Array = []
+const RouteUI = preload("res://addons/expedition/route_ui.gd")
 const CARD_REGIONS = [Rect2(817,242,239,111),Rect2(1086,242,245,111),Rect2(1086,365,245,120),Rect2(817,365,239,120),Rect2(817,495,239,113),Rect2(1086,495,245,113),Rect2(1086,619,245,121),Rect2(817,619,239,121),Rect2(817,750,239,122),Rect2(1086,750,245,122)]
 const ROOM_REGIONS = [Rect2(257,285,180,54),Rect2(525,285,181,54),Rect2(528,366,143,60),Rect2(211,183,508,76),Rect2(255,454,140,59),Rect2(531,454,176,59),Rect2(530,540,140,56),Rect2(255,540,181,56),Rect2(257,628,180,56),Rect2(530,645,130,38)]
 const EFILES = ["water","electric","poison","light","dark"]
@@ -415,7 +419,7 @@ func draw(m,h: float) -> void:
 	m.text_items=m.text_items.filter(func(it): return it[1].y<m.top_y+65)
 	var y: float=m.top_y+69;var limit: float=h-m.bot_pad-44;var bottom: float=minf(limit,y+428)
 	flow_layout={}
-	if opened=="explore" and explore_tab==1 and data.pending.is_empty(): bottom=maxf(bottom,h-m.bot_pad-100)
+	if opened=="explore" and data.pending.is_empty() and (explore_tab==1 or data.battle.is_empty()): bottom=maxf(bottom,h-m.bot_pad-100)
 	if opened in ["alchemy","training","merge_confirm"]:
 		# 연성 계열 화면은 같은 크기로 두고, 아래 마을 버튼 줄 직전까지 내용을 키워 위쪽 쏠림을 없앤다
 		var lay: Dictionary=craft_geometry(y+72,h-m.bot_pad-100)
@@ -487,37 +491,7 @@ func draw_explore(m,y: float,bottom: float) -> void:
 			m._text("탐험 성공!" if b.status=="win" else "병사들이 돌아왔어요",Vector2(135,y+230),12,Color("82502a"),true,230)
 			button(m,"claim",Rect2(22,bottom-65,226,29),"보상 받고 편성으로")
 		return
-	# Ten distinct approved room cards; the route follows the reference's zigzag.
-	var base: int=stage_view*10
-	m._text("저수지 탐사 노선도" if stage_view==0 else "수영장 탐사 노선도",Vector2(21,y+9),10,Color("382619"),false,164)
-	m._text("%d / 10 돌파"%data.completed.filter(func(r): return r>base and r<=base+10).size(),Vector2(218,y+9),8,Color("6c553b"),true,62)
-	var tile_h: float=clampf((bottom-y-106)/5,34,72)
-	var map_y: float=y+18
-	var boxes: Array=[]
-	for idx in range(10):
-		var row: int=idx/2;var col: int=idx%2 if row%2==0 else 1-idx%2
-		boxes.append(Rect2(17+col*123,map_y+row*tile_h,113,tile_h-5))
-	for idx in 9:
-		m._ui_line(boxes[idx].get_center(),boxes[idx+1].get_center(),Color("6d391a"),1)
-	for idx in 10:
-		var r: Rect2=boxes[idx]
-		m._ui_texture_rect_region(approved.route if stage_view==0 else approved.route2,r,CARD_REGIONS[idx])
-		if base+idx+1>data.unlocked: m._ui_rect(r.grow(-3),Color(.04,.06,.09,.53))
-		if base+idx+1==selected_round:
-			management.select(m,r)
-			# 선택한 방은 박동하는 금빛 네모 테두리로 또렷하게 빛나게 한다
-			var pulse: float=0.5+0.5*sin(m.ui_clock*5.0)
-			m._ui_rect(r.grow(4),Color(1.0,0.82,0.3,0.22+0.28*pulse),false,2.0)
-			m._ui_rect(r.grow(2),Color(1.0,0.93,0.62,0.55+0.45*pulse),false,2.0)
-			m._ui_rect(r.grow(-3),Color(1.0,1.0,0.85,0.35+0.4*pulse),false,1.0)
-			for corner in [r.position,r.position+Vector2(r.size.x-4,0),r.end-Vector2(4,4),r.position+Vector2(0,r.size.y-4)]: m._ui_rect(Rect2(corner,Vector2(4,4)),Color("a7fff0"),false,1)
-		rects["round:%d"%(base+idx+1)]=r
-	var remaining: int=maxi(0,ceili(data.recovery_until-Time.get_unix_time_from_system()))
-	button(m,"stage_prev",Rect2(17,bottom-84,44,25),"<",stage_view>0)
-	button(m,"stage_next",Rect2(209,bottom-84,44,25),">",stage_view<1 and data.unlocked>=11)
-	m._text("%d / 2"%(stage_view+1),Vector2(135,bottom-67),11,Color("382619"),true,140)
-	m._text("편성 %d/3 · 병사 배치 탭에서 변경"%data.team.size(),Vector2(135,bottom-49),8,Color("6c553b"),true,232)
-	primary(m,"start",Rect2(18,bottom-35,234,27),"회복 중 %d초"%remaining if remaining>0 else "탐험 보내기 · "+stage_name(selected_round),data.team.size()==3 and remaining==0)
+	RouteUI.draw(self,m,y,bottom)
 
 func draw_roster(m,y: float,bottom: float) -> void:
 	# A separate selection sheet keeps the approved three-slot layout uncluttered.
@@ -699,6 +673,7 @@ func press(m,pos: Vector2) -> void:
 		else:
 			notice="이전 라운드를 먼저 완료하세요";notice_title="아직 열리지 않았어요"
 			start_notice_until=m.ui_clock+2.5
+	elif key=="route_team": explore_tab=1;choosing_slot=-1
 	elif key.begins_with("slot:"):
 		var i: int=int(key.split(":")[1])
 		choosing_slot=i;page=0
