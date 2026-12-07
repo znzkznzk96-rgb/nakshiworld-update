@@ -167,27 +167,48 @@ func draw(m, eq, r: Rect2) -> void:
 	m._text("보관 용량 %s" % m._wtxt(bag_cap(m, bag) if not bag.is_empty() else float(m.BAG_CAP[0])), Vector2(bs.position.x + 46, bs.position.y + 32), 9, Color("77644d") if not bag.is_empty() else Color("a9d8d0"), false, 150)
 	m._text("보관 장비", Vector2(bs.end.x - 8 - m._text_w("보관 장비", 8), bs.position.y + 17), 8, Color("8a5a1c") if not bag.is_empty() else Color("a9d8d0"), false, 60)
 	slot_rects.append({"rect": bs, "id": "bag"})
-	# 하단 요약
+	# 하단: 장비 효과 설명(고정 정보창)
 	var b := Rect2(r.position.x + 10, a.end.y + 6, 230, r.end.y - a.end.y - 16)
 	m._ui_style_box(m.sb_chip, b)
-	var lines: Array = []
-	lines.append(["낚싯대", ("%s +%d · 힘 ×%.1f" % [rod.name, int(m.rod_enh[rod_n(rod)]), rod_force(m, rod_n(rod))]) if not rod.is_empty() else "장착 안 함"])
-	lines.append(["보관", ("%s · %s" % [bag.name, m._wtxt(bag_cap(m, bag))]) if not bag.is_empty() else "맨손 · %s" % m._wtxt(float(m.BAG_CAP[0]))])
-	var stars: Array = ["★1"]
-	for pair in [["float", "★2"], ["hook", "★3"], ["line", "★4"]]:
-		if m.region_shop.has_active(m, pair[0]): stars.append(pair[1])
-	var bite: String = " ".join(stars)
-	if m.region_shop.has_active(m, "reel"): bite += " · 주인 자격"
-	lines.append(["입질", bite + " 해금"])
+	var line_col := Color("b89a68", 0.55)
+	var tx: float = b.get_center().x
+	var tw: float = m._text_w("장비 효과", 10)
+	m._text("장비 효과", Vector2(tx - tw / 2, b.position.y + 17), 10, Color("6c4a22"), false, 70)
+	m._ui_rect(Rect2(b.position.x + 14, b.position.y + 13, tx - tw / 2 - 8 - b.position.x - 14, 1), line_col)
+	m._ui_rect(Rect2(tx + tw / 2 + 8, b.position.y + 13, b.end.x - 14 - tx - tw / 2 - 8, 1), line_col)
+	var top: float = b.position.y + 24
+	var usable: float = b.end.y - 8 - top
+	var pitch: float = minf(26.0, floorf((usable - 12.0) / 3.0))
+	var left: float = b.position.x + 12
+	var right: float = b.end.x - 12
+	var rod_name: String = "%s +%d" % [rod.name, int(m.rod_enh[rod_n(rod)])] if not rod.is_empty() else "장착 안 함"
+	var rows: Array = [
+		{"icon": m.V.tool_icons.rod, "label": "낚싯대 힘", "sub": rod_name, "value": ("×%.1f" % rod_force(m, rod_n(rod))) if not rod.is_empty() else "-"},
+		{"icon": bag.icon if not bag.is_empty() else slot_icon(m, "bag"), "label": "보관 용량", "sub": bag.name if not bag.is_empty() else "맨손", "value": m._wtxt(bag_cap(m, bag) if not bag.is_empty() else float(m.BAG_CAP[0]))},
+		{"icon": m.V.tool_icons.hook, "label": "입질 해금", "sub": "주인 자격" if m.region_shop.has_active(m, "reel") else "", "value": ""},
+	]
+	for i in rows.size():
+		var d: Dictionary = rows[i]
+		var yc: float = top + pitch * i + pitch / 2.0
+		m._ui_texture_rect(d.icon, Rect2(left, yc - 9, 18, 18))
+		var lx: float = left + 24
+		m._text(d.label, Vector2(lx, yc + 4), 9, Color("8a5a1c"), false, 56)
+		if d.sub != "": m._text(d.sub, Vector2(lx + 54, yc + 4), 8, Color("8f7d62"), false, 76)
+		if i < 2: m._text(d.value, Vector2(right - m._text_w(d.value, 12), yc + 5), 12, Color("382619"), false, 60)
+		else:
+			var x: float = right
+			for s in [["★4", "line"], ["★3", "hook"], ["★2", "float"], ["★1", ""]]:
+				var on: bool = s[1] == "" or m.region_shop.has_active(m, s[1])
+				x -= m._text_w(s[0], 11)
+				m._text(s[0], Vector2(x, yc + 5), 11, Color("d19a1e") if on else Color("c9bda3"), false, 24)
+				x -= 5
+		if i < rows.size() - 1: m._ui_rect(Rect2(left, top + pitch * (i + 1), right - left, 1), line_col)
 	var empties: Array = []
 	for id in ["float", "hook", "line", "reel"]:
 		if equipped(m, eq, id).is_empty(): empties.append(LABELS[id])
-	lines.append(["빈 칸", " · ".join(empties) if not empties.is_empty() else "모두 장착 중"])
-	for i in lines.size():
-		var yy: float = b.position.y + 17 + i * 17
-		if yy > b.end.y - 4: break
-		m._text(lines[i][0], Vector2(b.position.x + 10, yy), 9, Color("8a5a1c"), false, 40)
-		m._text(lines[i][1], Vector2(b.position.x + 52, yy), 9, Color("382619"), false, 172)
+	m._ui_rect(Rect2(left, top + pitch * 3 + 1, right - left, 1), line_col)
+	m._text(("미장착: " + " · ".join(empties)) if not empties.is_empty() else "모든 장비 장착 중", Vector2(left, b.end.y - 10), 8, Color("9a8a70"), false, 200)
+
 
 func detail(m, eq, r: Rect2) -> void:
 	var cur: Dictionary = equipped(m, eq, slot)
