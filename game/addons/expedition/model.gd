@@ -473,6 +473,12 @@ func native_element(uid:int)->int:
 func can_salvage(uid:int)->bool:
 	var u:Dictionary=unit(uid)
 	return not u.is_empty() and not bool(u.get("locked",false)) and uid not in team and not active() and pending.is_empty()
+func salvage_many(uids:Array)->Dictionary:
+	if uids.is_empty() or not uids.all(func(uid):return can_salvage(int(uid))):return {}
+	var counts:Array=[0,0,0,0,0]
+	for uid in uids:counts[native_element(int(uid))]+=1
+	for uid in uids:salvage(int(uid))
+	return {"counts":counts,"gold":250*uids.size(),"count":uids.size()}
 func salvage(uid:int)->Dictionary:
 	if not can_salvage(uid):return {}
 	var element:int=native_element(uid)

@@ -27,6 +27,8 @@ static func close_top(m)->bool:
   e.formation_pointer=false;e.roster_pointer=false;e.drag_slot=-1
   if e.formation_uid>=0:e.formation_uid=-1
   elif e.opened=="management" and e.management.confirm:e.management.confirm=false
+  elif e.bulk_confirm:e.bulk_confirm=false
+  elif e.bulk_mode and e.opened=="alchemy":e.bulk_mode=false;e.bulk_picks=[]
   elif e.choosing_slot>=0:e.choosing_slot=-1
   elif e.opened in ["management","training","merge_confirm"]:
    var merge:bool=e.opened=="merge_confirm"

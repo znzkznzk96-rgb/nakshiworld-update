@@ -32,6 +32,9 @@ var effect_uid: int = -1
 var effect_pair: Array = [0,0]
 var role_filter: String = "all"
 var merge_only := false
+var bulk_mode := false
+var bulk_picks: Array = []
+var bulk_confirm := false
 var roster_scroll := 0.0
 var roster_viewport := Rect2()
 var roster_max_scroll := 0.0
@@ -112,6 +115,7 @@ func open(m,screen: String) -> void:
 	if screen=="explore" and m.scene!="village" and not data.battle.is_empty() and not data.active():
 		m.show_toast("탐험 결과는 마을에서 확인해 주세요",Color("ffdc96"));return
 	formation_uid=-1
+	bulk_mode=false;bulk_picks=[];bulk_confirm=false
 	start_notice_until=0.0
 	opened=screen;effect_kind="";page=0;roster_scroll=0;roster_pointer=false;formation_scroll=0;formation_pointer=false;role_filter="all";selected=[];notice="";choosing_slot=-1;m.menu_open=false;m.holding=false
 	selected_round=mini(data.unlocked,maxi(1,selected_round));stage_view=(selected_round-1)/10
@@ -429,6 +433,7 @@ func draw(m,h: float) -> void:
 	if effect_kind!="": draw_upgrade_effect(m,y+37,bottom);return
 	if not data.pending.is_empty(): draw_pending(m,y+37,bottom);return
 	if opened=="management": management.detail(m)
+	elif bulk_confirm and opened=="alchemy" and tab==2: management.bulk_modal(m)
 	elif opened=="merge_confirm": draw_confirmation(m,y+37,bottom)
 	elif opened=="explore": draw_explore(m,y+37,bottom)
 	elif opened=="training": draw_training(m,y+37,bottom)
@@ -635,6 +640,24 @@ func press(m,pos: Vector2) -> void:
 		if data.can_salvage(management.uid):management.confirm=true
 		else:m.show_toast("잠금·출전·탐험 중인 병사는 분해할 수 없어요",Color("ffdc96"))
 		return
+	if key=="bulk_open":
+		if data.active():m.show_toast("탐험 중에는 분해할 수 없어요",Color("ffdc96"))
+		else:bulk_mode=true;bulk_picks=[]
+		return
+	if key=="bulk_exit":bulk_mode=false;bulk_picks=[];return
+	if key=="bulk_review":
+		if not bulk_picks.is_empty():bulk_confirm=true
+		return
+	if key=="bulk_back":bulk_confirm=false;return
+	if key=="bulk_confirm":
+		var before:Dictionary=data.serialize().duplicate(true);var old_gold:int=m.gold
+		var reward:Dictionary=data.salvage_many(bulk_picks)
+		if reward.is_empty():bulk_confirm=false;bulk_picks=bulk_picks.filter(func(u):return data.can_salvage(int(u)));m.show_toast("분해할 수 없는 병사가 있어요",Color("ffdc96"));return
+		m.gold+=int(reward.gold)
+		if not m._save_game():
+			data.restore(before);m.gold=old_gold;m.show_toast("저장하지 못했어요. 다시 시도해 주세요",Color("ffdc96"));return
+		bulk_confirm=false;bulk_mode=false;bulk_picks=[];roster_scroll=0
+		m.show_toast("%d마리 분해 · 어혼 %d개 · %d비늘 반환"%[reward.count,reward.count,reward.gold],Color("ffdc96"));return
 	if key=="salvage_cancel":management.confirm=false;return
 	if key=="salvage_confirm":
 		var before:Dictionary=data.serialize().duplicate(true);var old_gold:int=m.gold
@@ -709,7 +732,7 @@ func press(m,pos: Vector2) -> void:
 				if old.battle.status!="win" and int(reward.gold)==0: notice="병사 배치를 바꿔 다시 도전해 보세요"
 			if notice!="": m.show_toast(notice,Color("ffdc96"))
 		return
-	elif key.begins_with("tab:"): tab=int(key.split(":")[1]);page=0;roster_scroll=0;roster_pointer=false;selected=[]
+	elif key.begins_with("tab:"): tab=int(key.split(":")[1]);page=0;roster_scroll=0;roster_pointer=false;selected=[];bulk_mode=false;bulk_picks=[];bulk_confirm=false
 	elif key.begins_with("element:"): pair[pair_slot]=int(key.split(":")[1]);pair_slot=1-pair_slot
 	elif key.begins_with("pair:"): pair_slot=int(key.split(":")[1])
 	elif key=="craft":
@@ -720,6 +743,12 @@ func press(m,pos: Vector2) -> void:
 		else:
 			effect_kind="alchemy";effect_time=0;effect_uid=int(data.pending.uid);effect_pair=pair.duplicate()
 		if notice!="": m.show_toast(notice,Color("ffdc96"))
+		return
+	elif key.begins_with("select:") and tab==2 and bulk_mode:
+		var uid:int=int(key.split(":")[1])
+		if uid in bulk_picks:bulk_picks.erase(uid)
+		elif data.can_salvage(uid):bulk_picks.append(uid)
+		else:m.show_toast("출전·잠금 병사는 분해할 수 없어요",Color("ffdc96"))
 		return
 	elif key.begins_with("select:") and tab==2:
 		management.uid=int(key.split(":")[1]);management.confirm=false;opened="management"
