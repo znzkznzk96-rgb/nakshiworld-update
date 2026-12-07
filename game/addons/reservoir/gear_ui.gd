@@ -42,7 +42,7 @@ func part_region(d: Dictionary) -> int: return int(String(d.desc).get_slice(" ·
 func effect_text(m, d: Dictionary) -> String:
 	if d.is_empty(): return "비어 있어요"
 	match String(d.key).get_slice(":", 0):
-		"rod": return "강화 +%d / +%d · 힘 ×%.1f" % [int(m.rod_enh[rod_n(d)]), int(m.ROD_MAX[rod_n(d)]), rod_force(m, rod_n(d))]
+		"rod": return "강화 +%d (최대 +%d)\n힘 ×%.1f" % [int(m.rod_enh[rod_n(d)]), int(m.ROD_MAX[rod_n(d)]), rod_force(m, rod_n(d))]
 		"bag": return "보관 용량 %s" % m._wtxt(bag_cap(m, d))
 		_: return String(d.desc)
 
@@ -69,10 +69,10 @@ func compare_rows(m, before: Dictionary, after: Dictionary) -> Array:
 	return rows
 
 # --- 그리기 ---------------------------------------------------------------
-func icon_box(m, tex: Texture2D, center: Vector2, tint: Color = Color.WHITE) -> void:
+func icon_box(m, tex: Texture2D, center: Vector2, tint: Color = Color.WHITE, fixed: float = 0.0) -> void:
 	if tex == null: return
 	var w: float = tex.get_width()
-	var s: float = float(maxi(1, floori(48.0 / w))) if w <= 32 else 32.0 / w
+	var s: float = fixed / w if fixed > 0 else (float(maxi(1, floori(48.0 / w))) if w <= 32 else 32.0 / w)
 	var size := Vector2(w, tex.get_height()) * s
 	m._ui_texture_rect(tex, Rect2((center - size / 2).round(), size), false, tint)
 
@@ -86,8 +86,9 @@ func gear_slot(m, eq, id: String, r: Rect2) -> void:
 	var on: bool = not d.is_empty()
 	m._ui_rect(r, Color("5fb3a8") if on else Color("34666b"))
 	m._ui_rect(r.grow(-2), Color("e6dcc0") if on else Color("1b3f45"))
-	if on: icon_box(m, d.icon, r.get_center())
-	else: icon_box(m, slot_icon(m, id), r.get_center(), Color(0.05, 0.12, 0.14, 0.55))
+	var fixed: float = 32.0 if id != "bag" else 0.0   # 찌·바늘·줄·릴은 같은 크기
+	if on: icon_box(m, d.icon, r.get_center(), Color.WHITE, fixed)
+	else: icon_box(m, slot_icon(m, id), r.get_center(), Color(0.05, 0.12, 0.14, 0.55), fixed)
 	slot_rects.append({"rect": r, "id": id})
 
 func blueprint(m, r: Rect2) -> void:
@@ -165,10 +166,10 @@ func detail(m, eq, r: Rect2) -> void:
 	var ib := Rect2(card.position + Vector2(8, 10), Vector2(52, 52))
 	m._ui_rect(ib, Color("34666b") if cur.is_empty() else Color("5fb3a8"));m._ui_rect(ib.grow(-2), Color("1b3f45") if cur.is_empty() else Color("e6dcc0"))
 	if cur.is_empty(): icon_box(m, slot_icon(m, slot), ib.get_center(), Color(0.05, 0.12, 0.14, 0.55))
-	else: icon_box(m, cur.icon, ib.get_center())
+	else: icon_box(m, cur.icon, ib.get_center(), Color.WHITE, 40.0 if slot != "bag" and slot != "rod" else 0.0)
 	var tw: float = 100.0 if not cur.is_empty() else 150.0
 	m._text(cur.name if not cur.is_empty() else "장착한 장비 없음", card.position + Vector2(68, 24), 11, Color("382619"), false, tw)
-	m._text(m._ui_wrap(effect_text(m, cur), 8, 150, 3), card.position + Vector2(68, 40), 8, Color("513b29"), false, 150)
+	m._text(m._ui_wrap(effect_text(m, cur), 8, 92 if not cur.is_empty() else 150, 3), card.position + Vector2(68, 40), 8, Color("513b29"), false, 92 if not cur.is_empty() else 150)
 	if not cur.is_empty():
 		detach_rect = Rect2(card.end.x - 62, card.position.y + 8, 54, 26)
 		m._ui_style_box(m.sb_btn, detach_rect)
@@ -189,7 +190,7 @@ func detail(m, eq, r: Rect2) -> void:
 		var visible: Rect2 = cell.intersection(vp)
 		if not visible.has_area(): continue
 		m._ui_rect(cell, Color("a39373"));m._ui_rect(cell.grow(-1), Color("e6dcc0"))
-		icon_box(m, list[i].icon, cell.get_center())
+		icon_box(m, list[i].icon, cell.get_center(), Color.WHITE, 32.0 if slot != "bag" and slot != "rod" else 0.0)
 		if list[i].key == pick:
 			var gold: Color = Color("f2c14e").lerp(Color("fff0b0"), 0.25 + 0.25 * sin(m.ui_clock * 5.0))
 			for e in [Rect2(cell.position, Vector2(40, 2)), Rect2(cell.position + Vector2(0, 38), Vector2(40, 2)), Rect2(cell.position, Vector2(2, 40)), Rect2(cell.position + Vector2(38, 0), Vector2(2, 40))]: m._ui_rect(e, gold)
