@@ -190,7 +190,7 @@ func draw(m, eq, r: Rect2) -> void:
 	for i in rows.size():
 		var d: Dictionary = rows[i]
 		var yc: float = top + pitch * i + pitch / 2.0
-		m._ui_texture_rect(d.icon, Rect2(left, yc - 9, 18, 18))
+		m._ui_texture_rect(d.icon, Rect2(left + 2, yc - 7, 14, 14))
 		var lx: float = left + 24
 		m._text(d.label, Vector2(lx, yc + 4), 9, Color("8a5a1c"), false, 56)
 		if d.sub != "": m._text(d.sub, Vector2(lx + 54, yc + 4), 8, Color("8f7d62"), false, 76)
