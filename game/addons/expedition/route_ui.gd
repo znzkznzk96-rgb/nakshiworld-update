@@ -47,6 +47,31 @@ static func enemy_name(v, key) -> String:
 			return str(e.name)
 	return "?"
 
+const SKULL := ["..ooooooo..", ".obbbbbbbo.", "obbbbbbbbso", "obbbbbbbbso", "obeeebeeebo", "obeRebeRebo", "obeeebeeebo", "obbbbobbbso", ".obbbbbbso.", ".obtbtbtbo.", "..ooooooo.."]
+const CROWN := ["g....g....g", "gg..ghg..gg", "ggggggggggg", "gaggrgbggag"]
+const SKULL_COL := {"o": Color("20101a"), "b": Color("efdfb6"), "s": Color("bfae82"), "e": Color("1a0c1c"), "R": Color("ff4b3a"), "t": Color("fff4d6")}
+const CROWN_COL := {"g": Color("f4bd4d"), "h": Color("fff0b0"), "a": Color("c8962b"), "r": Color("e24a3a"), "b": Color("4aa8ff")}
+
+static func draw_pattern(m, pattern: Array, origin: Vector2, pal: Dictionary, dim: float) -> void:
+	for yy in pattern.size():
+		var row: String = pattern[yy]
+		for xx in row.length():
+			var k: String = row[xx]
+			if pal.has(k):
+				var c: Color = pal[k]
+				m._ui_rect(Rect2(origin + Vector2(xx, yy), Vector2.ONE), Color(c.r * dim, c.g * dim, c.b * dim, 1.0))
+
+static func skull_badge(m, r: Rect2, final: bool, locked: bool) -> void:
+	var dim: float = 0.45 if locked else 1.0
+	m._ui_rect(r, Color("2a0808") if not locked else Color("1a1214"))
+	m._ui_rect(r, Color("c1352d") if not locked else Color("4a2a2a"), false, 1)
+	var top: float = r.position.y + 2.0
+	var cx: float = r.position.x + floorf((r.size.x - 11.0) / 2.0)
+	if final:
+		draw_pattern(m, CROWN, Vector2(cx, top), CROWN_COL, dim)
+		top += 5.0
+	draw_pattern(m, SKULL, Vector2(cx, top), SKULL_COL, dim)
+
 static func pixel_check(m, r: Rect2, col: Color) -> void:
 	m._ui_rect(r, GOLD)
 	m._ui_rect(r, GOLD_DARK, false, 1)
@@ -133,10 +158,8 @@ static func card(v, m, r: Rect2, n: int, idx: int, t: float, flash: float) -> vo
 		for p in [r.position, r.position + Vector2(r.size.x - 5, 0), r.end - Vector2(5, 5), r.position + Vector2(0, r.size.y - 5)]:
 			m._ui_rect(Rect2(p, Vector2(5, 5)), GOLD_LITE if not locked else Color("6b5a2c"))
 	if boss or final:
-		var badge := Rect2(r.end.x - 21, r.position.y + 2, 19, 17 if final else 14)
-		m._ui_rect(badge, Color("3c0b0b") if not locked else Color("1a1214"))
-		m._ui_rect(badge, Color("c1352d") if not locked else Color("4a2a2a"), false, 1)
-		v.skull(m, badge.get_center() + Vector2(0, 3 if final else 1), final)
+		var badge := Rect2(r.end.x - 20, r.position.y + 2, 17, 19 if final else 15)
+		skull_badge(m, badge, final, locked)
 		if boss and not locked:
 			for p in [r.position + Vector2(2, 15), r.end - Vector2(6, 17)]:
 				pass
