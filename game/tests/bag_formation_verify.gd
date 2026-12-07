@@ -52,7 +52,7 @@ func run() -> void:
    check(groups.size()==1,"one shared card clipping group")
    check(groups[0][1]==area and not groups[0][2].is_empty() and not groups[0][3].is_empty(),"frame sprite and text clipped together")
    for i in d.soldiers.size():
-    var raw:=Rect2(18+(i%2)*119,area.position.y+floori(i/2.0)*70-roundf(v.formation_scroll),115,66)
+    var raw:=Rect2(18+(i%4)*59,area.position.y+floori(i/4.0)*70-roundf(v.formation_scroll),56,66)
     var key:String="formation_unit:%d"%int(d.soldiers[i].uid)
     var visible:Rect2=raw.intersection(area)
     check(v.rects.has(key)==visible.has_area(),"partial cards stay present at pixel %d"%offset)

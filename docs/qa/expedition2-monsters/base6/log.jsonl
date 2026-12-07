@@ -1,0 +1,17 @@
+{"name": "n01", "before": 1388.0, "after": 1387.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n02", "before": 1387.0, "after": 1386.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n03", "before": 1386.0, "after": 1385.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n04", "before": 1385.0, "after": 1384.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n05", "before": 1384.0, "after": 1383.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n07", "before": 1383.0, "after": 1382.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n08", "before": 1382.0, "after": 1381.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n09", "before": 1381.0, "after": 1380.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n10", "before": 1380.0, "after": 1379.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n11", "before": 1379.0, "after": 1378.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n12", "before": 1378.0, "after": 1377.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n13", "before": 1377.0, "after": 1376.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n14", "before": 1376.0, "after": 1375.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n15", "before": 1375.0, "after": 1374.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n16", "before": 1374.0, "after": 1373.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "n17", "before": 1373.0, "after": 1372.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"name": "b3R", "before": 1372.0, "after": 1371.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}

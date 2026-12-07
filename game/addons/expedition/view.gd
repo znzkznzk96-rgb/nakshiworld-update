@@ -31,6 +31,7 @@ var effect_time: float = 0.0
 var effect_uid: int = -1
 var effect_pair: Array = [0,0]
 var role_filter: String = "all"
+var merge_only := false
 var roster_scroll := 0.0
 var roster_viewport := Rect2()
 var roster_max_scroll := 0.0
@@ -61,6 +62,7 @@ var role_badges: Array = []
 const CARD_REGIONS = [Rect2(817,242,239,111),Rect2(1086,242,245,111),Rect2(1086,365,245,120),Rect2(817,365,239,120),Rect2(817,495,239,113),Rect2(1086,495,245,113),Rect2(1086,619,245,121),Rect2(817,619,239,121),Rect2(817,750,239,122),Rect2(1086,750,245,122)]
 const ROOM_REGIONS = [Rect2(257,285,180,54),Rect2(525,285,181,54),Rect2(528,366,143,60),Rect2(211,183,508,76),Rect2(255,454,140,59),Rect2(531,454,176,59),Rect2(530,540,140,56),Rect2(255,540,181,56),Rect2(257,628,180,56),Rect2(530,645,130,38)]
 const EFILES = ["water","electric","poison","light","dark"]
+const ECOLORS = [Color("5ab8ff"),Color("ffc83c"),Color("7ed957"),Color("fff2a8"),Color("a070e0")]
 const ROLES = {"attack":"공격","defense":"방어","support":"지원"}
 const ROOMS = ["젖은 현관","비어 있는 탈의실","반짝이는 세면대","꺼지지 않는 복도","거울 없는 세면실","잠긴 관리실","물소리 나는 계단","끝없는 여과실","돌아오는 복도","출구를 닮은 문","미끄러운 입구","텅 빈 샤워실","잠긴 펌프실","물 빠진 얕은 풀","깊은 다이빙 풀","녹슨 사다리 구역","타일 벽 회랑","끝없는 레인","배수구 통로","가라앉은 왕좌"]
 const WALLS = ["24596e","347c74","225f79","956526","3d366f","395472","263d70","1d6a67","704530","2e2352"]
@@ -118,7 +120,7 @@ func open(m,screen: String) -> void:
 func update(m,dt: float) -> void:
 	if effect_kind!="":
 		effect_time+=dt
-		if effect_time>=2.0: effect_kind=""
+		if effect_time>=(2.8 if effect_kind=="alchemy" else 2.0): effect_kind=""
 	var was_active: bool=data.active()
 	if data.update(dt,Time.get_unix_time_from_system()): m._save_game()
 	if was_active and not data.active(): result_notice=6.0
@@ -407,11 +409,14 @@ func draw(m,h: float) -> void:
 		draw_expedition_result(m,h);return
 	# Hide underlying text as well as surfaces so world/shop labels cannot leak through.
 	m.text_items=m.text_items.filter(func(it): return it[1].y<m.top_y+65)
-	var y: float=m.top_y+69;var bottom: float=minf(h-m.bot_pad-44,y+428)
+	var y: float=m.top_y+69;var limit: float=h-m.bot_pad-44;var bottom: float=minf(limit,y+428)
 	flow_layout={}
-	if opened=="alchemy" and tab==0 and data.pending.is_empty() and effect_kind=="":
-		flow_layout=craft_geometry(y+72,bottom)
-		bottom=minf(bottom,float(flow_layout.craft_y)+39)
+	if opened=="explore" and explore_tab==1 and data.pending.is_empty(): bottom=maxf(bottom,h-m.bot_pad-100)
+	if opened in ["alchemy","training","merge_confirm"]:
+		# 연성 계열 화면은 같은 크기로 두고, 아래 마을 버튼 줄 직전까지 내용을 키워 위쪽 쏠림을 없앤다
+		var lay: Dictionary=craft_geometry(y+72,h-m.bot_pad-100)
+		bottom=float(lay.craft_y)+46
+		if opened=="alchemy" and tab==0 and data.pending.is_empty() and effect_kind=="": flow_layout=lay
 	panel_bounds=Rect2(6,y,258,bottom-y)
 	panel(m,panel_bounds);rects={}
 	m._ui_style_box(m.hud_reference_style,Rect2(11,y+4,248,31))
@@ -419,8 +424,7 @@ func draw(m,h: float) -> void:
 	m._text("탐험" if opened=="explore" else "연성",Vector2(50,y+24),14,Color("fff0d1"),false,128)
 	if opened=="explore": button(m,"go_alchemy",Rect2(185,y+9,44,20),"연성")
 	else:
-		button(m,"go_explore",Rect2(113,y+9,44,20),"탐험")
-		button(m,"roster",Rect2(159,y+9,70,20),"병사 관리")
+		button(m,"go_explore",Rect2(185,y+9,44,20),"탐험")
 	button(m,"close",Rect2(233,y+8,22,23),"×")
 	if effect_kind!="": draw_upgrade_effect(m,y+37,bottom);return
 	if not data.pending.is_empty(): draw_pending(m,y+37,bottom);return
@@ -539,62 +543,20 @@ func soul_row(m,y: float) -> void:
 		m._text(str(data.souls[i]),Vector2(x+29,y+17),9,Color("382619"),true,23)
 
 func craft_geometry(y: float,bottom: float) -> Dictionary:
-	var size: float=clampf((bottom-y-185)*.55,42,64)
-	var result_h: float=clampf((bottom-y)*.27,72,100)
-	var result_y: float=y+16+size+18
-	var owned_y: float=result_y+result_h+24
-	return {"size":size,"result_h":result_h,"result_y":result_y,"owned_y":owned_y,"craft_y":owned_y+64}
+	var size: float=clampf((bottom-y-185)*.3,36,58)
+	var zone_h: float=clampf(bottom-y-173-size,76,170)
+	var zone_y: float=y+14+size+8
+	var owned_y: float=zone_y+zone_h+53
+	return {"size":size,"zone_h":zone_h,"zone_y":zone_y,"result_h":zone_h,"result_y":zone_y,"owned_y":owned_y,"craft_y":owned_y+52}
 
 func draw_alchemy(m,y: float,bottom: float) -> void:
 	for i in 3:
 		var r: Rect2=Rect2(17+i*79,y,77,25)
-		button(m,"tab:%d"%i,r,["어혼 연성","병사 합성","병사"][i])
+		button(m,"tab:%d"%i,r,["어혼 연성","병사 합성","병사 관리"][i])
 		if tab==i:management.select(m,r)
 	y+=35
 	if tab==0:
-		m._text(notice if notice!="" else "어혼 두 개를 선택하세요.",Vector2(135,y+9),10,Color("9b4329") if notice!="" else Color("382619"),true,234)
-		var layout: Dictionary=flow_layout if not flow_layout.is_empty() else craft_geometry(y,bottom)
-		var owned_y: float=layout.owned_y
-		var result_h: float=layout.result_h
-		var size: float=layout.size
-		var result_y: float=layout.result_y
-		for i in 2:
-			var r: Rect2=Rect2(84+i*102-size/2,y+16,size,size)
-			m._ui_style_box(m.hud_reference_style,r);m._ui_rect(r.grow(-4),Color("092b39"))
-			m._ui_texture_rect(textures[EFILES[int(pair[i])]],r.grow(-8))
-			if pair_slot==i: management.select(m,r,"✓ "+str(i+1))
-			m._text(data.ELEMENTS[int(pair[i])],r.get_center()+Vector2(0,size/2+12),9,Color("382619"),true,63)
-			rects["pair:%d"%i]=r
-		var plus: Vector2=Vector2(135,y+16+size/2)
-		m._ui_rect(Rect2(plus-Vector2(8,3),Vector2(16,6)),Color("54270f"));m._ui_rect(Rect2(plus-Vector2(3,8),Vector2(6,16)),Color("54270f"))
-		m._ui_rect(Rect2(plus-Vector2(6,1),Vector2(12,2)),Color("b97b44"));m._ui_rect(Rect2(plus-Vector2(1,6),Vector2(2,12)),Color("b97b44"))
-		m._text("▼",Vector2(135,result_y-6),11,Color("d79825"),true,20)
-		var box: Rect2=Rect2(66,result_y,138,result_h)
-		m._ui_style_box(m.hud_reference_style,box);m._ui_rect(box.grow(-5),Color("07505a"))
-		m._ui_rect(Rect2(box.position+Vector2(13,21),Vector2(box.size.x-26,box.size.y-42)),Color("082c35"))
-		m._ui_style_box(m.hud_reference_style,Rect2(box.position+Vector2(14,-4),Vector2(110,19)))
-		m._text("결과 미리보기",Vector2(135,result_y+9),10,Color("fff0d1"),true,104)
-		var id: int=data.recipe(int(pair[0]),int(pair[1]));var u: Dictionary=data.catalog.soldiers[id]
-		if data.is_discovered(id):
-			sprite(m,id,Rect2(box.position+Vector2(36,18),Vector2(66,result_h-40)))
-			m._ui_style_box(m.sb_btn,Rect2(97,box.end.y-20,76,18))
-			m._text(ROLES[u.role],Vector2(135,box.end.y-8),9,Color("382619"),true,68)
-			m._text(u.name+" · "+u.description,Vector2(135,box.end.y+10),6,Color("6c553b"),true,244)
-		else:
-			m._text("?",box.get_center()+Vector2(0,8),28,Color("b6ccc9"),true,100)
-			m._text("아직 만들지 않은 병사",Vector2(135,box.end.y+12),9,Color("6c553b"),true,231)
-		rects["preview"]=box
-		m._ui_style_box(m.hud_reference_style,Rect2(17,owned_y-3,70,16))
-		m._text("보유 어혼",Vector2(52,owned_y+8),9,Color("fff0d1"),true,64)
-		for i in 5:
-			var r: Rect2=Rect2(17+i*48,owned_y+14,44,31)
-			m._ui_style_box(m.hud_reference_style,r);m._ui_rect(r.grow(-3),Color("092c38"))
-			m._ui_texture_rect(textures[EFILES[i]],Rect2(r.position+Vector2(10,2),Vector2(24,24)))
-			if i in pair: management.select(m,r,"2개" if pair[0]==i and pair[1]==i else "1개")
-			m._text(str(data.souls[i]),r.position+Vector2(35,26),8,Color("fff0d1"),true,16,true)
-			m._text(data.ELEMENTS[i],r.position+Vector2(22,41),8,Color("382619"),true,42)
-			rects["element:%d"%i]=r
-		primary(m,"craft",Rect2(18,float(layout.craft_y),234,25),"연성하기 · 어혼 2개")
+		preload("res://addons/expedition/alchemy_ui.gd").draw(self,m,y,bottom)
 		return
 	management.grid(m,y,bottom)
 
@@ -661,6 +623,8 @@ func press(m,pos: Vector2) -> void:
 		else: return
 	if key.begins_with("manage_filter:"):role_filter=key.get_slice(":",1);roster_scroll=0;return
 	if key=="manage_back":opened="alchemy";tab=2;return
+	if key=="merge_filter":merge_only=not merge_only;roster_scroll=0;return
+	if key.begins_with("unpick:"):selected.erase(int(key.get_slice(":",1)));return
 	if key=="manage_lock":
 		var u:Dictionary=data.unit(management.uid)
 		if not u.is_empty():
@@ -1045,11 +1009,83 @@ func draw_upgrade_effect(m,y: float,bottom: float) -> void:
 			var angle: float=PI*i+t*PI*1.5
 			var center: Vector2=box.get_center()+Vector2(cos(angle),sin(angle))*(36*(1-t))
 			m._ui_texture_rect(textures[EFILES[int(effect_pair[i])]],Rect2((center-Vector2(16,16)).round(),Vector2(32,32)))
+	elif effect_kind=="alchemy":
+		_alchemy_burst(m,box)
 	else: m._ui_texture_rect_region(textures["fx_"+effect_kind],box,Rect2(fi*128,0,128,128),Color(1,1,1,fade))
 	var label: String="어혼이 하나로 모이고 있어요" if effect_kind=="alchemy" else "병사의 힘이 깨어납니다"
 	if effect_time>1.4: label="연성 완료!" if effect_kind=="alchemy" else "강화 완료! +%d"%int(u.level)
 	m._text(label,Vector2(135,box.end.y+22),12,Color("855c26"),true,232)
 	if effect_time>1.4: m._text(data.catalog.soldiers[int(u.id)].name,Vector2(135,box.end.y+42),10,Color("382619"),true,230)
+
+func _disc(m,c: Vector2,r: float,col: Color) -> void:
+	var rr: int=int(r)
+	for dy in range(-rr,rr+1,2):
+		var w: float=sqrt(maxf(0.0,r*r-dy*dy))
+		m._ui_rect(Rect2((c+Vector2(-w,dy)).round(),Vector2(w*2,2)),col)
+
+func _spark(m,p: Vector2,size: float,col: Color) -> void:
+	var q: Vector2=p.round()
+	m._ui_rect(Rect2(q-Vector2(size,.5),Vector2(size*2,1.5)),col)
+	m._ui_rect(Rect2(q-Vector2(.5,size),Vector2(1.5,size*2)),col)
+	m._ui_rect(Rect2(q-Vector2(1,1),Vector2(3,3)),Color(1,1,1,col.a))
+
+# 연성 완료: 섬광 · 회전 빛줄기 · 별 고리 · 폭죽. 색은 실제로 고른 두 어혼 색.
+func _alchemy_burst(m,box: Rect2) -> void:
+	var c0: Color=ECOLORS[int(effect_pair[0])];var c1: Color=ECOLORS[int(effect_pair[1])];var mix: Color=c0.lerp(c1,.5)
+	var ctr: Vector2=box.get_center()
+	var t: float=effect_time-0.77
+	if t<0:return
+	# 어혼 그림이 겹쳐 커지며 터진다
+	var t2: float=clampf(t/0.63,0,1)
+	for k in 3:
+		var grow: float=32+t2*(30+k*16);var fa: float=(1.0-t2)*(0.9-k*0.25)
+		if fa<=0: continue
+		for i in 2:
+			m._ui_texture_rect(textures[EFILES[int(effect_pair[i])]],Rect2((ctr+Vector2((i*2-1)*(1.0-t2)*5,0)-Vector2(grow,grow)/2).round(),Vector2(grow,grow)),false,Color(1,1,1,fa*.8))
+	# 섬광 원
+	if t<1.0:
+		var f: float=1.0-t
+		_disc(m,ctr,16+t*70,Color(mix.r,mix.g,mix.b,f*.22))
+		_disc(m,ctr,10+t*46,Color(mix.r,mix.g,mix.b,f*.32))
+		_disc(m,ctr,6+t*20,Color(1,1,1,clampf(1.0-t/0.45,0,1)*.9))
+	# 회전 빛줄기
+	if t<1.4:
+		for j in 12:
+			var ang: float=j*TAU/12.0+t*1.6
+			var col: Color=c0 if j%2==0 else c1
+			for k in 7:
+				var dist: float=12+k*8+t*26
+				if dist>62: break
+				m._ui_rect(Rect2((ctr+Vector2(cos(ang),sin(ang))*dist).round()-Vector2(1,1),Vector2(3,3) if k%2==0 else Vector2(2,2)),Color(col.r,col.g,col.b,clampf(1.0-t/1.4,0,1)*(1.0-k*.1)))
+	# 별 고리
+	if t>0.15 and t<1.9:
+		for j in 8:
+			var an: float=j*TAU/8.0-t*.8
+			var tw: float=3.0+absf(sin(m.ui_clock*9+j))*3
+			_spark(m,ctr+Vector2(cos(an),sin(an))*(44+t*10),tw,Color(1,.93,.62,clampf(1.0-(t-0.15)/1.75,0,1)))
+	# 폭죽
+	var bursts:Array=[[0.2,Vector2(-44,-40)],[0.45,Vector2(46,-34)],[0.7,Vector2(0,-56)],[0.95,Vector2(-38,22)],[1.15,Vector2(42,26)]]
+	var pal:Array=[c0,c1,Color("ffffff"),Color("ffd35c")]
+	for bi in bursts.size():
+		var bt: float=t-float(bursts[bi][0])
+		if bt<=0 or bt>1.0: continue
+		var org: Vector2=ctr+bursts[bi][1]
+		if bt<0.12: _disc(m,org,6+bt*60,Color(1,1,1,1.0-bt/0.12))
+		for i in 16:
+			var dir: Vector2=Vector2.from_angle(i*TAU/16.0+bi*.4)
+			var sp: float=34+(i%3)*10
+			var p: Vector2=org+dir*sp*bt+Vector2(0,46*bt*bt)
+			var col: Color=pal[(i+bi)%4];col.a=clampf(1.0-bt,0,1)
+			var sz: float=3.0 if bt<0.5 else 2.0
+			m._ui_rect(Rect2(p.round(),Vector2(sz,sz)),col)
+			var tail: Vector2=p-dir*5
+			m._ui_rect(Rect2(tail.round(),Vector2(2,2)),Color(col.r,col.g,col.b,col.a*.5))
+	# 올라가는 반짝임
+	if t>0.4:
+		for i in 14:
+			var x: float=ctr.x-50+fmod(i*37.0,100.0)
+			var up: float=fmod(t*40+i*13.0,70.0)
+			_spark(m,Vector2(x,ctr.y+30-up),2.0,Color(1,.95,.7,clampf(1.0-up/70.0,0,1)*clampf(2.8-effect_time,0,1)))
 
 # Role icon + damage only. No invented position/role labels.
 func damage_value(m,at: Vector2,amount: int,role: String,age: float,skill_event:Dictionary={}) -> void:

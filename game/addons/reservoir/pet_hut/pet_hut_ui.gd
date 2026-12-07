@@ -6,6 +6,7 @@ signal pearls_collected(n: int)
 signal state_changed        # 펫·진주·조각이 바뀔 때마다(저장용)
 const PETS := ["d_chick", "d_frog", "d_mouse", "c_mushroom", "c_puffbird", "c_slime", "b_hamster", "b_hedgehog", "b_sparrow", "a_fennec", "a_otter", "a_owl", "s_fairy", "s_tome", "s_wisp", "ss_golem", "ss_knight", "ss_storm", "sss_apostle", "sss_demon", "sss_lunar", "sss_seraph"]
 const NAME := {"d_chick": "병아리", "d_frog": "개구리", "d_mouse": "생쥐", "c_mushroom": "버섯", "c_puffbird": "퍼프버드", "c_slime": "슬라임", "b_hamster": "햄스터", "b_hedgehog": "고슴도치", "b_sparrow": "참새", "a_fennec": "사막여우", "a_otter": "수달", "a_owl": "부엉이", "s_fairy": "요정", "s_tome": "마도서", "s_wisp": "촛불정령", "ss_golem": "골렘", "ss_knight": "기사", "ss_storm": "폭풍룡", "sss_apostle": "별의 사도", "sss_demon": "심연의 악마", "sss_lunar": "달의 여인", "sss_seraph": "세라핌"}
+const FitText := preload("res://addons/reservoir/fit_text.gd")
 const SHORT := {"sss_apostle": "사도", "sss_demon": "악마", "sss_lunar": "여인", "c_puffbird": "퍼프", "b_hedgehog": "고슴", "a_fennec": "여우", "s_wisp": "정령"}   # 선택 칸용 줄임 이름(3글자 이하)
 const GRADE_NAME := ["D", "C", "B", "A", "S", "SS", "SSS"]
 const GCOL := [Color("8a98ab"), Color("6fd08c"), Color("4aa3ff"), Color("b07cff"), Color("ff7a59"), Color("ffd24a"), Color("ff5fa8")]   # 등급별 테두리 색
@@ -1008,8 +1009,11 @@ func _draw_dex_card(k: String, cr: Rect2) -> void:
 	if have >= 1:
 		_crect(Rect2(cr.end.x - 21, cr.position.y + 36, 19, 10), Color(0.06, 0.04, 0.04, 0.78))
 		_ctxt("x%d" % have, Vector2(cr.end.x - 11.5, cr.position.y + 45), 10, Color("ffe08a"), true, 19)
-	_crect(Rect2(cr.position.x + 2, cr.end.y - 17, cr.size.x - 4, 15), Color(0.05, 0.03, 0.03, 0.62))
-	_ctxt(SHORT.get(k, NAME[k]) if have >= 1 else "???", Vector2(cr.get_center().x, cr.end.y - 5), 10, CREAM if have >= 1 else Color(0.62, 0.56, 0.5), true, cr.size.x - 4)
+	_crect(Rect2(cr.position.x + 2, cr.end.y - 17, cr.size.x - 4, 15), Color("efdcae") if have >= 1 else Color(0.36, 0.33, 0.31))
+	var nm: String = SHORT.get(k, NAME[k]) if have >= 1 else "???"
+	var fy := cr.end.y - 5
+	if fy - 11.0 >= _clip.position.y and fy + 3.0 <= _clip.end.y:
+		_text_next.append(FitText.item(_font, 10, 1.0, nm, cr.get_center().x, fy, cr.size.x - 6, Color("5a3a1e") if have >= 1 else Color(0.78, 0.72, 0.66)))
 
 ## 목록 아래 분해 관리(2줄): [분해 범위][자동 분해] / [일괄 분해]
 func _draw_bulk_panel(dr: Rect2) -> void:
