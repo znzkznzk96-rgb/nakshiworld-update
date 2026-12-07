@@ -19,7 +19,7 @@ const STRIP := Color("efdcae")
 const NAME_INK := Color("5a3a1e")
 const STAR_INK := Color("d9a21b")
 
-static func draw(v, m, r: Rect2, u: Dictionary, picked: int = 0, dim: bool = false) -> void:
+static func draw(v, m, r: Rect2, u: Dictionary, picked: int = 0, dim: bool = false, show_deploy: bool = true) -> void:
 	var spec: Dictionary = v.data.catalog.soldiers[int(u.id)]
 	var s: int = clampi(int(u.star), 1, 3) - 1
 	m._ui_rect(r, DARK)
@@ -35,7 +35,7 @@ static func draw(v, m, r: Rect2, u: Dictionary, picked: int = 0, dim: bool = fal
 	v.sprite(m, int(u.id), Rect2(r.position + Vector2(5, 14), Vector2(r.size.x - 10, 25)), 0, 0.45 if dim else 1.0, int(u.star))
 	m._ui_texture_rect(v.textures["role_" + str(spec.role)], Rect2(r.position + Vector2(3, 3), Vector2(11, 11)))
 	m._text("+%d" % int(u.level), r.position + Vector2(r.size.x - 11, 12), 8, DARK, true, 18)
-	if int(u.uid) in v.data.team:
+	if show_deploy and int(u.uid) in v.data.team:
 		var bx := r.position + Vector2(r.size.x / 2.0 - 9, 3)
 		m._ui_rect(Rect2(bx, Vector2(18, 9)), Color("39715c"))
 		m._text("출전", bx + Vector2(9, 7.5), 6, Color("fff4d6"), true, 30)

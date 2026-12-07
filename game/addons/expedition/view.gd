@@ -411,6 +411,7 @@ func draw(m,h: float) -> void:
 	m.text_items=m.text_items.filter(func(it): return it[1].y<m.top_y+65)
 	var y: float=m.top_y+69;var limit: float=h-m.bot_pad-44;var bottom: float=minf(limit,y+428)
 	flow_layout={}
+	if opened=="explore" and explore_tab==1 and data.pending.is_empty(): bottom=maxf(bottom,h-m.bot_pad-100)
 	if opened in ["alchemy","training","merge_confirm"]:
 		# 연성 계열 화면은 같은 크기로 두고, 아래 마을 버튼 줄 직전까지 내용을 키워 위쪽 쏠림을 없앤다
 		var lay: Dictionary=craft_geometry(y+72,h-m.bot_pad-100)
