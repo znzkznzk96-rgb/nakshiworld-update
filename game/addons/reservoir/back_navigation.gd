@@ -57,6 +57,7 @@ static func close_top(m)->bool:
  if m.inventory.pouch.opened:
   m.inventory.pouch.opened=false;m.inventory.pouch.result=[];m.inventory.pouch.rects={};return true
  if m.inventory.selected>=0:m.inventory.selected=-1;m.inventory.selected_grade=-1;return true
+ if m.market_open and m.inventory.tab=="equipment" and m.equipment.gear.slot!="":m.equipment.gear.reset();return true
  if m.settings_open:
   if m.reset_confirm:m.reset_confirm=false
   elif m.lesson_open and m.lesson_after=="book":m.close_card(true)

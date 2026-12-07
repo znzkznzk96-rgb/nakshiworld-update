@@ -13,6 +13,7 @@ var inventory_viewport := Rect2()
 var inventory_count := 0
 var slots_content := 0.0
 var slots = preload("res://addons/reservoir/bag_slots.gd").new()
+var gear = preload("res://addons/reservoir/gear_ui.gd").new()
 var inventory_tab := "inventory"
 var rects := {}
 var pending_sale := ""
@@ -150,6 +151,8 @@ func draw_inventory(m, r: Rect2, tab: String) -> void:
 	var equipped := tab == "equipment"
 	if tab == "inventory":
 		inventory_tab = tab;slots.draw(m, self, r);return
+	if tab == "equipment":
+		inventory_tab = tab;gear.draw(m, self, r);return
 	var list := entries(m, equipped)
 	if not equipped:
 		if int(m.expedition.data.pouches)>0: list.push_front({"key":"pouch","name":"어혼 주머니","icon":preload("res://addons/reservoir/soul_pouch_shop.gd").icon(),"desc":"보유 %d개 · 눌러서 열기"%m.expedition.data.pouches})
@@ -183,13 +186,14 @@ func draw_inventory(m, r: Rect2, tab: String) -> void:
 	if m.ui_clock - notice_at < 3.5: m._text(notice, Vector2(135, r.end.y - 7), 8, Color("a34a40"), true, 220)
 
 func inventory_max_scroll() -> float:
-	return maxf(0,(slots_content if inventory_tab=="inventory" else inventory_count*44.0)-inventory_viewport.size.y)
+	return maxf(0,slots_content-inventory_viewport.size.y)
 
 func scroll_inventory(delta: float) -> void:
 	inventory_scroll[inventory_tab]=clampf(float(inventory_scroll[inventory_tab])+delta,0,inventory_max_scroll())
 
 func press_inventory(m, p: Vector2) -> void:
 	if inventory_tab=="inventory" and slots.press(m,self,p): return
+	if inventory_tab=="equipment" and gear.press(m,self,p): return
 	for row in rects.get("rows", []):
 		if not inventory_viewport.has_point(p) or not row[0].has_point(p): continue
 		var action: String = row[1]
