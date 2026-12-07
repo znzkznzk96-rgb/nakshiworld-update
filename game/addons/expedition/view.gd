@@ -409,11 +409,13 @@ func draw(m,h: float) -> void:
 		draw_expedition_result(m,h);return
 	# Hide underlying text as well as surfaces so world/shop labels cannot leak through.
 	m.text_items=m.text_items.filter(func(it): return it[1].y<m.top_y+65)
-	var y: float=m.top_y+69;var bottom: float=minf(h-m.bot_pad-44,y+428)
+	var y: float=m.top_y+69;var limit: float=h-m.bot_pad-44;var bottom: float=minf(limit,y+428)
 	flow_layout={}
-	if opened=="alchemy" and tab==0 and data.pending.is_empty() and effect_kind=="":
-		flow_layout=craft_geometry(y+72,bottom)
-		bottom=minf(bottom,float(flow_layout.craft_y)+46)
+	if opened in ["alchemy","training","merge_confirm"]:
+		# 연성 계열 화면은 같은 크기로 두고, 아래 마을 버튼 줄 직전까지 내용을 키워 위쪽 쏠림을 없앤다
+		var lay: Dictionary=craft_geometry(y+72,h-m.bot_pad-100)
+		bottom=float(lay.craft_y)+46
+		if opened=="alchemy" and tab==0 and data.pending.is_empty() and effect_kind=="": flow_layout=lay
 	panel_bounds=Rect2(6,y,258,bottom-y)
 	panel(m,panel_bounds);rects={}
 	m._ui_style_box(m.hud_reference_style,Rect2(11,y+4,248,31))
@@ -540,10 +542,10 @@ func soul_row(m,y: float) -> void:
 		m._text(str(data.souls[i]),Vector2(x+29,y+17),9,Color("382619"),true,23)
 
 func craft_geometry(y: float,bottom: float) -> Dictionary:
-	var size: float=clampf((bottom-y-185)*.3,34,42)
-	var zone_h: float=clampf(bottom-y-167-size,76,128)
+	var size: float=clampf((bottom-y-185)*.3,36,58)
+	var zone_h: float=clampf(bottom-y-173-size,76,170)
 	var zone_y: float=y+14+size+8
-	var owned_y: float=zone_y+zone_h+47
+	var owned_y: float=zone_y+zone_h+53
 	return {"size":size,"zone_h":zone_h,"zone_y":zone_y,"result_h":zone_h,"result_y":zone_y,"owned_y":owned_y,"craft_y":owned_y+52}
 
 func draw_alchemy(m,y: float,bottom: float) -> void:

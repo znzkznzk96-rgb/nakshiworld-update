@@ -56,7 +56,7 @@ static func draw(v, m, y: float, bottom: float) -> void:
 	# 재료 두 칸(가운데로 모아 배치)
 	var slots: Array[Rect2] = []
 	for i in 2:
-		var r := Rect2(cx + (i * 2 - 1) * 38 - S / 2.0, y + 18, S, S)
+		var r := Rect2(cx + (i * 2 - 1) * (S / 2.0 + 13) - S / 2.0, y + 18, S, S)
 		var col: Color = v.ECOLORS[int(v.pair[i])]
 		ellipse(m, r.get_center(), S * .8, S * .8, Color(col.r, col.g, col.b, .16))
 		m._ui_rect(r, Color(col.r, col.g, col.b, .9 if v.pair_slot == i else .5))
@@ -138,13 +138,17 @@ static func draw(v, m, y: float, bottom: float) -> void:
 	else:
 		m._text(nm, Vector2(cx, ny), 10, INK, true, 220)
 	# 스킬 설명: 별도의 가는 정보 띠
-	var sr := Rect2(24, zy + Z + 17, 222, 24)
+	var sr := Rect2(24, zy + Z + 17, 222, 30)
+	var mc: float = sr.size.y / 2.0
 	m._ui_rect(sr, Color("e6d3a2"))
 	m._ui_rect(Rect2(sr.position, Vector2(sr.size.x, 1)), Color("c7a96c"))
 	m._ui_rect(Rect2(sr.position + Vector2(0, sr.size.y - 1), Vector2(sr.size.x, 1)), Color("c7a96c"))
-	m._ui_rect(Rect2(sr.position + Vector2(4, 6), Vector2(22, 12)), Color("7a4f26"))
-	m._text("효과", sr.position + Vector2(15, 15), 7, Color("fff0d1"), true, 22)
-	m._text(m._ui_wrap(str(u.description), 7, 186, 2) if found else "연성하면 알 수 있어요", sr.position + Vector2(31, 11 if found else 15), 7, INK, false, 186)
+	m._ui_rect(Rect2(sr.position + Vector2(5, mc - 7), Vector2(26, 14)), Color("7a4f26"))
+	m._text("효과", sr.position + Vector2(18, mc + 4), 7, Color("fff0d1"), true, 26)
+	var dl: PackedStringArray = (m._ui_wrap(str(u.description), 7, 178, 2) if found else "연성하면 알 수 있어요").split("\n")
+	for li in dl.size():
+		var ly: float = mc + 4 if dl.size() == 1 else mc - 2 + li * 11
+		m._text(dl[li], sr.position + Vector2(38, ly), 7, INK, false, 178)
 	# 보유 어혼 5종: 그림 · 속성명 · 수량이 한 카드에
 	var oy: float = L.owned_y
 	for i in 5:
