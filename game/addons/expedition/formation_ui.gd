@@ -84,7 +84,7 @@ func _stat_max(key:String)->float:
  return top
 func _gold_arrow(m,c:Vector2)->void:
  var gold:=Color("f4bd4d");var shade:=Color("c8962b");var lite:=Color("fff0b0");var dark:=Color("5a3a1e")
- # 7x7 chunky pixel arrow (3px cells) pointing right; nudges right in steps.
+ # 7x7 chunky pixel arrow (2px cells) pointing right; nudges right in steps.
  var cells:Array=[]
  for row in 7:
   for col in 4:
@@ -92,12 +92,12 @@ func _gold_arrow(m,c:Vector2)->void:
  for row in 7:cells.append(Vector2(4,row))
  for row in range(1,6):cells.append(Vector2(5,row))
  for row in range(2,5):cells.append(Vector2(6,row))
- var org:=c+Vector2(-10.5+float(int(m.ui_clock*3)%2)*2,-10.5)
+ var org:=c+Vector2(-7+float(int(m.ui_clock*3)%2),-7)
  for off in [Vector2(-1,0),Vector2(1,0),Vector2(0,-1),Vector2(0,1)]:
-  for q in cells:m._ui_rect(Rect2(org+q*3+off*2,Vector2(3,3)),dark)
+  for q in cells:m._ui_rect(Rect2(org+q*2+off,Vector2(2,2)),dark)
  for q in cells:
   var col:Color=lite if q.y<=1 or (q.y==2 and q.x<4) else (shade if q.y>=5 or (q.y==4 and q.x<4) else gold)
-  m._ui_rect(Rect2(org+q*3,Vector2(3,3)),col)
+  m._ui_rect(Rect2(org+q*2,Vector2(2,2)),col)
 func _unit_card(m,r:Rect2,u:Dictionary,title:String,hot:bool)->void:
  var muted:=Color("75614d")
  if u.is_empty():
