@@ -111,10 +111,6 @@ func _unit_card(m,r:Rect2,u:Dictionary,title:String,hot:bool)->void:
  m._ui_rect(band,Color("17565d") if hot else Color("cdbf9c"))
  label(m,title,band.position+Vector2(band.size.x/2,9),8,Color("fff4d6") if hot else Color("5a3a1e"),true,band.size.x-6)
  var cx:float=r.position.x+r.size.x/2;var base:float=r.position.y+58
- # Role/star tinted aura: flat translucent steps and a slow dot ring, no glow or blur.
- AlchemyUI.ellipse(m,Vector2(cx,base-18),38,26,Color(role.r,role.g,role.b,0.10))
- AlchemyUI.ellipse(m,Vector2(cx,base-18),28,19,Color(role.r,role.g,role.b,0.14))
- AlchemyUI.ring(m,Vector2(cx,base-18),37,25,14,floorf(m.ui_clock*2.0)*0.45,role,SoldierCard.GOLD if st==2 else role,0.5)
  AlchemyUI.ellipse(m,Vector2(cx+2,base+3),25,5,Color(0.2,0.14,0.08,0.35))
  AlchemyUI.ellipse(m,Vector2(cx,base+1),24,5,Color("5a3a1e"))
  AlchemyUI.ellipse(m,Vector2(cx,base),21,3,Color(role.r*0.5+0.5,role.g*0.5+0.5,role.b*0.5+0.5))
