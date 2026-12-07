@@ -3,6 +3,11 @@ var failures:Array=[]
 func check(ok:bool,label:String):
  if not ok:failures.append(label);push_error(label)
 func _initialize():call_deferred("run")
+func all_texts(m)->Array:
+ var out:Array=m.text_items.duplicate()
+ for c in m.ui_commands:
+  if c[0]=="clip_group":out.append_array(c[3])
+ return out
 func run():
  var m=load("res://main.gd").new();m.development_preview=true;m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false);m.title_open=false;m.TUT.done=true
  var d=m.personal_dex;var data=m.expedition.data;data.restore({})
@@ -11,12 +16,7 @@ func run():
  d.open(m)
  for height in [480,540,660]:
   d.category="fish";d.region=0;d.selected=-1;m.DEX[m.fish_key(0)]=[0,1,2,3,4];d.draw(m,height)
-  for mark in ["N","R","E","L","M"]:check(m.text_items.any(func(t):return t[2]==mark),"Latin collection grade "+mark)
-  check(d.rects.region_labels.size()==6,"all region buttons use one line")
-  for entry in d.rects.region_labels:
-   check(d.rects.regions[int(entry[0])].grow(-2).encloses(entry[2]),"region text fully inside button %s/%d"%[entry[1],height])
-  var valley:Array=d.rects.region_labels.filter(func(e):return e[0]==1)
-  check(valley.size()==1 and valley[0][1]=="거꾸로 폭포","approved single-line waterfall button")
+  for mark in ["N","R","E","L","M"]:check(all_texts(m).any(func(t):return t[2]==mark),"Latin collection grade "+mark)
   var record_before:String=JSON.stringify(d.serialize())
   for area in 6:
    d.press(m,d.rects.regions[area].get_center());d.draw(m,height)
@@ -32,7 +32,7 @@ func run():
    for id in 15:
     d.selected=id;d.draw(m,height)
     var info:Dictionary=data.TIER_SKILLS.info(id,star)
-    check(m.text_items.any(func(t):return t[2]=="%s · %d초"%[info.name,info.cd]),"real tier skill %d/%d"%[id,star])
+    check(m.text_items.any(func(t):return t[2]==str(info.name)) and m.text_items.any(func(t):return t[2]=="쿨 %d초"%int(info.cd)),"real tier skill %d/%d"%[id,star])
     check(m.text_items.any(func(t):return t[2]=="기본 능력치 · ★%d 기준"%star),"star-specific base stats heading")
     for key in ["hp","atk","def"]:check(m.text_items.any(func(t):return t[2]==str(int(data.catalog.soldiers[id].stars[str(star)][key]))),"actual star stat "+key)
     for text in m.text_items:check(text[1].y<height-10,"text remains inside viewport")

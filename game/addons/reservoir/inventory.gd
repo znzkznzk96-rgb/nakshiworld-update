@@ -185,6 +185,9 @@ func press(m, p: Vector2) -> void :
 	if rects.get("sell", Rect2()).has_point(p): m.sell_all();m.market_open = false;return
 	if rects.get("close", Rect2()).has_point(p) or not rects.get("panel", Rect2()).has_point(p): m.market_open = false;displayed = false
 func detail(m) -> void :
+	if pouch.opened or selected>=0:
+		# 목록 칸은 별도 잘림 층이라 팝업 위로 비치므로, 팝업이 뜨면 아래 칸 그림은 걷어낸다
+		m.ui_commands=m.ui_commands.filter(func(c): return c[0]!="clip_group")
 	if pouch.opened:
 		if not m.market_open: pouch.opened=false;return
 		pouch.draw(m);return

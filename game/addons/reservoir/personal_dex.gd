@@ -29,6 +29,13 @@ var touch_id := -1
 var down_id := -1
 var photo=preload("res://addons/reservoir/record_photo.gd").new()
 var record_icons := {}
+var content_h := 0.0
+const CodexUI = preload("res://addons/reservoir/codex_ui.gd")
+func codex_tex(kind: String) -> Texture2D:
+	if not record_icons.has(kind):
+		var path: String="res://art/ui/codex/%s.png"%kind
+		if ResourceLoader.exists(path):record_icons[kind]=load(path)
+	return record_icons.get(kind)
 func restore(data: Dictionary) -> void:
 	records = {}
 	var source = data.get("records",{})
@@ -92,7 +99,7 @@ func button(m, r: Rect2, label: String, active: bool=false) -> void:
 		m._ui_rect(r.grow(-4),Color("08646b"))
 		m._ui_rect(Rect2(r.position+Vector2(5,4),Vector2(r.size.x-10,1)),Color("48b6b2"))
 	m._text(label,r.get_center()+Vector2(0,4),10,Color("fff0d1") if active else INK,true,r.size.x-10)
-func maximum() -> float: return maxf(0,(rows_total-visible_rows)*row_height)
+func maximum() -> float: return maxf(0,content_h-list_view.size.y)
 func cancel_pointer() -> void:
 	pointer=false;drag=false;touch_id=-1;down_id=-1
 func icon(m,kind: String,box: Rect2) -> void:
@@ -154,97 +161,8 @@ func selection_check(m,p:Vector2) -> void:
 	for step in [Vector2(0,2),Vector2(1,3),Vector2(2,4),Vector2(3,3),Vector2(4,2),Vector2(5,1),Vector2(6,0)]:
 		m._ui_rect(Rect2(p+step,Vector2(2,2)),Color("fff4d4"))
 func draw_collection(m,r: Rect2) -> void:
-	var ids: Array=[]
-	var count:=0
-	var y: float=r.position.y+81
-	if soldier_mode():
-		count=m.expedition.data.discovered.size()
-		for id in m.expedition.data.catalog.soldiers.size():
-			if role_filter=="all" or (m.expedition.data.is_discovered(id) and m.expedition.data.catalog.soldiers[id].role==role_filter):ids.append(id)
-		ids.sort_custom(func(a,b):return int(m.expedition.data.is_discovered(a))>int(m.expedition.data.is_discovered(b)) if m.expedition.data.is_discovered(a)!=m.expedition.data.is_discovered(b) else a<b)
-		m._text("제작 %d / %d종 · 성급별 보기"%[count,m.expedition.data.catalog.soldiers.size()],Vector2(24,y+12),9,INK,false,220);y+=23
-		for i in 4:
-			var b:=Rect2(21+i*58,y,54,24)
-			button(m,b,["전체","공격","방어","지원"][i],role_filter==["all","attack","defense","support"][i]);rects.filters.append(b)
-		y+=29
-		m._text("성급",Vector2(24,y+16),9,MUTED,false,32)
-		draw_star_buttons(m,y)
-		y+=30;row_height=68
-	else:
-		icon(m,"rod",Rect2(23,y-3,15,15));m._text("낚시터",Vector2(42,y+10),10,INK,false,200);y+=17
-		for area in 6:
-			var b:=Rect2(21+(area%2)*116,y+floori(area/2.0)*37,111,34)
-			var active:bool=area==region
-			var face:=Rect2(b.position+Vector2(0,1 if active else 0),b.size)
-			m._ui_rect(Rect2(b.position+Vector2(4,b.size.y-1),Vector2(b.size.x-8,3 if not active else 2)),Color("68452f",.45))
-			m._ui_style_box(m.sb_primary if active else m.sb_btn,face)
-			m._ui_style_box(m.sb_chip,Rect2(face.position+Vector2(4,3),Vector2(32,28)))
-			icon(m,"region%d"%area,Rect2(face.position+Vector2(7,6),Vector2(26,22)))
-			if active:
-				selection_check(m,face.position+Vector2(99,14))
-				m._ui_rect(Rect2(face.position+Vector2(9,2),Vector2(face.size.x-18,1)),Color("ffe9a8"))
-			var labels:Array=["거꾸로 폭포"] if area==1 else [REGIONS[area]]
-			for line in labels.size():
-				var at:Vector2=face.position+Vector2(39,16+line*10 if labels.size()>1 else 22)
-				m._text(labels[line],at,8 if labels.size()>1 else 9,Color("fff4d4") if active else INK,false,58,active)
-				var it:Array=m.text_items[-1]
-				var font:Font=it[0];var px:int=it[5];var scale:float=it[7]
-				rects.region_labels.append([area,labels[line],Rect2(it[1]-Vector2(0,font.get_ascent(px)*scale),Vector2(m._text_w(labels[line],8 if labels.size()>1 else 9),font.get_height(px)*scale))])
-			rects.regions.append(b.grow(1))
-		y+=115;ids=area_ids()
-		for sp in ids:
-			if not best(m,sp,"grade").is_empty() or not best(m,sp,"length").is_empty():count+=1
-		m._text("%s · 발견 %d / %d종"%[REGIONS[region],count,ids.size()] if not ids.is_empty() else REGIONS[region],Vector2(23,y+10),9,INK,false,224)
-		var bar:=Rect2(23,y+17,222,4);m._ui_rect(bar,Color("d4c4a0"))
-		if not ids.is_empty():m._ui_rect(Rect2(bar.position,Vector2(bar.size.x*count/ids.size(),4)),Color("228b82"))
-		y+=27;row_height=42
-	rows_total=ids.size();visible_rows=maxi(1,floori((r.end.y-32-y)/row_height));scroll=clampf(scroll,0,maximum())
-	list_view=Rect2(21,y,225,visible_rows*row_height)
-	var start:=floori(scroll/row_height)
-	for i in mini(visible_rows,maxi(0,ids.size()-start)):
-		var id: int=ids[start+i]
-		var cell:=Rect2(list_view.position+Vector2(0,i*row_height),Vector2(222,row_height-3))
-		m._ui_rect(cell,Color("c4aa7e"));m._ui_rect(cell.grow(-1),Color("fff3d8") if i%2==0 else Color("f7e8c8"))
-		m._ui_rect(Rect2(cell.position+Vector2(3,3),Vector2(56,cell.size.y-6)),Color("e6dcc0"))
-		m._ui_rect(Rect2(cell.end.x-23,cell.position.y+5,1,cell.size.y-10),Color("cbb68e"))
-		var known: bool=m.expedition.data.is_discovered(id) if soldier_mode() else (not best(m,id,"grade").is_empty() or not best(m,id,"length").is_empty())
-		var picture:=Rect2(cell.position+Vector2(3,3),Vector2(58,57 if soldier_mode() else 35))
-		if known:
-			if soldier_mode():m.expedition.sprite(m,id,picture,0,1.0,soldier_star)
-			else:m._ui_fish(id,picture)
-			var name: String=m.expedition.data.catalog.soldiers[id].name if soldier_mode() else m.FISH_NAME[id]
-			m._text(name,cell.position+Vector2(64,14),10,INK,false,140)
-			if soldier_mode():
-				var spec: Dictionary=m.expedition.data.catalog.soldiers[id]
-				var role: String=spec.role
-				m._ui_rect(Rect2(cell.position+Vector2(64,19),Vector2(29,13)),Color(m.expedition.ROLE_COLORS[role]))
-				m._text(m.expedition.ROLES[role],cell.position+Vector2(78,29),8,Color("fff0d1"),true,26)
-				m._text("★%d"%soldier_star,cell.position+Vector2(99,29),9,INK,false,30)
-				var skill: Dictionary=m.expedition.data.TIER_SKILLS.info(id,soldier_star)
-				m._text(str(skill.name),cell.position+Vector2(130,29),8,Color("08646b"),false,70)
-				label_lines(m,str(skill.description),cell.position+Vector2(64,45),136,8,2,MUTED)
-			else:
-				var grades: Array=m.fish_grades(id)
-				m._text("수집 %d/5"%grades.size(),cell.position+Vector2(64,33),8,MUTED,false,49)
-				for g in 5:
-					grade_mark(m,Rect2(cell.position+Vector2(114+g*16,23),Vector2(14,15)),g in grades,g)
-
-			chevron(m,cell.position+Vector2(207,cell.size.y/2-4))
-			rects.fish.append([cell,id])
-		else:
-			m._text("?",picture.get_center()+Vector2(0,6),18,MUTED,true,40)
-			m._text("미제작" if soldier_mode() else "미발견",cell.position+Vector2(64,16),10,MUTED,false,150)
-			if soldier_mode():m._text("아직 만나지 못한 병사예요",cell.position+Vector2(64,39),8,MUTED,false,140)
-			else:rects.fish.append([cell,id])
-	if ids.is_empty():
-		m._text("발견한 병사가 없어요" if soldier_mode() else "물고기 도감 준비 중",Vector2(135,y+38),12,MUTED,true,220)
-		if not soldier_mode():m._text("어종이 추가되면 이곳에서 볼 수 있어요",Vector2(135,y+59),9,MUTED,true,220)
-	if rows_total>visible_rows:
-		var track:=Rect2(r.end.x-14,y,3,list_view.size.y-4)
-		m._ui_rect(track,Color("d1bc91"))
-		var thumb: float=maxf(12,track.size.y*visible_rows/rows_total)
-		m._ui_rect(Rect2(track.position+Vector2(0,(track.size.y-thumb)*scroll/maximum()),Vector2(3,thumb)),Color("8d6037"))
-	m._text("성급별 정보 · 병사를 누르면 상세" if soldier_mode() else "물고기를 누르면 상세 기록",Vector2(135,r.end.y-16),9,MUTED,true,230)
+	if soldier_mode():CodexUI.soldier_list(self,m,r)
+	else:CodexUI.fish_page(self,m,r)
 func draw_star_buttons(m,y: float,compact: bool=false) -> void:
 	for i in 3:
 		var b:=Rect2((94+i*52) if compact else (60+i*60),y,48 if compact else 56,23)
@@ -323,44 +241,7 @@ func section(m,r: Rect2,title: String) -> void:
 	m._ui_style_box(m.sb_chip,r)
 	m._ui_rect(Rect2(r.position+Vector2(5,4),Vector2(r.size.x-10,22)),Color("185760"))
 	m._text(title,Vector2(r.get_center().x,r.position.y+19),11,Color("fff0d1"),true,r.size.x-18)
-func draw_soldier_detail(m,r: Rect2) -> void:
-	back_button(m,r)
-	draw_star_buttons(m,r.position.y+46,true)
-	var data=m.expedition.data
-	if not data.is_discovered(selected):selected=-1;return
-	var spec: Dictionary=data.catalog.soldiers[selected]
-	var y: float=r.position.y+75
-	var extra: float=maxf(0,r.size.y-416)
-	var hero_h: float=82+extra*.24
-	m.expedition.sprite(m,selected,Rect2(26,y+5,86,hero_h-8),0,1.0,soldier_star)
-	label_lines(m,spec.name,Vector2(121,y+24),119,14,2)
-	icon(m,"leaf" if spec.role=="support" else spec.role,Rect2(122,y+52,15,15))
-	m._text(m.expedition.ROLES[spec.role],Vector2(143,y+64),11,Color(m.expedition.ROLE_COLORS[spec.role]),false,91)
-	m._text("★%d · 성급별 보기"%soldier_star,Vector2(123,y+74),9,MUTED,false,111)
-	y+=hero_h+6
-	var skill_h: float=75+extra*.22
-	var skill: Dictionary=data.TIER_SKILLS.info(selected,soldier_star)
-	section(m,Rect2(21,y,228,skill_h),"%s · %d초"%[skill.name,skill.cd])
-	label_lines(m,str(skill.description),Vector2(33,y+39),204,9,3)
-	y+=skill_h+8
-	var combo_h: float=76+extra*.20
-	section(m,Rect2(21,y,228,combo_h),"어혼 조합")
-	for i in 2:
-		var el: int=int(spec.elements[i]);var x: float=34+i*58
-		icon(m,"soul%d"%el,Rect2(x,y+34,30,30))
-		m._text(data.ELEMENTS[el],Vector2(x+15,y+68),10,INK,true,42)
-	icon(m,"plus",Rect2(73,y+43,12,12));icon(m,"right",Rect2(136,y+43,15,15))
-	m.expedition.sprite(m,selected,Rect2(167,y+29,45,28),0,1.0,soldier_star)
-	label_lines(m,spec.name,Vector2(164,y+69),74,8,1)
-	y+=combo_h+8
-	var stats: Dictionary=spec.stars[str(soldier_star)]
-	section(m,Rect2(21,y,228,62),"기본 능력치 · ★%d 기준"%soldier_star)
-	for i in 3:
-		var x: float=27+i*74
-		icon(m,["heart","attack","defense"][i],Rect2(x,y+33,16,16))
-		m._text(["체력","공격","방어"][i],Vector2(x+20,y+43),9,MUTED,false,50)
-		m._text(str(int(stats[["hp","atk","def"][i]])),Vector2(x+42,y+57),13,INK,true,60)
-	m._text("합성 후에도 제작 기록은 남아요",Vector2(135,r.end.y-14),9,MUTED,true,230)
+func draw_soldier_detail(m,r: Rect2) -> void:CodexUI.soldier_detail(self,m,r)
 func hit_id(p: Vector2) -> int:
 	for row in rects.get("fish",[]):
 		if row[0].has_point(p):return int(row[1])

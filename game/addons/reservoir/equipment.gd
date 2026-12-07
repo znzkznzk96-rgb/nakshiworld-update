@@ -226,6 +226,7 @@ func draw_confirmation(m, h: float) -> void:
 	var d := item(m, pending_sale)
 	if d.is_empty(): pending_sale = "";return
 	m.text_items.clear()
+	m.ui_commands=m.ui_commands.filter(func(c): return c[0]!="clip_group")
 	m._ui_rect(Rect2(-m.ox, 0, 270 + 2 * m.ox, h), Color(0.025, 0.04, 0.07, 0.86))
 	var r := Rect2(20, h * 0.5 - 113, 230, 226)
 	m._ui_style_box(m.sb_panel, r)
