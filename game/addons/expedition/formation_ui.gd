@@ -92,7 +92,8 @@ func _gold_arrow(m,c:Vector2)->void:
  for row in 7:cells.append(Vector2(4,row))
  for row in range(1,6):cells.append(Vector2(5,row))
  for row in range(2,5):cells.append(Vector2(6,row))
- var org:=c+Vector2(-7+float(int(m.ui_clock*3)%2),-7)
+ cells.append(Vector2(7,3))
+ var org:=c+Vector2(-8+float(int(m.ui_clock*3)%2),-7)
  for off in [Vector2(-1,0),Vector2(1,0),Vector2(0,-1),Vector2(0,1)]:
   for q in cells:m._ui_rect(Rect2(org+q*2+off,Vector2(2,2)),dark)
  for q in cells:
