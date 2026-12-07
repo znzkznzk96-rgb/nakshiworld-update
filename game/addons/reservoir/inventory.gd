@@ -111,6 +111,9 @@ func draw(m) -> void :
 	var h: float = m.get_viewport_rect().size.y
 	m._ui_rect(Rect2( - m.ox, 0, m.VW + 2 * m.ox, h), Color(0.04, 0.06, 0.1, 0.78))
 	var r: = Rect2(15, roundf(h * 0.5) - 185, 240, 370)
+	if not m.market_sell:
+		var bag_h: float = minf(444, h - 88)   # 물고기 탭과 같은 창 크기·위치
+		r = Rect2(10, floorf((h - bag_h) / 2), 250, bag_h)
 	m.text_items = m.text_items.filter( func(it): return it[1].y < r.position.y - 7)
 	var k: float = 1.0
 	var ease: float = 1 - pow(1 - k, 3)
@@ -126,9 +129,10 @@ func draw(m) -> void :
 		tab_rects.clear()
 		for i in 3:
 			var key: String = ["fish", "inventory", "equipment"][i]
-			var tr := Rect2(r.position + Vector2(11 + i * 73, 45), Vector2(70, 23))
+			var tr := Rect2(r.position + Vector2(10 + i * 78, 45), Vector2(74, 25))
 			m._ui_style_box(m.sb_btn if tab == key else m.sb_chip, tr)
-			m._text(["물고기", "인벤토리", "장비"][i], tr.get_center() + Vector2(0, 4), 10, Color("513b29"), true, 66)
+			if tab == key: m._ui_rect(tr.grow(-3), Color("3f9c8f"))
+			m._text(["물고기", "인벤토리", "장비"][i], tr.get_center() + Vector2(0, 4), 10, Color("fff6dc") if tab == key else Color("513b29"), true, 70)
 			tab_rects[key] = tr
 		if tab != "fish":
 			m.equipment.draw_inventory(m, r, tab)

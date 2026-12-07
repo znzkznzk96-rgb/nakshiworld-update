@@ -33,8 +33,12 @@ func run() -> void:
 	# Inventory and equipment share bounded scrolling; dragging must not equip.
 	m.equipment.rods=[0,1,2,3,4,5];m.equipment.bags=[0,1,2,3];m.bag_lv=0
 	m.parts_owned=["float","hook","line","reel"];m.equipment.active_parts=[]
-	for tab in ["inventory","equipment"]:
+	for tab in ["inventory"]:   # 장비 탭은 슬롯 도면이라 스크롤 목록이 아니다(gear_ui_verify 가 검증)
 		m.inventory.tab=tab
+		if tab=="inventory":
+			# 5-column slots need more owned items than the old one-row list to overflow.
+			for n in range(2,6):
+				for slot in 4: m.parts_owned.append(m.region_shop.part_key(n,slot))
 		if tab=="equipment":
 			# Legacy saves may contain active parts from more than one region.
 			for slot in 4: m.parts_owned.append(m.region_shop.part_key(1,slot))

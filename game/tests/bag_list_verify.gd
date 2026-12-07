@@ -18,9 +18,9 @@ func run() -> void:
 	paint(m)
 	var initial: Array=view.groups_cache.duplicate(true)
 	check(initial[0].indices==[0,1] and initial[1].grade==1,"species+grade grouping preserves original specimens")
-	check(view.max_scroll()>0 and view.rows.size()>=5,"list virtualizes long inventory")
+	check(view.max_scroll()>0 and view.rows.size()>=6,"list virtualizes long inventory")
 	for item in view.image_bounds:
-		check(item.image.position.x>=item.row.position.x+12 and item.image.end.x<=item.row.end.x-12,"fish image fully inset from row border")
+		check(item.image.position.x>=item.row.position.x+4 and item.image.end.x<=item.row.end.x-4,"fish image fully inset from row border")
 	for item in view.badge_bounds:
 		if item.left: check(item.text_center.x>item.rect.position.x and item.text_center.x<item.rect.end.x,"left grade label starts at the badge left edge")
 		else: check(item.text_center.x==item.rect.get_center().x,"grade label horizontally centered")
@@ -28,7 +28,7 @@ func run() -> void:
 	var wheel:=InputEventMouseButton.new();wheel.position=view.viewport.get_center()+Vector2(m.ox,0);wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN;wheel.pressed=true
 	m._unhandled_input(wheel);check(view.scroll==50,"wheel routed through main input")
 	view.scroll=view.max_scroll();paint(m)
-	var last: Dictionary=view.groups_cache.back()
+	var last: Dictionary=view.sorted_cache.back()
 	check(view.rows.any(func(row):return row.sp==last.sp and row.grade==last.grade),"last grouped row is reachable")
 	# Dragging must not accidentally open the row underneath the release.
 	view.scroll=0;paint(m)
@@ -44,7 +44,8 @@ func run() -> void:
 	touch.pressed=false;touch.position=drag.position;m._unhandled_input(touch)
 	check(view.scroll>0 and m.inventory.selected<0,"native touch drag scrolls without selecting")
 	view.scroll=0;paint(m)
-	var row: Dictionary=view.rows[0]
+	var gi:int=view.sorted_cache.find_custom(func(g):return g.sp==7 and g.grade==0);view.scroll=floorf(gi/3.0)*90.0;paint(m)
+	var row: Dictionary=view.rows.filter(func(r):return r.sp==7 and r.grade==0)[0]
 	m.inventory.press(m,row.rect.get_center())
 	check(m.inventory.selected==7 and m.inventory.selected_grade==0,"tap opens selected grade instead of all grades")
 	m.inventory.detail(m)
@@ -62,5 +63,12 @@ func run() -> void:
 	check(m.inventory.tab=="fish" and view.groups_cache.size()==initial.size(),"return from other tabs keeps all groups")
 	check(m.bag==before,"all scrolling grouping and inspection is view-only")
 	m.bag=[];paint(m);check(view.scroll==0 and view.rows.is_empty(),"empty bag resets scrollbar safely")
+	m.bag=before.duplicate(true);view.reset();paint(m)
+	check(view.rows[0].rect.position.x<view.rows[1].rect.position.x and is_equal_approx(view.rows[0].rect.position.y,view.rows[2].rect.position.y) and view.rows[3].rect.position.y>view.rows[0].rect.position.y,"cards use three fixed columns")
+	check(view.sorted_cache[0].grade==4,"default sort is grade high to low")
+	view.sort_mode=1;paint(m);check(view.sorted_cache[0].total>=view.sorted_cache[1].total,"weight sort uses total weight")
+	view.sort_mode=2;paint(m);check(view.sorted_cache[0].last==m.bag.size()-1,"acquisition sort puts newest first")
+	m.inventory.press(m,view.sort_rects[0].get_center());check(view.sort_mode==0,"sort chip tap changes order")
+	check(m.bag==before,"sorting is view-only")
 	print("BAG_LIST_VERIFY failures=",failures)
 	m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)

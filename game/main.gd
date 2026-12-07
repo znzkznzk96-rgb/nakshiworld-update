@@ -683,7 +683,10 @@ func start_fight() -> void :
 	S.F = (S.grade + 0.2 + 0.6 * u) / 4.8
 	S.persona = "느긋함" if u < 0.34 else ("끈질김" if u < 0.67 else "날쌤")
 	S.pSpeed = 0.85 + 0.3 * u;S.pTurn = 1.15 - 0.3 * u;S.pRange = randf_range(0.85, 1.15)
-	msg = "누르면 감기, 떼면 풀기"
+	# 처음 5번의 줄다리기에서만 조작 안내를 보여 준다
+	if int(SET.get("fight_hints", 0)) < 5:
+		msg = "누르면 감기, 떼면 풀기";SET.fight_hints = int(SET.get("fight_hints", 0)) + 1;_save_set()
+	else: msg = ""
 	parts.clear();aura_hist.clear();reveal_c = Vector2.INF;water_spawn_acc = 0.0;spawn_acc = 0.0
 	S.tut = false
 	if S.get("tutFish", false): S.tut = true;S.tutState = {"i": 0};tut_begin_step()
