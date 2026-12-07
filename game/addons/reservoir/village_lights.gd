@@ -35,7 +35,14 @@ func _glow(p: Vector2, w: float, h: float, kind: int, a: float, t: float, seed_:
 		var f: float = 1.0 - k / 14.0
 		var sc: float = 0.35 + 0.95 * f
 		draw_set_transform(p, 0.0, Vector2(spread.x * sc, spread.y * sc))
-		draw_circle(Vector2.ZERO, 1.0, Color(warm.r, warm.g, warm.b, a * (0.018 if kind == 3 else 0.026)))
+		draw_circle(Vector2.ZERO, 1.0, Color(warm.r, warm.g, warm.b, a * (0.03 if kind == 3 else 0.05)))
+	# 창 한가운데의 밝은 속불빛도 사각형이 아니라 작은 타원 번짐으로 쌓는다
+	var inner := Vector2(w, h) * 0.55 + Vector2(2.0, 2.0)
+	var hot := Color(1.0, 0.82, 0.5) if kind != 3 else Color(0.5, 0.95, 1.0)
+	for k in 6:
+		var sc: float = 0.4 + 0.6 * (1.0 - k / 6.0)
+		draw_set_transform(p, 0.0, Vector2(inner.x * sc, inner.y * sc))
+		draw_circle(Vector2.ZERO, 1.0, Color(hot.r, hot.g, hot.b, a * (0.04 if kind == 3 else 0.09)))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw() -> void:
