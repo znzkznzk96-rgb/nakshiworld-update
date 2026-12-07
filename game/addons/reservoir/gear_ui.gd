@@ -12,6 +12,7 @@ var detach_rect := Rect2()
 var swap_rect := Rect2()
 var cand_rects: Array = []
 var last_draw := -100.0
+var big_cache := {}
 
 func reset() -> void:
 	slot = "";pick = ""
@@ -76,6 +77,17 @@ func icon_box(m, tex: Texture2D, center: Vector2, tint: Color = Color.WHITE, fix
 	var size := Vector2(w, tex.get_height()) * s
 	m._ui_texture_rect(tex, Rect2((center - size / 2).round(), size), false, tint)
 
+# 도트를 정수 배율로만 키워 깨지지 않게 한다(회전은 이 한 장을 그대로 돌린다).
+func big_rod(tex: Texture2D, limit: float) -> Texture2D:
+	var key: String = "%d:%d" % [tex.get_rid().get_id(), int(limit)]
+	if big_cache.has(key): return big_cache[key]
+	var img: Image = tex.get_image()
+	var k: int = maxi(1, floori(limit / maxf(img.get_width(), img.get_height())))
+	img.resize(img.get_width() * k, img.get_height() * k, Image.INTERPOLATE_NEAREST)
+	var out: Texture2D = ImageTexture.create_from_image(img)
+	big_cache[key] = out
+	return out
+
 func slot_icon(m, id: String) -> Texture2D:
 	if id == "rod": return m.V.rods[0]
 	if id == "bag": return m.V.tool_icons.get("bag3")
@@ -120,8 +132,10 @@ func draw(m, eq, r: Rect2) -> void:
 	# 낚싯대: 가운데에 크게
 	var rod: Dictionary = equipped(m, eq, "rod")
 	var box := Rect2(cx - 48, a.position.y + 4, 96, 96)
-	if not rod.is_empty(): m._ui_texture_rect(rod.icon, box)
-	else: m._ui_texture_rect(m.V.rods[0], box, false, Color(0.05, 0.12, 0.14, 0.55))
+	# 도트 한 장을 원래 크기 그대로, 손잡이 쪽을 축 삼아 살짝 흔들린다.
+	var tex: Texture2D = big_rod(rod.icon if not rod.is_empty() else m.V.rods[0], 88.0)
+	if rod.is_empty(): m._ui_texture_rect(tex, Rect2(box.get_center().round() - tex.get_size() / 2, tex.get_size()), false, Color(0.05, 0.12, 0.14, 0.55))
+	else: m.ui_commands.append(["rotated_texture", tex, box.get_center().round(), sin(m.ui_clock * 1.3) * 0.07])
 	slot_rects.append({"rect": box, "id": "rod"})
 	m._text(rod.name if not rod.is_empty() else "낚싯대 없음", Vector2(cx, a.position.y + 112), 10, Color("fff6dc"), true, 110)
 	if not rod.is_empty():
