@@ -25,6 +25,16 @@ func run() -> void:
 	m.V._act(m,"cleanall");MU.draw_confirm(m,600);MU.press_confirm(m,MU.rects.yes.get_center())
 	check(m.bag.size()==2 and m.bag.all(func(f):return int(f.grade)>=2),"only low grades cleaned")
 	check(m.souls>=souls+3,"shards granted")
+	# 유니크 이상 포함 스위치
+	m.V._act(m,"cleanhigh");check(MU.include_high,"switch turns on")
+	m.V._act(m,"cleanall");check(MU.pending_clean.n==2 and MU.pending_clean.high==2 and MU.pending_clean.kept==0,"include switch counts unique+ as targets")
+	MU.draw_confirm(m,600);MU.press_confirm(m,MU.rects.cancel.get_center());check(m.bag.size()==2,"cancel keeps unique+")
+	m.V._act(m,"tab:sell");check(not MU.include_high,"switch resets when tab changes");m.V._act(m,"tab:clean")
+	m.V._act(m,"cleanhigh");m.V._act(m,"cleanall");MU.draw_confirm(m,600);MU.press_confirm(m,MU.rects.yes.get_center())
+	check(m.bag.is_empty(),"unique+ cleaned when included")
+	m.bag=[]
+	for g in [0,1,2,3,0]: m.bag.append({"sp":1,"star":0,"grade":g,"w":0.01,"len":10.0,"price":100,"shoulder":false})
+	m.V._act(m,"tab:sell");m.V._act(m,"tab:clean");m.V._act(m,"cleanall");MU.draw_confirm(m,600);MU.press_confirm(m,MU.rects.yes.get_center())
 	m.V._act(m,"tab:sell");paint(m)
 	var gold:int=m.gold
 	m.V._act(m,"sell:0")

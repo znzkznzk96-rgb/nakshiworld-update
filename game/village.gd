@@ -527,7 +527,7 @@ func open_shop(m, k: String) -> void :
 	aqua_manage = false;aqua_page = 0;aqua_pick_page = 0;aqua_selected = -1;aqua_notice = ""
 	bundle_preview.legacy_dex=false;bundle_preview.selected=-1;bundle_preview.reward_open=false;bundle_preview.bulk_open=false;bundle_preview.bulk_plan=[];bundle_preview.just_claimed=false
 	aquarium.reset()
-	market_list.reset()
+	market_list.reset();preload("res://addons/reservoir/market_ui.gd").include_high=false
 	shop = k;tab = "sell";forge_tab = "rods";rod_page = mini(m.rod_owned+1,5) if k=="forge" else m.rod_lv;pick_slot = -1;m.play("ui", -8.0)
 	if k == "pet": _open_hut(m)
 
@@ -881,7 +881,7 @@ func _act(m, a: String) -> void :
 			if n not in [1, 10] or m.gold < n * m.region_shop.BAIT_PRICES[0]: return
 			m.gold -= n * m.region_shop.BAIT_PRICES[0];m.bait += n;m.play("ui")
 		"tab":
-			tab = k[1];market_list.reset()
+			tab = k[1];market_list.reset();preload("res://addons/reservoir/market_ui.gd").include_high=false
 		"sell":
 			var f: Dictionary = m.bag[n]
 			var old_gold: int=m.gold
@@ -891,11 +891,13 @@ func _act(m, a: String) -> void :
 			var old_gold: int=m.gold;var count: int=m.bag_items().size()
 			m.sell_all();preload("res://addons/reservoir/market_ui.gd").sold(self,m,a,old_gold,mini(5,count));return
 		"cleanall": preload("res://addons/reservoir/market_ui.gd").ask_clean(self,m);return
+		"cleanhigh":
+			preload("res://addons/reservoir/market_ui.gd").include_high=not preload("res://addons/reservoir/market_ui.gd").include_high;return
 		"cleanall_do":
 			var gained:=0;var cleaned:=0
 			for i in range(m.bag.size()-1,-1,-1):
 				var f: Dictionary=m.bag[i]
-				if int(f.grade)>=preload("res://addons/reservoir/market_ui.gd").PROTECT_GRADE: continue
+				if int(f.grade)>=preload("res://addons/reservoir/market_ui.gd").PROTECT_GRADE and not preload("res://addons/reservoir/market_ui.gd").include_high: continue
 				gained+=PetEffects.boost_int(soul_of(f), m.pet_fx("scale"), randf());m.bag.remove_at(i);cleaned+=1
 			if cleaned==0: return
 			m.souls+=gained;m.show_toast("%d마리 손질 · 비늘조각 +%d"%[cleaned,gained], Color("9fd8ff"));m.play("splash_s", -6.0)
