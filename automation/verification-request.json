@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "c28f3f69a4b2dfcee03cdd923905ace6cf5c7c54",
-  "reason": "v2.13 대장간 UI, 어혼 연출",
-  "requested_at": "2026-12-08T11:20:06.101541+00:00"
+  "source_before_request": "7fa9f72a6ffccb661020fb557728f757231d9601",
+  "reason": "v2.14 수족관 아이콘",
+  "requested_at": "2026-12-08T11:31:51.405265+00:00"
 }
