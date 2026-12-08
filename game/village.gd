@@ -585,6 +585,7 @@ func draw_shop(m, h: float) -> void :
 		var height:float=minf(desired,h-top-12)
 		r=Rect2(8,maxf(top,roundf((h-height)/2)),254,height)
 	commerce.feedback_rect=Rect2(r.position+Vector2(9,46),Vector2(r.size.x-18,18))
+	if shop=="up": commerce.feedback_rect.position.y=maxf(commerce.feedback_rect.position.y,m.top_y+143.0)   # 마을 원정 띠 아래에 둔다
 	active_style = shop_styles[shop].duplicate()
 	if restyled:
 		active_style.panel=m.sb_panel;active_style.card=m.sb_btn;active_style.ink=Color("382619")
