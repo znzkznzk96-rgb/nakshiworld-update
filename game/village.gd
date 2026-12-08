@@ -501,6 +501,7 @@ func draw_bottom(m, h: float) -> void :
 	m.draw_rect(Rect2(track.position + Vector2(camera_x / MAP_W * 246, 0), Vector2(270.0 / MAP_W * 246, 2)), Color("e0c58a"))
 
 func press(m, pos: Vector2) -> void :
+	if shop != "" and m.inventory.pouch.opened: m.inventory.pouch.press(m,pos);return
 	if shop != "": _shop_press(m, pos);return
 	if rects.get("go", Rect2()).has_point(pos): m.start_trans("spots");return
 	if m._menu_press(pos): return
@@ -611,8 +612,8 @@ func draw_shop(m, h: float) -> void :
 		var back:=Rect2(82,r.position.y+46,106,24)
 		m._ui_style_box(m.sb_btn,back);m._text("번들 보기",back.get_center()+Vector2(0,4),10,active_style.ink,true,92)
 		rects.rows.append([back,"bundles"])
-	elif not robot_shop and shop!="work" and shop!="up": m._text(GREET[shop], Vector2(135, r.position.y + 59), 9, active_style.ink, true, 232)
-	var y: float = r.position.y + (50 if robot_shop else 78)
+	elif not robot_shop and shop!="work" and shop!="up" and shop!="forge": m._text(GREET[shop], Vector2(135, r.position.y + 59), 9, active_style.ink, true, 232)
+	var y: float = r.position.y + (50 if robot_shop or shop=="forge" else 78)
 	match shop:
 		"up":
 			preload("res://addons/reservoir/fish_shop_ui.gd").draw(self,m,r);return
@@ -768,14 +769,14 @@ func _draw_hall(m,r,y:float)->void:
 
 func _draw_forge(m, r: Rect2, y: float) -> void :
 	if enhancement.busy():
-		enhancement.draw(self, m, r, y);return
+		enhancement.draw(self, m, r, y + 28);return
 	for i in 3:
 		var tr: Rect2 = Rect2(r.position.x + 14 + i * 75, y, 72, 25)
 		var selected: bool = (i == 0 and forge_tab == "rods") or (i == 1 and forge_tab == "upgrade") or (i == 2 and forge_tab == "robot")
 		preload("res://addons/reservoir/shop_restyle.gd").button(m,tr,["낚싯대", "강화", "포획 로봇"][i],selected,true)
 		rects.rows.append([tr, "forgetab:" + ["rods", "upgrade", "robot"][i]])
 	y += 31
-	if forge_tab=="robot": m.capture_robot.draw_shop(m,r,y);return
+	if forge_tab=="robot": m.capture_robot.draw_shop(m,r,y+3);return
 	if forge_tab == "rods":
 		preload("res://addons/reservoir/forge_layout.gd").new().draw_rods(self,m,r,y+3)
 		return
@@ -825,7 +826,9 @@ func _act(m, a: String) -> void :
 	var n = int(k[1]) if k.size() > 1 else 0
 	match k[0]:
 		"pouch_open":
-			preload("res://addons/reservoir/soul_pouch_shop.gd").open(self,m,n);return
+			var pi=m.inventory.pouch;pi.open(m);pouch_error=""
+			if not pi.open_count(m,n): pouch_error=pi.error;pi.opened=false
+			return
 		"soul_pouch":
 			var q: Dictionary=commerce.quote(self,m,a)
 			if q.is_empty() or m.gold<int(q.price): return

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "ab1742ee3adacb12f7941b02cf328361cb52bb35",
-  "reason": "v2.12 재검증: bundles_ui_preview 수정",
-  "requested_at": "2026-12-08T09:04:52.760297+00:00"
+  "source_before_request": "c28f3f69a4b2dfcee03cdd923905ace6cf5c7c54",
+  "reason": "v2.13 대장간 UI, 어혼 연출",
+  "requested_at": "2026-12-08T11:20:06.101541+00:00"
 }

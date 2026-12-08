@@ -11,12 +11,46 @@ func corners(m,r:Rect2):
  for p in [r.position,r.position+Vector2(r.size.x-6,0),r.position+Vector2(0,r.size.y-6),r.end-Vector2(6,6)]:
   m._ui_rect(Rect2(p,Vector2(6,1)),Color("64836a"))
   m._ui_rect(Rect2(p+Vector2(0 if p.x==r.position.x else 5,0),Vector2(1,6)),Color("64836a"))
-func rod(v,m,i:int,box:Rect2):
+func rod(v,m,i:int,box:Rect2,tint:Color=Color.WHITE):
  var t:Texture2D=load("res://art/shop_repair/rod_%d.png"%i)
  var sz:=t.get_size()*minf(box.size.x/t.get_width(),box.size.y/t.get_height())
- m._ui_texture_rect(t,Rect2((box.get_center()-sz/2).round(),sz.round()))
+ m._ui_texture_rect(t,Rect2((box.get_center()-sz/2).round(),sz.round()),false,tint)
 func button(m,r:Rect2,s:String):
  m._ui_style_box(m.sb_btn,r);label(m,s,r.get_center()+Vector2(0,4),10,Color("493421"),true,r.size.x-12)
+func chip(m,r:Rect2,s:String,fill:Color,ink:Color):
+ m._ui_rect(r,Color("1b1209"))
+ m._ui_rect(r.grow(-1),fill)
+ label(m,s,r.get_center()+Vector2(0,3),8,ink,true,r.size.x-4)
+func padlock(m,c:Vector2):
+ m._ui_rect(Rect2(c+Vector2(-3,-6),Vector2(6,1)),Color("6e5c49"))
+ m._ui_rect(Rect2(c+Vector2(-3,-5),Vector2(1,3)),Color("6e5c49"))
+ m._ui_rect(Rect2(c+Vector2(2,-5),Vector2(1,3)),Color("6e5c49"))
+ m._ui_rect(Rect2(c+Vector2(-4,-2),Vector2(8,6)),Color("8a7962"))
+ m._ui_rect(Rect2(c+Vector2(-1,0),Vector2(2,2)),Color("3b2c1f"))
+func check_mark(m,c:Vector2):
+ m._ui_circle(c,5.5,Color("0a4f55"))
+ m._ui_circle(c,4.5,Color("2fb7a8"))
+ for pt in [Vector2(-2,0),Vector2(-1,1),Vector2(0,0),Vector2(1,-1),Vector2(2,-2)]:
+  m._ui_rect(Rect2(c+pt,Vector2(1,1)),Color("ffffff"))
+ m._ui_rect(Rect2(c+Vector2(-2,1),Vector2(1,1)),Color("ffffff"))
+func exhibit(m,r:Rect2,workbench:bool):
+ var skin=preload("res://addons/reservoir/shop_restyle.gd")
+ if workbench:
+  m._ui_rect(r,Color("2a1a11"))
+  for n in 5:m._ui_rect(Rect2(r.position.x,r.position.y+8+n*floorf(r.size.y/5.0),r.size.x,1),Color(0,0,0,.28))
+  var cx:float=r.get_center().x
+  m._ui_polygon(PackedVector2Array([Vector2(cx-14,r.position.y+2),Vector2(cx+14,r.position.y+2),Vector2(cx+r.size.x*.34,r.end.y-2),Vector2(cx-r.size.x*.34,r.end.y-2)]),PackedColorArray([Color(1,.78,.4,.22),Color(1,.78,.4,.22),Color(1,.6,.25,.04),Color(1,.6,.25,.04)]))
+  m._ui_rect(r,Color("a9783a"),false,2.0)
+  m._ui_rect(r.grow(-2),Color("4a2f1c"),false,1.0)
+ else:
+  skin.frame(m,r,Color("07515b"),false,true)
+  var inner:=r.grow(-6)
+  m._ui_rect(inner,Color("0c3f4a"))
+  m._ui_rect(Rect2(inner.position.x,inner.position.y+inner.size.y*.55,inner.size.x,inner.size.y*.45),Color("0a3540"))
+  var cols:int=int(inner.size.x/18.0);var rows:int=int(inner.size.y/18.0)
+  for a in cols:
+   for b in rows:
+    m._ui_rect(Rect2(inner.position+Vector2(9+a*18+(9 if b%2==1 else 0),9+b*18),Vector2(2,2)),Color(1,1,1,.07))
 func draw_rods(v,m,r:Rect2,y:float):
  var skin=preload("res://addons/reservoir/shop_restyle.gd")
  var x:float=r.position.x+14;var w:float=226
@@ -25,91 +59,152 @@ func draw_rods(v,m,r:Rect2,y:float):
  var current:bool=selected==m.rod_lv and m.equipment.rod_equipped
  var locked:bool=not owned and selected>m.rod_owned+1
  var available:float=r.end.y-12-y
- var cell_h:float=minf(64,floorf((available-(44 if available<300 else 58 if available<340 else 72)-(38 if available<300 else 42 if available<340 else 50)-80)/2))
- var grid_h:float=14+cell_h*2+4
- var comparison_h:float=38 if available<300 else 42 if available<340 else 50
- var hero_h:float=44 if available<300 else 58 if available<340 else 72
- var hero:=Rect2(x,y,w,hero_h+comparison_h+5)
- skin.frame(m,hero,Color("07515b"),false,true)
- label(m,"사용 중인 장비" if current else "보유 장비" if owned else "잠긴 장비" if locked else "다음 장비",Vector2(x+9,y+16),9,Color("efd18b"),false,119)
- label(m,v.ROD_NAME[selected],Vector2(x+9,y+36),12,Color("fff0d1"),false,124)
- rod(v,m,selected,Rect2(x+137,y+7,76,hero_h-12))
+ var cell_h:float=76.0 if available>=340 else 62.0
+ var hero_h:float=clampf(available-(24+6+6+cell_h*2+4+6+34)-5,80,140)
+ var hero:=Rect2(x,y,w,hero_h)
+ exhibit(m,hero,false)
+ var big:float=minf(hero_h-32,104.0)
+ rod(v,m,selected,Rect2(hero.get_center().x-big/2,y+6,big,big),Color(.62,.62,.68,.9) if locked else Color.WHITE)
+ var can_buy:bool=not owned and not locked
+ var tag:String="사용 중" if current else "보유" if owned else "잠김" if locked else "구매 가능"
+ var tag_fill:Color=Color("2fb7a8") if current else Color("d9a93f") if owned else Color("8a8f92") if locked else Color("5fae62")
+ chip(m,Rect2(x+8,y+8,58,14),tag,tag_fill,Color("1b1209") if tag!="사용 중" else Color("ffffff"))
+ if locked:padlock(m,Vector2(x+w-14,y+16))
+ label(m,v.ROD_NAME[selected],Vector2(hero.get_center().x,y+hero_h-9),12,Color("fff0d1"),true,w-20)
  var current_power:float=m.FISHING_DIFFICULTY.base_reel_power(m.rod_lv,m.active_region)
  var selected_power:float=m.FISHING_DIFFICULTY.base_reel_power(selected,m.active_region)
- var cy:float=y+hero_h
- for i in 2:
-  var b:=Rect2(x+7+i*113,cy,99,comparison_h-5)
-  skin.frame(m,b,Color("fff0d1"),false,i==1)
-  label(m,("현재 "+["대나무","카본","원투","선상","심해","은하"][m.rod_lv]) if i==0 else "선택 장비",Vector2(b.get_center().x,b.position.y+13),9,Color("493421"),true,91)
-  label(m,"감는 힘 ×%.2f"%(current_power if i==0 else selected_power),Vector2(b.get_center().x,b.end.y-8),12,Color("08646b"),true,92)
- label(m,"→",Vector2(x+113,cy+comparison_h/2+3),10,Color("fff0d1"),true,12)
- y=hero.end.y+5
- label(m,"감는 힘이 클수록 대물이 수월해요",Vector2(x,y+10),8,Color("68533d"),false,225)
- y+=18
- label(m,"장비 선택",Vector2(x,y+10),9)
- label(m,"보유 %d / 6"%m.equipment.rods.size(),Vector2(x+w-42,y+10),9,Color("68533d"),true,80)
- y+=15
+ var cmp:=Rect2(x,hero.end.y+5,w,24)
+ skin.frame(m,cmp,Color("fff0d1"),false,false)
+ label(m,"감는 힘",Vector2(x+10,cmp.position.y+16),9,Color("68533d"))
+ if selected==m.rod_lv:
+  label(m,"×%.2f"%selected_power,Vector2(x+112,cmp.position.y+17),12,Color("08646b"),true,70)
+  label(m,"현재 장비",Vector2(x+184,cmp.position.y+16),9,Color("68533d"),true,60)
+ else:
+  var pct:int=roundi((selected_power/maxf(0.01,current_power)-1.0)*100.0)
+  label(m,"×%.2f"%current_power,Vector2(x+84,cmp.position.y+16),10,Color("68533d"),true,50)
+  label(m,"→",Vector2(x+112,cmp.position.y+16),10,Color("987145"),true,14)
+  label(m,"×%.2f"%selected_power,Vector2(x+144,cmp.position.y+17),12,Color("1f7a43") if pct>=0 else Color("a34a40"),true,52)
+  label(m,"%s%d%%"%["+" if pct>=0 else "",pct],Vector2(x+198,cmp.position.y+16),10,Color("1f7a43") if pct>=0 else Color("a34a40"),true,44)
+ y=cmp.end.y+6
  for i in 6:
-  var cr:=Rect2(x+(i%3)*76,y+floori(i/3.0)*cell_h,72,cell_h-3)
+  var cr:=Rect2(x+(i%3)*77,y+floori(i/3.0)*(cell_h+4),72,cell_h)
   var is_locked:bool=i not in m.equipment.rods and i>m.rod_owned+1
-  skin.frame(m,cr,Color("dfd1b7") if is_locked else Color("fff0d1"),false,i==selected)
-  if i==selected:
-   m._ui_rect(Rect2(cr.position+Vector2(3,3),Vector2(cr.size.x-6,1)),Color("e7b950"))
-  rod(v,m,i,Rect2(cr.position+Vector2(6,8),Vector2(29,cell_h-21)))
-  label(m,["대나무","카본","원투","선상","심해","은하"][i],cr.position+Vector2(49,cell_h/2-5),8,Color("493421"),true,30)
-  var status:String="사용중" if i==m.rod_lv and m.equipment.rod_equipped else "보유" if i in m.equipment.rods else "잠김" if is_locked else "선택" if i==selected else "구매"
-  label(m,status,cr.position+Vector2(49,cell_h/2+9),7,Color("08646b") if not is_locked else Color("8a7962"),true,30)
+  var is_owned:bool=i in m.equipment.rods
+  var is_current:bool=i==m.rod_lv and m.equipment.rod_equipped
+  skin.frame(m,cr,Color("dfd1b7") if is_locked else Color("fff0d1"),false,false)
+  var rs:float=cell_h-38.0
+  rod(v,m,i,Rect2(cr.position.x+(72-rs)/2,cr.position.y+5,rs,rs),Color(.6,.6,.64,.8) if is_locked else Color.WHITE)
+  label(m,["대나무","카본","원투","선상","심해","은하"][i],Vector2(cr.get_center().x,cr.end.y-23),9,Color("8a7962") if is_locked else Color("493421"),true,64)
+  label(m,"사용 중" if is_current else "보유" if is_owned else "잠김" if is_locked else "구매 가능",Vector2(cr.get_center().x,cr.end.y-11),8,Color("08646b") if is_current else Color("68533d") if is_owned else Color("8a7962") if is_locked else Color("1f7a43"),true,64)
+  if i==selected:m._ui_rect(cr.grow(-1),Color("e7b950"),false,2.0)
+  if is_current:check_mark(m,cr.position+Vector2(cr.size.x-11,11))
+  elif is_locked:padlock(m,cr.position+Vector2(cr.size.x-11,12))
   v.rects.rows.append([cr,"rodselect:%d"%i])
- y+=cell_h*2+5
- m._ui_texture_rect(m.icons.scale,Rect2(x,y+1,13,15))
- label(m,"보유 중" if owned else m.spots.price_text(v.ROD_COST[selected])+" 비늘",Vector2(x+17,y+13),10,Color("493421"),false,107)
- label(m,"보유 "+m.spots.price_text(m.gold) if current or owned else "현재의 ×%.1f"%(selected_power/maxf(0.01,current_power)),Vector2(x+17,y+27),8,Color("68533d") if current or owned else Color("08646b"),false,104)
- var caption:String="사용 중" if current else "장착하기" if owned else "잠김" if locked else "구매하기" if m.gold>=v.ROD_COST[selected] else "비늘 부족"
- var br:=Rect2(x+126,y,100,32)
- skin.button(m,br,caption,(owned and not current) or (not owned and not locked and m.gold>=v.ROD_COST[selected]))
- if owned and not current:v.rects.rows.append([br,"equip:%d"%selected])
- elif not owned and not locked and m.gold>=v.ROD_COST[selected]:v.rects.rows.append([br,"rod:%d"%selected])
+ y+=cell_h*2+4+6
+ var br:=Rect2(x,y,w,34)
+ var cost:int=v.ROD_COST[selected]
+ if can_buy:
+  var afford:bool=m.gold>=cost
+  skin.draw_art(m,"button" if afford else "card",br)
+  m._ui_texture_rect(m.icons.scale,Rect2(br.position.x+11,br.position.y+8,15,18))
+  label(m,m.spots.price_text(cost),Vector2(br.position.x+33,br.position.y+22),12,Color("fff0d1") if afford else Color("a34a40"),false,100)
+  label(m,"구매하기" if afford else "비늘 부족",Vector2(br.end.x-56,br.position.y+22),11,Color("fff0d1") if afford else Color("6e5c49"),true,90)
+  if afford:v.rects.rows.append([br,"rod:%d"%selected])
+ else:
+  var can_equip:bool=owned and not current
+  skin.button(m,br,"장착하기" if can_equip else "사용 중" if current else "앞 낚싯대를 먼저 구매해요",can_equip)
+  if can_equip:v.rects.rows.append([br,"equip:%d"%selected])
+func num(s:String)->int:
+ return int(s.replace("%","").replace("+",""))
+func delta_text(a:String,b:String)->String:
+ var d:int=num(b)-num(a)
+ return "%s%d%%"%["+" if d>=0 else "",d]
+func draw_track(m,x:float,y:float,w:float,lv:int,limit:int):
+ var gap:float=2.0;var nw:float=floorf((w-gap*(limit-1))/limit)
+ var x0:float=x+(w-(nw*limit+gap*(limit-1)))/2.0
+ for i in limit:
+  var nr:=Rect2(x0+i*(nw+gap),y,nw,14)
+  var done:bool=i<lv;var nxt:bool=i==lv and lv<limit
+  m._ui_rect(nr,Color("2a1a11"))
+  m._ui_rect(nr.grow(-1),Color("e7b950") if done else Color("2fb7a8") if nxt else Color("b8a68a"))
+  if nw>=14:label(m,str(i+1),nr.get_center()+Vector2(0,3),8,Color("3a2410") if done else Color("ffffff") if nxt else Color("7a6a54"),true,nw)
+  if nxt:m._ui_rect(nr,Color("fff0d1"),false,1.0)
 func draw_upgrade(v,m,r:Rect2,y:float):
- var e=v.enhancement
- var ri:int=m.rod_lv;var lv:int=m.forge_lv;var nxt:int=mini(lv+1,e.LIMIT[ri])
+ var e=v.enhancement;var skin=preload("res://addons/reservoir/shop_restyle.gd")
+ var ri:int=m.rod_lv;var lv:int=m.forge_lv;var limit:int=e.LIMIT[ri]
+ var maxed:bool=lv>=limit;var nxt:int=mini(lv+1,limit)
  var x:=r.position.x+14;var w:=226.0
- m._ui_style_box(v.active_style.card,Rect2(x,y,38,38))
- rod(v,m,ri,Rect2(x+3,y+3,32,32))
- label(m,v.ROD_NAME[ri],Vector2(x+45,y+13),12)
- badge(m,Rect2(x+45,y+20,67,17),"+%d → +%d" % [lv,nxt])
- label(m,"최대 +%d" % e.LIMIT[ri],Vector2(x+180,y+30),8,Color("75614d"))
- y+=43;line(m,x,y,w)
- m._ui_rect(Rect2(x+176,y+3,47,83),Color("e1e7d8"))
- label(m,"현재",Vector2(x+128,y+16),8,Color("75614d"),true)
- label(m,"강화 후",Vector2(x+198,y+16),8,Color("39715c"),true)
+ var available:float=r.end.y-12-y
+ var below:float=162.0 if maxed else (250.0 if e.risky(ri,lv) else 226.0)
+ var hero_h:float=clampf(available-below,60,170 if maxed else 150)
+ var hero:=Rect2(x,y,w,hero_h)
+ exhibit(m,hero,true)
+ var hm=v.tool_icons.hammer
+ m._ui_texture_rect(hm,Rect2(x+8,y+8,24,24),false,Color(1,1,1,.45))
+ var big:float=hero_h-32.0
+ rod(v,m,ri,Rect2(hero.get_center().x-big/2,y+6,big,big))
+ var nm:String=v.ROD_NAME[ri];var tv:String="+%d"%lv
+ var nw:float=m._text_w(nm,12);var vw:float=m._text_w(tv,15)
+ var sx:float=hero.get_center().x-(nw+8+vw)/2.0
+ label(m,nm,Vector2(sx,y+hero_h-9),12,Color("fff0d1"),false,nw+4)
+ label(m,tv,Vector2(sx+nw+8,y+hero_h-8),15,Color("ffd36b"),false,vw+4)
+ if maxed:chip(m,Rect2(x+w-52,y+8,44,14),"MAX",Color("e7b950"),Color("3a2410"))
+ y+=hero_h+6
+ draw_track(m,x,y,w,lv,limit)
+ y+=20
+ var labels_now:Array=m.FISHING_DIFFICULTY.upgrade_labels(lv,m.active_region)
+ var labels_next:Array=m.FISHING_DIFFICULTY.upgrade_labels(nxt,m.active_region)
+ var names:=["감기 성능","장력 증가","판매가"]
+ if maxed:
+  label(m,"최종 강화 효과",Vector2(x,y+12),10,Color("493421"))
+  y+=18
+  for i in 3:
+   var rr:=Rect2(x,y+i*28,w,25)
+   skin.frame(m,rr,Color("fff0d1"),false,false)
+   m._ui_texture_rect(v.tool_icons[["reel","line","scale"][i]],Rect2(x+8,y+i*28+5,15,15))
+   label(m,names[i],Vector2(x+30,y+i*28+17),10,Color("493421"),false,100)
+   label(m,labels_now[i],Vector2(x+w-44,y+i*28+18),13,Color("1f7a43"),true,70)
+  y+=3*28+4
+  var done:=Rect2(x,y,w,30)
+  skin.frame(m,done,Color("e0e5d5"),false,false)
+  check_mark(m,Vector2(x+20,y+15))
+  label(m,"최대 강화 완료",Vector2(x+w/2+8,y+19),12,Color("1f7a43"),true,w-50)
+  return
+ var hdr_y:float=y
+ label(m,"현재",Vector2(x+124,hdr_y+8),8,Color("75614d"),true)
+ label(m,"강화 후",Vector2(x+170,hdr_y+8),8,Color("39715c"),true)
+ y+=12
  for i in 3:
-  var yy:=y+36+i*23
-  var ico:Texture2D=v.tool_icons[["reel","line","scale"][i]]
-  m._ui_texture_rect(ico,Rect2(x+3,yy-12,14,14))
-  label(m,["감기 성능","장력 증가","판매가"][i],Vector2(x+23,yy),10)
-  label(m,m.FISHING_DIFFICULTY.upgrade_labels(lv,m.active_region)[i],Vector2(x+128,yy),11,Color("75614d"),true)
-  label(m,"→",Vector2(x+160,yy),9,Color("9b8468"),true)
-  label(m,m.FISHING_DIFFICULTY.upgrade_labels(nxt,m.active_region)[i],Vector2(x+198,yy),11,Color("39715c"),true)
- y+=92;line(m,x,y,w)
- if lv>=e.LIMIT[ri]:
-  label(m,"최고 강화 단계입니다",Vector2(135,y+30),11,Color("39715c"),true);return
- m._ui_rect(Rect2(x,y+4,w,22),Color("e4e7da"))
- label(m,"성공률",Vector2(x+5,y+18),10)
- label(m,"%d%%"%roundi(e.chance(ri,lv)*100),Vector2(x+68,y+19),14,Color("39715c"))
+  var rr:=Rect2(x,y+i*22,w,20)
+  if i%2==0:m._ui_rect(rr,Color(0.55,0.42,0.25,.10))
+  m._ui_texture_rect(v.tool_icons[["reel","line","scale"][i]],Rect2(x+4,y+i*22+3,14,14))
+  label(m,names[i],Vector2(x+23,y+i*22+14),10)
+  label(m,labels_now[i],Vector2(x+124,y+i*22+14),10,Color("75614d"),true,40)
+  label(m,"→",Vector2(x+146,y+i*22+13),9,Color("9b8468"),true,12)
+  label(m,labels_next[i],Vector2(x+170,y+i*22+14),11,Color("1f7a43"),true,42)
+  label(m,delta_text(labels_now[i],labels_next[i]),Vector2(x+208,y+i*22+14),9,Color("1f7a43"),true,32)
+ y+=3*22+4
  var risk:bool=e.risky(ri,lv)
- label(m,"실패 시 1단계 하락" if risk else "실패해도 단계 유지",Vector2(x+123,y+18),9,Color("a34a40") if risk else Color("75614d"),false,104)
- y+=32;line(m,x,y,w)
- m._ui_texture_rect(v.tool_icons.soul,Rect2(x+5,y+9,19,19))
- label(m,"비늘조각 %s"%m.spots.price_text(e.soul_cost(ri,lv)),Vector2(x+29,y+18),10)
- label(m,"보유 %s"%m.spots.price_text(m.souls),Vector2(x+29,y+32),8,Color("75614d"))
- m._ui_texture_rect(m.icons.scale,Rect2(x+120,y+9,16,18))
- label(m,"비늘 %s"%m.spots.price_text(e.cost(lv,ri)),Vector2(x+142,y+18),10)
- label(m,"보유 %s"%m.spots.price_text(m.gold),Vector2(x+142,y+32),8,Color("75614d"))
- y+=43
+ m._ui_rect(Rect2(x,y,w,20),Color("e4e7da"))
+ label(m,"성공률 %d%%"%roundi(e.chance(ri,lv)*100),Vector2(x+6,y+14),11,Color("39715c"),false,90)
+ label(m,"실패 시 1단계 하락" if risk else "실패해도 단계 유지",Vector2(x+w-66,y+14),9,Color("a34a40") if risk else Color("75614d"),true,120)
+ y+=24
+ var soul_need:int=e.soul_cost(ri,lv);var gold_need:int=e.cost(lv,ri)
+ for i in 2:
+  var cr:=Rect2(x+i*115,y,111,36)
+  var need:int=soul_need if i==0 else gold_need;var own:int=m.souls if i==0 else m.gold
+  skin.frame(m,cr,Color("fff0d1"),false,false)
+  if i==0:m._ui_texture_rect(v.tool_icons.soul,Rect2(cr.position.x+6,cr.position.y+8,20,20))
+  else:m._ui_texture_rect(m.icons.scale,Rect2(cr.position.x+8,cr.position.y+8,16,19))
+  label(m,("조각 " if i==0 else "비늘 ")+m.spots.price_text(need),Vector2(cr.position.x+30,cr.position.y+15),10,Color("493421") if own>=need else Color("a34a40"),false,78)
+  label(m,"보유 %s"%m.spots.price_text(own) if own>=need else "부족 %s"%m.spots.price_text(need-own),Vector2(cr.position.x+30,cr.position.y+28),8,Color("75614d") if own>=need else Color("a34a40"),false,78)
+ y+=40
  if risk:
-  e._button(v,m,Rect2(x,y,w,21),"보호권 %s · 보유 %d장"%["사용" if e.use_protection else "미사용",m.protection_tickets],"forge_protect",m.protection_tickets>0)
-  e._button(v,m,Rect2(x,y+25,108,26),"보호권 1진주","forge_ticket",m.pearl>=1)
- else:label(m,"현재 단계는 하락 보호권이 필요 없어요",Vector2(135,y+9),8,Color("75614d"),true,226)
- var can:bool=m.equipment.rod_equipped and m.gold>=e.cost(lv,ri) and m.souls>=e.soul_cost(ri,lv)
+  e._button(v,m,Rect2(x,y,146,20),"보호권 %s · 보유 %d장"%["사용" if e.use_protection else "미사용",m.protection_tickets],"forge_protect",m.protection_tickets>0)
+  e._button(v,m,Rect2(x+150,y,76,20),"보호권 1진주","forge_ticket",m.pearl>=1)
+  y+=24
+ var can:bool=m.equipment.rod_equipped and m.gold>=gold_need and m.souls>=soul_need
  var caption:String="강화하기" if can else ("낚싯대 미장착" if not m.equipment.rod_equipped else "재료 부족")
- e._button(v,m,Rect2(x+116 if risk else x,y+25 if risk else y+18,110 if risk else w,26),caption,"forge",can)
+ var br:=Rect2(x,y,w,30)
+ skin.button(m,br,caption,can)
+ if can:v.rects.rows.append([br,"forge"])
