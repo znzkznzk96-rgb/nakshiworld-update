@@ -16,6 +16,24 @@ const DAILY_REWARD := 3
 const DAILY_BONUS := 6
 const MAIN_SCALE := 0.5   # 메인 진주는 아래 표 값의 절반
 const DAILY_COUNT := 3
+const WEEKLY_REWARD := 10
+const WEEKLY_BONUS := 25
+const WEEKLY_COUNT := 4
+# 주간 후보(매주 월요일 0시에 새로 뽑는다). group이 같은 것은 한꺼번에 뽑히지 않는다.
+const WEEKLY_POOL := [
+	{"id": "wfish100", "title": "물고기 100마리 낚기", "group": "fish", "metric": "fish", "goal": 100},
+	{"id": "wfish200", "title": "물고기 200마리 낚기", "group": "fish", "metric": "fish", "goal": 200},
+	{"id": "wrare20", "title": "레어 이상 20마리", "group": "rare", "metric": "rare", "goal": 20},
+	{"id": "wrare40", "title": "레어 이상 40마리", "group": "rare", "metric": "rare", "goal": 40},
+	{"id": "wuni3", "title": "유니크 이상 3마리", "group": "uni", "metric": "uni", "goal": 3},
+	{"id": "wuni5", "title": "유니크 이상 5마리", "group": "uni", "metric": "uni", "goal": 5},
+	{"id": "wdex5", "title": "새 물고기 5종 등록", "group": "dex", "metric": "dex", "goal": 5, "need": "dex5"},
+	{"id": "wdex10", "title": "새 물고기 10종 등록", "group": "dex", "metric": "dex", "goal": 10, "need": "dex10"},
+	{"id": "wpull5", "title": "펫 5회 뽑기", "group": "pull", "metric": "pull", "goal": 5, "need": "pull5"},
+	{"id": "wpull10", "title": "펫 10회 뽑기", "group": "pull", "metric": "pull", "goal": 10, "need": "pull10"},
+	{"id": "wrun7", "title": "탐험 7번 출발하기", "group": "run", "metric": "run", "goal": 7, "need": "run"},
+	{"id": "wrun14", "title": "탐험 14번 출발하기", "group": "run", "metric": "run", "goal": 14, "need": "run"},
+]
 # 일일 후보. group이 같은 것은 한꺼번에 뽑히지 않는다. need: 지금 할 수 있는 사람에게만 나온다.
 const DAILY_POOL := [
 	{"id": "fish20", "title": "물고기 20마리 낚기", "group": "fish", "metric": "fish", "goal": 20},
@@ -34,6 +52,7 @@ var main_list: Array = []
 var claimed: Array = []
 var runs := 0
 var daily := {"d": "", "picks": [], "base": {}, "claimed": []}
+var weekly := {"w": "", "picks": [], "base": {}, "claimed": []}
 
 func _init() -> void:
 	main_list = _build_main()
@@ -68,6 +87,16 @@ func _build_main() -> Array:
 		for g in [2, 3]:
 			list.append({"id": "y%d_%d" % [r, g], "title": "%s 첫 %s" % [nm, GRADE_NAMES[g]], "kind": "spot_grade", "arg": r, "grade": g, "goal": 1, "pearl": _round([0, 0, 20, 30][g] * mult), "spot": r})
 	for q in list: q.pearl = maxi(1, roundi(int(q.pearl) * MAIN_SCALE))
+	# 낚시터별 추가분(보상은 기존보다 적게): 낚시 횟수 · 레어 도감
+	for r in 6:
+		var mult: float = MULT[r]
+		var nm: String = SHORT[r]
+		for step in [[100, 3], [300, 5], [1000, 8]]:
+			list.append({"id": "f%d_%d" % [r, step[0]], "title": "%s 물고기 %d마리" % [nm, step[0]], "kind": "spot_fish", "arg": r, "goal": step[0], "pearl": maxi(2, roundi(step[1] * mult)), "spot": r})
+		var total := _spot_size(r)
+		if total > 0:
+			for step in [[50, 4], [100, 8]]:
+				list.append({"id": "z%d_%d" % [r, step[0]], "title": "%s 레어 도감 %d%%" % [nm, step[0]], "kind": "spot_rare", "arg": r, "goal": maxi(1, ceili(total * step[0] / 100.0)), "pearl": maxi(2, roundi(step[1] * mult)), "spot": r})
 	return list
 
 # ── 오늘 날짜·일일 ─────────────────────────────────────────────
@@ -92,18 +121,21 @@ func metric(m, name: String) -> int:
 
 func _eligible(m, p: Dictionary) -> bool:
 	match str(p.get("need", "")):
-		"dex", "dex3":
+		"dex", "dex3", "dex5", "dex10":
 			var total := 0
 			for r in 6:
 				if r == 0 or m.region_shop.is_unlocked(r): total += _spot_size(r)
 			return total - m.DEX.size() >= int(p.goal)
 		"pull1": return m.pearl >= 10
 		"pull3": return m.pearl >= 30
+		"pull5": return m.pearl >= 50
+		"pull10": return m.pearl >= 100
 		"run": return m.expedition.data.soldiers.size() >= 3
 	return true
 
 ## 날짜가 바뀌었으면 오늘 과제를 새로 뽑는다(지금 할 수 있는 것만)
 func refresh(m) -> void:
+	_refresh_weekly(m)
 	if daily.d == today(): return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(today() + str(m.DEX.size()))
@@ -116,6 +148,61 @@ func refresh(m) -> void:
 	var base := {}
 	for k in ["fish", "rare", "uni", "dex", "pull", "run"]: base[k] = metric(m, k)
 	daily = {"d": today(), "picks": picks, "base": base, "claimed": []}
+
+## 이번 주 월요일 날짜(주간 묶음의 이름)
+func week_key() -> String:
+	var dow := (int(Time.get_date_dict_from_system().weekday) + 6) % 7   # 월요일 0
+	var base := Time.get_unix_time_from_datetime_string(today() + "T00:00:00")
+	return Time.get_date_string_from_unix_time(int(base) - dow * 86400)
+
+## 다음 월요일 0시까지 남은 초
+func weekly_remain() -> int:
+	var tm := Time.get_time_dict_from_system()
+	var dow := (int(Time.get_date_dict_from_system().weekday) + 6) % 7
+	return (6 - dow) * 86400 + 86400 - (int(tm.hour) * 3600 + int(tm.minute) * 60 + int(tm.second))
+
+func _refresh_weekly(m) -> void:
+	if weekly.w == week_key(): return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(week_key() + str(m.DEX.size()))
+	var pool: Array = WEEKLY_POOL.filter(func(p): return _eligible(m, p))
+	var picks: Array = [];var groups: Array = []
+	while picks.size() < WEEKLY_COUNT and not pool.is_empty():
+		var p: Dictionary = pool[rng.randi() % pool.size()]
+		picks.append(p.id);groups.append(p.group)
+		pool = pool.filter(func(x): return x.group not in groups)
+	var base := {}
+	for k in ["fish", "rare", "uni", "dex", "pull", "run"]: base[k] = metric(m, k)
+	weekly = {"w": week_key(), "picks": picks, "base": base, "claimed": []}
+
+func weekly_quest(id: String) -> Dictionary:
+	for p in WEEKLY_POOL:
+		if p.id == id: return p
+	return {}
+
+func weekly_rows(m) -> Array:
+	refresh(m)
+	var rows: Array = []
+	for id in weekly.picks:
+		var p: Dictionary = weekly_quest(id).duplicate()
+		p.id = "w:" + id;p.pearl = WEEKLY_REWARD;p.weekly = true
+		rows.append(p)
+	return rows
+
+func weekly_bonus_ready() -> bool:
+	return not weekly.picks.is_empty() and weekly.claimed.size() >= weekly.picks.size()
+
+func weekly_total() -> int:
+	return 0 if weekly.picks.is_empty() else weekly.picks.size() * WEEKLY_REWARD + WEEKLY_BONUS
+
+func weekly_earned() -> int:
+	return weekly.claimed.size() * WEEKLY_REWARD + (WEEKLY_BONUS if weekly_bonus_ready() else 0)
+
+func weekly_done_count(m) -> int:
+	var n := 0
+	for q in weekly_rows(m):
+		if done(m, q): n += 1
+	return n
 
 func daily_quest(id: String) -> Dictionary:
 	for p in DAILY_POOL:
@@ -141,6 +228,11 @@ func quest(id: String) -> Dictionary:
 		if p.is_empty(): return {}
 		p = p.duplicate();p.id = id;p.pearl = DAILY_REWARD;p.daily = true
 		return p
+	if id.begins_with("w:"):
+		var w := weekly_quest(id.substr(2))
+		if w.is_empty(): return {}
+		w = w.duplicate();w.id = id;w.pearl = WEEKLY_REWARD;w.weekly = true
+		return w
 	for q in main_list:
 		if q.id == id: return q
 	return {}
@@ -148,7 +240,7 @@ func quest(id: String) -> Dictionary:
 func _spot_unlocked(m, r: int) -> bool: return r == 0 or m.region_shop.is_unlocked(r)
 
 func visible(m, q: Dictionary) -> bool:
-	if q.get("daily", false): return true
+	if q.get("daily", false) or q.get("weekly", false): return true
 	var r := int(q.get("spot", -1))
 	if r >= 0:
 		if q.get("show_before", false): return _spot_unlocked(m, r - 1)
@@ -159,6 +251,8 @@ func visible(m, q: Dictionary) -> bool:
 func value(m, q: Dictionary) -> int:
 	if q.get("daily", false):
 		return maxi(0, metric(m, str(q.metric)) - int(daily.base.get(str(q.metric), 0)))
+	if q.get("weekly", false):
+		return maxi(0, metric(m, str(q.metric)) - int(weekly.base.get(str(q.metric), 0)))
 	match str(q.kind):
 		"grade":
 			return 1 if _counts_sum_grade(m, int(q.arg), "") > 0 else 0
@@ -169,6 +263,8 @@ func value(m, q: Dictionary) -> int:
 			for sp in range(int(q.arg) * FISH_PER_SPOT, int(q.arg) * FISH_PER_SPOT + _spot_size(int(q.arg))):
 				if m.DEX.has(CATALOG.key(sp)): n += 1
 			return n
+		"spot_fish": return _spot_catches(m, int(q.arg))
+		"spot_rare": return _spot_rare_species(m, int(q.arg))
 		"part": return 1 if m.region_shop.part_key(int(q.arg), int(q.slot)) in m.parts_owned else 0
 		"spot": return 1 if m.region_shop.is_unlocked(int(q.arg)) else 0
 		"pulls":
@@ -188,6 +284,25 @@ func value(m, q: Dictionary) -> int:
 			return 0
 	return 0
 
+func _spot_catches(m, r: int) -> int:
+	var n := 0
+	for k in m.catch_counts:
+		var counts = m.catch_counts[k]
+		if str(k).begins_with("r%d:" % r) and counts is Array:
+			for g in mini(5, counts.size()): n += int(counts[g])
+	return n
+
+## 레어 이상으로 한 번이라도 낚은 종 수
+func _spot_rare_species(m, r: int) -> int:
+	var n := 0
+	for k in m.catch_counts:
+		var counts = m.catch_counts[k]
+		if not (str(k).begins_with("r%d:" % r) and counts is Array): continue
+		for g in range(1, mini(5, counts.size())):
+			if int(counts[g]) > 0:
+				n += 1;break
+	return n
+
 func _counts_sum_grade(m, grade: int, prefix: String) -> int:
 	var n := 0
 	for k in m.catch_counts:
@@ -197,6 +312,7 @@ func _counts_sum_grade(m, grade: int, prefix: String) -> int:
 
 func done(m, q: Dictionary) -> bool: return value(m, q) >= int(q.goal)
 func is_claimed(id: String) -> bool:
+	if id.begins_with("w:"): return id.substr(2) in weekly.claimed
 	return (id.substr(2) in daily.claimed) if id.begins_with("d:") else id in claimed
 func can_claim(m, q: Dictionary) -> bool: return not is_claimed(q.id) and done(m, q)
 
@@ -212,7 +328,13 @@ func claimable_main(m) -> int:
 		if visible(m, q) and can_claim(m, q): n += 1
 	return n
 
-func claimable(m) -> int: return claimable_daily(m) + claimable_main(m)
+func claimable_weekly(m) -> int:
+	var n := 0
+	for q in weekly_rows(m):
+		if can_claim(m, q): n += 1
+	return n
+
+func claimable(m) -> int: return claimable_daily(m) + claimable_weekly(m) + claimable_main(m)
 
 ## 받을 수 있는 것 → 진행 중 → 받은 것 순서
 func main_ordered(m) -> Array:
@@ -233,20 +355,24 @@ func claim(m, id: String) -> bool:
 	if q.is_empty() or not can_claim(m, q): return false
 	var pearl_before: int = m.pearl;var pouch_before: int = m.expedition.data.pouches
 	var daily_before: Dictionary = daily.duplicate(true)
+	var weekly_before: Dictionary = weekly.duplicate(true)
 	m.pearl += int(q.pearl)
 	m.expedition.data.pouches += int(q.get("pouch", 0))
 	if q.get("daily", false):
 		daily.claimed.append(id.substr(2))
 		if daily_bonus_ready(): m.pearl += DAILY_BONUS
+	elif q.get("weekly", false):
+		weekly.claimed.append(id.substr(2))
+		if weekly_bonus_ready(): m.pearl += WEEKLY_BONUS
 	else: claimed.append(id)
 	if m._save_game(): return true
-	m.pearl = pearl_before;m.expedition.data.pouches = pouch_before;daily = daily_before
+	m.pearl = pearl_before;m.expedition.data.pouches = pouch_before;daily = daily_before;weekly = weekly_before
 	claimed.erase(id)
 	return false
 
 func claim_all(m) -> int:
 	var n := 0
-	for q in daily_rows(m) + main_list:
+	for q in daily_rows(m) + weekly_rows(m) + main_list:
 		if visible(m, q) and can_claim(m, q) and claim(m, q.id): n += 1
 	return n
 
@@ -256,10 +382,10 @@ const CATEGORY_NAMES := ["전체", "낚시", "성장", "탐험", "수집"]
 ## 메인 과제를 화면 분류로: 1 낚시 · 2 성장 · 3 탐험 · 4 수집
 func category(q: Dictionary) -> int:
 	match str(q.get("kind", "")):
-		"grade", "spot_grade": return 1
+		"grade", "spot_grade", "spot_fish": return 1
 		"part", "spot", "soldiers", "aqua": return 2
 		"round": return 3
-		"pulls", "pets", "spot_dex": return 4
+		"pulls", "pets", "spot_dex", "spot_rare": return 4
 	return 0
 
 func daily_total() -> int:
@@ -276,12 +402,15 @@ func daily_done_count(m) -> int:
 
 ## 목록의 받을 수 있는 보상을 합산한다. 일일을 모두 받으면 따라오는 보너스도 센다.
 func preview(m, list: Array) -> Dictionary:
-	var n := 0;var pearl := 0;var pouch := 0;var d := 0
+	var n := 0;var pearl := 0;var pouch := 0;var d := 0;var w := 0
 	for q in list:
 		if not can_claim(m, q): continue
 		n += 1;pearl += int(q.pearl);pouch += int(q.get("pouch", 0))
 		if q.get("daily", false): d += 1
-	var bonus := DAILY_BONUS if d > 0 and not daily_bonus_ready() and daily.claimed.size() + d >= daily.picks.size() else 0
+		elif q.get("weekly", false): w += 1
+	var bonus := 0
+	if d > 0 and not daily_bonus_ready() and daily.claimed.size() + d >= daily.picks.size(): bonus += DAILY_BONUS
+	if w > 0 and not weekly_bonus_ready() and weekly.claimed.size() + w >= weekly.picks.size(): bonus += WEEKLY_BONUS
 	return {"n": n, "pearl": pearl + bonus, "pouch": pouch, "bonus": bonus}
 
 func main_stats(m) -> Dictionary:
@@ -290,13 +419,16 @@ func main_stats(m) -> Dictionary:
 		if is_claimed(q.id) or done(m, q): got += 1
 	return {"done": got, "total": main_list.size(), "ready": claimable_main(m)}
 
-func serialize() -> Dictionary: return {"claimed": claimed, "daily": daily, "runs": runs}
+func serialize() -> Dictionary: return {"claimed": claimed, "daily": daily, "weekly": weekly, "runs": runs}
 
 func restore(d) -> void:
-	claimed = [];daily = {"d": "", "picks": [], "base": {}, "claimed": []};runs = 0
+	claimed = [];daily = {"d": "", "picks": [], "base": {}, "claimed": []};weekly = {"w": "", "picks": [], "base": {}, "claimed": []};runs = 0
 	if not d is Dictionary: return
 	claimed = (d.get("claimed", []) as Array).map(func(x): return str(x))
 	runs = maxi(0, int(d.get("runs", 0)))
 	var dd = d.get("daily", {})
 	if dd is Dictionary and str(dd.get("d", "")) != "":
 		daily = {"d": str(dd.d), "picks": (dd.get("picks", []) as Array).map(func(x): return str(x)), "base": dd.get("base", {}), "claimed": (dd.get("claimed", []) as Array).map(func(x): return str(x))}
+	var ww = d.get("weekly", {})
+	if ww is Dictionary and str(ww.get("w", "")) != "":
+		weekly = {"w": str(ww.w), "picks": (ww.get("picks", []) as Array).map(func(x): return str(x)), "base": ww.get("base", {}), "claimed": (ww.get("claimed", []) as Array).map(func(x): return str(x))}

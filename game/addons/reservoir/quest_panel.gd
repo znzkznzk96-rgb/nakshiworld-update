@@ -2,7 +2,7 @@ extends RefCounted
 # 퀘스트 창: 일일(날마다 3개)과 메인(낚시터·탐험 단계가 열릴수록 늘어나는 과제). 가이드 버튼 옆에서 연다.
 var quests = preload("res://addons/reservoir/quests.gd").new()
 var opened := false
-var tab := 0   # 0 일일 · 1 메인
+var tab := 0   # 0 일일 · 1 주간 · 2 메인
 var page := 0   # 예전 페이지 방식 호환용(쓰지 않는다)
 var filter := 0   # 메인 분류 0 전체 · 1 낚시 · 2 성장 · 3 탐험 · 4 수집
 var show_done := false   # 메인: 받은 기록 펼치기
@@ -18,7 +18,8 @@ var claim_t := {}   # 과제 id → 받은 시각
 var floats: Array = []
 var chest_t0 := -10.0
 var spark_t0 := -10.0
-var _all_done := false
+var chest_tab := 0   # 상자가 열린 탭(그 탭에서만 연출)
+var _all_done := {}
 var _last_t := -10.0
 var _dt := 0.0
 # 목록 끌기
@@ -72,6 +73,8 @@ func icon_for(m, q: Dictionary) -> Texture2D:
 		"grade": return quest_icon(grades[clampi(int(q.arg), 0, 4)])
 		"spot_grade": return quest_icon(grades[clampi(int(q.grade), 0, 4)])
 		"fish", "aqua": return quest_icon("aqua" if kind == "aqua" else "fish")
+		"spot_fish": return quest_icon("fish")
+		"spot_rare": return quest_icon("rare")
 		"rare": return quest_icon("rare")
 		"uni": return quest_icon("unique")
 		"part": return m.icons[["float", "hook", "line", "reel"][clampi(int(q.slot), 0, 3)]]
@@ -143,7 +146,7 @@ func _plate(m, q: Dictionary, pl: Rect2, got: bool, ready: bool, clip: Rect2) ->
 	var tint := Color(1, 1, 1, 0.5) if got and pop == 1.0 else Color.WHITE
 	var pearl_t: Texture2D = m.icons.pearl_s
 	var has_pouch := int(q.get("pouch", 0)) > 0
-	var top := pl.position.y
+	var top := pl.position.y + (pl.size.y - 40.0) / 2.0
 	var label := "받기" if ready else ("완료" if got else "")
 	var shift := 0.0 if label != "" else 5.0
 	var ptxt := "+%d" % int(q.pearl)
@@ -167,7 +170,7 @@ func _plate(m, q: Dictionary, pl: Rect2, got: bool, ready: bool, clip: Rect2) ->
 		m._ui_texture_rect(tex("res://art/items/soul_pouch_brown.png"), Rect2((Vector2(x2 + 6.5, top + 22 + shift) - Vector2(s2, s2) / 2).round(), Vector2(s2, s2)), false, tint)
 		m._text(qtxt, Vector2(x2 + 16, top + 26 + shift), 10, ink, false, 40)
 	if label != "":
-		m._text(label, Vector2(pl.get_center().x, top + (35 if not has_pouch else 37)), 9 if not has_pouch else 8, Color("ffe08a") if ready else Color("5f8a50"), true, 44)
+		m._text(label, Vector2(pl.get_center().x, top + (35 if not has_pouch else 37) - (2.0 if pl.size.y < 40.0 else 0.0)), 9 if not has_pouch else 8, Color("ffe08a") if ready else Color("5f8a50"), true, 44)
 	if ready:
 		var hit := pl.grow(4)
 		if clip.has_area(): hit = hit.intersection(clip)
@@ -197,7 +200,9 @@ func _draw_row(m, q: Dictionary, row: Rect2, clip: Rect2) -> void:
 	m._ui_rect(row, border)
 	m._ui_rect(Rect2(row.position + Vector2(1, 1), row.size - Vector2(2, 2)), fill)
 	# 아이콘: 청회색 양피지 받침. 중요한 낚시 업적은 받침 테두리에만 등급색
-	var ib := Rect2(row.position + Vector2(5, 5), Vector2(36, 36))
+	var cyr := row.size.y / 2.0
+	var isz := minf(36.0, row.size.y - 10.0)
+	var ib := Rect2(row.position + Vector2(5, cyr - isz / 2), Vector2(isz, isz))
 	var acc = _accent(q, t)
 	var bw := 1 if acc == null else 2
 	m._ui_rect(ib, Color("bdb9a4") if acc == null else acc)
@@ -206,11 +211,11 @@ func _draw_row(m, q: Dictionary, row: Rect2, clip: Rect2) -> void:
 	var pl := Rect2(row.position.x + row.size.x - 52, row.position.y + 3, 48, row.size.y - 6)
 	var tx := row.position.x + 47
 	var title := _ellipsis(m, str(q.title), 10, pl.position.x - 4 - tx - (11 if ready or got else 0))
-	m._text(title, Vector2(tx, row.position.y + 18), 10, Color("6d6450") if got else INK, false, 130)
+	m._text(title, Vector2(tx, row.position.y + cyr - 5), 10, Color("6d6450") if got else INK, false, 130)
 	if ready or got:
-		_check(m, Vector2(tx + m._text_w(title, 10) + 3, row.position.y + 10), Color("1f9d94") if ready else Color("3c8a4a"))
-	_gauge(m, Rect2(tx, row.position.y + 26, 78, 9), cur, cur >= 1.0)
-	m._text("%d/%d" % [goal if got else value, goal], Vector2(tx + 82, row.position.y + 35), 9, Color("6d6450") if got else INK, false, 40)
+		_check(m, Vector2(tx + m._text_w(title, 10) + 3, row.position.y + cyr - 13), Color("1f9d94") if ready else Color("3c8a4a"))
+	_gauge(m, Rect2(tx, row.position.y + cyr + 3, 78, 9), cur, cur >= 1.0)
+	m._text("%d/%d" % [goal if got else value, goal], Vector2(tx + 82, row.position.y + cyr + 12), 9, Color("6d6450") if got else INK, false, 40)
 	_plate(m, q, pl, got, ready, clip)
 	if pop_age >= 0.0 and pop_age < 0.7:
 		for i in 4:
@@ -224,19 +229,21 @@ func _band(m, b: Rect2) -> void:
 	m._ui_rect(Rect2(b.position + Vector2(1, 1), Vector2(b.size.x - 2, 1)), Color("1b8a8a"))
 
 func _reset_text() -> String:
-	var tm := Time.get_time_dict_from_system()
-	var rem := 86400 - (int(tm.hour) * 3600 + int(tm.minute) * 60 + int(tm.second))
-	var hrs := rem / 3600
+	var rem: int = quests.weekly_remain() if tab == 1 else 86400 - (int(Time.get_time_dict_from_system().hour) * 3600 + int(Time.get_time_dict_from_system().minute) * 60 + int(Time.get_time_dict_from_system().second))
+	var days := rem / 86400
+	var hrs := (rem % 86400) / 3600
 	var mins := (rem % 3600) / 60
+	if days > 0: return "갱신 %d일 %d시간 후" % [days, hrs]
 	return "갱신 %d시간 %d분 후" % [hrs, mins] if hrs > 0 else "갱신 %d분 후" % maxi(1, mins)
 
 func _summary_daily(m, b: Rect2, list: Array) -> void:
 	_band(m, b)
-	var total: int = quests.daily_total()
-	var earned: int = quests.daily_earned()
+	var weekly := tab == 1
+	var total: int = quests.weekly_total() if weekly else quests.daily_total()
+	var earned: int = quests.weekly_earned() if weekly else quests.daily_earned()
 	m._ui_texture_rect(m.icons.pearl_s, Rect2(b.position + Vector2(7, 5), Vector2(10, 10)), false)
-	m._text("오늘의 진주 %d / %d" % [earned, total], Vector2(b.position.x + 22, b.position.y + 15), 10, CREAM, false, 120)
-	var dn := "임무 달성 %d / %d" % [quests.daily_done_count(m), list.size()]
+	m._text("%s %d / %d" % ["이번 주 진주" if weekly else "오늘의 진주", earned, total], Vector2(b.position.x + 22, b.position.y + 15), 10, CREAM, false, 120)
+	var dn := "임무 달성 %d / %d" % [quests.weekly_done_count(m) if weekly else quests.daily_done_count(m), list.size()]
 	m._text(dn, Vector2(b.end.x - 8 - m._text_w(dn, 9), b.position.y + 15), 9, Color("c8efe8"), false, 100)
 	_gauge(m, Rect2(b.position + Vector2(8, 24), Vector2(108, 8)), float(earned) / maxf(1.0, total), earned >= total and total > 0)
 	var rt := _reset_text()
@@ -253,29 +260,31 @@ func _lock(m, c: Vector2) -> void:
 
 func _chest_frame(t: float, open: bool) -> int:
 	var age := t - chest_t0
-	if age >= 0.0 and age < 0.8: return [1, 2, 3, 4, 5, 6, 7, 4][mini(int(age / 0.1), 7)]
+	if chest_tab == tab and age >= 0.0 and age < 0.8: return [1, 2, 3, 4, 5, 6, 7, 4][mini(int(age / 0.1), 7)]
 	return 4 if open else 0
 
-## 일일 완주 보상: 단계 노드가 이어지다 보물상자로 끝난다
+## 완주 보상: 단계 노드가 이어지다 보물상자로 끝난다(주간은 낮은 칸)
 func _draw_chest(m, a: Rect2, list: Array) -> void:
 	var t: float = m.ui_clock
-	var n: int = maxi(1, quests.daily.picks.size())
-	var done_n: int = mini(n, quests.daily_done_count(m))
-	var open: bool = quests.daily_bonus_ready()
-	var all_done: bool = done_n >= n and not quests.daily.picks.is_empty()
-	if all_done and not _all_done: spark_t0 = t
-	_all_done = all_done
+	var weekly := tab == 1
+	var picks: Array = quests.weekly.picks if weekly else quests.daily.picks
+	var n: int = maxi(1, picks.size())
+	var done_n: int = mini(n, quests.weekly_done_count(m) if weekly else quests.daily_done_count(m))
+	var open: bool = quests.weekly_bonus_ready() if weekly else quests.daily_bonus_ready()
+	var bonus: int = quests.WEEKLY_BONUS if weekly else quests.DAILY_BONUS
+	var all_done: bool = done_n >= n and not picks.is_empty()
+	if all_done and not _all_done.get(tab, false): spark_t0 = t
+	_all_done[tab] = all_done
 	var gold_edge: bool = all_done and not open
 	m._ui_rect(a, Color("e0a93c").lerp(Color("fff0a8"), 0.5 + 0.5 * sin(t * 4.0)) if gold_edge else Color("9a7646"))
 	m._ui_rect(a.grow(-1), Color("e4ecc8") if open else Color("f6e8c8"))
-	m._text("일일 완주 보너스", Vector2(a.position.x + 10, a.position.y + 16), 10, INK, false, 110)
+	m._text("주간 완주 보너스" if weekly else "일일 완주 보너스", Vector2(a.position.x + 10, a.position.y + 16), 10, INK, false, 110)
 	var hint := "받음" if open else ("모두 받으면 열려요" if all_done else "%d / %d" % [done_n, n])
 	m._text(hint, Vector2(a.end.x - 10 - m._text_w(hint, 9), a.position.y + 15), 9, Color("3c8a4a") if open else (Color("a8681a") if all_done else Color("6d6450")), false, 110)
 	var x0 := a.position.x + 26.0
 	var x1 := a.end.x - 36.0
 	var step := (x1 - x0) / n
-	var cy := a.position.y + 40.0
-	# 연결선(왼쪽부터 금색으로 채워짐)
+	var cy := a.position.y + (36.0 if weekly else 40.0)
 	for k in n:
 		var from: float = x0 + k * step + 10
 		var to: float = x0 + (k + 1) * step - (19 if k == n - 1 else 10)
@@ -294,24 +303,28 @@ func _draw_chest(m, a: Rect2, list: Array) -> void:
 		m._ui_rect(Rect2(c.x - 7, c.y - 5, 14, 10), col)
 		if on: _check(m, c + Vector2(-4, -4), Color.WHITE)
 		else: m._text("%d" % (k + 1), c + Vector2(0, 4), 9, Color("f3e8d0"), true, 12)
-		m._text("%d단계" % (k + 1), Vector2(c.x, a.position.y + 62), 8, INK if on else Color("8a7658"), true, 36)
+		if not weekly: m._text("%d단계" % (k + 1), Vector2(c.x, a.position.y + 62), 8, INK if on else Color("8a7658"), true, 36)
 	var cc := Vector2(a.end.x - 34.0, cy)
 	var frame_i := _chest_frame(t, open)
-	var chest_rect := Rect2(cc - Vector2(16, 20), Vector2(32, 32))
+	var chest_rect := Rect2(cc - Vector2(16, 20 if not weekly else 18), Vector2(32, 32))
 	m._ui_texture_rect(frame("res://art/pet_hut/prop_chest.png", frame_i), chest_rect, false, Color.WHITE if open or frame_i > 0 else Color(0.66, 0.62, 0.6))
 	if not open and not all_done: _lock(m, cc + Vector2(5, 3))
 	if gold_edge:
 		m._ui_rect(chest_rect.grow(1), Color(1.0, 0.85, 0.35, 0.5 + 0.4 * sin(t * 6.0)), false, 1.0)
-	if open:
+	if weekly:
+		if not open:
+			m._ui_texture_rect(m.icons.pearl_s, Rect2(a.position.x + 100, a.position.y + 7, 10, 10), false)
+			m._text("+%d" % bonus, Vector2(a.position.x + 113, a.position.y + 16), 10, INK, false, 30)
+	elif open:
 		m._text("완주!", Vector2(cc.x, a.position.y + 64), 9, Color("3c8a4a"), true, 40)
 	else:
 		m._ui_texture_rect(m.icons.pearl_s, Rect2(cc.x - 17, a.position.y + 55, 10, 10), false)
-		m._text("+%d" % quests.DAILY_BONUS, Vector2(cc.x - 4, a.position.y + 64), 10, INK, false, 30)
+		m._text("+%d" % bonus, Vector2(cc.x - 4, a.position.y + 64), 10, INK, false, 30)
 	var sa := t - spark_t0
 	if sa >= 0.0 and sa < 0.9:
 		for i in 5: _spark(m, cc + [Vector2(-18, -18), Vector2(17, -15), Vector2(-14, 12), Vector2(18, 10), Vector2(0, -23)][i], (sa - i * 0.09) / 0.45)
 	var oa := t - chest_t0
-	if oa >= 0.0 and oa < 1.0:
+	if chest_tab == tab and oa >= 0.0 and oa < 1.0:
 		for i in 6: _spark(m, cc + [Vector2(-20, -8), Vector2(19, -10), Vector2(-9, -22), Vector2(10, -22), Vector2(-17, 12), Vector2(17, 13)][i], (oa - 0.15 - i * 0.07) / 0.5)
 
 func _footer(m, r: Rect2, list: Array) -> void:
@@ -431,7 +444,7 @@ func draw(m, h: float) -> void:
 	var fresh: bool = t - _last_t > 0.4
 	_dt = 0.016 if fresh else clampf(t - _last_t, 0.0, 0.1)
 	_last_t = t
-	var ph := minf(392.0, h - 72.0)
+	var ph := minf(404.0, h - 72.0)
 	var r := Rect2(13, maxf(8, (h - ph) / 2), 244, ph)
 	m.text_items = m.text_items.filter(func(it): return it[1].y < m.top_y + 35)
 	m._ui_rect(Rect2(-m.ox, 0, m.VW + 2 * m.ox, h), Color(0.015, 0.025, 0.04, 0.86))
@@ -441,10 +454,10 @@ func draw(m, h: float) -> void:
 	var close := Rect2(r.end.x - 36, r.position.y + 11, 22, 23)
 	m._ui_texture(m.icons.close, close.position)
 	rects = {"close": close.grow(3), "tabs": [], "claims": []}
-	var counts := [quests.claimable_daily(m), quests.claimable_main(m)]
-	for i in 2:
-		var tb := Rect2(r.position.x + 10 + i * 114, r.position.y + 47, 110, 22)
-		preload("res://addons/reservoir/shop_restyle.gd").button(m, tb, ["일일", "메인"][i], i == tab)
+	var counts := [quests.claimable_daily(m), quests.claimable_weekly(m), quests.claimable_main(m)]
+	for i in 3:
+		var tb := Rect2(r.position.x + 10 + i * 76, r.position.y + 47, 72, 22)
+		preload("res://addons/reservoir/shop_restyle.gd").button(m, tb, ["일일", "주간", "메인"][i], i == tab)
 		rects.tabs.append(tb)
 		if counts[i] > 0:
 			m._ui_rect(Rect2(tb.end.x - 9, tb.position.y - 3, 9, 9), Color("5a1f18"))
@@ -456,6 +469,13 @@ func draw(m, h: float) -> void:
 		for i in list.size(): _draw_row(m, list[i], Rect2(r.position.x + 10, r.position.y + 120 + i * 50, 224, 46), Rect2())
 		if list.is_empty(): m._text("지금 할 수 있는 퀘스트가 없어요", Vector2(135, r.position.y + 170), 12, Color("796b58"), true, 220)
 		_draw_chest(m, Rect2(r.position.x + 10, r.end.y - 124, 224, 76), list)
+		_footer(m, r, list)
+	elif tab == 1:
+		var list: Array = rows(m)
+		_summary_daily(m, Rect2(r.position.x + 10, r.position.y + 75, 224, 40), list)
+		for i in list.size(): _draw_row(m, list[i], Rect2(r.position.x + 10, r.position.y + 120 + i * 46, 224, 42), Rect2())
+		if list.is_empty(): m._text("지금 할 수 있는 퀘스트가 없어요", Vector2(135, r.position.y + 170), 12, Color("796b58"), true, 220)
+		_draw_chest(m, Rect2(r.position.x + 10, r.end.y - 102, 224, 56), list)
 		_footer(m, r, list)
 	else:
 		_draw_main(m, r)
@@ -470,10 +490,11 @@ func draw(m, h: float) -> void:
 	floats = keep
 
 func rows(m) -> Array:
-	return quests.daily_rows(m) if tab == 0 else _main_entries(m).rows
+	if tab == 0: return quests.daily_rows(m)
+	return quests.weekly_rows(m) if tab == 1 else _main_entries(m).rows
 
 # ── 입력 ───────────────────────────────────────────────────────
-func _in_list(p: Vector2) -> bool: return tab == 1 and list_view.has_point(p)
+func _in_list(p: Vector2) -> bool: return tab == 2 and list_view.has_point(p)
 
 func _down(m, p: Vector2) -> void:
 	if _in_list(p):
@@ -524,14 +545,17 @@ func input_event(m, e: InputEvent) -> bool:
 		_move(e.position - off)
 	return true
 
+func _bonus_now() -> bool:
+	return quests.weekly_bonus_ready() if tab == 1 else quests.daily_bonus_ready()
+
 func _burst(m, text: String, at: Vector2, size: int, dur: float) -> void:
 	floats.append({"t0": m.ui_clock, "dur": dur, "pos": at, "text": text, "size": size})
 
 func _after_claims(m, was_bonus: bool, old: int, rect: Rect2, label: String, size: int, dur: float) -> void:
 	m.spend_fx.gain(m, "pearl", m.pearl - old, old, m.pearl, rect)
 	_burst(m, label, rect.get_center() + Vector2(0, -6), size, dur)
-	if not was_bonus and quests.daily_bonus_ready():
-		chest_t0 = m.ui_clock
+	if not was_bonus and _bonus_now():
+		chest_t0 = m.ui_clock;chest_tab = tab
 
 func press(m, p: Vector2) -> void:
 	if rects.get("close", Rect2()).has_point(p): opened = false;return
@@ -539,7 +563,7 @@ func press(m, p: Vector2) -> void:
 		if rects.tabs[t].has_point(p):
 			if tab != t: scroll = 0.0
 			tab = t;page = 0;return
-	if tab == 1:
+	if tab == 2:
 		for i in rects.get("filters", []).size():
 			if rects.filters[i].has_point(p):
 				if filter != i: scroll = 0.0
@@ -547,7 +571,7 @@ func press(m, p: Vector2) -> void:
 		if rects.get("done_toggle", Rect2()).has_point(p): show_done = not show_done;return
 	for c in rects.get("claims", []):
 		if c[0].has_point(p):
-			var old: int = m.pearl;var was_bonus: bool = quests.daily_bonus_ready()
+			var old: int = m.pearl;var was_bonus: bool = _bonus_now()
 			var q: Dictionary = quests.quest(c[1])
 			if quests.claim(m, c[1]):
 				claim_t[c[1]] = m.ui_clock
@@ -558,7 +582,7 @@ func press(m, p: Vector2) -> void:
 	if rects.get("all", Rect2()).has_point(p):
 		var pv: Dictionary = quests.preview(m, rows(m))
 		if int(pv.n) <= 0: return
-		var old: int = m.pearl;var n := 0;var was_bonus: bool = quests.daily_bonus_ready()
+		var old: int = m.pearl;var n := 0;var was_bonus: bool = _bonus_now()
 		for q in rows(m):
 			if quests.can_claim(m, q):
 				var id: String = q.id
