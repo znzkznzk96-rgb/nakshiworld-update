@@ -982,11 +982,11 @@ func _draw_dex_card(k: String, cr: Rect2) -> void:
 	# 받침 그림자
 	var foot := cr.position.y + 44.0
 	_crect(Rect2(cr.get_center().x - 15, foot, 30, 3), Color(0, 0, 0, 0.35))
-	# 펫(원본 도트, 최근접 확대: 작은 펫만 2배)
+	# 펫(원본 도트 그대로: 모두 같은 배율)
 	var tex: Texture2D = _strip(k, "move")
 	var th := tex.get_height()
 	var used: Rect2i = _plan_used(k, tex, th)
-	var sc := 2.0 if used.size.x * 2 <= 44 and used.size.y * 2 <= 34 else 1.0
+	var sc := 1.0
 	var ucx := used.position.x + used.size.x / 2.0
 	var dx := roundf(cr.get_center().x - ucx * sc)
 	var dy := roundf(foot + 1.0 - (used.position.y + used.size.y) * sc)
