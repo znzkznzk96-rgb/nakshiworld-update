@@ -53,7 +53,7 @@ static func body(v, m, r: Rect2) -> void:
 	var kept := 0;var clean_n := 0;var clean_gain := 0;var total := 0
 	for f in items:
 		total += int(f.price)
-		if int(f.grade) >= PROTECT_GRADE: kept += 1
+		if int(f.grade) >= PROTECT_GRADE and not v.clean_high: kept += 1
 		else: clean_n += 1;clean_gain += v.soul_of(f)
 	# 상단 요약(고정)
 	if sell:
@@ -65,7 +65,7 @@ static func body(v, m, r: Rect2) -> void:
 		m._text("비늘조각 %s" % num(m.souls), Vector2(r.position.x + 34, y + 11), 11, BLUE_INK)
 		m._text("손질 후 되돌릴 수 없어요", Vector2(r.end.x - 14 - m._text_w("손질 후 되돌릴 수 없어요", 9), y + 11), 9, SUB)
 	y += 20
-	var foot := 70.0
+	var foot := 70.0 if sell else 92.0
 	lst.count = items.size()
 	lst.viewport = Rect2(r.position.x + 10, y, r.size.x - 20, maxf(0, r.end.y - foot - 8 - y))
 	lst.scroll = clampf(lst.scroll, 0, lst.maximum());lst.visible = []
@@ -113,7 +113,7 @@ static func sell_row(v, m, r: Rect2, y: float, f: Dictionary, idx: int, sell: bo
 	v.rects.rows.append([b, "%s:%d" % [v.tab, idx]])
 
 static func footer(v, m, r: Rect2, sell: bool, n: int, total: int, clean_n: int, clean_gain: int, kept: int) -> void:
-	var fy := r.end.y - 70
+	var fy := r.end.y - (70 if sell else 92)
 	m._ui_rect(Rect2(r.position.x + 14, fy, r.size.x - 28, 1), Color("b79a72"))
 	if sell:
 		m._text("예상 수익", Vector2(r.position.x + 16, fy + 20), 10, SUB)
@@ -126,10 +126,20 @@ static func footer(v, m, r: Rect2, sell: bool, n: int, total: int, clean_n: int,
 		m._text("모두 팔기 · %d마리" % n, b.get_center() + Vector2(0, 5), 12, CREAM, true, b.size.x - 12)
 		v.rects.rows.append([b, "sellall"])
 	else:
-		m._text("%d마리 → +%d" % [clean_n, clean_gain], Vector2(r.position.x + 16, fy + 20), 10, BLUE_INK)
-		var note := "유니크↑ %d마리 제외" % kept if kept > 0 else "전부 손질 대상이에요"
-		m._text(note, Vector2(r.end.x - 16 - m._text_w(note, 9), fy + 20), 9, SUB)
-		var b := Rect2(r.position.x + 14, fy + 30, r.size.x - 28, 34)
+		# 유니크 이상 포함 스위치
+		var sw := Rect2(r.position.x + 16, fy + 8, 12, 12)
+		m._ui_rect(sw, Color("f4e7c7"));m._ui_rect(sw, Color("705139"), false, 1.0)
+		if v.clean_high: m._ui_rect(sw.grow(-3), Color("a34a40"))
+		m._text("유니크 이상 포함", Vector2(r.position.x + 34, fy + 18), 10, INK)
+		var note := "함께 손질돼요" if v.clean_high else ("%d마리 남겨요" % kept if kept > 0 else "")
+		if note != "": m._text(note, Vector2(r.end.x - 16 - m._text_w(note, 8), fy + 18), 8, Color("a34a40") if v.clean_high else SUB)
+		v.rects.rows.append([Rect2(r.position.x + 10, fy + 3, r.size.x - 20, 22), "cleanhigh"])
+		m._text("%d마리를 손질해요" % clean_n, Vector2(r.position.x + 16, fy + 45), 12, BLUE_INK)
+		var gt := "%d개 받아요" % clean_gain
+		var gw: float = m._text_w(gt, 12)
+		m._ui_texture_rect(v.tool_icons.soul, Rect2(r.end.x - 16 - gw - 22, fy + 31, 18, 18), false)
+		m._text(gt, Vector2(r.end.x - 16 - gw, fy + 45), 12, BLUE_INK)
+		var b := Rect2(r.position.x + 14, fy + 54, r.size.x - 28, 34)
 		m.sb_btn.modulate_color = Color(0.6, 0.74, 0.88) if clean_n > 0 else Color(0.7, 0.66, 0.6)
 		m._ui_style_box(m.sb_btn, b);m.sb_btn.modulate_color = Color.WHITE
 		m._ui_texture_rect(v.tool_icons.soul, Rect2(b.position + Vector2(52, 8), Vector2(18, 18)), false)
@@ -193,10 +203,13 @@ static func fly(m) -> void:
 # ── 모두 손질 확인창 ──
 static func clean_targets(v, m) -> Dictionary:
 	var n := 0;var gain := 0;var kept := 0
+	var high := 0
 	for f in m.bag_items():
-		if int(f.grade) >= PROTECT_GRADE: kept += 1
-		else: n += 1;gain += v.soul_of(f)
-	return {"n": n, "gain": gain, "kept": kept}
+		if int(f.grade) >= PROTECT_GRADE and not v.clean_high: kept += 1
+		else:
+			n += 1;gain += v.soul_of(f)
+			if int(f.grade) >= PROTECT_GRADE: high += 1
+	return {"n": n, "gain": gain, "kept": kept, "high": high}
 static func ask_clean(v, m) -> void:
 	var t := clean_targets(v, m)
 	if int(t.n) > 0: pending_clean = t;m.play("ui", -8.0)
@@ -211,7 +224,8 @@ static func draw_confirm(m, h: float) -> void:
 	m._ui_texture_rect(m.V.tool_icons.soul, Rect2(115, r.position.y + 48, 40, 40), false)
 	m._text("%d마리를 손질해요" % int(pending_clean.n), Vector2(135, r.position.y + 112), 12, Color("513b29"), true, 208)
 	m._text("비늘조각 +%d 예상" % int(pending_clean.gain), Vector2(135, r.position.y + 134), 12, BLUE_INK, true, 208)
-	if int(pending_clean.kept) > 0: m._text("유니크 이상 %d마리는 제외돼요" % int(pending_clean.kept), Vector2(135, r.position.y + 154), 9, SUB, true, 210)
+	if int(pending_clean.high) > 0: m._text("유니크 이상 %d마리도 포함돼요" % int(pending_clean.high), Vector2(135, r.position.y + 154), 10, Color("a34a40"), true, 210)
+	elif int(pending_clean.kept) > 0: m._text("유니크 이상 %d마리는 제외돼요" % int(pending_clean.kept), Vector2(135, r.position.y + 154), 9, SUB, true, 210)
 	m._text("손질한 물고기는 되돌릴 수 없어요", Vector2(135, r.position.y + 172), 9, Color("a34a40"), true, 210)
 	var cancel := Rect2(33, r.end.y - 49, 98, 31);var yes := Rect2(139, r.end.y - 49, 98, 31)
 	m._ui_style_box(m.sb_btn, cancel);m._ui_style_box(m.sb_primary, yes)
