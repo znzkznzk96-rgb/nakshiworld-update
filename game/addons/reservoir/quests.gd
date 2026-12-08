@@ -250,6 +250,46 @@ func claim_all(m) -> int:
 		if visible(m, q) and can_claim(m, q) and claim(m, q.id): n += 1
 	return n
 
+## ── 화면용 집계(보상·조건은 바꾸지 않고 읽기만 한다) ──
+const CATEGORY_NAMES := ["전체", "낚시", "성장", "탐험", "수집"]
+
+## 메인 과제를 화면 분류로: 1 낚시 · 2 성장 · 3 탐험 · 4 수집
+func category(q: Dictionary) -> int:
+	match str(q.get("kind", "")):
+		"grade", "spot_grade": return 1
+		"part", "spot", "soldiers", "aqua": return 2
+		"round": return 3
+		"pulls", "pets", "spot_dex": return 4
+	return 0
+
+func daily_total() -> int:
+	return 0 if daily.picks.is_empty() else daily.picks.size() * DAILY_REWARD + DAILY_BONUS
+
+func daily_earned() -> int:
+	return daily.claimed.size() * DAILY_REWARD + (DAILY_BONUS if daily_bonus_ready() else 0)
+
+func daily_done_count(m) -> int:
+	var n := 0
+	for q in daily_rows(m):
+		if done(m, q): n += 1
+	return n
+
+## 목록의 받을 수 있는 보상을 합산한다. 일일을 모두 받으면 따라오는 보너스도 센다.
+func preview(m, list: Array) -> Dictionary:
+	var n := 0;var pearl := 0;var pouch := 0;var d := 0
+	for q in list:
+		if not can_claim(m, q): continue
+		n += 1;pearl += int(q.pearl);pouch += int(q.get("pouch", 0))
+		if q.get("daily", false): d += 1
+	var bonus := DAILY_BONUS if d > 0 and not daily_bonus_ready() and daily.claimed.size() + d >= daily.picks.size() else 0
+	return {"n": n, "pearl": pearl + bonus, "pouch": pouch, "bonus": bonus}
+
+func main_stats(m) -> Dictionary:
+	var got := 0
+	for q in main_list:
+		if is_claimed(q.id) or done(m, q): got += 1
+	return {"done": got, "total": main_list.size(), "ready": claimable_main(m)}
+
 func serialize() -> Dictionary: return {"claimed": claimed, "daily": daily, "runs": runs}
 
 func restore(d) -> void:
