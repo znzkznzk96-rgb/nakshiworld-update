@@ -48,7 +48,7 @@ func input_event(v, m, e: InputEvent) -> bool:
 	if e is InputEventMouseButton or e is InputEventMouseMotion:
 		if Time.get_ticks_msec()<native_until: return true
 	if v.shop!="work" or v.tab not in ["sell","clean"]: return false
-	if m.market_open or m.settings_open or m.lesson_open or not m.trans.is_empty() or not v.commerce.pending.is_empty() or m.inventory.selected>=0: return false
+	if m.market_open or m.settings_open or m.lesson_open or not m.trans.is_empty() or not v.commerce.pending.is_empty() or not preload("res://addons/reservoir/market_ui.gd").pending_clean.is_empty() or m.inventory.selected>=0: return false
 	if e is InputEventScreenTouch:
 		var p: Vector2=e.position-Vector2(m.ox,0)
 		if e.pressed and touch_id<0 and viewport.has_point(p):

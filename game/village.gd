@@ -574,7 +574,7 @@ func draw_shop(m, h: float) -> void :
 	if shop=="aqua":
 		aquarium.draw_room(self,m,h)
 		return
-	var restyled:bool=shop in ["hall","forge"]
+	var restyled:bool=shop in ["hall","forge","up"]
 	var robot_shop: bool=shop=="forge" and forge_tab=="robot"
 	var compact_forge: bool=shop=="forge" and h<560
 	var panel_y: = maxf(top + (6.0 if robot_shop or compact_forge else 32.0), roundf(h * 0.5) - (240 if robot_shop else 190))
@@ -609,10 +609,11 @@ func draw_shop(m, h: float) -> void :
 		var back:=Rect2(82,r.position.y+46,106,24)
 		m._ui_style_box(m.sb_btn,back);m._text("번들 보기",back.get_center()+Vector2(0,4),10,active_style.ink,true,92)
 		rects.rows.append([back,"bundles"])
-	elif not robot_shop: m._text(GREET[shop], Vector2(135, r.position.y + 59), 9, active_style.ink, true, 232)
+	elif not robot_shop and shop!="work" and shop!="up": m._text(GREET[shop], Vector2(135, r.position.y + 59), 9, active_style.ink, true, 232)
 	var y: float = r.position.y + (50 if robot_shop else 78)
 	match shop:
 		"up":
+			preload("res://addons/reservoir/fish_shop_ui.gd").draw(self,m,r);return
 			for i in 4:
 				var key: String = ["sell", "bait", "pouches", "gear_sell"][i]
 				var tr := Rect2(r.position.x + 12 + i * 59, r.position.y + 69, 56, 24)
@@ -718,6 +719,7 @@ func _draw_museum(m, r: Rect2, y: float) -> void :
 		if known: rects.rows.append([cell,"species:%d" % sp])
 
 func _draw_work(m, r: Rect2, y: float) -> void :
+	if tab!="buyback" or true: preload("res://addons/reservoir/market_ui.gd").draw(self,m,r);return
 	var tabs = [["sell", "팔기"], ["clean", "손질"], ["buyback", "재구매"]]
 	for i in 3:
 		var tb = Rect2(r.position.x + 16 + i * 76, y, 72, 26)
@@ -878,8 +880,21 @@ func _act(m, a: String) -> void :
 			tab = k[1];market_list.reset()
 		"sell":
 			var f: Dictionary = m.bag[n]
+			var old_gold: int=m.gold
 			m.buyback.remember(f);m.gold += int(f.price);m.bag.remove_at(n);commerce.report(m,"판매 완료 · +%d 비늘"%int(f.price),int(f.price));m.play("catch")
-		"sellall": m.sell_all();return
+			preload("res://addons/reservoir/market_ui.gd").sold(self,m,a,old_gold,1)
+		"sellall":
+			var old_gold: int=m.gold;var count: int=m.bag_items().size()
+			m.sell_all();preload("res://addons/reservoir/market_ui.gd").sold(self,m,a,old_gold,mini(5,count));return
+		"cleanall": preload("res://addons/reservoir/market_ui.gd").ask_clean(self,m);return
+		"cleanall_do":
+			var gained:=0;var cleaned:=0
+			for i in range(m.bag.size()-1,-1,-1):
+				var f: Dictionary=m.bag[i]
+				if int(f.grade)>=preload("res://addons/reservoir/market_ui.gd").PROTECT_GRADE: continue
+				gained+=PetEffects.boost_int(soul_of(f), m.pet_fx("scale"), randf());m.bag.remove_at(i);cleaned+=1
+			if cleaned==0: return
+			m.souls+=gained;m.show_toast("%d마리 손질 · 비늘조각 +%d"%[cleaned,gained], Color("9fd8ff"));m.play("splash_s", -6.0)
 		"clean":
 			var f: Dictionary = m.bag[n]
 			var soul_gain: int = PetEffects.boost_int(soul_of(f), m.pet_fx("scale"), randf());m.souls += soul_gain;m.bag.remove_at(n);m.show_toast("비늘조각 +%d" % soul_gain, Color("9fd8ff"));m.play("splash_s", -6.0)

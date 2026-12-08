@@ -1508,6 +1508,7 @@ func press(pos: = Vector2.ZERO) -> void :
 	if guide.opened: guide.press(self, pos);return
 	if mailbox.opened: mailbox.press(self, pos);return
 	if quest_panel.opened: quest_panel.press(self, pos);return
+	if not preload("res://addons/reservoir/market_ui.gd").pending_clean.is_empty(): preload("res://addons/reservoir/market_ui.gd").press_confirm(self, pos);return
 	if not equipment.pending_sale.is_empty(): equipment.press_confirmation(self, pos);return
 	if scene == "village" and guide.button.has_point(pos) and V.shop == "" and not market_open and not settings_open:
 		guide.open_home();menu_open = false;holding = false;play("ui");return
@@ -1712,6 +1713,7 @@ func _draw_overlays(t: float, h: float) -> void :
 	if quest_panel.opened: quest_panel.draw(self, h)
 	if guide.opened: guide.draw(self, h)
 	equipment.draw_confirmation(self, h)
+	preload("res://addons/reservoir/market_ui.gd").draw_confirm(self, h)
 	lab.draw(self,h)
 	_fx_draw(t)
 	_draw_trans(h)
