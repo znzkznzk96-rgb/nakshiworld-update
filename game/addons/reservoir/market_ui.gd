@@ -10,7 +10,6 @@ const ROW := 36.0
 const PITCH := 44.0
 static var flights: Array = []
 static var pending_clean: Dictionary = {}
-static var include_high := false   # 켜면 유니크 이상도 모두 손질 대상
 static var rects: Dictionary = {}
 
 static func num(n: int) -> String:
@@ -54,7 +53,7 @@ static func body(v, m, r: Rect2) -> void:
 	var kept := 0;var clean_n := 0;var clean_gain := 0;var total := 0
 	for f in items:
 		total += int(f.price)
-		if int(f.grade) >= PROTECT_GRADE and not include_high: kept += 1
+		if int(f.grade) >= PROTECT_GRADE and not v.clean_high: kept += 1
 		else: clean_n += 1;clean_gain += v.soul_of(f)
 	# 상단 요약(고정)
 	if sell:
@@ -130,10 +129,10 @@ static func footer(v, m, r: Rect2, sell: bool, n: int, total: int, clean_n: int,
 		# 유니크 이상 포함 스위치
 		var sw := Rect2(r.position.x + 16, fy + 8, 12, 12)
 		m._ui_rect(sw, Color("f4e7c7"));m._ui_rect(sw, Color("705139"), false, 1.0)
-		if include_high: m._ui_rect(sw.grow(-3), Color("a34a40"))
+		if v.clean_high: m._ui_rect(sw.grow(-3), Color("a34a40"))
 		m._text("유니크 이상 포함", Vector2(r.position.x + 34, fy + 18), 10, INK)
-		var note := "함께 손질돼요" if include_high else ("%d마리 남겨요" % kept if kept > 0 else "")
-		if note != "": m._text(note, Vector2(r.end.x - 16 - m._text_w(note, 8), fy + 18), 8, Color("a34a40") if include_high else SUB)
+		var note := "함께 손질돼요" if v.clean_high else ("%d마리 남겨요" % kept if kept > 0 else "")
+		if note != "": m._text(note, Vector2(r.end.x - 16 - m._text_w(note, 8), fy + 18), 8, Color("a34a40") if v.clean_high else SUB)
 		v.rects.rows.append([Rect2(r.position.x + 10, fy + 3, r.size.x - 20, 22), "cleanhigh"])
 		m._text("%d마리를 손질해요" % clean_n, Vector2(r.position.x + 16, fy + 45), 12, BLUE_INK)
 		var gt := "%d개 받아요" % clean_gain
@@ -206,7 +205,7 @@ static func clean_targets(v, m) -> Dictionary:
 	var n := 0;var gain := 0;var kept := 0
 	var high := 0
 	for f in m.bag_items():
-		if int(f.grade) >= PROTECT_GRADE and not include_high: kept += 1
+		if int(f.grade) >= PROTECT_GRADE and not v.clean_high: kept += 1
 		else:
 			n += 1;gain += v.soul_of(f)
 			if int(f.grade) >= PROTECT_GRADE: high += 1
