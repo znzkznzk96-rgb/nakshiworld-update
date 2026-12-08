@@ -27,7 +27,7 @@ func run() -> void:
    var saved: Dictionary=p.serialize().duplicate(true);p.restore(saved)
    check(not p.claim_reward(m,area,kind) and m.gold==expected,"receipt prevents duplicate after restore")
    ui.region=area;ui.tab=kind;ui.draw(m,540)
-   if kind==2: check(m.text_items.any(func(it):return ("진주 %d개"%[2,4,6][area]) in str(it[2])),"regional pearl caption")
+   if kind==2: check(m.text_items.any(func(it):return ("%d개"%[2,4,6][area])==str(it[2])) and m.text_items.any(func(it):return str(it[2])=="진주"),"regional pearl caption")
  check(ui.MUSEUM_TILE.resource_path=="res://art/refresh53/tile_sea.png","museum original thumbnail")
  check(m.spots.images[2].resource_path=="res://art/refresh53/tile_sea.png","selection legacy thumbnail restored")
  m.audio_feedback.dispose();m.queue_free();await process_frame

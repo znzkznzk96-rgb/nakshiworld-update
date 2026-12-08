@@ -72,7 +72,8 @@ static func close_top(m)->bool:
    var b=v.bundle_preview
    if b.reward_open:b.reward_open=false;b.just_claimed=false;b.dialog_notice="";return true
    if b.bulk_open:b.bulk_open=false;b.bulk_plan=[];return true
-   if b.selected>=0:b.selected=-1;return true
+   if b.pick.confirm_open:b.pick.confirm_open=false;b.pick.confirm_picks=[];return true
+   if b.pick.open:b.pick.reset();return true
   if v.pick_slot>=0:v.pick_slot=-1
   elif v.shop=="aqua" and v.aqua_manage:v.aqua_manage=false
   else:v.shop=""

@@ -9,7 +9,7 @@ func _initialize():call_deferred("run")
 func reset(m):
  m.capture_robot.opened=false;m.expedition.opened="";m.expedition.formation_uid=-1;m.expedition.choosing_slot=-1;m.expedition.management.confirm=false
  m.personal_dex.opened=false;m.personal_dex.selected=-1;m.equipment.pending_sale="";m.guide.opened=false;m.mailbox.opened=false;m.mailbox.detail="";m.mailbox.deleting=false
- m.V.commerce.pending={};m.inventory.pouch.opened=false;m.inventory.selected=-1;m.settings_open=false;m.reset_confirm=false;m.market_open=false;m.V.shop="";m.V.pick_slot=-1;m.V.aqua_manage=false;m.V.bundle_preview.reward_open=false;m.V.bundle_preview.bulk_open=false;m.V.bundle_preview.selected=-1;m.bait_picker.opened=false;m.lesson_open=false;m.menu_open=false;m.scene="village";m.trans={};m.title_open=false
+ m.V.commerce.pending={};m.inventory.pouch.opened=false;m.inventory.selected=-1;m.settings_open=false;m.reset_confirm=false;m.market_open=false;m.V.shop="";m.V.pick_slot=-1;m.V.aqua_manage=false;m.V.bundle_preview.reward_open=false;m.V.bundle_preview.bulk_open=false;m.V.bundle_preview.pick.reset();m.bait_picker.opened=false;m.lesson_open=false;m.menu_open=false;m.scene="village";m.trans={};m.title_open=false
 func run():
  var m=load("res://main.gd").new();m.development_preview=true;m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false)
  m.gold=10000;m.pearl=5;m.souls=100
@@ -24,10 +24,10 @@ func run():
  Back.handle(m);check(m.inventory.selected==-1 and m.market_open,"inventory detail before bag")
  Back.handle(m);check(not m.market_open and m.V.shop=="hall","bag before shop")
  Back.handle(m);check(m.V.shop=="","shop closes")
- reset(m);m.V.shop="museum";var b=m.V.bundle_preview;b.reward_open=true;b.bulk_open=true;b.selected=2;b.bulk_plan=[1]
+ reset(m);m.V.shop="museum";var b=m.V.bundle_preview;b.reward_open=true;b.bulk_open=true;b.pick.open=true;b.bulk_plan=[1]
  Back.handle(m);check(not b.reward_open and b.bulk_open,"reward dialog before donation")
- Back.handle(m);check(not b.bulk_open and b.selected==2 and b.bulk_plan.is_empty(),"donation cancels without donating")
- Back.handle(m);check(b.selected==-1 and m.V.shop=="museum","museum detail before main")
+ Back.handle(m);check(not b.bulk_open and b.pick.open and b.bulk_plan.is_empty(),"donation cancels without donating")
+ Back.handle(m);check(not b.pick.open and m.V.shop=="museum","museum donation window before main")
  reset(m);m.settings_open=true;m.reset_confirm=true;m.set_view="license"
  Back.handle(m);check(not m.reset_confirm and m.settings_open,"reset confirmation canceled")
  Back.handle(m);check(m.set_view=="main" and m.settings_open,"settings subsection before settings")

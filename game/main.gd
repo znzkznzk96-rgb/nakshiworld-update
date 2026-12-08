@@ -1479,10 +1479,11 @@ func _unhandled_input(e: InputEvent) -> void :
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed: mailbox.press(self, e.position - Vector2(ox, 0))
 		return
 	if quest_panel.opened:
-		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed: quest_panel.press(self, e.position - Vector2(ox, 0))
+		quest_panel.input_event(self, e)
 		return
 	if scene == "village" and V.aquarium.input_event(V,self,e): return
 	if scene == "village" and V.market_list.input_event(V,self,e): return
+	if scene == "village" and V.shop == "museum" and V.bundle_preview.pick.input_event(V.bundle_preview,self,e): return
 	if inventory.input_event(self,e): return
 	if not V.commerce.pending.is_empty() or inventory.selected >= 0:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed: press(e.position - Vector2(ox, 0))
@@ -1515,7 +1516,7 @@ func press(pos: = Vector2.ZERO) -> void :
 	if scene == "village" and guide.button.has_point(pos) and V.shop == "" and not market_open and not settings_open:
 		guide.open_home();menu_open = false;holding = false;play("ui");return
 	if scene == "village" and quest_panel.button.has_point(pos) and V.shop == "" and not market_open and not settings_open:
-		quest_panel.opened = true;quest_panel.tab = 0;quest_panel.page = 0;menu_open = false;holding = false;play("ui");return
+		quest_panel.opened = true;quest_panel.tab = 0;quest_panel.page = 0;quest_panel.scroll = 0.0;menu_open = false;holding = false;play("ui");return
 	if scene == "village" and mailbox.button.has_point(pos) and V.shop == "" and not market_open and not settings_open:
 		mailbox.opened = true;menu_open = false;holding = false;play("ui");return
 	if not V.commerce.pending.is_empty(): V.commerce.press(V, self, pos);return

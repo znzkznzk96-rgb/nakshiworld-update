@@ -176,6 +176,27 @@ func donate_all(m, area: int, kind: int, expected: Array=[]) -> int:
 	if m._save_game(): return plan.size()
 	restore(old);m.bag=bag
 	return 0
+# 선택 기증: picks=[{target,index,fish}]. 가방 번호가 바뀌었는지 fish 사본으로 다시 확인하고,
+# 한 번에 저장한다(실패하면 전부 되돌림). 같은 칸 중복·같은 개체 중복은 허용하지 않는다.
+func donate_selected(m, area: int, kind: int, picks: Array) -> int:
+	if picks.is_empty(): return 0
+	var seen_t: Dictionary={};var seen_i: Dictionary={}
+	for p in picks:
+		var t:=int(p.target);var i:=int(p.index)
+		if seen_t.has(t) or seen_i.has(i): return 0
+		if i<0 or i>=m.bag.size() or m.bag[i]!=p.get("fish",m.bag[i]): return 0
+		if i not in matching_bag(m,area,kind,t): return 0
+		seen_t[t]=true;seen_i[i]=true
+	var old:=serialize().duplicate(true)
+	var bag: Array=m.bag.duplicate(true)
+	var order: Array=picks.duplicate()
+	order.sort_custom(func(a,b): return int(a.index)>int(b.index))
+	for p in order:
+		if not _donate_one(m,area,kind,int(p.index),int(p.target)):
+			restore(old);m.bag=bag;return 0
+	if m._save_game(): return picks.size()
+	restore(old);m.bag=bag
+	return 0
 func claim_reward(m, area: int, kind: int) -> bool:
 	if not bundle_done(area,kind) or claimed(area,kind): return false
 	var old:=serialize().duplicate(true)

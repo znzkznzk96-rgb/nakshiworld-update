@@ -526,7 +526,7 @@ func _shop_badge(k: String) -> Texture2D:
 func open_shop(m, k: String) -> void :
 	commerce.notice=""
 	aqua_manage = false;aqua_page = 0;aqua_pick_page = 0;aqua_selected = -1;aqua_notice = ""
-	bundle_preview.legacy_dex=false;bundle_preview.selected=-1;bundle_preview.reward_open=false;bundle_preview.bulk_open=false;bundle_preview.bulk_plan=[];bundle_preview.just_claimed=false
+	bundle_preview.legacy_dex=false;bundle_preview.reset_ui()
 	aquarium.reset()
 	market_list.reset();clean_high=false
 	shop = k;tab = "sell";forge_tab = "rods";rod_page = mini(m.rod_owned+1,5) if k=="forge" else m.rod_lv;pick_slot = -1;m.play("ui", -8.0)
