@@ -104,11 +104,20 @@ func run()->void:
 	var uniq:=true
 	for g in groups:if groups.count(g)>1:uniq=false
 	check(uniq,"같은 종류는 한꺼번에 안 뽑힘")
-	var wk:String=Q.week_key()
-	var dd:Dictionary=Time.get_date_dict_from_unix_time(int(Time.get_unix_time_from_datetime_string(wk+"T00:00:00")))
-	check(int(dd.weekday)==1 and Q.weekly_remain()>0 and Q.weekly_remain()<=7*86400,"주 시작은 월요일, 남은 시간은 7일 이내")
+	var now:int=int(Time.get_unix_time_from_system())
+	check(Q.week_anchor>0 and Q.weekly_remain()>6*86400 and Q.weekly_remain()<=7*86400,"주간은 시작한 순간부터 7일")
+	Q.week_anchor=now-3*86400
+	check(Q.week_key()=="0" and Q.weekly_remain()>3*86400+86000 and Q.weekly_remain()<=4*86400,"3일 지나면 남은 4일")
+	Q.week_anchor=now-8*86400
+	check(Q.week_key()=="1" and Q.weekly_remain()>5*86400+86000 and Q.weekly_remain()<=6*86400,"8일 지나면 둘째 주")
+	Q.week_anchor=now-3*86400;Q.weekly={"w":"","picks":[],"base":{},"claimed":[]};Q.refresh(m)
+	var keep_picks:Array=Q.weekly.picks.duplicate()
+	Q.refresh(m)
+	check(Q.weekly.picks==keep_picks and Q.weekly.w=="0","같은 주엔 다시 뽑지 않음")
+	Q.week_anchor=now-8*86400;Q.refresh(m)
+	check(Q.weekly.w=="1" and Q.weekly.claimed.is_empty(),"7일이 지나면 새로 뽑고 초기화")
 	var ser:Dictionary=Q.serialize();var Q2=load("res://addons/reservoir/quests.gd").new();Q2.restore(ser.duplicate(true))
-	check(Q2.weekly.w==Q.weekly.w and Q2.weekly.picks==Q.weekly.picks,"주간 저장·불러오기")
+	check(Q2.weekly.w==Q.weekly.w and Q2.weekly.picks==Q.weekly.picks and Q2.week_anchor==Q.week_anchor,"주간 저장·불러오기(시작 시각 포함)")
 	Q.weekly.base={"fish":0,"rare":0,"uni":0,"dex":0,"pull":0,"run":0}
 	m.catch_counts={"r0:s00":[5000,500,100,0,0]};m.DEX={};for i in 200:m.DEX["k%d"%i]=[0]
 	m.expedition.data.soldiers=[1,2,3];Q.runs=100;m.pet_hut={"c":{},"p":500}

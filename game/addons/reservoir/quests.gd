@@ -19,7 +19,7 @@ const DAILY_COUNT := 3
 const WEEKLY_REWARD := 10
 const WEEKLY_BONUS := 25
 const WEEKLY_COUNT := 4
-# 주간 후보(매주 월요일 0시에 새로 뽑는다). group이 같은 것은 한꺼번에 뽑히지 않는다.
+# 주간 후보(시작한 순간부터 7일마다 새로 뽑는다). group이 같은 것은 한꺼번에 뽑히지 않는다.
 const WEEKLY_POOL := [
 	{"id": "wfish100", "title": "물고기 100마리 낚기", "group": "fish", "metric": "fish", "goal": 100},
 	{"id": "wfish200", "title": "물고기 200마리 낚기", "group": "fish", "metric": "fish", "goal": 200},
@@ -53,6 +53,7 @@ var claimed: Array = []
 var runs := 0
 var daily := {"d": "", "picks": [], "base": {}, "claimed": []}
 var weekly := {"w": "", "picks": [], "base": {}, "claimed": []}
+var week_anchor := 0   # 주간 시작 기준 시각(unix 초)
 
 func _init() -> void:
 	main_list = _build_main()
@@ -149,22 +150,27 @@ func refresh(m) -> void:
 	for k in ["fish", "rare", "uni", "dex", "pull", "run"]: base[k] = metric(m, k)
 	daily = {"d": today(), "picks": picks, "base": base, "claimed": []}
 
-## 이번 주 월요일 날짜(주간 묶음의 이름)
-func week_key() -> String:
-	var dow := (int(Time.get_date_dict_from_system().weekday) + 6) % 7   # 월요일 0
-	var base := Time.get_unix_time_from_datetime_string(today() + "T00:00:00")
-	return Time.get_date_string_from_unix_time(int(base) - dow * 86400)
+## 주간은 처음 시작한 순간부터 7일씩 센다. 그 순간(unix 초)을 한 번 기록해 둔다.
+const WEEK_SECONDS := 604800
 
-## 다음 월요일 0시까지 남은 초
+func _anchor() -> int:
+	if week_anchor <= 0: week_anchor = int(Time.get_unix_time_from_system())
+	return week_anchor
+
+func _week_index() -> int:
+	return maxi(0, int(floor((Time.get_unix_time_from_system() - _anchor()) / float(WEEK_SECONDS))))
+
+## 이번 주 묶음의 이름(몇 번째 주)
+func week_key() -> String: return str(_week_index())
+
+## 이번 주가 끝나기까지 남은 초
 func weekly_remain() -> int:
-	var tm := Time.get_time_dict_from_system()
-	var dow := (int(Time.get_date_dict_from_system().weekday) + 6) % 7
-	return (6 - dow) * 86400 + 86400 - (int(tm.hour) * 3600 + int(tm.minute) * 60 + int(tm.second))
+	return maxi(0, _anchor() + (_week_index() + 1) * WEEK_SECONDS - int(Time.get_unix_time_from_system()))
 
 func _refresh_weekly(m) -> void:
 	if weekly.w == week_key(): return
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(week_key() + str(m.DEX.size()))
+	rng.seed = hash(week_key() + str(week_anchor) + str(m.DEX.size()))
 	var pool: Array = WEEKLY_POOL.filter(func(p): return _eligible(m, p))
 	var picks: Array = [];var groups: Array = []
 	while picks.size() < WEEKLY_COUNT and not pool.is_empty():
@@ -419,13 +425,14 @@ func main_stats(m) -> Dictionary:
 		if is_claimed(q.id) or done(m, q): got += 1
 	return {"done": got, "total": main_list.size(), "ready": claimable_main(m)}
 
-func serialize() -> Dictionary: return {"claimed": claimed, "daily": daily, "weekly": weekly, "runs": runs}
+func serialize() -> Dictionary: return {"claimed": claimed, "daily": daily, "weekly": weekly, "week_anchor": week_anchor, "runs": runs}
 
 func restore(d) -> void:
-	claimed = [];daily = {"d": "", "picks": [], "base": {}, "claimed": []};weekly = {"w": "", "picks": [], "base": {}, "claimed": []};runs = 0
+	claimed = [];daily = {"d": "", "picks": [], "base": {}, "claimed": []};weekly = {"w": "", "picks": [], "base": {}, "claimed": []};week_anchor = 0;runs = 0
 	if not d is Dictionary: return
 	claimed = (d.get("claimed", []) as Array).map(func(x): return str(x))
 	runs = maxi(0, int(d.get("runs", 0)))
+	week_anchor = maxi(0, int(d.get("week_anchor", 0)))
 	var dd = d.get("daily", {})
 	if dd is Dictionary and str(dd.get("d", "")) != "":
 		daily = {"d": str(dd.d), "picks": (dd.get("picks", []) as Array).map(func(x): return str(x)), "base": dd.get("base", {}), "claimed": (dd.get("claimed", []) as Array).map(func(x): return str(x))}
