@@ -189,7 +189,7 @@ func detail(m) -> void :
 		# 목록 칸은 별도 잘림 층이라 팝업 위로 비치므로, 팝업이 뜨면 아래 칸 그림은 걷어낸다
 		m.ui_commands=m.ui_commands.filter(func(c): return c[0]!="clip_group")
 	if pouch.opened:
-		if not m.market_open: pouch.opened=false;return
+		if not m.market_open and m.V.shop=="": pouch.opened=false;return
 		pouch.draw(m);return
 	if selected < 0: return
 	if selected_grade>=0: list_view.draw_detail(m);return

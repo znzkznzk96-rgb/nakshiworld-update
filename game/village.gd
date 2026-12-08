@@ -501,6 +501,7 @@ func draw_bottom(m, h: float) -> void :
 	m.draw_rect(Rect2(track.position + Vector2(camera_x / MAP_W * 246, 0), Vector2(270.0 / MAP_W * 246, 2)), Color("e0c58a"))
 
 func press(m, pos: Vector2) -> void :
+	if shop != "" and m.inventory.pouch.opened: m.inventory.pouch.press(m,pos);return
 	if shop != "": _shop_press(m, pos);return
 	if rects.get("go", Rect2()).has_point(pos): m.start_trans("spots");return
 	if m._menu_press(pos): return
@@ -825,7 +826,9 @@ func _act(m, a: String) -> void :
 	var n = int(k[1]) if k.size() > 1 else 0
 	match k[0]:
 		"pouch_open":
-			preload("res://addons/reservoir/soul_pouch_shop.gd").open(self,m,n);return
+			var pi=m.inventory.pouch;pi.open(m);pouch_error=""
+			if not pi.open_count(m,n): pouch_error=pi.error;pi.opened=false
+			return
 		"soul_pouch":
 			var q: Dictionary=commerce.quote(self,m,a)
 			if q.is_empty() or m.gold<int(q.price): return
