@@ -126,9 +126,13 @@ static func footer(v, m, r: Rect2, sell: bool, n: int, total: int, clean_n: int,
 		m._text("모두 팔기 · %d마리" % n, b.get_center() + Vector2(0, 5), 12, CREAM, true, b.size.x - 12)
 		v.rects.rows.append([b, "sellall"])
 	else:
-		m._text("%d마리 → +%d" % [clean_n, clean_gain], Vector2(r.position.x + 16, fy + 20), 10, BLUE_INK)
-		var note := "유니크↑ %d마리 제외" % kept if kept > 0 else "전부 손질 대상이에요"
-		m._text(note, Vector2(r.end.x - 16 - m._text_w(note, 9), fy + 20), 9, SUB)
+		m._text("%d마리 손질" % clean_n, Vector2(r.position.x + 16, fy + 21), 12, BLUE_INK)
+		var gt := "+" + num(clean_gain)
+		var gw: float = m._text_w(gt, 16)
+		m._ui_texture_rect(v.tool_icons.soul, Rect2(r.end.x - 16 - gw - 22, fy + 6, 18, 18), false)
+		m._text(gt, Vector2(r.end.x - 16 - gw, fy + 21), 16, BLUE_INK)
+		var note := "유니크↑ %d마리 제외" % kept if kept > 0 else "전부 손질 대상"
+		m._text(note, Vector2(r.end.x - 16 - gw - 28 - m._text_w(note, 8), fy + 20), 8, SUB)
 		var b := Rect2(r.position.x + 14, fy + 30, r.size.x - 28, 34)
 		m.sb_btn.modulate_color = Color(0.6, 0.74, 0.88) if clean_n > 0 else Color(0.7, 0.66, 0.6)
 		m._ui_style_box(m.sb_btn, b);m.sb_btn.modulate_color = Color.WHITE

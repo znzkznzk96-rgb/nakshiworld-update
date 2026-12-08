@@ -286,19 +286,25 @@ static func pouch(v, m, r: Rect2, y: float, avail: float) -> void:
 	m._ui_rect(show, Color("0b2230"));m._ui_rect(Rect2(show.position, Vector2(w, sh * 0.5)), Color("0d2c3a"))
 	m._ui_rect(show, Color("d9a94a"), false, 1.0);m._ui_rect(show.grow(-2), Color("1d4a55"), false, 1.0)
 	var cc := show.position + Vector2(w / 2, sh * 0.52)
-	for ring in [[58.0, 22.0, 28], [38.0, 14.0, 20]]:
+	var tm: float = Time.get_ticks_msec() / 1000.0   # 연출용 시간(저장·확률과 무관)
+	for ring in [[58.0, 22.0, 28, 0.35], [38.0, 14.0, 20, -0.55]]:
 		for k in ring[2]:
-			var a: float = k * TAU / ring[2]
-			m._ui_rect(Rect2((cc + Vector2(cos(a) * ring[0], sin(a) * ring[1])).round(), Vector2(2, 1)), Color(0.35, 0.75, 0.8, 0.28))
+			var a: float = k * TAU / ring[2] + tm * ring[3]
+			var tw: float = 0.18 + 0.16 * (0.5 + 0.5 * sin(tm * 2.0 + k))
+			m._ui_rect(Rect2((cc + Vector2(cos(a) * ring[0], sin(a) * ring[1])).round(), Vector2(2, 1)), Color(0.35, 0.75, 0.8, tw))
 	for k in 8:
-		var a2: float = k * TAU / 8 + 0.4
-		m._ui_rect(Rect2((cc + Vector2(cos(a2) * 62, sin(a2) * 24)).round(), Vector2(2, 2)), Color(0.5, 0.85, 0.85, 0.35))
+		var a2: float = k * TAU / 8 + 0.4 + tm * 0.5
+		var tw2: float = 0.2 + 0.3 * (0.5 + 0.5 * sin(tm * 3.0 + k * 1.7))
+		m._ui_rect(Rect2((cc + Vector2(cos(a2) * 62, sin(a2) * 24)).round(), Vector2(2, 2)), Color(0.5, 0.85, 0.85, tw2))
 	for k in 12:
-		var q := Vector2(sin(k * 2.7) * 56, -8 - fposmod(k * 17.0, 46.0))
-		m._ui_rect(Rect2((cc + q).round(), Vector2(2, 2)), Color(0.6, 0.95, 0.95, 0.55))
+		var rise: float = fposmod(k * 17.0 + tm * 12.0, 46.0)
+		var q := Vector2(sin(k * 2.7 + tm * 0.6) * 56, -8 - rise)
+		m._ui_rect(Rect2((cc + q).round(), Vector2(2, 2)), Color(0.6, 0.95, 0.95, 0.6 * (1.0 - rise / 46.0)))
 	for k in 5: m._ui_rect(Rect2(cc + Vector2(-26 + k * 3, 21 + k), Vector2(52 - k * 6, 2)), Color(0.02, 0.06, 0.1, 0.55 - k * 0.07))
+	var bob: float = roundf(sin(tm * 2.0) * 1.5)
+	m._ui_rect(Rect2((cc + Vector2(-9, -26 + bob)).round(), Vector2(18, 10)), Color(0.4, 0.9, 0.95, 0.10 + 0.08 * sin(tm * 3.0)))
 	var pic: Texture2D = preload("res://addons/reservoir/soul_pouch_shop.gd").icon()
-	m._ui_texture_rect(pic, Rect2(cc + Vector2(-32, -44), Vector2(64, 64)), false)
+	m._ui_texture_rect(pic, Rect2(cc + Vector2(-32, -44 + bob), Vector2(64, 64)), false)
 	m._text("어혼 주머니", Vector2(show.get_center().x, show.end.y - 22), 12, CREAM, true, 200)
 	m._text("개봉 시 무작위 어혼 1개", Vector2(show.get_center().x, show.end.y - 8), 9, Color("a8d8d4"), true, 200)
 	y += sh + 5
