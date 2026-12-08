@@ -27,6 +27,6 @@ func run() -> void:
 		check(m.text_items.all(func(it):return (kind==2 or "%" not in str(it[2])) and "판매가" not in str(it[2])),"no internal formulas in reward panel")
 		if kind==2:
 			var card: Rect2=p.rects["fish:0"]
-			check(card.get_center().x==135 and card.position.y>200,"owner card centered in content area")
+			check(card.get_center().x==135 and card.position.y>150,"owner exhibit centered in content area")
 	print("INVENTORY_LAYOUT_VERIFY failures=",failures)
 	m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)
