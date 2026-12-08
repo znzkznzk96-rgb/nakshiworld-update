@@ -188,20 +188,26 @@ func draw_robot(m,r: Rect2,state: int=0) -> void:
 	m._ui_texture_rect_region(ART,r,Rect2(motion_frame(state)*160,state*80,160,80))
 func draw_shop(m,r: Rect2,y: float) -> void:
 	rects={};visual_bounds={}
-	var x:=r.position.x+12
-	var w:=r.size.x-24
-	var available:=r.end.y-y-9
-	var hero_h:=clampf(available-232,31,92)
+	var skin=preload("res://addons/reservoir/shop_restyle.gd")
+	var x:=r.position.x+14
+	var w:=r.size.x-28
+	var available:=r.end.y-y-12
+	var tight:=available<300.0
+	var hero_h:=clampf(available-((229 if tight else 263) if owned else 160)-8,26,96)
 	var hero:=Rect2(x,y,w,hero_h)
 	# Reuse the approved lake artwork. Crop to the panel aspect, never tile/stretch.
 	var source_w:=540.0
 	var source_h:=source_w*hero.size.y/hero.size.x
 	var source:=Rect2(395,650-source_h*.45,source_w,source_h)
 	m._ui_texture_rect_region(WATER_BACKDROP,hero,source)
-	m._ui_rect(Rect2(x+4,y+3,82,minf(31,hero_h-4)),Color(.94,.96,.86,.88))
-	m._text("포획 로봇",Vector2(x+12,y+14),11,Color("173b4b"))
-	m._text("보유 중" if owned else "구매 전",Vector2(x+12,y+28),8,Color("254e5a"))
-	draw_robot(m,Rect2(x+w-102,y+maxf(0,(hero_h-48)/2),96,48))
+	m._ui_rect(hero,Color("2e1a0f"),false,1.0)
+	var full: bool=owned and fish.size()>=CAPS[capacity]
+	var status: String="구매 전" if not owned else "보관함 가득" if full else "작동 중" if enabled else "대기 중"
+	var chip:=Rect2(x+6,y+6,52 if status.length()>4 else 44,14)
+	m._ui_rect(chip,Color(.08,.14,.2,.78))
+	m._text(status,chip.get_center()+Vector2(0,3),8,Color("ffb55a") if full else Color("fff0d1"),true,chip.size.x-4)
+	var rs:=minf(hero_h*.82,56.0)
+	draw_robot(m,Rect2(hero.get_center().x-rs,y+(hero_h-rs)/2,rs*2,rs),0)
 	visual_bounds.hero=hero
 	y+=hero_h+5
 	if not owned:
@@ -209,62 +215,98 @@ func draw_shop(m,r: Rect2,y: float) -> void:
 		m._text("시간당 12마리 · 보관 20마리",Vector2(x+w/2,y+42),10,Color("68533d"),true,w)
 		m._text("강화로 속도·보관·포획 등급 성장",Vector2(x+w/2,y+64),9,Color("68533d"),true,w)
 		var buy:=Rect2(x,y+82,w,34)
-		m._ui_style_box(m.sb_btn,buy)
+		skin.draw_art(m,"button" if m.gold>=1000 else "card",buy)
 		m._ui_texture_rect(m.icons.scale,Rect2(x+10,buy.position.y+8,16,18))
-		m._text("1,000",Vector2(x+31,buy.position.y+21),11,Color("493421"))
-		m._text("로봇 구매",Vector2(x+w-48,buy.position.y+21),11,Color("493421"),true,83)
+		m._text("1,000",Vector2(x+31,buy.position.y+21),11,Color("fff0d1") if m.gold>=1000 else Color("a34a40"))
+		m._text("로봇 구매" if m.gold>=1000 else "비늘 부족",Vector2(x+w-48,buy.position.y+21),11,Color("fff0d1") if m.gold>=1000 else Color("6e5c49"),true,83)
 		rects.buy=buy
 	else:
 		var names: Array=["속도","보관","정밀","탐지기"]
 		var values: Array=["%d마리/h"%RATES[speed],"%d마리"%CAPS[capacity],prec_label(m,precision),"×%.2f"%DET_LF[detector]]
+		# 핵심 성능 현황: 시간당 포획량 / 보관 진행
+		var sh:=34.0 if tight else 40.0
+		var sr:=Rect2(x,y,w,sh)
+		skin.frame(m,sr,Color("fff0d1"),false,false)
+		m._text("시간당 포획",Vector2(x+10,y+(11 if tight else 13)),8,Color("68533d"))
+		m._text(str(RATES[speed]),Vector2(x+10,y+sh-8),16,Color("08646b"))
+		m._text("마리/h",Vector2(x+14+m._text_w(str(RATES[speed]),16),y+sh-8),8,Color("68533d"))
+		m._ui_rect(Rect2(x+w*.5,y+6,1,sh-12),Color("c6b59b"))
+		m._text("보관",Vector2(x+w*.5+10,y+(11 if tight else 13)),8,Color("68533d"))
+		var stock_ink:=Color("d9822b") if full else Color("493421")
+		m._text("%d / %d"%[fish.size(),CAPS[capacity]],Vector2(x+w*.5+10,y+sh-12),13,stock_ink)
+		var bar:=Rect2(x+w*.5+10,y+sh-8,w*.5-22,4)
+		m._ui_rect(bar,Color("c6b59b"))
+		m._ui_rect(Rect2(bar.position,Vector2(floorf(bar.size.x*clampf(float(fish.size())/CAPS[capacity],0,1)),4)),Color("e0902f") if full else Color("2fb7a8"))
+		y+=sh+5
 		for i in 4:
-			var tr:=Rect2(roundf(x+i*(w+3)/4),y,floorf((w-9)/4),72)
-			m._ui_style_box(m.V.shop_styles.forge.header if i==shop_tab else m.V.shop_styles.forge.card,tr)
-			var icon_box:=Rect2(tr.position+Vector2((tr.size.x-34)/2,7),Vector2(34,30))
+			var th:=58.0 if tight else 68.0
+			var tr:=Rect2(roundf(x+i*(w+3)/4),y,floorf((w-9)/4),th)
+			if i==shop_tab:
+				skin.frame(m,tr,Color("07515b"),false,true)
+				m._ui_rect(tr.grow(-1),Color("e7b950"),false,2.0)
+			else: skin.frame(m,tr,Color("fff0d1"),false,false)
+			var icon_box:=Rect2(tr.position+Vector2((tr.size.x-34)/2,4 if tight else 6),Vector2(34,26 if tight else 30))
 			visual_bounds["tab_icon_%d"%i]=icon_art.draw(m,["speed","storage","precision","detector"][i],icon_box)
 			visual_bounds["tab_%d"%i]=tr
 			var ink:=Color("fff0d1") if i==shop_tab else Color("493421")
-			m._text(names[i],tr.position+Vector2(tr.size.x/2,51),10,ink,true,tr.size.x-6)
-			m._text(values[i],tr.position+Vector2(tr.size.x/2,64),8,ink,true,tr.size.x-6)
+			m._text(names[i],tr.position+Vector2(tr.size.x/2,th-18),10,ink,true,tr.size.x-6)
+			m._text(values[i],tr.position+Vector2(tr.size.x/2,th-7),8,ink,true,tr.size.x-6)
 			rects["tab_%d"%i]=tr
-		y+=77
-		var detail:=Rect2(x,y,w,112)
-		m._ui_style_box(m.V.shop_styles.forge.card,detail)
-		m._text(["포획 속도 강화","보관 공간 강화","정밀 장치 강화","대물 탐지기 강화"][shop_tab],Vector2(x+w/2,y+15),11,Color("493421"),true,w-12)
+		y+=(58.0 if tight else 68.0)+5
+		var detail:=Rect2(x,y,w,102 if tight else 112)
+		skin.frame(m,detail,Color("fff0d1"),false,false)
+		m._text(["포획 속도 강화","보관 공간 강화","정밀 장치 강화","대물 탐지기 강화"][shop_tab],Vector2(x+w/2,y+16),11,Color("493421"),true,w-12)
 		var maxed: bool=[speed>=COSTS.size(),capacity>=CAP_COST.size(),precision>=PREC_COST.size(),detector>=DET_COST.size()][shop_tab]
 		var cost: int=0
 		var gate:=0
 		var allowed:=true
 		var after: String="최대 단계"
+		var gain: String=""
+		var tier_now:=(precision+1)/2
+		var tier_next:=(precision+2)/2
 		if not maxed:
 			match shop_tab:
-				0: cost=COSTS[speed];gate=GATES[speed+1];allowed=can_level(m,gate);after="%d마리/h"%RATES[speed+1]
-				1: cost=CAP_COST[capacity];gate=CAP_GATES[capacity];allowed=can_level(m,gate);after="%d마리"%CAPS[capacity+1]
+				0: cost=COSTS[speed];gate=GATES[speed+1];allowed=can_level(m,gate);after="%d마리/h"%RATES[speed+1];gain="+%d마리/h"%(RATES[speed+1]-RATES[speed])
+				1: cost=CAP_COST[capacity];gate=CAP_GATES[capacity];allowed=can_level(m,gate);after="%d마리"%CAPS[capacity+1];gain="+%d마리 더 보관"%(CAPS[capacity+1]-CAPS[capacity])
 				2: cost=PREC_COST[precision];gate=PREC_GATES[precision];allowed=can_level(m,gate);after=prec_label(m,precision+1)
-				3: cost=DET_COST[detector];gate=DET_GATES[detector];allowed=can_level(m,gate);after="크기 ×%.2f"%DET_LF[detector+1]
+				3: cost=DET_COST[detector];gate=DET_GATES[detector];allowed=can_level(m,gate);after="크기 ×%.2f"%DET_LF[detector+1];gain="대물 크기 +%d%%"%roundi((DET_LF[detector+1]/DET_LF[detector]-1.0)*100.0)
+		var cur_ink:=Color("493421")
+		var next_ink:=Color("267c78")
 		m._text("현재",Vector2(x+w*.25,y+31),8,Color("866449"),true)
 		m._text("강화 후",Vector2(x+w*.75,y+31),8,Color("338a85"),true)
-		m._text(values[shop_tab],Vector2(x+w*.25,y+46),11,Color("493421"),true,w*.43)
+		if shop_tab==2:
+			m._text(values[2],Vector2(x+w*.25,y+46),11,m.GRADE_C[tier_now],true,w*.43,true)
+			if not maxed: m._text(after,Vector2(x+w*.75,y+46),11,m.GRADE_C[tier_next],true,w*.43,true)
+			else: m._text(after,Vector2(x+w*.75,y+46),11,next_ink,true,w*.43)
+		else:
+			m._text(values[shop_tab],Vector2(x+w*.25,y+46),11,cur_ink,true,w*.43)
+			m._text(after,Vector2(x+w*.75,y+46),11,next_ink,true,w*.43)
 		m._text("→",Vector2(x+w*.5,y+45),11,Color("987145"),true)
-		m._text(after,Vector2(x+w*.75,y+46),11,Color("267c78"),true,w*.43)
-		m._ui_texture_rect(LICENSE,Rect2(x+8,y+53,24,18))
+		if gain!="": m._text(gain,Vector2(x+w*.75,y+58),8,Color("1f7a43"),true,w*.46)
+		var lo:=-4.0 if tight else 0.0
+		m._ui_texture_rect(LICENSE,Rect2(x+8,y+54+lo,24,18))
 		var requirement: String="최대 단계입니다" if maxed else ("현재 강화 가능" if allowed else "라이선스 %d 필요"%gate)
-		m._text(requirement,Vector2(x+38,y+66),9,Color("68533d") if allowed else Color("a04d3e"),false,w-45)
-		var pay:=Rect2(x+7,y+78,w-14,27)
-		m._ui_style_box(m.sb_btn,pay)
-		m._ui_texture_rect(m.icons.scale,Rect2(pay.position+Vector2(5,6),Vector2(14,16)))
-		m._text("—" if maxed else str(cost),pay.position+Vector2(23,18),10,Color("493421"),false,w*.4-20)
-		var buy:=Rect2(x+w*.5,y+78,w*.5-7,27)
-		m._ui_style_box(m.V.shop_styles.forge.header,buy)
-		m._text("완료" if maxed else ("강화" if allowed else "잠김"),buy.get_center()+Vector2(0,4),10,Color("fff0d1"),true,buy.size.x-6)
-		if not maxed and allowed: rects[["speed","capacity","precision","detector"][shop_tab]]=buy
+		m._text(requirement,Vector2(x+38,y+67+lo),9,Color("68533d") if allowed else Color("a04d3e"),false,w-45)
+		var afford: bool=m.gold>=cost
+		var ready: bool=not maxed and allowed and afford
+		var pay:=Rect2(x+7,y+77+(-10 if tight else 0),w-14,28 if tight else 30)
+		skin.draw_art(m,"button" if ready else "card",pay)
+		if not maxed:
+			m._ui_texture_rect(m.icons.scale,Rect2(pay.position+Vector2(8,6),Vector2(14,17)))
+			m._text(str(cost),pay.position+Vector2(27,20),11,Color("fff0d1") if ready else (Color("a34a40") if not afford else Color("6e5c49")),false,w*.45)
+		var caption: String="강화 완료" if maxed else ("강화" if ready else ("잠김" if not allowed else "비늘 부족 %d"%(cost-m.gold)))
+		m._text(caption,Vector2(pay.end.x-(52 if not maxed else pay.size.x/2),pay.position.y+20),11,Color("fff0d1") if ready else Color("6e5c49"),true,96)
+		if ready: rects[["speed","capacity","precision","detector"][shop_tab]]=pay
 		visual_bounds.detail=detail
-		y+=117
-		var storage:=Rect2(x,y,w,29)
-		m._ui_style_box(m.V.shop_styles.forge.card,storage)
-		icon_art.draw(m,"full",Rect2(x+5,y+4,28,20))
-		m._text("보관함 %d/%d"%[fish.size(),CAPS[capacity]],Vector2(x+36,y+19),10,Color("493421"),false,w-93)
-		row(m,Rect2(x+w-54,y+3,50,23),"확인","manage")
+		y+=(107 if tight else 117)
+		var storage:=Rect2(x,y,w,28 if tight else 32)
+		skin.frame(m,storage,Color("ffe2b0") if full else Color("fff0d1"),false,false)
+		icon_art.draw(m,"full" if fish.size()>0 else "storage",Rect2(x+6,y+(3 if tight else 5),28,22))
+		m._text("보관함 %d/%d"%[fish.size(),CAPS[capacity]],Vector2(x+40,y+(18 if tight else 20)),10,Color("c0661a") if full else Color("493421"),false,w-104)
+		var mr:=Rect2(x+w-56,y+(3 if tight else 4),50,22 if tight else 24)
+		skin.draw_art(m,"button",mr)
+		m._text("확인",mr.get_center()+Vector2(0,4),10,Color("fff0d1"),true,mr.size.x-6)
+		rects["manage"]=mr
 		visual_bounds.storage=storage
 	for key in rects: m.V.rects.rows.append([rects[key],"robot:"+key])
 func surface_layout(m) -> Dictionary:
