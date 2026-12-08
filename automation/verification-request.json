@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "f8328e098f6ecbd9a8ffee146ed7e32b5c2da7a8",
-  "reason": "어류 박물관 개편·퀘스트 개편·주간 퀘스트 v2.12",
-  "requested_at": "2026-12-08T08:17:19.676254+00:00"
+  "source_before_request": "9a1d5937be1de54a48b2ca7cf5bbb8ea9acbe72c",
+  "reason": "v2.12 재검증: odds_rewards 문구 복원",
+  "requested_at": "2026-12-08T08:45:18.925770+00:00"
 }
