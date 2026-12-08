@@ -3,16 +3,27 @@ extends RefCounted
 const SPOTS = preload("res://addons/reservoir/spot_selection.gd")
 const KEYS := ["float", "hook", "line", "reel"]
 const TITLES := ["낡은", "폭포", "청자", "균열", "심해", "성운"]
-const BAIT_NAMES := ["지렁이", "갯지렁이", "새우", "오징어", "황금 루어", "전설의 미끼"]
-const BAIT_PRICES := [5,15,20,1200,3000,6000]
-const BAIT_MULT := [1.0,1.0,1.5,1.8,2.1,2.5]
-const BAIT_ROLES := ["기본","대물","희귀","희귀","희귀","희귀"]
-# Existing design: shrimp aboard ship, squid/golden lure in deep sea, legendary in space.
-const BAIT_REGION := [0,0,0,4,4,5]
+# 미끼 13종: 0~2 공용, 3~12 낚시터 전용. 칸 번호 0~5는 예전 저장(지렁이·갯지렁이·새우·오징어·황금 루어·전설)과 같은 칸을 쓴다.
+const BAIT_NAMES := ["지렁이","갯지렁이","새우","발광 오징어","차원 루어","심연의 눈","옥수수 떡밥","민물 가재","역류 유충","물방울 잠자리","타일 벌레","형광 젤리","균열 촉수"]
+const BAIT_PRICES := [5,10,15,2100,2000,8500,8,40,20,85,75,330,500]
+# 쓸 수 있는 낚시터(-1은 어디서나). 구매는 그 낚시터를 해금해야 한다.
+const BAIT_SPOT := [-1,-1,-1,4,3,4,0,0,1,1,2,2,3]
+# 낚시터별 [일반, 수집] 미끼
+const SPOT_BAITS := [[6,7],[8,9],[10,11],[12,4],[3,5]]
+const BAIT_ROLES := ["기본","대물","희귀","일반","수집","수집","일반","수집","일반","수집","일반","수집","일반"]
+# 입질 대기 배수(작을수록 빠름). 빈 바늘은 BARE_WAIT.
+const BARE_WAIT := 1.15
+const BAIT_WAIT := [1.0,1.15,1.2,0.95,1.25,1.25,0.95,1.25,0.95,1.25,0.95,1.25,0.95]
+# ★2 이상이 걸릴 가중치 배수
+const BAIT_STAR := [1.15,1.05,1.0,1.4,1.0,1.0,1.4,1.0,1.4,1.0,1.4,1.0,1.4]
+# 대물(길이 배율 1.15 이상) 가중치 배수
+const BAIT_BIG := [1.0,1.5,1.0,1.35,1.4,1.4,1.2,1.4,1.25,1.4,1.3,1.4,1.3]
+# 개체 등급 가중치 배수(등급 0~4). 곱한 뒤 정규화한다.
+const BAIT_GRADE := [[1,1,1,1,1],[1,1,1,1,1],[1,1.4,1.48,1.56,1.64],[1,1,1,1,1],[1,1.5,2.5,4,4.5],[1,1.4,2.2,4.5,6],[1,1,1,1,1],[1,2.2,2.5,2.5,2.5],[1,1,1,1,1],[1,2.0,2.8,3,3],[1,1,1,1,1],[1,1.6,3.0,3.5,3.5],[1,1,1,1,1]]
 const QUANTITIES := [1,5,10,50,100]
 var unlocked: Array = [0]
 var region := 0
-var stocks: Array = [0,0,0,0,0,0]
+var stocks: Array = [0,0,0,0,0,0,0,0,0,0,0,0,0]
 var selected_bait := 0
 var last_bait := -1
 var icons := {}
@@ -22,10 +33,10 @@ func restore(data: Dictionary) -> void:
 	for value in data.get("unlocked",[]):
 		var n:=int(value)
 		if n>0 and n<6 and n not in unlocked: unlocked.append(n)
-	stocks=[0,0,0,0,0,0]
+	stocks=[0,0,0,0,0,0,0,0,0,0,0,0,0]
 	var saved: Array = data.get("stocks",[])
-	for i in mini(6,saved.size()): stocks[i]=maxi(0,int(saved[i]))
-	selected_bait=clampi(int(data.get("selected_bait",0)),-1,5)
+	for i in mini(BAIT_NAMES.size(),saved.size()): stocks[i]=maxi(0,int(saved[i]))
+	selected_bait=clampi(int(data.get("selected_bait",0)),-1,BAIT_NAMES.size()-1)
 	if selected_bait>=0 and not bait_unlocked(selected_bait): selected_bait=0
 func serialize() -> Dictionary:
 	return {"unlocked":unlocked,"stocks":stocks,"selected_bait":selected_bait}
@@ -72,31 +83,49 @@ func part_data(m, key: String) -> Dictionary:
 	var n:=part_region(key);var slot:=KEYS.find(slot_key(key))
 	if n<0 or n>5 or slot<0 or key!=part_key(n,slot): return {}
 	return {"key":"part:"+key,"name":TITLES[n]+" "+m.V.PARTS[slot][1],"icon":icon(m,n,slot),"price":price(m,n,slot)/2,"equipped":key in m.equipment.active_parts,"desc":"지역 %d · %s" % [n+1,["★2 입질 해금","★3 입질 해금","★4 입질 해금","주인 낚시 준비"][slot]]}
-func bait_unlocked(i: int) -> bool: return i>=0 and i<6 and is_unlocked(BAIT_REGION[i])
-func stock(m, i: int) -> int: return 0 if i<0 or i>=6 else (m.bait if i==0 else int(stocks[i]))
-func take_bait(m) -> float:
+func bait_unlocked(i: int) -> bool: return i>=0 and i<BAIT_NAMES.size() and (BAIT_SPOT[i]<0 or is_unlocked(BAIT_SPOT[i]))
+# 지금 낚시터에서 쓸 수 있는 미끼(공용 + 이 낚시터 전용)
+func bait_usable(m, i: int) -> bool: return i>=0 and i<BAIT_NAMES.size() and (BAIT_SPOT[i]<0 or BAIT_SPOT[i]==m.active_region)
+func usable_ids(m) -> Array:
+	var out: Array=[0,1,2]
+	if m.active_region>=0 and m.active_region<SPOT_BAITS.size(): out.append_array(SPOT_BAITS[m.active_region])
+	return out
+func stock(m, i: int) -> int: return 0 if i<0 or i>=BAIT_NAMES.size() else (m.bait if i==0 else int(stocks[i]))
+# 쓸 미끼 번호를 돌려준다. 빈 바늘이면 -1(소모 없음).
+func take_bait(m) -> int:
 	var i:=selected_bait
 	last_bait=-1
-	if not bait_unlocked(i) or stock(m,i)<=0: return 0.85
+	if not bait_unlocked(i) or not bait_usable(m,i) or stock(m,i)<=0: return -1
 	if i==0: m.bait-=1
 	else: stocks[i]-=1
 	if randf()<m.pet_fx("bait_save"):
 		if i==0: m.bait+=1
 		else: stocks[i]+=1
 	last_bait=i
-	return BAIT_MULT[i]
+	return i
+func wait_mult(i: int) -> float: return BARE_WAIT if i<0 else BAIT_WAIT[i]
+func star_mult(i: int) -> float: return 1.0 if i<0 else BAIT_STAR[i]
+func big_mult(i: int) -> float: return 1.0 if i<0 else BAIT_BIG[i]
+func grade_mult(i: int, grade: int) -> float: return 1.0 if i<0 else float(BAIT_GRADE[i][grade])
 func grade_chance(m, i: int) -> float:
-	var base: Array=m.GRADE_P if m.active_region==0 else m.OTHER_REGION_GRADE_P
+	var area: int=BAIT_SPOT[i] if i>=0 and BAIT_SPOT[i]>=0 else m.active_region
+	var base: Array=m.GRADE_P if area==0 else m.OTHER_REGION_GRADE_P
 	var total:=0.0;var rare:=0.0
 	for grade in 5:
-		var weight: float=float(base[grade])*pow(BAIT_MULT[i],grade)
+		var weight: float=float(base[grade])*grade_mult(i,grade)
 		total+=weight
 		if grade>0: rare+=weight
 	return rare/total*100.0
+func bait_effect(i: int) -> String:
+	match BAIT_ROLES[i]:
+		"기본": return "빠른 입질"
+		"대물": return "큰 개체 유인↑"
+		"희귀": return "희귀 등급↑"
+		"일반": return "고급 어종·대물↑"
+	return "희귀 등급 크게↑"
 func bait_description(m,i: int) -> String:
-	if i==0: return "%d비늘 · 빠른 입질" % BAIT_PRICES[i]
-	if i==1: return "%d비늘 · 대물 유인" % BAIT_PRICES[i]
-	return "%d비늘 · 희귀/레어↑%.0f%%"%[BAIT_PRICES[i],grade_chance(m,i)]
+	if BAIT_ROLES[i]=="수집" or BAIT_ROLES[i]=="희귀": return "%d비늘 · 레어↑ %.0f%%"%[BAIT_PRICES[i],grade_chance(m,i)]
+	return "%d비늘 · %s"%[BAIT_PRICES[i],bait_effect(i)]
 func region_buttons(m, v, r: Rect2, y: float) -> void:
 	for n in 6:
 		var b:=Rect2(r.position.x+12+n*38,y,35,22)
@@ -135,7 +164,7 @@ func draw_bait(m,v,r: Rect2,y: float) -> void:
 		m._ui_style_box(v.active_style.card,cell)
 		m._ui_texture_rect(bait_icon(i),Rect2(cell.position+Vector2(3,3),Vector2(26,26)),false)
 		m._text(BAIT_NAMES[i]+(" [사용]" if selected_bait==i else "")+" · %d개" % stock(m,i),cell.position+Vector2(33,12),9,v.active_style.ink,false,116)
-		m._text(bait_description(m,i) if bait_unlocked(i) else "지역 %d 해금 시 구매" % (BAIT_REGION[i]+1),cell.position+Vector2(33,25),8,Color("675c4b"),false,116)
+		m._text(bait_description(m,i) if bait_unlocked(i) else "%s 해금 시 구매" % SPOTS.NAMES[maxi(0,BAIT_SPOT[i])],cell.position+Vector2(33,25),8,Color("675c4b"),false,116)
 		var buy:=Rect2(cell.position+Vector2(151,3),Vector2(74,26))
 		m._ui_style_box(m.sb_btn,buy)
 		m._text("구매" if bait_unlocked(i) else "잠김",buy.get_center()+Vector2(0,4),9,v.active_style.ink,true,68)

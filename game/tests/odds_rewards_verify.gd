@@ -5,7 +5,7 @@ func check(ok: bool,label: String) -> void:
 func _initialize() -> void:call_deferred("run")
 func run() -> void:
 	var m=load("res://main.gd").new();m.SET.sfx=0;m.SET.music=0;m.title_open=false;root.add_child(m);await process_frame;m.set_process(false)
-	m.development_preview=true;m.TUT.done=true;m.region_shop.selected_bait=0;m.bait=50000;m.active_region=0;m.equipment.active_parts=["float","hook","line","reel"];m.pond_stock=m.pond_max()
+	m.development_preview=true;m.TUT.done=true;m.region_shop.selected_bait=-1;m.bait=50000;m.active_region=0;m.equipment.active_parts=["float","hook","line","reel"];m.pond_stock=m.pond_max()
 	var stars=[0,0,0,0,0];var grades=[0,0,0,0,0];seed(7022)
 	for i in 20000:
 		m.start_wait();stars[m.S.star]+=1;grades[m.S.grade]+=1

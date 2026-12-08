@@ -77,9 +77,11 @@ func save(image: Image, filename: String, directory: String="") -> Dictionary:
  if OS.get_name()=="Android":
   if not Engine.has_singleton("AndroidRuntime") or not Engine.has_singleton("JavaClassWrapper"):
    return failure("이 앱에서는 갤러리 연결을 사용할 수 없어요")
-  # 1순위: 자바 호출 없이 공용 Pictures 폴더에 바로 쓴다(안드로이드 11+는 이렇게 만든 사진을 갤러리가 알아서 인식).
+  mark("direct")
+ # 1순위: 자바 호출 없이 공용 Pictures 폴더에 바로 쓴다(안드로이드 11+는 이렇게 만든 사진을 갤러리가 알아서 인식).
   var direct:=direct_save(data,filename)
-  if direct.get("ok",false):return direct
+  if direct.get("ok",false):mark("done");return direct
+  mark("direct_failed")
   return android_save(data,filename,Engine.get_singleton("JavaClassWrapper"),Engine.get_singleton("AndroidRuntime"))
  # Desktop export used by editors/tests; never call it an Android gallery success.
  var folder:=directory if not directory.is_empty() else OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join("NakshiWorld")

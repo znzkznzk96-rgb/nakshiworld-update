@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "63a565528b748c3eb055230d584f5e5a1232ddfe",
-  "reason": "v2.09 final",
-  "requested_at": "2026-12-07T09:41:44.900623+00:00"
+  "source_before_request": "3ced01480135e364bee8db7b52be3cc13eac560d",
+  "reason": "v2.10 final (low-height shop layout fix)",
+  "requested_at": "2026-12-08T03:48:01.237317+00:00"
 }

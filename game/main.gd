@@ -39,7 +39,6 @@ const BY_STAR: = [[0, 1, 2, 3, 4, 5, 6, 7], [8, 9, 10, 11, 12, 13], [14, 15, 16]
 
 
 const BITE_WAIT: = [2.5, 5.0]
-const BAIT_WAIT_MUL: = 1.5
 const CATCH_MEASURE_SECONDS := 1.0
 const CATCH_MEASURE_SAVED := 2.2 - CATCH_MEASURE_SECONDS
 const BITE_WINDOW: = [1.5, 1.0, 0.7, 0.5, 0.35]
@@ -575,8 +574,8 @@ func start_cast() -> void :
 
 func start_wait() -> void :
 	var insufficient: bool=bool(S.get("insufficient",pond_stock<1.0))
-	var bait_multiplier: float = region_shop.take_bait(self)
-	var bare: bool = bait_multiplier < 1.0
+	var bait_pick: int = region_shop.take_bait(self)
+	var bare: bool = bait_pick < 0
 	var sp_w: = []
 	var nparts: = 0
 	for p in ["float", "hook", "line", "reel"]:
@@ -589,9 +588,9 @@ func start_wait() -> void :
 	var grade_base: Array = GRADE_P if active_region == 0 else OTHER_REGION_GRADE_P
 	for i in 5:
 		var stock_weight: float = 1.0 if i == 0 else lerpf(0.04, 1.0, odds_stock_ratio) ** i
-		sp_w.append(star_base[i] * (0.1 if bare and i > 0 else 1.0) * stock_weight if i <= mini(nparts, 3) else 0.0)
+		sp_w.append(star_base[i] * (region_shop.star_mult(bait_pick) if i > 0 else 1.0) * stock_weight if i <= mini(nparts, 3) else 0.0)
 	var gp: = []
-	for i in 5: gp.append(grade_base[i] * pow(bait_multiplier, i))
+	for i in 5: gp.append(grade_base[i] * region_shop.grade_mult(bait_pick, i))
 	S = {"phase": "wait", "star": pick(sp_w), "grade": pick(gp), "fakes": [], "bare": bare, "bait_id": region_shop.last_bait}
 	# The owner is confirmed only after a successful hook judgement.
 	S.owner = false
@@ -601,11 +600,14 @@ func start_wait() -> void :
 	var list: Array = CATALOG.by_star(active_region,S.star)
 	S.sp = list[randi() % list.size()]
 	if not TUT.done: S.star = 0;S.grade = 0;S.tutFish = true;S.sp = 1
-	if active_region == 1 or int(S.get("bait_id",-1))==1:
-		S.lf = bait_length_cm(S.sp) / float(FISH_LEN[S.sp])
-	else: S.lf = minf(S.lf, species_max_cm(S.sp) / FISH_LEN[S.sp])
+	S.lf = roll_lf(S.sp)
+	var big_weight: float = region_shop.big_mult(bait_pick)
+	if big_weight > 1.0 and not S.get("tutFish",false):
+		for t in 6:
+			if S.lf >= 1.15 or randf() < 1.0 / big_weight: break
+			S.lf = roll_lf(S.sp)
 	S.size = 0 if S.lf < 0.9 else (1 if S.lf < 1.15 else (2 if S.lf < 1.35 else 3))
-	var bite_wait: float = randf_range(BITE_WAIT[0], BITE_WAIT[1]) * (BAIT_WAIT_MUL if S.bare else 1.0) * (3.5 if insufficient else lerpf(1.0, 1.6, 1.0 - stock_ratio)) * (1.0 - pet_fx("bite_wait"))
+	var bite_wait: float = randf_range(BITE_WAIT[0], BITE_WAIT[1]) * region_shop.wait_mult(bait_pick) * (3.5 if insufficient else lerpf(1.0, 1.6, 1.0 - stock_ratio)) * (1.0 - pet_fx("bite_wait"))
 	if pet_missed: bite_wait = maxf(0.5, bite_wait * (1.0 - pet_fx("miss_pct")) - pet_fx("miss_sec"))
 	S.biteAt = clock + bite_wait
 	S.fakeI = 0;ripples.clear()
@@ -1508,6 +1510,7 @@ func press(pos: = Vector2.ZERO) -> void :
 	if guide.opened: guide.press(self, pos);return
 	if mailbox.opened: mailbox.press(self, pos);return
 	if quest_panel.opened: quest_panel.press(self, pos);return
+	if not preload("res://addons/reservoir/market_ui.gd").pending_clean.is_empty(): preload("res://addons/reservoir/market_ui.gd").press_confirm(self, pos);return
 	if not equipment.pending_sale.is_empty(): equipment.press_confirmation(self, pos);return
 	if scene == "village" and guide.button.has_point(pos) and V.shop == "" and not market_open and not settings_open:
 		guide.open_home();menu_open = false;holding = false;play("ui");return
@@ -1590,7 +1593,7 @@ func _process(dt: float) -> void :
 		if not trans.done and trans.t >= TR_CLOSE + 0.1:
 			trans.done = true;_switch_scene(trans.to)
 		if trans.t >= TR_CLOSE + TR_HOLD + TR_OPEN: trans = {}
-	if capture_robot.opened or bait_picker.opened or expedition.opened!="" or personal_dex.opened or guide.opened or mailbox.opened or quest_panel.opened or settings_open or market_open or not V.commerce.pending.is_empty() or not equipment.pending_sale.is_empty() or inventory.selected >= 0: queue_redraw();return
+	if capture_robot.opened or bait_picker.opened or expedition.opened!="" or personal_dex.opened or guide.opened or mailbox.opened or quest_panel.opened or settings_open or market_open or not V.commerce.pending.is_empty() or not equipment.pending_sale.is_empty() or inventory.selected >= 0: toast_t = max(0.0, toast_t - dt);queue_redraw();return
 	if scene == "spots": spots.process(dt,self);queue_redraw();return
 	if scene == "village":
 		toast_t = max(0.0, toast_t - dt);judge_t = max(0.0, judge_t - dt)
@@ -1712,6 +1715,7 @@ func _draw_overlays(t: float, h: float) -> void :
 	if quest_panel.opened: quest_panel.draw(self, h)
 	if guide.opened: guide.draw(self, h)
 	equipment.draw_confirmation(self, h)
+	preload("res://addons/reservoir/market_ui.gd").draw_confirm(self, h)
 	lab.draw(self,h)
 	_fx_draw(t)
 	_draw_trans(h)
@@ -3189,10 +3193,10 @@ func _migrate_fish_records() -> void:
 	CATALOG.migrate(DEX);CATALOG.migrate(catch_counts,true);CATALOG.migrate(catch_legacy)
 	if CATALOG.migrate(REC): _save_rec()
 func bait_length_cm(sp: int) -> float:
-	var length: float=sample_length_cm(sp)
-	if int(S.get("bait_id",-1))==1 and not S.get("tutFish",false):
-		length=maxf(length,sample_length_cm(sp))
-	return length
+	return sample_length_cm(sp)
+func roll_lf(sp: int) -> float:
+	if active_region == 1: return bait_length_cm(sp) / float(FISH_LEN[sp])
+	return minf(clampf(1.0 + gauss() * 0.15, 0.5, 1.65), species_max_cm(sp) / FISH_LEN[sp])
 func sample_length_cm(sp: int) -> float:
 	var mean: float = FISH_LEN[sp]
 	for attempt in 64:

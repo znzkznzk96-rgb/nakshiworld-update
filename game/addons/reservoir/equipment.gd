@@ -157,7 +157,7 @@ func draw_inventory(m, r: Rect2, tab: String) -> void:
 	if not equipped:
 		if int(m.expedition.data.pouches)>0: list.push_front({"key":"pouch","name":"어혼 주머니","icon":preload("res://addons/reservoir/soul_pouch_shop.gd").icon(),"desc":"보유 %d개 · 눌러서 열기"%m.expedition.data.pouches})
 		if int(m.bait)>0: list.append({"key": "bait", "name": "지렁이", "icon": m.V.tool_icons.worm, "desc": "보유 %d개" % m.bait})
-		for i in range(1,6):
+		for i in range(1,m.region_shop.BAIT_NAMES.size()):
 			if m.region_shop.stock(m,i)>0:
 				list.append({"key":"bait%d" % i,"name":m.region_shop.BAIT_NAMES[i],"icon":null,"desc":"보유 %d개 · 상점에서 선택" % m.region_shop.stock(m,i)})
 		if int(m.protection_tickets)>0: list.append({"key": "ticket", "name": "하락 보호권", "icon": preload("res://art/ui/ticket_32.png"), "desc": "보유 %d장" % m.protection_tickets})

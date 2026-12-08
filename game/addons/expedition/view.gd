@@ -707,7 +707,7 @@ func press(m,pos: Vector2) -> void:
 				if old.battle.status!="win" and int(reward.gold)==0: notice="병사 배치를 바꿔 다시 도전해 보세요"
 			if notice!="": m.show_toast(notice,Color("ffdc96"))
 		return
-	elif key.begins_with("tab:"): tab=int(key.split(":")[1]);page=0;roster_scroll=0;roster_pointer=false;selected=[];bulk_mode=false;bulk_picks=[];bulk_confirm=false
+	elif key.begins_with("tab:"): tab=int(key.split(":")[1]);notice="";m.toast_t=0.0;page=0;roster_scroll=0;roster_pointer=false;selected=[];bulk_mode=false;bulk_picks=[];bulk_confirm=false
 	elif key.begins_with("element:"): pair[pair_slot]=int(key.split(":")[1]);pair_slot=1-pair_slot
 	elif key.begins_with("pair:"): pair_slot=int(key.split(":")[1])
 	elif key=="craft":

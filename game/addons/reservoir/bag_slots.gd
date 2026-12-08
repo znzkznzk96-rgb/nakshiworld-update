@@ -21,7 +21,7 @@ func collect(m, eq) -> Array:
 		var kind: String = String(d.key).get_slice(":", 0)
 		out.append({"key": d.key, "cat": "파츠" if kind == "part" else "장비", "name": d.name, "icon": d.icon, "count": 0, "effect": "%s\n장착하면 바로 적용돼요" % d.desc, "action": "장착"})
 	if int(m.bait) > 0: out.append({"key": "bait", "cat": "소모품", "name": "지렁이", "icon": m.V.tool_icons.worm, "count": int(m.bait), "effect": "기본 미끼예요\n사용할 미끼는 상점에서 골라요", "action": ""})
-	for i in range(1, 6):
+	for i in range(1, m.region_shop.BAIT_NAMES.size()):
 		var n: int = m.region_shop.stock(m, i)
 		if n > 0: out.append({"key": "bait%d" % i, "cat": "소모품", "name": m.region_shop.BAIT_NAMES[i], "icon": m.region_shop.bait_icon(i), "count": n, "effect": "지역 미끼예요\n사용할 미끼는 상점에서 골라요", "action": ""})
 	if int(m.protection_tickets) > 0:
