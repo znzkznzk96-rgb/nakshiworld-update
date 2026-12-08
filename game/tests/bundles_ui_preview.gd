@@ -24,10 +24,10 @@ func run() -> void:
 		for kind in 3:
 			m.V.bundle_preview.tab=kind
 			await capture(m,out,"museum_%d_%d"%[area,kind])
-	m.V.bundle_preview.region=0;m.V.bundle_preview.tab=0;m.V.bundle_preview.selected=0
+	m.V.bundle_preview.region=0;m.V.bundle_preview.tab=0;m.V.bundle_preview.pick.open=true;m.V.bundle_preview.pick.focus=0
 	m.bag=[{"sp":1,"star":0,"grade":0,"len":24.0,"w":0.1,"price":13},{"sp":1,"star":0,"grade":2,"len":30.0,"w":0.2,"price":110}]
 	await capture(m,out,"donation_choice")
-	m.V.bundle_preview.selected=-1;m.V.open_shop(m,"work");m.V.tab="buyback";m.buyback.restore({})
+	m.V.bundle_preview.pick.reset();m.V.open_shop(m,"work");m.V.tab="buyback";m.buyback.restore({})
 	for i in 10: m.buyback.remember({"sp":i,"star":0 if i<8 else 1,"grade":i%5,"len":15.0+i,"w":0.1,"price":100+i*10})
 	await capture(m,out,"buyback_top")
 	m.buyback.scroll=m.buyback.max_scroll();await capture(m,out,"buyback_bottom")
