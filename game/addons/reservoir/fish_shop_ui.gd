@@ -81,7 +81,7 @@ static func equipment(v, m, r: Rect2, y: float, avail: float) -> void:
 		m._ui_rect(b.grow(1), Color("e8b84a") if n == rs.region else Color("5a3d24"), false, 2.0 if n == rs.region else 1.0)
 		v.rects.rows.append([b, "region:%d" % n])
 	y += 33
-	var bag_h := 120.0
+	var bag_h := 120.0 if avail >= 330 else 62.0   # 낮은 화면에서는 가방 업그레이드를 한 줄로
 	var ch: float = clampf(floorf((avail - 46 - bag_h - 12) / 2.0), 74, 88)
 	for slot in 4:
 		var key: String = rs.part_key(rs.region, slot)
@@ -101,8 +101,8 @@ static func equipment(v, m, r: Rect2, y: float, avail: float) -> void:
 		var ic: Texture2D = rs.icon(m, rs.region, slot)
 		var dim := not avail_p and not owned
 		m._ui_texture_rect(ic, fit(ic, pl.grow(-2)), false, Color(0.5, 0.5, 0.55) if dim else Color.WHITE)
-		m._text(v._short(m, rs.TITLES[rs.region] + " " + v.PARTS[slot][1], 10, 104), Vector2(c.get_center().x, c.end.y - 28), 10, INK if not dim else GRAY, true, 104)
-		m._text(["★2 입질 해금", "★3 입질 해금", "★4 입질 해금", "주인 낚시 준비"][slot], Vector2(c.get_center().x, c.end.y - 17), 8, SUB, true, 104)
+		m._text(v._short(m, rs.TITLES[rs.region] + " " + v.PARTS[slot][1], 10, 104), Vector2(c.get_center().x, c.end.y - 31), 10, INK if not dim else GRAY, true, 104)
+		m._text(["★2 입질 해금", "★3 입질 해금", "★4 입질 해금", "주인 낚시 준비"][slot], Vector2(c.get_center().x, c.end.y - 20), 8, SUB, true, 104)
 		if owned:
 			m._text("장착 중" if equipped else "보유 중", Vector2(c.get_center().x, c.end.y - 5), 9, TEAL if equipped else SUB, true, 100)
 		elif not rs.is_unlocked(rs.region):
@@ -127,6 +127,24 @@ static func bag_box(v, m, r: Rect2, y: float, h: float) -> void:
 	var cur: int = m.equipment.bag_progress
 	var nx: int = cur + 1
 	var EA = preload("res://addons/reservoir/equipment_art.gd")
+	if h < 100:
+		var sb := Rect2(box.position + Vector2(8, 16), Vector2(32, 32))
+		plate(m, sb)
+		if cur > 0 and v.tool_icons.has(EA.container_name(cur)):
+			var si: Texture2D = v.tool_icons[EA.container_name(cur)];m._ui_texture_rect(si, fit(si, sb.grow(-3)), false)
+		else: m._text("맨손", sb.get_center() + Vector2(0, 4), 8, SUB, true, 30)
+		if nx >= m.BAG_CAP.size():
+			m._text("지금은 이게 최고예요", Vector2(box.position.x + 52, y + 34), 10, TEAL, false, box.size.x - 60);return
+		var sn := Rect2(box.position + Vector2(48, 16), Vector2(32, 32))
+		m._ui_rect(sn.grow(1), Color("e8b84a"), false, 1.0);plate(m, sn)
+		var sni: Texture2D = v.tool_icons[EA.container_name(nx)];m._ui_texture_rect(sni, fit(sni, sn.grow(-3)), false)
+		m._text(m.BAG_NAME[nx], Vector2(box.position.x + 88, y + 25), 9, INK, false, box.size.x - 96)
+		m._text("용량 +%s" % m._wtxt(m.BAG_CAP[nx] - m.bag_cap()), Vector2(box.position.x + 88, y + 35), 8, GREEN, false, box.size.x - 96)
+		var sbuy := Rect2(box.position.x + 88, y + h - 24, box.size.x - 96, 20)
+		m._ui_style_box(v.active_style.header, sbuy)
+		m._ui_texture_rect(m.icons.scale, Rect2(sbuy.position + Vector2(2, 1), Vector2(18, 18)), false)
+		m._text("%s · 구매" % MU.num(m.BAG_PRICE[nx]), Vector2(sbuy.position.x + 24, sbuy.position.y + 14), 9, CREAM if m.gold >= m.BAG_PRICE[nx] else Color("e0a090"))
+		v.rects.rows.append([sbuy, "bag"]);return
 	var cb := Rect2(box.position + Vector2(10, 20), Vector2(40, 40))
 	plate(m, cb)
 	if cur > 0 and v.tool_icons.has(EA.container_name(cur)):
@@ -164,9 +182,8 @@ static func effect(m, i: int) -> String:
 static var others_open := false
 
 # 미끼 한 줄(구매 가능한 미끼). 이 낚시터 전용이면 금색 테두리로 강조한다.
-static func bait_row(v, m, x0: float, w: float, y: float, i: int, sel: int, glow: bool) -> float:
+static func bait_row(v, m, x0: float, w: float, y: float, i: int, sel: int, glow: bool, h: float = 34.0) -> float:
 	var rs = m.region_shop
-	var h := 34.0
 	var c := Rect2(x0, y, w, h)
 	Art.draw_art(m, "card", c)
 	if glow: m._ui_rect(c, Color("d9a94a"), false, 1.0)
@@ -175,11 +192,11 @@ static func bait_row(v, m, x0: float, w: float, y: float, i: int, sel: int, glow
 	var tex: Texture2D = rs.bait_icon(i)
 	m._ui_texture_rect(tex, fit(tex, ibx.grow(-2), false), false)
 	var nm: String = rs.BAIT_NAMES[i]
-	m._text(nm, c.position + Vector2(h + 3, 13), 10, INK, false, 90)
-	m._text(effect(m, i), c.position + Vector2(h + 3, 27), 8, SUB, false, 104)
+	m._text(nm, c.position + Vector2(h + 3, 13 if h >= 34 else 12), 10, INK, false, 90)
+	m._text(effect(m, i), c.position + Vector2(h + 3, 27 if h >= 34 else 25), 8, SUB, false, 104)
 	var cnt := "%d개" % rs.stock(m, i)
-	m._text(cnt, Vector2(c.end.x - 96 - m._text_w(cnt, 8), c.position.y + 13), 8, SUB)
-	var b := Rect2(c.end.x - 90, c.position.y + 4, 84, 26)
+	m._text(cnt, Vector2(c.end.x - 96 - m._text_w(cnt, 8), c.position.y + (13 if h >= 34 else 12)), 8, SUB)
+	var b := Rect2(c.end.x - 90, c.position.y + 4, 84, h - 8)
 	m._ui_style_box(v.active_style.header, b)
 	scale_price(m, b, rs.BAIT_PRICES[i], "구매", CREAM if m.gold >= rs.BAIT_PRICES[i] else Color("e0a090"), Color("f1d9a6"))
 	v.rects.rows.append([b, "bait:%d:1" % i])
@@ -230,14 +247,15 @@ static func bait(v, m, r: Rect2, y: float, avail: float) -> void:
 	m._text(str(stock if sel >= 0 else 0), Vector2(shelf.end.x - 24, y + 34), 16, INK if stock > 0 and usable else Color("a0442e"), true, 34)
 	y += 48
 	var here: int = m.active_region
+	var rh := 34.0 if avail >= 300 else 30.0   # 낮은 화면에서는 줄 높이를 줄인다
 	if not others_open:
 		m._text("공용 미끼 · 모든 낚시터", Vector2(x0 + 2, y + 10), 9, SUB)
 		y += 14
-		for i in 3: y += bait_row(v, m, x0, w, y, i, sel, false)
+		for i in 3: y += bait_row(v, m, x0, w, y, i, sel, false, rh)
 		m._ui_rect(Rect2(x0, y + 2, w, 1), Color("b79a72"))
 		m._text("이 낚시터 미끼 · " + rs.SPOTS.NAMES[here], Vector2(x0 + 2, y + 14), 9, GOLD)
 		y += 18
-		for i in rs.SPOT_BAITS[here]: y += bait_row(v, m, x0, w, y, i, sel, true)
+		for i in rs.SPOT_BAITS[here]: y += bait_row(v, m, x0, w, y, i, sel, true, rh)
 		var tg := Rect2(x0, y + 1, w, 24)
 		Art.draw_art(m, "card", tg)
 		m._text("다른 낚시터 미끼 보기  ▼", tg.get_center() + Vector2(0, 4), 9, SUB, true, w - 8)
@@ -256,7 +274,7 @@ static func bait(v, m, r: Rect2, y: float, avail: float) -> void:
 			var tw := (w - 4) / 2.0
 			for k in 2: bait_tile(v, m, Rect2(x0 + k * (tw + 4), y, tw, 34), rs.SPOT_BAITS[n][k])
 			y += 38
-	m._text("이름을 눌러 선택 · 소진 시 빈 바늘", Vector2(135, r.end.y - 12), 8, SUB, true, 230)
+	if avail >= 300: m._text("이름을 눌러 선택 · 소진 시 빈 바늘", Vector2(135, r.end.y - 12), 8, SUB, true, 230)
 
 # ───────────────────────── 어혼 ─────────────────────────
 static func pouch(v, m, r: Rect2, y: float, avail: float) -> void:
