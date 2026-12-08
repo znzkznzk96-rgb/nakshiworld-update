@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "3ced01480135e364bee8db7b52be3cc13eac560d",
-  "reason": "v2.10 final (low-height shop layout fix)",
-  "requested_at": "2026-12-08T03:48:01.237317+00:00"
+  "source_before_request": "25a3e13a80684ba1e831a2600f93c0b2532b07b3",
+  "reason": "v2.11 공개 검증",
+  "requested_at": "2026-12-08T05:12:51.469803+00:00"
 }
