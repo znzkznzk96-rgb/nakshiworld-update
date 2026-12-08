@@ -286,7 +286,7 @@ func _reward(m, rw: Rect2, done: bool) -> void:
 	var note: String="보상 준비 중"
 	if region<5:
 		if done: note="받은 보상" if claimed else "받기 버튼으로 수령"
-		elif region==0 and tab==1: note="미기증은 노멀·평균 기준"
+		elif region==0 and tab==1: note="완료 예상 · 미기증은 노멀·평균 기준"
 		else: note="다음 해금비의 %d%% · 완료 후 수령"%(10 if tab==1 else 30)
 	m._text(note,Vector2(rw.get_center().x,rw.end.y-5),9,SUBINK,true,rw.size.x-12)
 	if region>=5: return
