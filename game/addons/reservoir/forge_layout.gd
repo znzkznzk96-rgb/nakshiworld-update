@@ -59,7 +59,7 @@ func draw_rods(v,m,r:Rect2,y:float):
  var current:bool=selected==m.rod_lv and m.equipment.rod_equipped
  var locked:bool=not owned and selected>m.rod_owned+1
  var available:float=r.end.y-12-y
- var cell_h:float=72.0 if available>=340 else 56.0
+ var cell_h:float=76.0 if available>=340 else 62.0
  var hero_h:float=clampf(available-(24+6+6+cell_h*2+4+6+34)-5,80,140)
  var hero:=Rect2(x,y,w,hero_h)
  exhibit(m,hero,false)
@@ -92,10 +92,10 @@ func draw_rods(v,m,r:Rect2,y:float):
   var is_owned:bool=i in m.equipment.rods
   var is_current:bool=i==m.rod_lv and m.equipment.rod_equipped
   skin.frame(m,cr,Color("dfd1b7") if is_locked else Color("fff0d1"),false,false)
-  var rs:float=cell_h-30.0
-  rod(v,m,i,Rect2(cr.position.x+(72-rs)/2,cr.position.y+4,rs,rs),Color(.6,.6,.64,.8) if is_locked else Color.WHITE)
-  label(m,["대나무","카본","원투","선상","심해","은하"][i],Vector2(cr.get_center().x,cr.end.y-17),9,Color("8a7962") if is_locked else Color("493421"),true,64)
-  label(m,"사용 중" if is_current else "보유" if is_owned else "잠김" if is_locked else "구매 가능",Vector2(cr.get_center().x,cr.end.y-7),8,Color("08646b") if is_current else Color("68533d") if is_owned else Color("8a7962") if is_locked else Color("1f7a43"),true,64)
+  var rs:float=cell_h-38.0
+  rod(v,m,i,Rect2(cr.position.x+(72-rs)/2,cr.position.y+5,rs,rs),Color(.6,.6,.64,.8) if is_locked else Color.WHITE)
+  label(m,["대나무","카본","원투","선상","심해","은하"][i],Vector2(cr.get_center().x,cr.end.y-23),9,Color("8a7962") if is_locked else Color("493421"),true,64)
+  label(m,"사용 중" if is_current else "보유" if is_owned else "잠김" if is_locked else "구매 가능",Vector2(cr.get_center().x,cr.end.y-11),8,Color("08646b") if is_current else Color("68533d") if is_owned else Color("8a7962") if is_locked else Color("1f7a43"),true,64)
   if i==selected:m._ui_rect(cr.grow(-1),Color("e7b950"),false,2.0)
   if is_current:check_mark(m,cr.position+Vector2(cr.size.x-11,11))
   elif is_locked:padlock(m,cr.position+Vector2(cr.size.x-11,12))
