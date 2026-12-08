@@ -43,7 +43,7 @@ static func lock_label(m, action: String) -> String:
 	if lv>=max_level(action): return "최대 단계"
 	var area := next_region(m,action)
 	if cost(m,action)<=0 or area not in m.progression.available_regions: return "강화 준비 중"
-	return m.region_shop.TITLES[area]+" 해금 필요"
+	return m.region_shop.SPOTS.NAMES[area]+" 해금"
 
 static func purchase(m, action: String) -> bool:
 	if not unlocked(m,action) or m.gold<cost(m,action): return false
