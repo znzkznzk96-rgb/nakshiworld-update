@@ -836,8 +836,10 @@ func _act(m, a: String) -> void :
 			return
 		"museum_region": museum_region=clampi(n,0,1);return
 		"region": m.region_shop.region=clampi(n,0,5);return
+		"baitmore":
+			preload("res://addons/reservoir/fish_shop_ui.gd").others_open=(n==1);return
 		"baitselect":
-			if m.region_shop.bait_unlocked(n) and m.region_shop.stock(m,n)>0: m.region_shop.selected_bait=n;m._save_game()
+			if m.region_shop.bait_unlocked(n) and m.region_shop.bait_usable(m,n) and m.region_shop.stock(m,n)>0: m.region_shop.selected_bait=n;m._save_game()
 			return
 		"rpart":
 			var q: Dictionary=commerce.quote(self,m,a)
@@ -852,7 +854,8 @@ func _act(m, a: String) -> void :
 			var count: int=int(k[2]);m.gold-=int(q.price)
 			if n==0: m.bait+=count
 			else: m.region_shop.stocks[n]+=count
-			m.region_shop.selected_bait=n;m.play("ui")
+			if m.region_shop.bait_usable(m,n): m.region_shop.selected_bait=n
+			m.play("ui")
 		"species": m.inventory.open_species(n);return
 		"open": open_shop(m, k[1]);return
 		"rod":

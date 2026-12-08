@@ -161,11 +161,59 @@ static func effect(m, i: int) -> String:
 	var s: String = m.region_shop.bait_description(m, i)
 	return s.get_slice(" · ", 1) if s.contains(" · ") else s
 
+static var others_open := false
+
+# 미끼 한 줄(구매 가능한 미끼). 이 낚시터 전용이면 금색 테두리로 강조한다.
+static func bait_row(v, m, x0: float, w: float, y: float, i: int, sel: int, glow: bool) -> float:
+	var rs = m.region_shop
+	var h := 34.0
+	var c := Rect2(x0, y, w, h)
+	Art.draw_art(m, "card", c)
+	if glow: m._ui_rect(c, Color("d9a94a"), false, 1.0)
+	var ibx := Rect2(c.position + Vector2(4, 3), Vector2(h - 6, h - 6))
+	plate(m, ibx)
+	var tex: Texture2D = rs.bait_icon(i)
+	m._ui_texture_rect(tex, fit(tex, ibx.grow(-2), false), false)
+	var nm: String = rs.BAIT_NAMES[i]
+	m._text(nm, c.position + Vector2(h + 3, 13), 10, INK, false, 90)
+	m._text(effect(m, i), c.position + Vector2(h + 3, 27), 8, SUB, false, 104)
+	var cnt := "%d개" % rs.stock(m, i)
+	m._text(cnt, Vector2(c.end.x - 96 - m._text_w(cnt, 8), c.position.y + 13), 8, SUB)
+	var b := Rect2(c.end.x - 90, c.position.y + 4, 84, 26)
+	m._ui_style_box(v.active_style.header, b)
+	scale_price(m, b, rs.BAIT_PRICES[i], "구매", CREAM if m.gold >= rs.BAIT_PRICES[i] else Color("e0a090"), Color("f1d9a6"))
+	v.rects.rows.append([b, "bait:%d:1" % i])
+	if rs.stock(m, i) > 0: v.rects.rows.append([Rect2(c.position, Vector2(c.size.x - 96, h)), "baitselect:%d" % i])
+	if i == sel:
+		m._ui_rect(Rect2(c.position + Vector2(1, 1), Vector2(3, h - 2)), TEAL)
+		m._ui_rect(ibx, TEAL, false, 2.0)
+	return h + 3
+
+# 다른 낚시터 미끼 칸(작게). 해금 전이면 잠금 표시.
+static func bait_tile(v, m, c: Rect2, i: int) -> void:
+	var rs = m.region_shop
+	var open: bool = rs.bait_unlocked(i)
+	Art.draw_art(m, "card", c)
+	var ibx := Rect2(c.position + Vector2(3, 3), Vector2(c.size.y - 6, c.size.y - 6))
+	plate(m, ibx)
+	var tex: Texture2D = rs.bait_icon(i)
+	m._ui_texture_rect(tex, fit(tex, ibx.grow(-2), false), false, Color.WHITE if open else Color(0.42, 0.42, 0.48))
+	m._text(rs.BAIT_NAMES[i], c.position + Vector2(c.size.y + 1, 14), 9, INK if open else GRAY, false, c.size.x - c.size.y - 4)
+	if open:
+		var t := MU.num(rs.BAIT_PRICES[i])
+		m._ui_texture_rect(m.icons.scale, Rect2(c.position + Vector2(c.size.y + 1, 18), Vector2(12, 12)), false)
+		m._text(t, c.position + Vector2(c.size.y + 15, 28), 9, GOLD, false, c.size.x - c.size.y - 18)
+		v.rects.rows.append([c, "bait:%d:1" % i])
+	else:
+		lock(m, c.position + Vector2(c.size.y + 1, 20), GRAY)
+		m._text("잠김", c.position + Vector2(c.size.y + 12, 28), 8, GRAY)
+
 static func bait(v, m, r: Rect2, y: float, avail: float) -> void:
 	var rs = m.region_shop
 	var x0 := r.position.x + 12
 	var w := r.size.x - 24
 	var sel: int = rs.selected_bait
+	var usable: bool = sel >= 0 and rs.bait_usable(m, sel)
 	# 현재 미끼 선반
 	var shelf := Rect2(x0, y, w, 42)
 	Art.draw_art(m, "card", shelf)
@@ -174,45 +222,40 @@ static func bait(v, m, r: Rect2, y: float, avail: float) -> void:
 	plate(m, ib)
 	if sel >= 0: m._ui_texture_rect(rs.bait_icon(sel), fit(rs.bait_icon(sel), ib.grow(-2), false), false)
 	var stock: int = rs.stock(m, sel)
-	m._text(("사용 미끼 · " + rs.BAIT_NAMES[sel]) if sel >= 0 else "사용 미끼 · 빈 바늘", Vector2(shelf.position.x + 44, y + 16), 10, INK, false, 108)
-	var line := "빈 바늘로 낚시해요" if sel < 0 else (effect(m, sel) if stock > 0 else "소진 · 빈 바늘 사용 중")
-	m._text(line, Vector2(shelf.position.x + 44, y + 31), 8, SUB if stock > 0 or sel < 0 else Color("a0442e"), false, 112)
+	m._text(("사용 미끼 · " + rs.BAIT_NAMES[sel]) if sel >= 0 else "사용 미끼 · 빈 바늘", Vector2(shelf.position.x + 44, y + 16), 10, INK, false, 150)
+	var line := "빈 바늘로 낚시해요"
+	if sel >= 0: line = "여기선 못 써요 · 빈 바늘" if not usable else (effect(m, sel) if stock > 0 else "소진 · 빈 바늘 사용 중")
+	m._text(line, Vector2(shelf.position.x + 44, y + 31), 8, SUB if (stock > 0 and usable) or sel < 0 else Color("a0442e"), false, 128)
 	m._text("남은", Vector2(shelf.end.x - 46, y + 16), 8, SUB, true, 30)
-	m._text(str(stock if sel >= 0 else 0), Vector2(shelf.end.x - 24, y + 34), 16, INK if stock > 0 else Color("a0442e"), true, 34)
+	m._text(str(stock if sel >= 0 else 0), Vector2(shelf.end.x - 24, y + 34), 16, INK if stock > 0 and usable else Color("a0442e"), true, 34)
 	y += 48
-	var got := false
-	var shown_lock := false
-	for i in 6:
-		var open: bool = rs.bait_unlocked(i)
-		if not open and not shown_lock:
-			shown_lock = true
-			m._ui_rect(Rect2(x0, y + 3, w, 1), Color("b79a72"))
-			m._text("미해금 미끼", Vector2(x0 + 2, y + 15), 9, SUB)
-			y += 19
-		var h := 36.0 if open else 30.0
-		var c := Rect2(x0, y, w, h)
-		Art.draw_art(m, "card" if open else "card", c)
-		var ibx := Rect2(c.position + Vector2(5, 3), Vector2(h - 6, h - 6))
-		plate(m, ibx)
-		var tex: Texture2D = rs.bait_icon(i)
-		m._ui_texture_rect(tex, fit(tex, ibx.grow(-2), false), false, Color.WHITE if open else Color(0.42, 0.42, 0.48))
-		var nm: String = rs.BAIT_NAMES[i]
-		m._text(nm, c.position + Vector2(h + 3, 14 if open else 13), 10, INK if open else GRAY, false, 90)
-		if open:
-			m._text(effect(m, i), c.position + Vector2(h + 3, 28), 8, SUB, false, 104)
-			m._text("보유 %d개" % rs.stock(m, i), Vector2(c.end.x - 84 - m._text_w("보유 %d개" % rs.stock(m, i), 8), c.position.y + 14), 8, SUB)
-			var b := Rect2(c.end.x - 78, c.position.y + 5, 72, 26)
-			m._ui_style_box(v.active_style.header, b)
-			scale_price(m, b, rs.BAIT_PRICES[i], "구매", CREAM if m.gold >= rs.BAIT_PRICES[i] else Color("e0a090"), Color("f1d9a6"))
-			v.rects.rows.append([b, "bait:%d:1" % i])
-			if rs.stock(m, i) > 0: v.rects.rows.append([Rect2(c.position, Vector2(c.size.x - 84, h)), "baitselect:%d" % i])
-			if i == sel:
-				m._ui_rect(Rect2(c.position + Vector2(1, 1), Vector2(3, h - 2)), TEAL)
-				check(m, c.position + Vector2(h + 6 + m._text_w(nm, 10), 5))
-		else:
-			lock(m, c.position + Vector2(c.size.x - 74, 10), GRAY)
-			m._text("지역 %d 해금" % (rs.BAIT_REGION[i] + 1), c.position + Vector2(c.size.x - 62, 19), 9, GRAY, false, 58)
-		y += h + 3
+	var here: int = m.active_region
+	if not others_open:
+		m._text("공용 미끼 · 모든 낚시터", Vector2(x0 + 2, y + 10), 9, SUB)
+		y += 14
+		for i in 3: y += bait_row(v, m, x0, w, y, i, sel, false)
+		m._ui_rect(Rect2(x0, y + 2, w, 1), Color("b79a72"))
+		m._text("이 낚시터 미끼 · " + rs.SPOTS.NAMES[here], Vector2(x0 + 2, y + 14), 9, GOLD)
+		y += 18
+		for i in rs.SPOT_BAITS[here]: y += bait_row(v, m, x0, w, y, i, sel, true)
+		var tg := Rect2(x0, y + 1, w, 24)
+		Art.draw_art(m, "card", tg)
+		m._text("다른 낚시터 미끼 보기  ▼", tg.get_center() + Vector2(0, 4), 9, SUB, true, w - 8)
+		v.rects.rows.append([tg, "baitmore:1"])
+	else:
+		var tg := Rect2(x0, y, w, 24)
+		Art.draw_art(m, "card", tg)
+		m._text("접기  ▲  다른 낚시터 미끼", tg.get_center() + Vector2(0, 4), 9, SUB, true, w - 8)
+		v.rects.rows.append([tg, "baitmore:0"])
+		y += 28
+		for n in rs.SPOT_BAITS.size():
+			if n == here: continue
+			m._text("%d · %s" % [n + 1, rs.SPOTS.NAMES[n]], Vector2(x0 + 2, y + 10), 9, INK if rs.is_unlocked(n) else GRAY)
+			if not rs.is_unlocked(n): lock(m, Vector2(x0 + 6 + m._text_w("%d · %s" % [n + 1, rs.SPOTS.NAMES[n]], 9), y + 3), GRAY)
+			y += 14
+			var tw := (w - 4) / 2.0
+			for k in 2: bait_tile(v, m, Rect2(x0 + k * (tw + 4), y, tw, 34), rs.SPOT_BAITS[n][k])
+			y += 38
 	m._text("이름을 눌러 선택 · 소진 시 빈 바늘", Vector2(135, r.end.y - 12), 8, SUB, true, 230)
 
 # ───────────────────────── 어혼 ─────────────────────────

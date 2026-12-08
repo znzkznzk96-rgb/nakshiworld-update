@@ -25,7 +25,7 @@ func draw_button(m,y: float) -> void:
 		opened=false;button=Rect2();return
 	layout(y)
 	var id: int=m.region_shop.selected_bait if can_change(m) else m.S.get("bait_id",m.region_shop.selected_bait)
-	if id>=0 and m.region_shop.stock(m,id)==0: id=-1
+	if id>=0 and (m.region_shop.stock(m,id)==0 or not m.region_shop.bait_usable(m,id)): id=-1
 	m._ui_texture_rect(m.e_slots.slot,button)
 	if id>=0:
 		m._ui_texture_rect(m.region_shop.bait_icon(id),Rect2(button.position+Vector2(5,3),Vector2(22,22)))
@@ -40,8 +40,10 @@ func draw_popup(m) -> void:
 	if not can_change(m): opened=false;return
 	m._ui_style_box(m.sb_panel,panel)
 	m._text("미끼 선택",panel.position+Vector2(102,20),10,Color("513b29"),true,170)
-	for i in 6:
-		var r: Rect2=cells[i]
+	var ids: Array=m.region_shop.usable_ids(m)
+	for slot in ids.size():
+		var i: int=ids[slot]
+		var r: Rect2=cells[slot]
 		var available: bool=m.region_shop.bait_unlocked(i) and m.region_shop.stock(m,i)>0
 		var selected: bool=m.region_shop.selected_bait==i
 		m._ui_style_box(m.sb_btn,r)
@@ -53,22 +55,23 @@ func draw_popup(m) -> void:
 		m._text(m.region_shop.BAIT_NAMES[i],r.position+Vector2(29,13),8,ink,false,59)
 		var count: String="%d개"%m.region_shop.stock(m,i) if m.region_shop.bait_unlocked(i) else "잠김"
 		m._text(count,r.position+Vector2(29,24),7,ink,false,56)
-		var effect: String="빠른 입질" if i==0 else "대물 유인" if i==1 else "희귀 확률↑"
+		var effect: String=["빠른 입질","대물 유인","희귀 확률↑"][i] if i<3 else "일반 미끼" if m.region_shop.BAIT_ROLES[i]=="일반" else "수집 미끼"
 		m._text(effect,r.position+Vector2(46,35),7,ink,true,84)
 		if selected: m._text("✓",r.position+Vector2(84,10),8,Color("fff0d1"),true,10)
 	m._ui_style_box(m.sb_btn,bare_button)
 	if m.region_shop.selected_bait<0: m._ui_rect(bare_button.grow(-4),Color("07515c"))
 	m._text("미끼 없음",bare_button.get_center()+Vector2(0,3),8,Color("fff0d1") if m.region_shop.selected_bait<0 else Color("513b29"),true,170)
 func select(m,id: int) -> bool:
-	if not can_change(m) or (id>=0 and (not m.region_shop.bait_unlocked(id) or m.region_shop.stock(m,id)<=0)): return false
-	if id < -1 or id>5: return false
+	if not can_change(m) or (id>=0 and (not m.region_shop.bait_unlocked(id) or not m.region_shop.bait_usable(m,id) or m.region_shop.stock(m,id)<=0)): return false
+	if id < -1 or id>=m.region_shop.BAIT_NAMES.size(): return false
 	m.region_shop.selected_bait=id;m._save_game();opened=false;m.holding=false;m.play("ui");return true
 func press(m,p: Vector2) -> bool:
 	if not visible(m): return false
 	if opened:
 		m.holding=false
-		for i in cells.size():
-			if cells[i].has_point(p): select(m,i);return true
+		var ids: Array=m.region_shop.usable_ids(m)
+		for slot in mini(cells.size(),ids.size()):
+			if cells[slot].has_point(p): select(m,ids[slot]);return true
 		if bare_button.has_point(p): select(m,-1);return true
 		if not panel.has_point(p): opened=false
 		return true

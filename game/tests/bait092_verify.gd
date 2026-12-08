@@ -28,10 +28,10 @@ func run():
   check(not b.opened and m.S.phase=="idle","outside dismiss does not cast")
   b.opened=true;check(not b.select(m,3) and b.opened,"locked or empty choice remains disabled")
   check(b.select(m,-1),"explicit bare hook selection")
-  check(shop.take_bait(m)==0.85 and m.bait==12 and shop.stocks[1]==8,"bare hook never consumes owned bait")
+  check(shop.take_bait(m)==-1 and m.bait==12 and shop.stocks[1]==8,"bare hook never consumes owned bait")
   shop.restore(shop.serialize());check(shop.selected_bait==-1,"bare choice survives save format roundtrip")
-  shop.selected_bait=1;shop.stocks[1]=1;check(shop.take_bait(m)==1.0 and shop.last_bait==1,"selected final bait consumed once")
-  check(shop.take_bait(m)==0.85 and shop.last_bait==-1 and m.bait==12,"depletion does not auto-consume other bait")
+  shop.selected_bait=1;shop.stocks[1]=1;check(shop.take_bait(m)==1 and shop.last_bait==1,"selected final bait consumed once")
+  check(shop.take_bait(m)==-1 and shop.last_bait==-1 and m.bait==12,"depletion does not auto-consume other bait")
   shop.stocks[1]=8;m.S={"phase":"fight"};check(not b.select(m,0),"cannot swap during active fishing")
   m.S={"phase":"idle"};m.scene="village";m.text_items=[];m.mailbox.draw_button(m);m.guide.draw_button(m)
   for item in m.text_items:

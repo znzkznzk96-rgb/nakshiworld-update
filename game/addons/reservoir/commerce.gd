@@ -149,14 +149,15 @@ func draw(v, m, h: float) -> void :
 		rects = {"panel": r, "cancel": cancel, "buy": buy if enough else Rect2(), "quantities":[]}
 		if is_bait:
 			var bait_id: int=int(pending.action.get_slice(":",1))
-			var desc: String="빈 바늘보다 입질 대기 33% 단축"
-			var extra: String="해금된 ★2~4 어종을 더 잘 유인"
-			if bait_id==1:
-				desc="큰 개체를 유인 · 길이/무게 기록용"
-				extra="개체 등급 확률은 지렁이와 같아요"
-			elif bait_id>=2:
-				desc="레어 이상 %.1f%% → %.1f%%"%[m.region_shop.grade_chance(m,0),m.region_shop.grade_chance(m,bait_id)]
-				extra="현재 낚시터 · 챔질 등급 변화 전"
+			var rs=m.region_shop
+			var desc: String=rs.bait_effect(bait_id)
+			var extra: String="모든 낚시터에서 사용" if rs.BAIT_SPOT[bait_id]<0 else "%s 전용" % rs.SPOTS.NAMES[rs.BAIT_SPOT[bait_id]]
+			if rs.BAIT_ROLES[bait_id]=="수집" or rs.BAIT_ROLES[bait_id]=="희귀":
+				var area: int=rs.BAIT_SPOT[bait_id] if rs.BAIT_SPOT[bait_id]>=0 else m.active_region
+				var base: Array=m.GRADE_P if area==0 else m.OTHER_REGION_GRADE_P
+				var plain:=0.0;var tot:=0.0
+				for g in 5: tot+=float(base[g]);plain+=float(base[g]) if g>0 else 0.0
+				desc="레어 이상 %.1f%% → %.1f%%"%[plain/tot*100.0,rs.grade_chance(m,bait_id)]
 			m._text(desc,Vector2(135,r.position.y+232),9,Color("513b29"),true,208)
 			m._text(extra,Vector2(135,r.position.y+247),8,Color("7c6448"),true,208)
 			for i in m.region_shop.QUANTITIES.size():
