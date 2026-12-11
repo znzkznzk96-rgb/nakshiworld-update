@@ -1528,6 +1528,7 @@ func press(pos: = Vector2.ZERO) -> void :
 
 	if not trans.is_empty(): return
 	if market_open: _market_press(pos);return
+	if V.shop != "" and inventory.pouch.opened: inventory.pouch.press(self,pos);return
 	if V.shop != "": V._shop_press(self, pos);return
 	if scene == "village": V.press(self, pos);return
 	if market_open: _market_press(pos);return
