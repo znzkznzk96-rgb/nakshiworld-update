@@ -198,6 +198,9 @@ func draw_storm(m, center: Vector2) -> void:
 	var e: float = STORM_TOTAL - float(m.S.get("bt", STORM_TOTAL))
 	var g: float = float(m.S.stormG)
 	draw_down_arrows(m)
+	if e >= STORM_LEAD and not m.S.stormDone:
+		var bob: float = roundf(sin(m.clock * 14.0))
+		m._text("연타!", center + Vector2(0, -52.0 + bob + _oy(m)), 13, LIME, true, 80, true)
 	var combo: int = int(m.S.stormCombo)
 	if combo >= 2:
 		var pop: float = 1.0 + 0.45 * maxf(0.0, 1.0 - (m.clock - float(m.S.stormLast)) / 0.12)
