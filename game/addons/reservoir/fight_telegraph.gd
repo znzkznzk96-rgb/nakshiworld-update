@@ -84,7 +84,10 @@ func sample(m) -> Dictionary:
 		# 리듬 몸짓 전조: 파랑. 시작 직후 준비 구간에서만 뜨고, 본 동작에서는 링/숫자가 이어받는다.
 		var lead:float=0.9 if b=="beat" else 0.7
 		var el:float=float(m.rhythm.elapsed(m)) if b=="beat" else float(m.rhythm.STORM_TOTAL)-bt
-		return cue("disc",BLUE,el/lead,"center") if el<lead else {}
+		if b=="beat": return cue("disc",BLUE,el/lead,"center") if el<lead else {}
+		# 폭풍 연타: 박자(원)와 다른 번쩍 모양. 준비는 파랑, 연타 구간은 연두로 계속 떠 있고 탭마다 차오른다
+		if el<lead: return cue("burst",BLUE,el/lead,"center")
+		return {} if bool(m.S.get("stormDone",false)) else cue("burst",LIME,float(m.S.get("stormG",0.0)),"center")
 	if WARNINGS.has(b):
 		return cue(WARNINGS[b],LIME if b=="turn" else CORAL,1.0-bt/maxf(duration,0.001),WARNINGS[b])
 	if b=="clone":
@@ -117,6 +120,7 @@ func contains(shape: String, x: int, y: int) -> bool:
 		"ring": return p.distance_to(center)>=3.5 and p.distance_to(center)<=5.7
 		"cycle": return (p.distance_to(center)>=3.6 and p.distance_to(center)<=5.6 and not (y in [5,6,7])) or (x>=9 and y>=4 and y<=7 and x+y<=16) or (x<=3 and y>=5 and y<=8 and x+y>=8)
 		"disc": return p.distance_to(center)<=5.8
+		"burst": return (x==6 and absi(y-6)<=6) or (y==6 and absi(x-6)<=6) or (absi(x-6)==absi(y-6) and absi(x-6)<=4) or (absi(x-6)<=1 and absi(y-6)<=1)
 		"clamp": return x>=1 and x<=11 and (y in [2,3,9,10] or (y in [4,8] and x%3!=0))
 		"zigzag":
 			for i in 3:
@@ -244,7 +248,8 @@ func lesson_descriptor(key:String, frame:Dictionary) -> Dictionary:
 	var data:Dictionary=sample(model)
 	if b=="beat" or b=="storm":
 		var lead_k:float=0.28 if b=="beat" else 0.22
-		data=cue("disc",BLUE,k/lead_k,"center") if k<lead_k else {}
+		if b=="beat": data=cue("disc",BLUE,k/lead_k,"center") if k<lead_k else {}
+		else: data=cue("burst",BLUE,k/lead_k,"center") if k<lead_k else cue("burst",LIME,fposmod((k-lead_k)*5.0,1.0),"center")
 	var offset:float=float(frame.step_duration)*.65
 	var age:float=float(frame.step_elapsed)-offset
 	var success:bool=opportunity and age>=0

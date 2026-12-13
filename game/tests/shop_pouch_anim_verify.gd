@@ -15,12 +15,12 @@ func run() -> void:
 	check(pi.opened and not pi.result.is_empty(),"shop open starts the animation dialog")
 	check(m.expedition.data.pouches==2,"one pouch consumed")
 	m.ui_clock=0.5
-	m.V.press(m,Vector2(5,5))
+	m.press(Vector2(5,5))
 	check(pi.opened and m.expedition.data.pouches==2,"taps ignored while animating")
 	m.ui_clock=pi.started+2.0
 	m.text_items=[];m.ui_commands=[];m.V.draw_shop(m,600);pi.draw(m)
 	check(pi.rects.has("confirm"),"confirm button after animation")
-	m.V.press(m,pi.rects.confirm.get_center())
+	m.press(pi.rects.confirm.get_center())
 	check(not pi.opened,"confirm closes dialog")
 	m.V._act(m,"pouch_open:0")
 	check(pi.opened and m.expedition.data.pouches==0,"open all consumes the rest")
