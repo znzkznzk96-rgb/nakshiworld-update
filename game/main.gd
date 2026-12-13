@@ -1894,7 +1894,7 @@ func _office_small_length(sp: int, scale: float) -> float:
 	var base: float = clampf((6.0+3.0*sqrt(float(FISH_LEN[sp])))*scale,18.0,120.0)
 	return minf(150.0,base*1.5*(1.0+0.35*smoothstep(50.0,180.0,float(FISH_LEN[sp]))))
 func _fish_display_length(star: int, scale: float, preview: bool, sp: int = -1) -> float:
-	if sp >= 80 and sp < 100 and not preview:
+	if sp >= 80 and sp < 120 and not preview:
 		var tier: int = CATALOG.star_of(sp)
 		if tier >= 2: return OFFICE_STAR_PX[tier]*clampf(0.85+0.3*((scale/2.2-0.8)/0.4),0.85,1.0)
 		return _office_small_length(sp,scale)
@@ -2519,7 +2519,7 @@ func _fight_fish_scale(length_factor: float) -> float:
 
 func _fight_body_length(sp: int, length_factor: float, star: int = 0) -> float:
 	var base: float = _fish_display_length(star, _fight_fish_scale(length_factor), false, sp)
-	if sp < 0 or sp >= FISH_LEN.size() or (sp >= 80 and sp < 100): return base
+	if sp < 0 or sp >= FISH_LEN.size() or (sp >= 80 and sp < 120): return base
 	var actual_cm: float = float(FISH_LEN[sp]) * length_factor
 	var grown: float = minf(156.0, base + minf(72.0, maxf(0.0, actual_cm - 20.0) * 0.8))
 	if sp >= 20 and sp < 40:   # 계곡은 낮은 단계라 원본 몸통 폭 +5~20%까지만(큰 어종일수록 상한 높음)
@@ -2546,7 +2546,7 @@ func _draw_landing(t: float, tip: Vector2) -> void :
 # Current playable reservoir. Locked future grounds have no invented limits.
 const RESERVOIR_MAX_CM := 150.0
 func species_max_cm(sp: int) -> float:
-	if sp >= 60 and sp < 100: return float(FISH_LEN[sp])*1.65
+	if sp >= 60 and sp < 120: return float(FISH_LEN[sp])*1.65
 	if sp >= 20 and sp < 60: return float(CATALOG.VALLEY_MAX[sp%20])
 	return minf(RESERVOIR_MAX_CM, FISH_LEN[clampi(sp, 0, FISH_LEN.size()-1)] * 1.65)
 func measurement_max_cm(sp: int) -> float:
@@ -3123,7 +3123,7 @@ func _load_game() -> void :
 	progression.restore(d.get("regional_progress", {}))
 	progression.recover_unlock_evidence(region_shop.unlocked)
 	buyback.restore(d.get("buyback",{}))
-	active_region = clampi(int(d.get("active_region",0)),0,4)
+	active_region = clampi(int(d.get("active_region",0)),0,5)
 	if active_region not in progression.available_regions or not region_shop.is_unlocked(active_region): active_region = 0
 	bag = d.get("bag", []);parts_owned = d.get("parts", []);tips_seen = d.get("tips", [])
 	bait = int(d.get("bait", 0));souls = int(d.get("souls", 0))
