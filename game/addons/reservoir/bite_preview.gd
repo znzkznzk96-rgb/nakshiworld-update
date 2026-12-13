@@ -68,7 +68,7 @@ func draw(m, center: Vector2, t: float, face: float, alpha: float, pose: Diction
 	var ratio := source.y / maxf(1, source.x)
 	# One fixed scale per species/class across every frame and rotation. This bounds
 	# tall bodies/fins as well as length; never fit each animation frame separately.
-	last_length = m._bite_preview_length(m.S.size) / Vector2(1.0 + ratio * 0.3, ratio + 0.28).length()
+	last_length = m._bite_preview_length(m.S.size) * m.bite_big / Vector2(1.0 + ratio * 0.3, ratio + 0.28).length()
 	var actual_pose := pose.duplicate()
 	if rift: actual_pose["tilt"] = float(actual_pose.get("tilt", 0.0)) * face
 	quads.clear();collecting = true

@@ -201,6 +201,13 @@ var star_hist: = []
 var judge_col: = Color(1, 0.95, 0.6)
 var hitstop: = 0.0
 var shake_t: = 0.0
+# 6번 낚시터 ★4+ 입질 연출: 낚시꾼은 급히 작아지고 입질 그림자는 커진다.
+var angler_zoom: = 1.0
+var bite_big: = 1.0
+func space_bite_active() -> bool:
+	if active_region != 5 or int(S.get("star", 0)) < 3 or bool(S.get("tutFish", false)): return false
+	if S.phase == "hook": return true
+	return S.phase == "wait" and clock >= S.biteAt and clock <= S.realUntil
 var fish_s2: = []
 var fish_s3: = []
 var tex_bg: Texture2D
@@ -1569,6 +1576,11 @@ func _process(dt: float) -> void :
 	dt = min(dt, 0.05)
 	if not settings_open and not market_open: visibility_flash = maxf(0, visibility_flash - dt)
 	shake_t = maxf(0.0, shake_t - dt)
+	var space_bite: bool = space_bite_active()
+	angler_zoom = lerpf(angler_zoom, 0.55 if space_bite else 1.0, minf(1.0, dt * (16.0 if space_bite else 7.0)))
+	bite_big = lerpf(bite_big, 3.4 if space_bite else 1.0, minf(1.0, dt * (14.0 if space_bite else 7.0)))
+	if absf(angler_zoom - 1.0) < 0.002: angler_zoom = 1.0
+	if absf(bite_big - 1.0) < 0.002: bite_big = 1.0
 	position = Vector2(ox, 0) + (Vector2(randi_range(-2, 2), randi_range(-1, 1)) if shake_t > 0 else Vector2.ZERO)
 	ui_clock += dt
 	spend_fx.update(self, dt)
@@ -1619,6 +1631,7 @@ func _process(dt: float) -> void :
 				for i in 6 + 3 * S.size:
 					parts.append({"kind": "drop", "p": Vector2(LX + randf_range(-3, 3), WATER - 2), "v": Vector2(randf_range(-25, 25), randf_range(-70, -35) * (1 + 0.15 * S.size)), "life": 0.6, "max": 0.6, "col": Color(0.85, 0.95, 1.0), "ph": 0.0, "sz": 1})
 				S.biteBuzzed = true;buzz([[40], [80], [150], [220, 60, 220]][S.size]);play("splash_s", -10.0 + 4.0 * S.size)
+				if space_bite_active(): shake_t = maxf(shake_t, 0.3);buzz([260, 50, 260, 50, 360]);play("splash_s", -2.0)
 			if clock > S.realUntil: fail("미끼만 뜯겼어요. 쑥 잠길 때 바로 챔질!")
 		"hook":
 			if S.grade >= 2 and clock > S.pauseUntil and randf() < 0.006 * S.grade: S.pauseUntil = clock + 0.16
@@ -1917,7 +1930,7 @@ func _bite_preview_length(size_class: int) -> float:
 
 func _draw_bite_shadow(t: float, lx: float, dip: float) -> void :
 	var z: int = S.size
-	var L: float = _bite_preview_length(z)
+	var L: float = _bite_preview_length(z) * bite_big
 	var target := Vector2(lx, WATER + dip + 1)
 	var biting: bool = S.phase != "wait" or clock >= S.biteAt
 	if not biting:
