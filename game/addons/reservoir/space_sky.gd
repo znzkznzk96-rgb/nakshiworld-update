@@ -61,7 +61,7 @@ func _draw() -> void:
 		for f in d.frames:
 			acc += float(f[4])
 			if u < acc:
-				var sc := 1.0 if s.big else 0.5
+				var sc := 0.7 if s.big else 0.4
 				var pos: Vector2 = origin + (s.p as Vector2) * scale_px
 				draw_texture_rect_region(tex, Rect2(pos - Vector2(d.px, d.py) * sc, Vector2(f[2], f[3]) * sc), Rect2(f[0], f[1], f[2], f[3]))
 				break

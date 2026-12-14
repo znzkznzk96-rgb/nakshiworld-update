@@ -9,6 +9,7 @@ const PLATFORM_POS:=Vector2(1,851)
 var root:Node2D
 var plate:Sprite2D
 var sea_surface:ColorRect
+var deep:Node2D
 var sky:Node2D
 var native_canvas:CanvasLayer
 var active:=false
@@ -30,6 +31,8 @@ func setup(m)->void:
 	var mm:=ShaderMaterial.new();mm.shader=load("res://addons/reservoir/space_mirror.gdshader");mirror.material=mm;plate.add_child(mirror)
 	var edge:=ColorRect.new();edge.name="WaterEdge";edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;edge.color=Color.WHITE;edge.position=Vector2(0,WATER_Y);edge.size=Vector2(SOURCE.x,SOURCE.y-WATER_Y)
 	var em:=ShaderMaterial.new();em.shader=load("res://addons/reservoir/space_water_edge.gdshader");em.set_shader_parameter("edge_x",-100.0);edge.material=em;plate.add_child(edge)
+	sea_surface.material.set_shader_parameter("reflect_scale",1.9);sea_surface.material.set_shader_parameter("reflect_amount",0.3);sea_surface.material.set_shader_parameter("reflect_xs",2.2);sea_surface.material.set_shader_parameter("reflect_cx",0.63) # 먼 행성은 반사도 작고 옅게
+	deep=load("res://addons/reservoir/space_deep.gd").new();deep.setup();root.add_child(deep)
 	root.hide()
 # 찌가 떨어지는 물 경계를 다른 낚시터와 같은 높이(화면의 약 51%)로 맞춘다(5번과 같은 방식)
 const WATER_TARGET:=0.51
@@ -43,6 +46,7 @@ func layout(m)->void:
 	var scale:float=map_rect.size.x/SOURCE.x
 	plate.position=map_rect.position;plate.scale=Vector2.ONE*scale
 	sky.layout(map_rect.position,scale)
+	deep.layout(map_rect.position,scale,map_rect.position.y+WATER_Y*scale,minf(map_rect.position.y+SAND_Y*scale,view.y-150.0),view.x)
 func set_visible(value:bool)->void:
 	active=value
 	if is_instance_valid(root):root.visible=value
@@ -50,4 +54,4 @@ func dispose()->void:
 	if is_instance_valid(native_canvas):native_canvas.queue_free()
 func update(dt:float)->void:
 	if not active:return
-	sky.update(dt)
+	sky.update(dt);deep.update(dt)

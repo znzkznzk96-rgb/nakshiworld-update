@@ -4,8 +4,9 @@ src = sys.argv[1]
 OUT = "game/art/fx_pvfx"
 PICK = {"snap_a":"movement/grapple-snap","snap_b":"melee/whip-crack","spark":"impacts/hit-spark","crit":"impacts/crit-hit","ring":"impacts/shockwave-ring",
 "splash":"water/water-splash","drip":"water/drip-splash","bobber":"crafting/fishing-bobber-splash","dive":"movement/water-dive-splash","ripple":"water/ripple",
-"alert":"emotes/alert-exclaim","sweat":"emotes/sweat-drop","lines":"emotes/shock-lines","puff":"crafting/craft-fail-puff","star":"ui/treasure-glint"}
-COOL = {"star"}  # 금색 → 차가운 청백색(우주 별용)
+"alert":"emotes/alert-exclaim","sweat":"emotes/sweat-drop","lines":"emotes/shock-lines","puff":"crafting/craft-fail-puff","star":"ui/treasure-glint",
+"caustic":"ambient/underwater-caustics","motes":"ambient/dust-motes","beam":"ambient/sunbeams","bubble":"water/bubble-burst"}
+COOL = {"star", "caustic", "motes", "beam"}  # 금색 → 차가운 청백색(우주 별용)
 os.makedirs(OUT, exist_ok=True)
 lines = ["# tools/import_pvfx.py가 만든 파일(손대지 않는다). PVFX Foundry v1.3.0, CC0", "const DATA = {"]
 for k, p in PICK.items():
