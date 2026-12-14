@@ -17,7 +17,7 @@ func run() -> void:
 		var lo:=1<<60;var hi:=0;var tot:=0
 		for i in g: lo=mini(lo,row[i]);hi=maxi(hi,row[i]);tot+=row[i]
 		check(lo>prev_max,"higher star always sells for more");prev_max=hi
-	check(FD.GAP_STRENGTH==[0.0,0.0,0.0,0.3,0.7,0.7],"gap strength table")
+	check(FD.GAP_STRENGTH==[0.25,0.3,0.5,0.65,0.7,0.7],"gap strength table")
 	var s1:=0;for i in 8:s1+=row[i]
 	check(s1==58018+81228+104442+116053+69634+69634+116053+127652,"star1 total unchanged by redistribution")
 	check(row[19]==58025986,"owner price unchanged")
