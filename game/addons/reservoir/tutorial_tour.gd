@@ -697,9 +697,9 @@ func _bubble(m, h: float) -> void:
 	var hop: float = -2.0 if m.ui_clock - pop_t < 0.3 else 0.0
 	m._ui_texture_rect(tex, Rect2(6, cy + 5 + hop, 48, 48))   # 고양이 몸통이 띠 세로 가운데
 	if active(m) or walk != "":
-		var cur: int = step(m) if active(m) else -1
+		var cur: int = step(m) if active(m) else -1   # 진행 점은 글자와 겹치지 않게 띠 맨 아래 줄 가운데에 둔다
 		for i in (STEPS if active(m) else 0):
-			m._ui_rect(Rect2(60 + i * 9, cy + 11, 5, 5), Color("e0a93a") if i < cur else (Color("17525a") if i == cur else Color(0.09, 0.32, 0.35, 0.3)))
+			m._ui_rect(Rect2(139 + i * 9, bottom_edge - 17, 5, 5), Color("e0a93a") if i < cur else (Color("17525a") if i == cur else Color(0.09, 0.32, 0.35, 0.3)))
 		rects.skip = Rect2(196, bottom_edge - 28, 66, 20)   # 늘 띠 오른쪽 아래 같은 자리(누르는 칸은 넉넉히, 그림은 글자만)
 		if explain:
 			rects.next = Rect2(196, bottom_edge - 25, 66, 18);rects.skip = Rect2(60, bottom_edge - 25, 66, 18)
