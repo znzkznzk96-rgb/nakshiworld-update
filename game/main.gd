@@ -1394,6 +1394,8 @@ func update_fight(dt: float) -> void :
 	S.tension = max(0.0, S.tension);S.dist = clamp(S.dist, 0.0, 100.0)
 	if S.tut:
 		S.tension = minf(S.tension, 95.0);S.dist = minf(S.dist, 90.0)
+		if S.tension >= 85.0 and not S.get("tutWarn", false): S.tutWarn = true;show_toast("게이지가 꽉 차면 줄이 끊겨요! 손을 떼요");buzz([60, 30, 60])
+		elif S.tension < 60.0: S.tutWarn = false
 		if S.slack > 3.5: S.slack = 0.0
 	if S.beh == "jump": S.jumpT += dt
 	S.stunT = maxf(0.0, float(S.get("stunT", 0.0)) - dt)

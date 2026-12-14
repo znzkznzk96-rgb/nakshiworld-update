@@ -150,7 +150,7 @@ func update(m, _dt: float) -> void:
 		2:   # 메뉴 → 낚시터 → 첫 낚시터 들어가기
 			if m.scene == "fish": _go(m, 3);return
 			if m.scene == "spots":
-				line = "첫 번째 낚시터로 들어가자!";target = m.spots.rects.get("enter", Rect2());return
+				line = "낚시터마다 사는 물고기가 달라.\n첫 번째 낚시터로 들어가자!";target = m.spots.rects.get("enter", Rect2());return
 			if v.shop != "": target = v.rects.get("close", Rect2());line = "상점을 닫고 낚시터로 가자.";return
 			line = "메뉴를 열어 낚시터로 가 보자!" if not m.menu_open else "낚시터를 눌러!"
 			target = _menu_item(m, 0)
@@ -440,7 +440,7 @@ func _forge_steps(m, v) -> void:
 		if v.forge_tab != "upgrade": _do("먼저 강화 탭을 눌러 봐!", _row(v, "forgetab:upgrade"), false);return
 		sub = 3
 	match sub:
-		3: _say("낚싯대 강화 화면이야. 지금 단계와\n성공률, 드는 비용을 볼 수 있어.", pn)
+		3: _say("낚싯대를 강화하면 줄이 덜 끊기고\n센 물고기도 잡기 쉬워져! 단계·성공률·비용이 보여.", pn)
 		4: _say("비늘과 비늘조각이 들어가. 높은 단계는\n실패하면 내려갈 수 있어. 보호권도 있어!", pn)
 		5:
 			var b: Rect2 = _row(v, "forge")
