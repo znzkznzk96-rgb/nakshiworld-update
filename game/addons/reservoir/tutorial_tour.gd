@@ -133,9 +133,11 @@ func update(m, _dt: float) -> void:
 		0:   # 마을 둘러보기: 좌우로 밀면 끝
 			if m.scene != "village" or v.shop != "": return
 			if step_t <= 0.0: _go(m, 0)
-			line = "여기가 낚시월드 마을이야. 화면을 좌우로 밀어 봐!"
-			if absf(v.camera_x - cam0) > 60.0:
-				m.audio_feedback.sound(m, "click", -8.0, 1.5);face = "happy";_go(m, 1);_center_on(m, BUILD_UP)
+			var sx: float = _building(m, BUILD_UP).get_center().x
+			var near: bool = sx > 60.0 and sx < 210.0
+			line = "여기가 낚시월드 마을이야. 화면을 좌우로 밀며\n둘러보다가 '낚시 상점'까지 가 봐!" if absf(v.camera_x - cam0) < 60.0 else "좋아! 계속 밀어서 낚시 상점이\n화면 가운데 올 때까지 가 보자."
+			if near and absf(v.camera_x - cam0) > 60.0:
+				m.audio_feedback.sound(m, "click", -8.0, 1.5);face = "happy";_go(m, 1)
 		1:   # 낚시 상점에서 미끼 선물 받기
 			if m.scene != "village": return
 			if v.shop == "":
