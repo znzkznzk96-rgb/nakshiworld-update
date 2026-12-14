@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "a7a56676c6a6b34ddb1daf9dd0c2ad86c7e7def2",
-  "reason": "2.16 릴리스 재검증(균열 도감 60종)",
-  "requested_at": "2026-12-14T13:41:46.939844+00:00"
+  "source_before_request": "592681b5325d3bf18aa9d011b4d162d5bc8d139f",
+  "reason": "2.16 릴리스 재검증(검증 테스트 120종)",
+  "requested_at": "2026-12-14T14:03:54.385687+00:00"
 }
