@@ -4,8 +4,8 @@ const REGION_RESISTANCE = [1.0,1.4,3.8,7.0,10.0,20.0]
 const ROD_POWER = [1.0,1.65,2.9,5.3,10.0,20.0]
 # 6번 낚시터(우주 바다) 종별 저항 보정: 별 등급 평균은 1.0으로 유지하고 종 성격만 반영.
 const SPACE_SPECIES = [0.90,0.92,0.95,1.0,1.05,1.05,1.0,1.10,0.95,1.12,0.90,1.05,1.0,1.0,0.95,1.05,1.0,0.95,1.05,1.0]
-# 6번 낚시터 ★4·★5는 제한시간(초) 안에 끌어올려야 한다. 낚싯대·강화가 곧 제한시간 여유.
-const SPACE_LIMIT = [31.0,43.0]
+# 장비가 물고기보다 약할수록(gap>1) 장력이 빨리 오르고 느슨한 시간이 짧게 허용된다(줄 끊김·바늘 빠짐).
+const GAP_STRENGTH = [0.0,0.0,0.0,0.3,0.7,0.7] # 낚시터별 장비 격차 반영 강도
 const STAR_FACTOR = [1.0,1.3,2.2,2.8,3.4]
 static func rod_power(tier: int) -> float:
  var n:int=clampi(tier,0,5)
@@ -26,11 +26,11 @@ static func configure(m) -> void:
  var power:float=rod_power(m.rod_lv)
  m.S.reelMul=power*(1.0+.06*m.forge_lv)/resistance
  m.S.tensionMul=pow(region,.32)/(pow(power,.9)*(1.0+.06*m.forge_lv))
+ var gap:float=maxf(1.0,resistance/region*rod_power(area)/(power*(1.0+.06*m.forge_lv)))
+ m.S.tensionMul*=pow(gap,GAP_STRENGTH[area])
+ m.S.slackMul=pow(gap,GAP_STRENGTH[area])
  m.S.progress_loss_factor=pow(resistance,-.75)
  m.S.progress_bonus_factor=minf(1.5,m.S.reelMul)
-static func time_limit(m) -> float:
- if int(m.active_region)!=5 or m.S.get("tutFish",false) or int(m.S.star)<3:return 0.0
- return SPACE_LIMIT[mini(int(m.S.star)-3,1)]
 static func warning_floor(m) -> void:
  if m.active_region in [2,3,4,5] and not m.S.get("tutFish",false) and m.S.beh in ["tell","nose","rise","turn"]:
   m.S.bt=maxf(m.S.bt,.55);m.S.warningDuration=m.S.bt
