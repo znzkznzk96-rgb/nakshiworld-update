@@ -29,6 +29,8 @@ func setup(m)->void:
 	var mirror:=Sprite2D.new();mirror.name="PlatformMirror";mirror.centered=false;mirror.texture=platform.texture;mirror.flip_v=true
 	mirror.position=PLATFORM_POS+Vector2(0,platform.texture.get_height()-26)
 	var mm:=ShaderMaterial.new();mm.shader=load("res://addons/reservoir/space_mirror.gdshader");mirror.material=mm;plate.add_child(mirror)
+	var rr:=Sprite2D.new();rr.name="RockMirror";rr.centered=false;rr.texture=load("res://art/bg/space_rock_refl.png");rr.position=Vector2(560,877)
+	var rm:=ShaderMaterial.new();rm.shader=load("res://addons/reservoir/space_mirror.gdshader");rr.material=rm;plate.add_child(rr)
 	var edge:=ColorRect.new();edge.name="WaterEdge";edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;edge.color=Color.WHITE;edge.position=Vector2(0,WATER_Y);edge.size=Vector2(SOURCE.x,SOURCE.y-WATER_Y)
 	var em:=ShaderMaterial.new();em.shader=load("res://addons/reservoir/space_water_edge.gdshader");em.set_shader_parameter("edge_x",-100.0);edge.material=em;plate.add_child(edge)
 	sea_surface.material.set_shader_parameter("reflect_scale",1.9);sea_surface.material.set_shader_parameter("reflect_amount",0.0) # 행성 반사는 없앤다(먼 물체가 어색하게 비치지 않게). 발판 비침과 반짝임만 남김
