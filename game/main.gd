@@ -2768,7 +2768,7 @@ func _draw_ui(t: float, h: float) -> void :
 		if msg != "" and not lesson_open:   # 몸짓 카드가 떠 있는 동안은 아래 안내 칩을 숨긴다(카드 밑으로 삐져나오지 않게)
 			# 아래 슬롯 쪽에 박아두면 물고기에서 멀어서, 물고기 위 말풍선으로 띄운다
 			var bc: Vector2 = S.get("cueC", Vector2(VW / 2.0, y0 - 80.0))
-			var bw: float = 138.0
+			var bw: float = clampf(_text_w(msg, 9) + 18.0, 138.0, VW - 12.0)
 			var bub_x: float = clampf(bc.x - bw * 0.5, 6.0, VW - bw - 6.0)
 			var bub_y: float = clampf(bc.y + oy - 108.0, top_y + 70.0, y0 - 60.0)
 			_ui_style_box(sb_chip, Rect2(bub_x, bub_y, bw, 22))

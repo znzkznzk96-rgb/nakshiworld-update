@@ -37,9 +37,10 @@ func back(m,points: PackedVector2Array,xf: Transform2D,enhancement: int,time: fl
 	else:trail.clear()
 	previous_time=time
 	m.draw_set_transform_matrix(xf)
-	for layer in 3:
-		var width: float=WIDTHS[level]*(1.0-layer*.25)
-		var alpha: float=(.17+minf(level,5)*.012)*(1+layer*.18)*energy
+	# 폭이 다른 얇은 층을 여러 장 겹쳐 가장자리가 부드럽게 옅어지게 한다(넓은 선 한 장이면 네모난 띠 경계가 생긴다)
+	for layer in 8:
+		var width: float=WIDTHS[level]*(1.0-layer*.115)
+		var alpha: float=(.17+minf(level,5)*.012)*.5*energy
 		for j in points.size()-1:
 			m.draw_line(points[j],points[j+1],Color(color_at(level,j/40.0,time),alpha),width,false)
 	if level==1:
@@ -76,7 +77,7 @@ func back(m,points: PackedVector2Array,xf: Transform2D,enhancement: int,time: fl
 				var a: Vector2=points[j]+normal_at(points,j)*off
 				var b: Vector2=points[j+1]+normal_at(points,j+1)*off_next
 				var col: Color=color_at(level,u,time+ribbon*.7)
-				m.draw_colored_polygon(PackedVector2Array([points[j],a,b,points[j+1]]),Color(col,.25 if level==4 else .31))
+				var fa:=.25 if level==4 else .31;m.draw_polygon(PackedVector2Array([points[j],a,b,points[j+1]]),PackedColorArray([Color(col,fa),Color(col,0.0),Color(col,0.0),Color(col,fa)]))
 				m.draw_line(a,b,Color(col.lightened(.1),.8),1.2,false)
 	# Deterministic particles do not consume the fishing RNG.
 	for i in COUNTS[level]:
