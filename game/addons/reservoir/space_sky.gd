@@ -14,11 +14,11 @@ var layers: Array = []
 func setup(source: Vector2, horizon: float) -> void:
 	var add := CanvasItemMaterial.new();add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD;material = add
 	name = "SpaceSky";tex = load("res://art/fx_pvfx/star.png");texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for L in [["nebula", Vector2(150, 520), 1.0, 0.5, 7.0, 40.0], ["moon", Vector2(690, 470), 0.5, 1.0, 1.5, 18.0], ["planet", Vector2(110, 640), 0.4, 0.8, 1.0, 24.0]]:
+	for L in [["nebula", Vector2(150, 520), 1.0, 0.5, 7.0, 40.0], ["moon", Vector2(690, 470), 0.5, 1.0, 1.5, 18.0]]:
 		layers.append({"tex": load("res://art/bg/space_%s.png" % L[0]), "p": L[1], "k": L[2], "a": L[3], "amp": L[4], "per": L[5]})
 	var rng := RandomNumberGenerator.new();rng.seed = 6006
 	while stars.size() < COUNT:
-		var p := Vector2(rng.randf_range(14.0, source.x - 14.0), rng.randf_range(330.0, horizon - 40.0))
+		var p := Vector2(rng.randf_range(60.0, source.x - 60.0), rng.randf_range(330.0, horizon - 40.0))
 		if p.x > 100.0 and p.y > 500.0: continue # 큰 행성·고리 자리(화면 위쪽 330 아래만 보임)
 		var ok := true
 		for s in stars:
@@ -61,7 +61,7 @@ func _draw() -> void:
 		for f in d.frames:
 			acc += float(f[4])
 			if u < acc:
-				var sc := 0.7 if s.big else 0.4
+				var sc := 0.4
 				var pos: Vector2 = origin + (s.p as Vector2) * scale_px
 				draw_texture_rect_region(tex, Rect2(pos - Vector2(d.px, d.py) * sc, Vector2(f[2], f[3]) * sc), Rect2(f[0], f[1], f[2], f[3]))
 				break
