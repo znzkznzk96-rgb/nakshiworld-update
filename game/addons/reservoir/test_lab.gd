@@ -105,7 +105,7 @@ func draw(m, h: float) -> void:
 	var bw: float = 25.0
 	# 낚시터
 	m._text("낚시터", Vector2(x0, y + 13), 9, Color.WHITE)
-	for i in 5: _btn(m, Rect2(x0 + 44 + i * 28, y, bw, ROW), str(i + 1), "region%d" % i, m.active_region == i)
+	for i in 6: _btn(m, Rect2(x0 + 44 + i * 28, y, bw, ROW), str(i + 1), "region%d" % i, m.active_region == i)
 	y += ROW + 2
 	# 시간
 	m._text("시간", Vector2(x0, y + 13), 9, Color.WHITE)
