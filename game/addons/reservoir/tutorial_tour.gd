@@ -139,12 +139,12 @@ func update(m, _dt: float) -> void:
 		1:   # 낚시 상점에서 미끼 선물 받기
 			if m.scene != "village": return
 			if v.shop == "":
-				if sub < 0 and m.TUT.get("tour_bait", false): sub = 12
-				if sub >= 12: _go(m, 2);return
-				if sub < 7: sub = 0
+				if sub < 0 and m.TUT.get("tour_bait", false): sub = 12 + INTRO
+				if sub >= 12 + INTRO: _go(m, 2);return
+				if sub < 7 + INTRO: sub = 0
 				line = "낚시 상점에 가 보자. 하나씩 알려 줄게!";target = _building(m, BUILD_UP)
 			elif v.shop == "up":
-				if sub < 0: sub = 12 if m.TUT.get("tour_bait", false) else 0
+				if sub < 0: sub = 12 + INTRO if m.TUT.get("tour_bait", false) else 0
 				_shop_up(m, v)
 			else: target = v.rects.get("close", Rect2());line = "앗, 여긴 아니야. 닫고 낚시 상점으로 가자."
 		2:   # 메뉴 → 낚시터 → 첫 낚시터 들어가기
@@ -190,9 +190,9 @@ func update(m, _dt: float) -> void:
 				elif v.shop != "": target = v.rects.get("close", Rect2());line = "여긴 아니야. 어시장으로 가자.";return
 				else:
 					if not centered_work: centered_work = true;_center_on(m, BUILD_WORK)
-					line = "어시장에서 물고기를 팔 수 있어!";target = _building(m, BUILD_WORK);return
+					line = "어시장에서 물고기를 팔면\n비늘(돈)이 모여!";target = _building(m, BUILD_WORK);return
 			if v.shop != "": line = "판매 완료! 상점을 닫자.";target = v.rects.get("close", Rect2());return
-			line = "마지막으로 도감을 열어 보자!" if not m.menu_open else "도감을 눌러!"
+			line = "도감은 잡은 물고기를 모아 보는\n기록장이야. 열어 보자!" if not m.menu_open else "도감을 눌러!"
 			target = _menu_item(m, 2)
 
 ## 낚시 상점: 장비 탭 → 파츠 하나씩 → 주인 물고기 → 미끼 탭(선물) → 어혼 탭 → 팔기 탭 → 닫기. 설명 쪽은 "다음"으로 넘긴다.
@@ -204,27 +204,37 @@ func _need_tab(v, key: String, ask: String) -> bool:
 	line = ask;target = _row(v, "tab:" + key)
 	return true
 
+## 상점 앞 설명 쪽 수: 별 등급 → 처음엔 ★1만 → 파츠는 비늘로 산다. 개념을 먼저 말한 뒤 파츠를 짚는다.
+const INTRO := 3
+const INTRO_LINES := [
+	"물고기는 ★1~★5 등급이 있어.\n별이 높을수록 힘이 세고 비싸!",
+	"처음엔 ★1 물고기만 낚여.\n★2부터는 장비 파츠가 필요해!",
+	"파츠는 비늘로 사. 비늘은\n물고기를 팔면 모이는 돈이야!",
+]
+
 func _shop_up(m, v) -> void:
-	if sub <= 5 and _need_tab(v, "sell", "먼저 장비 탭을 눌러 봐!"): return
-	if sub == 0:
-		line = "여긴 장비 탭이야! 파츠를 사서\n더 높은 별 물고기를 낚아 보자.";target = _row(v, "tab:sell");explain = true
-	elif sub <= 5:
-		line = PART_LINES[sub - 1];target = _part_rect(v, mini(sub - 1, 3));explain = true
-	elif sub <= 7:
+	if sub <= 5 + INTRO and _need_tab(v, "sell", "먼저 장비 탭을 눌러 봐!"): return
+	if sub < INTRO:
+		line = INTRO_LINES[sub];target = _part_rect(v, 0);explain = true
+	elif sub == INTRO:
+		line = "자, 파츠를 하나씩 살펴보자!\n여긴 장비 탭이야.";target = _row(v, "tab:sell");explain = true
+	elif sub <= 5 + INTRO:
+		line = PART_LINES[sub - INTRO - 1];target = _part_rect(v, mini(sub - INTRO - 1, 3));explain = true
+	elif sub <= 7 + INTRO:
 		if _need_tab(v, "bait", "이제 미끼 탭을 눌러 봐!"): return
-		if sub == 6 and not m.TUT.get("tour_bait", false):
+		if sub == 6 + INTRO and not m.TUT.get("tour_bait", false):
 			m.bait += BAIT_GIFT;m.TUT.tour_bait = true;m._save_tut();m._save_game()
 			m.show_toast("고양이가 미끼 %d개를 줬어요!" % BAIT_GIFT, Color("ffd166"));face = "happy"
-		sub = 7
+		sub = 7 + INTRO
 		line = "미끼가 있으면 입질이 빨라져!\n%d개 선물이야." % BAIT_GIFT
 		target = v.rects.get("baitcell:0", Rect2());explain = true
-	elif sub <= 9:
+	elif sub <= 9 + INTRO:
 		if _need_tab(v, "pouches", "이번엔 어혼 탭을 눌러 봐!"): return
-		sub = 9
-		line = "어혼 주머니는 병사를 키우는 재료야.\n탐험에 보낼 병사가 나와!";target = _row(v, "tab:pouches");explain = true
-	elif sub <= 11:
+		sub = 9 + INTRO
+		line = "병사는 탐험을 떠나 싸우는 동료야.\n어혼 주머니에서 병사 재료가 나와!";target = _row(v, "tab:pouches");explain = true
+	elif sub <= 11 + INTRO:
 		if _need_tab(v, "gear_sell", "마지막으로 팔기 탭을 눌러 봐!"): return
-		sub = 11
+		sub = 11 + INTRO
 		line = "팔기 탭에선 안 쓰는 장비를 팔아.\n물고기는 어시장에서 팔아!";target = _row(v, "tab:gear_sell");explain = true
 	else:
 		line = "다 봤어! 상점을 닫고 낚시터로 가자.";target = v.rects.get("close", Rect2())

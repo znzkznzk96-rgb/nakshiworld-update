@@ -74,10 +74,10 @@ func run() -> void:
 	m.expedition.training_uid = int(fu.uid);xd.souls = [0, 0, 0, 0, 0];m.gold = 0
 	check("부족" in m.expedition.train_lack(m), "train lack message names the shortage")
 	# 상점 안내: 다음으로 넘기고, 미끼 선물은 한 번만
-	m.TUT.tour = 1;m.TUT.erase("tour_bait");m.tour.sub = 6;m.bait = 0
+	m.TUT.tour = 1;m.TUT.erase("tour_bait");m.tour.sub = 6 + m.tour.INTRO;m.bait = 0
 	m.V.open_shop(m, "up");m.V.tab = "bait"
 	for i in 3: await process_frame
-	check(m.bait == 3 and m.tour.sub == 7, "shop bait gift given once")
+	check(m.bait == 3 and m.tour.sub == 7 + m.tour.INTRO, "shop bait gift given once")
 	for i in 3: await process_frame
 	check(m.bait == 3, "shop bait gift not repeated")
 	print("TUTORIAL_TOUR_VERIFY failures=", failures)
