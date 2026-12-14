@@ -1394,6 +1394,8 @@ func update_fight(dt: float) -> void :
 	S.tension = max(0.0, S.tension);S.dist = clamp(S.dist, 0.0, 100.0)
 	if S.tut:
 		S.tension = minf(S.tension, 95.0);S.dist = minf(S.dist, 90.0)
+		if S.tension >= 85.0 and not S.get("tutWarn", false): S.tutWarn = true;show_toast("게이지가 꽉 차면 줄이 끊겨요! 손을 떼요");buzz([60, 30, 60])
+		elif S.tension < 60.0: S.tutWarn = false
 		if S.slack > 3.5: S.slack = 0.0
 	if S.beh == "jump": S.jumpT += dt
 	S.stunT = maxf(0.0, float(S.get("stunT", 0.0)) - dt)
@@ -3609,7 +3611,7 @@ func _load_catch_counts(d: Dictionary) -> void :
 		catch_counts[name] = values
 
 const LESSON_EXTRA := {
- "swim": "물고기가 평범하게 헤엄칠 때 감으면 거리를 줄일 수 있어요.",
+ "swim": "꾹 누르면 줄을 감아 물고기가 가까워져요. 대신 장력 게이지가 차올라요! 100%가 되면 줄이 끊겨요. 손을 떼면 다시 내려가요.",
  "tell": "몸짓 전의 작은 변화를 보세요. 다음 움직임을 예고해요.",
  "rest": "쉬는 동안이 기회예요. 누르고 감아 거리를 줄여요.",
  "jump": "수면으로 오르면 손을 떼세요. 착수 순간의 탭을 노려요.",
