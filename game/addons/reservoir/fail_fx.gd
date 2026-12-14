@@ -73,14 +73,14 @@ static func draw(m, tip: Vector2, t: float) -> void:
 			m._line(tip, hp, Color(1, 1, 1, clampf(1.0 - (t - 0.8) / 0.3, 0.0, 0.75)), 16.0 * (1.0 - u3 * 0.5))
 			_fish(m, lf, Vector2(22.0 * t, 14.0 * t), clampf(1.0 - t / 1.0, 0.0, 1.0))
 			_play(m, "drip", Vector2(p3.x, m.WATER), 0.0, t)
-			_play(m, "sweat", tip + Vector2(-70.0, -22.0), 0.1, t)
+			_play(m, "sweat", Vector2(m.PX + 50.0, m.SURF - 44.0), 0.1, t, 1.0)
 		"early":
 			var up: float = sin(PI * clampf(t / 0.5, 0.0, 1.0))
 			var by: float = m.WATER - 38.0 * up
 			m._line(tip, Vector2(m.LX, by - 6.0), white, 6.0 * (1.0 - up))
 			m._draw_bobber(m.LX, by)
 			_play(m, "bobber", Vector2(m.LX, m.WATER), 0.0, t)
-			_play(m, "alert", tip + Vector2(-70.0, -30.0), 0.05, t)
+			_play(m, "alert", Vector2(m.PX + 30.0, m.SURF - 58.0), 0.05, t, 1.0)
 		"bait":
 			var dip: float = 4.0 * sin(t * 34.0) * exp(-t * 3.5)
 			m._line(tip, Vector2(m.LX, m.WATER + dip - 6.0), white)

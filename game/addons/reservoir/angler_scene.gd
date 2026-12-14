@@ -161,6 +161,9 @@ func draw(m) -> Vector2:
 	elif phase=="fail": kind="failure"
 	elif phase=="result":kind="success" if m.S.get("ok",false) else "failure";local=m.result_t+1.2
 	else:local=m.clock
+	if phase=="fail":
+		var ft=preload("res://addons/reservoir/angler_fail.gd").draw(m,local,tint)
+		if ft is Vector2:return ft
 	var dt: float=0.0 if last_clock<0 else clampf(m.clock-last_clock,0,.1)
 	last_clock=m.clock
 	if kind=="fight" and held:crank+=dt*11
