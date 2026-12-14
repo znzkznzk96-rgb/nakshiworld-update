@@ -14,7 +14,7 @@ func setup() -> void:
 	var add := CanvasItemMaterial.new();add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD;material = add
 	for k in ["beam", "caustic", "motes", "bubble"]: tex[k] = load("res://art/fx_pvfx/%s.png" % k)
 	var rng := RandomNumberGenerator.new();rng.seed = 6007
-	for i in 4: items.append({"k": "beam", "x": 25.0 + i * 70.0 + rng.randf_range(-10, 10), "y": 55.0, "sc": 1.8, "a": 0.25, "per": 0.0, "ph": rng.randf_range(0, 3)})
+	for i in 4: items.append({"k": "beam", "x": 25.0 + i * 70.0 + rng.randf_range(-10, 10), "y": 86.0, "sc": 1.8, "a": 0.25, "per": 0.0, "ph": rng.randf_range(0, 3)})
 	for i in 0: items.append({"k": "caustic", "x": 20.0 + i * 100.0, "y": 90.0, "sc": 2.0, "a": 0.07, "per": 0.0, "ph": rng.randf_range(0, 3)})
 	for i in 8: items.append({"k": "motes", "x": rng.randf_range(10, 260), "y": rng.randf_range(0.2, 0.9), "sc": 1.0, "a": 0.35, "per": 0.0, "ph": rng.randf_range(0, 3)})
 	for i in 7: items.append({"k": "bubble", "x": rng.randf_range(10, 260), "y": rng.randf_range(0.15, 0.95), "sc": 1.0, "a": 0.5, "per": rng.randf_range(5.0, 11.0), "ph": rng.randf_range(0, 11)})
@@ -46,7 +46,7 @@ func _draw() -> void:
 		elif k == "motes": y = water_top + span * float(it.y) + sin((clock + float(it.ph)) * 0.5) * 6.0;x += sin((clock + float(it.ph)) * 0.3) * 8.0
 		else:
 			var per: float = it.per;var u := fposmod(clock + float(it.ph), per) / per
-			y = water_top + span * (1.0 - u) * 0.9 + 10.0 # 천천히 올라가다 터진다
+			y = water_top + span * (1.0 - u) * 0.9 + 26.0 # 천천히 올라가다 터진다
 			x += sin((clock + float(it.ph)) * 1.2) * 3.0
 			if u < 0.8: continue
 			t_ms = (u - 0.8) / 0.2 * 720.0
