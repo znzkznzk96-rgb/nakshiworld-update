@@ -630,11 +630,12 @@ func start_wait() -> void :
 		msg = "찌가 쑥 잠기면 챔질! 톡톡은 가짜"
 		TUT["bite_hint_seen"] = true;_save_tut()
 
-func fail(text: String) -> void :
+const FAIL_FX = preload("res://addons/reservoir/fail_fx.gd")
+func fail(text: String, kind: String = "") -> void :
 	if lab.active: lab.on_fail(self,text);return
 	pet_missed = true
 	_settle_owner(false)
-	S.failText = text;S.phase = "fail";S.t = 0.0
+	S.failText = text;S.phase = "fail";S.t = 0.0;S.failKind = kind;S.failFx = FAIL_FX.length(kind)
 	set_anim("miss", false);msg = ""
 
 func _perfect_half_width() -> float:
@@ -1388,11 +1389,11 @@ func update_fight(dt: float) -> void :
 	if lab.active: lab.guard_fight(self)
 	if S.tension >= 100:
 		play("snap");buzz([200, 60, 300])
-		fail("점프할 때 감고 있어서 바늘이 털렸어요" if S.beh == "jump" else "줄이 끊어졌어요. 돌진할 땐 손을 떼세요")
+		fail("점프할 때 감고 있어서 바늘이 털렸어요" if S.beh == "jump" else "줄이 끊어졌어요. 돌진할 땐 손을 떼세요", "shake" if S.beh == "jump" else ("tear" if int(S.star) >= 3 else "snap"))
 		return
 	if S.slack > 4:
 		play("plop")
-		fail("나를 향해 돌진할 땐 꾹 감아야 해요" if S.beh == "charge" else "줄이 너무 오래 느슨해서 바늘이 빠졌어요")
+		fail("나를 향해 돌진할 땐 꾹 감아야 해요" if S.beh == "charge" else "줄이 너무 오래 느슨해서 바늘이 빠졌어요", "unhook")
 		return
 	if S.dist >= 100:
 		if lab.active: lab.on_catch(self)
@@ -1559,7 +1560,7 @@ func press(pos: = Vector2.ZERO) -> void :
 		"wait":
 			if clock >= S.biteAt and clock <= S.realUntil:
 				start_hook(clock <= S.biteAt + QUICK_HOOK_WINDOW)
-			else: holding = false;fail("너무 일찍 챘어요. 물고기가 도망갔어요" if clock < S.biteAt else "")
+			else: holding = false;fail("너무 일찍 챘어요. 물고기가 도망갔어요" if clock < S.biteAt else "", "early")
 		"hook":
 			hook_tap()
 		"catch":
@@ -1632,7 +1633,7 @@ func _process(dt: float) -> void :
 					parts.append({"kind": "drop", "p": Vector2(LX + randf_range(-3, 3), WATER - 2), "v": Vector2(randf_range(-25, 25), randf_range(-70, -35) * (1 + 0.15 * S.size)), "life": 0.6, "max": 0.6, "col": Color(0.85, 0.95, 1.0), "ph": 0.0, "sz": 1})
 				S.biteBuzzed = true;buzz([[40], [80], [150], [220, 60, 220]][S.size]);play("splash_s", -10.0 + 4.0 * S.size)
 				if space_bite_active(): shake_t = maxf(shake_t, 0.3);buzz([260, 50, 260, 50, 360]);play("splash_s", -2.0)
-			if clock > S.realUntil: fail("미끼만 뜯겼어요. 쑥 잠길 때 바로 챔질!")
+			if clock > S.realUntil: fail("미끼만 뜯겼어요. 쑥 잠길 때 바로 챔질!", "bait")
 		"hook":
 			if S.grade >= 2 and clock > S.pauseUntil and randf() < 0.006 * S.grade: S.pauseUntil = clock + 0.16
 			if S.grade >= 3: S.zc = 0.5 + (0.18 if S.grade == 3 else 0.26) * sin(clock * (0.9 if S.grade == 3 else 1.5))
@@ -1654,7 +1655,7 @@ func _process(dt: float) -> void :
 			update_catch(dt)
 		"fail":
 			S.t += dt
-			if S.t > 2.2: S = {"phase": "idle"};set_anim("idle");holding = false;msg = ""
+			if S.t > 2.2 + float(S.get("failFx", 0.0)): S = {"phase": "idle"};set_anim("idle");holding = false;msg = ""
 	_fx_update(dt, clock * 1000.0)
 	for f in ambient:
 		f.x += f.v * dt
@@ -1705,7 +1706,8 @@ func _draw() -> void :
 		"fight": _draw_fight(fclock * 1000.0, tip)
 		"catch":
 			angler_scene.landing(self, t, tip)
-		"fail", "result": pass
+		"fail": FAIL_FX.draw(self, tip, float(S.t))
+		"result": pass
 	draw_set_transform(Vector2.ZERO)
 	for i in range(n0, text_items.size()): text_items[i][1] += Vector2(0, oy)
 	capture_robot.draw_surface(self)
@@ -3528,6 +3530,8 @@ func _ui_wrap(value: String, size: int, width: float, max_lines: int = 2) -> Str
 	return "\n".join(lines)
 
 func _draw_failure() -> void :
+	if float(S.get("t", 0.5)) < float(S.get("failFx", 0.0)):
+		result_rect = Rect2();return
 	var first_command := ui_commands.size()
 	var first_text := text_items.size()
 	var cy: = roundf(get_viewport_rect().size.y * 0.42)
@@ -3541,7 +3545,7 @@ func _draw_failure() -> void :
 	if reason.is_empty(): reason = "물고기가 빠져나갔어요."
 	_text(_ui_wrap(reason, 12, 200, 2), Vector2(135, result_rect.position.y + 60), 12, Color("513b29"), true, 200)
 	_text("잠시 후 대기 상태로 돌아가요", Vector2(135, result_rect.end.y - 18), 10, Color("77644d"), true, 205)
-	var age: float = float(S.get("t", 0.5))
+	var age: float = float(S.get("t", 0.5)) - float(S.get("failFx", 0.0))
 	_fade_ui(first_command, first_text, minf(1.0, age / 0.15) * clampf((2.2 - age) / 0.5, 0.0, 1.0))
 
 # Static inspection/results use the historical right-facing presentation.
