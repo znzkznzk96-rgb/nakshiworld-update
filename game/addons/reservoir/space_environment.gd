@@ -27,11 +27,11 @@ func setup(m)->void:
 	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,HORIZON_Y,SOURCE.x,WATER_Y-HORIZON_Y),0.55,Color(0.78,0.7,1.0),0.0);plate.add_child(sea_surface)
 	var platform:=Sprite2D.new();platform.name="Platform";platform.centered=false;platform.texture=load("res://art/bg/space_platform.png");platform.position=PLATFORM_POS;plate.add_child(platform)
 	var mirror:=Sprite2D.new();mirror.name="PlatformMirror";mirror.centered=false;mirror.texture=platform.texture;mirror.flip_v=true
-	mirror.position=PLATFORM_POS+Vector2(0,platform.texture.get_height())
+	mirror.position=PLATFORM_POS+Vector2(0,platform.texture.get_height()-26)
 	var mm:=ShaderMaterial.new();mm.shader=load("res://addons/reservoir/space_mirror.gdshader");mirror.material=mm;plate.add_child(mirror)
 	var edge:=ColorRect.new();edge.name="WaterEdge";edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;edge.color=Color.WHITE;edge.position=Vector2(0,WATER_Y);edge.size=Vector2(SOURCE.x,SOURCE.y-WATER_Y)
 	var em:=ShaderMaterial.new();em.shader=load("res://addons/reservoir/space_water_edge.gdshader");em.set_shader_parameter("edge_x",-100.0);edge.material=em;plate.add_child(edge)
-	sea_surface.material.set_shader_parameter("reflect_scale",1.9);sea_surface.material.set_shader_parameter("reflect_amount",0.3);sea_surface.material.set_shader_parameter("reflect_xs",2.2);sea_surface.material.set_shader_parameter("reflect_cx",0.63) # 먼 행성은 반사도 작고 옅게
+	sea_surface.material.set_shader_parameter("reflect_scale",1.9);sea_surface.material.set_shader_parameter("reflect_amount",0.0) # 행성 반사는 없앤다(먼 물체가 어색하게 비치지 않게). 발판 비침과 반짝임만 남김
 	deep=load("res://addons/reservoir/space_deep.gd").new();deep.setup();root.add_child(deep)
 	root.hide()
 # 찌가 떨어지는 물 경계를 다른 낚시터와 같은 높이(화면의 약 51%)로 맞춘다(5번과 같은 방식)

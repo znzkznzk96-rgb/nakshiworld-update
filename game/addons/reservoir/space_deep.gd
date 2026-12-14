@@ -15,7 +15,7 @@ func setup() -> void:
 	for k in ["beam", "caustic", "motes", "bubble"]: tex[k] = load("res://art/fx_pvfx/%s.png" % k)
 	var rng := RandomNumberGenerator.new();rng.seed = 6007
 	for i in 4: items.append({"k": "beam", "x": 25.0 + i * 70.0 + rng.randf_range(-10, 10), "y": 55.0, "sc": 1.8, "a": 0.25, "per": 0.0, "ph": rng.randf_range(0, 3)})
-	for i in 3: items.append({"k": "caustic", "x": 20.0 + i * 100.0, "y": 90.0, "sc": 2.0, "a": 0.07, "per": 0.0, "ph": rng.randf_range(0, 3)})
+	for i in 0: items.append({"k": "caustic", "x": 20.0 + i * 100.0, "y": 90.0, "sc": 2.0, "a": 0.07, "per": 0.0, "ph": rng.randf_range(0, 3)})
 	for i in 8: items.append({"k": "motes", "x": rng.randf_range(10, 260), "y": rng.randf_range(0.2, 0.9), "sc": 1.0, "a": 0.35, "per": 0.0, "ph": rng.randf_range(0, 3)})
 	for i in 7: items.append({"k": "bubble", "x": rng.randf_range(10, 260), "y": rng.randf_range(0.15, 0.95), "sc": 1.0, "a": 0.5, "per": rng.randf_range(5.0, 11.0), "ph": rng.randf_range(0, 11)})
 func layout(top_left: Vector2, scale: float, water_y: float, bottom_y: float, view_w: float) -> void:
