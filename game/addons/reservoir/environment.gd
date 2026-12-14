@@ -15,6 +15,7 @@ var valley = preload("res://addons/reservoir/valley_environment.gd").new()
 var tile = preload("res://addons/reservoir/tile_environment.gd").new()
 var rift = preload("res://addons/reservoir/rift_environment.gd").new()
 var office = preload("res://addons/reservoir/office_environment.gd").new()
+var space = preload("res://addons/reservoir/space_environment.gd").new()
 var active_region := 0
 var scene_visible := true
 var backplate: Sprite2D
@@ -84,11 +85,12 @@ func setup(m) -> void:
 	rift.setup(m)
 	if coop: await m.get_tree().process_frame
 	office.setup(m)
+	space.setup(m)
 
 func layout(m) -> void:
 	active_region=m.active_region;bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
-	valley.layout(m);tile.layout(m);rift.layout(m);office.layout(m)
-	if m.get_viewport() is SubViewport: m.get_viewport().transparent_bg=active_region in [1,2,3,4]
+	valley.layout(m);tile.layout(m);rift.layout(m);office.layout(m);space.layout(m)
+	if m.get_viewport() is SubViewport: m.get_viewport().transparent_bg=active_region in [1,2,3,4,5]
 	var view: Vector2=m.get_viewport_rect().size
 	# Uniform cover; never independent X/Y stretching.
 	var scale: float=maxf(view.x/SOURCE.x,view.y/SOURCE.y)
@@ -121,7 +123,7 @@ func scenery_tint() -> Color:
 	return tint.lerp(Color(1.02,0.72,0.64),dusk*0.25)
 
 func update(dt: float) -> void:
-	valley.update(dt);rift.update(dt);office.update(dt);elapsed+=dt;day_seconds+=dt
+	valley.update(dt);rift.update(dt);office.update(dt);space.update(dt);elapsed+=dt;day_seconds+=dt
 	var h:float=hour()
 	valley.update_atmosphere(night_strength())
 	for ss in [sea_surface,tile.sea_surface,rift.sea_surface]:
@@ -147,7 +149,7 @@ func update(dt: float) -> void:
 	for kind in layers: layers[kind].queue_redraw()
 
 func show_scene(is_fishing: bool) -> void:
-	rift.set_visible(is_fishing and active_region==3);office.set_visible(is_fishing and active_region==4)
+	rift.set_visible(is_fishing and active_region==3);office.set_visible(is_fishing and active_region==4);space.set_visible(is_fishing and active_region==5)
 	scene_visible=is_fishing;valley.set_visible(is_fishing and active_region==1);tile.set_visible(is_fishing and active_region==2)
 	var show: bool=is_fishing and active_region==0
 	if is_instance_valid(backplate):backplate.visible=show

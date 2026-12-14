@@ -442,6 +442,17 @@ func _layout() -> void :
 	var vs: = get_viewport_rect().size
 	ox = floorf(maxf(0.0, vs.x - VW) / 2.0)
 
+	if active_region == 5:
+		oy=0.0
+		var space_fit:Rect2=environment.space.fit(vs)
+		var space_scale:float=space_fit.size.x/environment.space.SOURCE.x
+		var space_top:float=space_fit.position.y
+		SURF=roundi(space_top+environment.space.DECK_Y*space_scale)+6
+		WATER=roundi(space_top+environment.space.WATER_Y*space_scale)
+		uw_bot=minf(space_top+environment.space.SAND_Y*space_scale,vs.y-bot_pad-137.0)
+		PY=SURF-57;CATY=SURF-32;PX=22;CATX=11
+		environment.layout(self)
+		return
 	if active_region == 4:
 		oy=0.0
 		var office_fit:Rect2=environment.office.fit(vs)
