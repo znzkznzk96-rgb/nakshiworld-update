@@ -1385,6 +1385,11 @@ func update_fight(dt: float) -> void :
 		if S.slack > 3.5: S.slack = 0.0
 	if S.beh == "jump": S.jumpT += dt
 	S.stunT = maxf(0.0, float(S.get("stunT", 0.0)) - dt)
+	S.fightT = float(S.get("fightT", 0.0)) + dt
+	var fight_limit: float = FISHING_DIFFICULTY.time_limit(self)
+	if fight_limit > 0.0 and S.fightT >= fight_limit:
+		play("plop");fail("시간이 너무 오래 걸려 놓쳤어요. 낚싯대를 강화해 보세요")
+		return
 	if lab.active: lab.guard_fight(self)
 	if S.tension >= 100:
 		play("snap");buzz([200, 60, 300])
@@ -2034,6 +2039,10 @@ func pose_for(beh: String, star: int, fz: float) -> Dictionary:
 
 var _last_draw_t: = -1.0
 func _draw_fight(t: float, tip: Vector2) -> void :
+	var limit_total: float = FISHING_DIFFICULTY.time_limit(self)
+	if limit_total > 0.0:
+		var left: float = maxf(0.0, limit_total - float(S.get("fightT", 0.0)))
+		_text("남은 시간 %d초" % ceili(left), Vector2(205, WATER + 16), 8, Color(1.0, 0.55, 0.45) if left < 8.0 else Color(0.93, 0.89, 1.0), true, 120, true)
 	var dtd: float = 0.0 if _last_draw_t < 0 else clampf((t - _last_draw_t) / 1000.0, 0.0, 0.05)
 	_last_draw_t = t
 	var run: bool = S.beh == "run"

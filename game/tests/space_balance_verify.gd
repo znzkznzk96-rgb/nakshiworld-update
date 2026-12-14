@@ -17,6 +17,7 @@ func run() -> void:
 		var lo:=1<<60;var hi:=0;var tot:=0
 		for i in g: lo=mini(lo,row[i]);hi=maxi(hi,row[i]);tot+=row[i]
 		check(lo>prev_max,"higher star always sells for more");prev_max=hi
+	check(FD.SPACE_LIMIT==[31.0,43.0],"boss time limits 31/43")
 	var s1:=0;for i in 8:s1+=row[i]
 	check(s1==58018+81228+104442+116053+69634+69634+116053+127652,"star1 total unchanged by redistribution")
 	check(row[19]==58025986,"owner price unchanged")
@@ -26,5 +27,6 @@ func run() -> void:
 	m.clock=10.2;check(m.space_bite_active(),"effect during bite window for star4")
 	m.S.star=2;check(not m.space_bite_active(),"no effect for star3")
 	m.S.star=3;m.active_region=4;check(not m.space_bite_active(),"no effect outside spot 6")
+	m.S.sp=117;m.S.star=3;m.active_region=5;check(FD.time_limit(m)==31.0,"★4 limit");m.S.star=4;check(FD.time_limit(m)==43.0,"★5 limit");m.S.star=2;check(FD.time_limit(m)==0.0,"★3 no limit");m.active_region=4;m.S.star=3;check(FD.time_limit(m)==0.0,"other spots no limit")
 	m.queue_free();await process_frame
 	print("SPACE_BALANCE_VERIFY failures=",failures);quit(0 if failures.is_empty() else 1)
