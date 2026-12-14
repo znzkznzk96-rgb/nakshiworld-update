@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// 6번 낚시터(우주 바다) 물 경계: 일렁이는 수면선(거품 테두리) + 그 아래 물속 단면(깊어질수록 짙어지고 빛줄기가 가라앉음).
+// 6번 낚시터(우주 바다) 물 경계: 일렁이는 수면선(거품 테두리) + 그 아래 물속 단면(깊어질수록 짙어짐).
 uniform float edge_x = 390.0;
 uniform float cell = 3.0; // 게임 1칸(원본 약 3px) 단위로 끊어 도트 느낌 유지
 varying vec2 lp;
@@ -20,12 +20,9 @@ void fragment() {
 	// 물속: 깊어질수록 짙게
 	float depth = max(y, 0.0);
 	float body = step(0.0, y) * (0.20 + 0.18 * smoothstep(0.0, 360.0, depth));
-	// 물속 빛줄기(위에서 가라앉는 세로 줄무늬)
-	float streak = sin(lp.x * 0.05 + sin(lp.x * 0.013 + t * 0.35) * 2.0 + t * 0.25) * 0.5 + 0.5;
-	streak = smoothstep(0.62, 0.95, streak) * (1.0 - smoothstep(0.0, 260.0, depth)) * step(0.0, y) * 0.12;
 	vec3 deep = vec3(0.01, 0.02, 0.18);
 	vec3 light = vec3(0.62, 0.78, 1.0);
-	float a_light = clamp((foam + rim + streak + above) * x_fade, 0.0, 1.0);
+	float a_light = clamp((foam + rim + above) * x_fade, 0.0, 1.0);
 	float a_body = body;
 	float a = a_light + a_body * (1.0 - a_light);
 	vec3 col = (light * a_light + deep * a_body * (1.0 - a_light)) / max(a, 0.001);
