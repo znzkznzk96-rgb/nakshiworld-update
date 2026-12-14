@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "f9fbf6472bab752268f082d57ad439d3cd9ab367",
-  "reason": "v2.15",
-  "requested_at": "2026-12-13T11:17:41.871299+00:00"
+  "source_before_request": "592681b5325d3bf18aa9d011b4d162d5bc8d139f",
+  "reason": "2.16 릴리스 재검증(검증 테스트 120종)",
+  "requested_at": "2026-12-14T14:03:54.385687+00:00"
 }

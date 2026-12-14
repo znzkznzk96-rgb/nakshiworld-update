@@ -6,7 +6,7 @@ func _initialize() -> void: call_deferred("run")
 func run() -> void:
 	var m = load("res://main.gd").new()
 	m.SET.sfx=0;m.SET.music=0;m.title_open=false;root.add_child(m);await process_frame;m.set_process(false)
-	check(m.FISH_NAME.size()==100 and m.fish_tex.size()==100,"100 species textures load")
+	check(m.FISH_NAME.size()==120 and m.fish_tex.size()==120,"120 species textures load")
 	check(m.FISH_NAME[5]==m.FISH_NAME[20] and m.fish_key(5)!=m.fish_key(20),"same-name regional species have separate stable keys")
 	m.DEX={"버들치":[0,2]};m.REC={"버들치":17.2};m.catch_counts={"버들치":[4,0,2,0,0]};m.catch_legacy={"버들치":[2]}
 	m._migrate_fish_records()

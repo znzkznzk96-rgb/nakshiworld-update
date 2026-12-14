@@ -15,6 +15,9 @@ uniform float bottom_fade : hint_range(0.0, 1.0) = 0.0;
 uniform float wobble_amount : hint_range(0.0, 4.0) = 1.0;
 uniform float flow_speed : hint_range(0.0, 4.0) = 1.0;
 uniform float night : hint_range(0.0, 1.0) = 0.0;
+uniform float reflect_scale = 0.7;               // 클수록 반사가 작아진다(먼 물체용)
+uniform float reflect_xs = 1.0;                  // 클수록 반사가 가로로도 작아진다
+uniform float reflect_cx = 0.5;                  // 반사가 줄어드는 기준 가로 위치(0~1)
 uniform float left_fade : hint_range(0.0, 1.0) = 0.0;
 
 varying vec2 lp;
@@ -40,8 +43,8 @@ void fragment() {
 	float wob = (sin(lp.x * 0.05 + d * 0.16 - ft * 1.4) * 0.6 + sin(lp.x * 0.021 - d * 0.1 + ft * 0.8) * 0.4) * wobble_amount;
 
 	// 반사: 수평선 위를 뒤집어 읽는다(가까울수록 더 위쪽까지, 흔들림도 커짐)
-	float src = d * 0.7 + 2.0 + wob * (1.5 + depth * 6.0);
-	vec2 ruv = vec2(SCREEN_UV.x + wob * v_per_px.x * (1.0 + depth * 5.0), shore_v - max(src, 0.0) * v_per_px.y);
+	float src = d * reflect_scale + 2.0 + wob * (1.5 + depth * 6.0);
+	vec2 ruv = vec2(reflect_cx + (SCREEN_UV.x - reflect_cx) * reflect_xs + wob * v_per_px.x * (1.0 + depth * 5.0), shore_v - max(src, 0.0) * v_per_px.y);
 	vec3 refl = texture(screen_tex, ruv).rgb;
 	float k = reflect_amount * (1.0 - smoothstep(0.0, 1.0, depth) * 0.7);
 	vec3 col = mix(base, refl, k);

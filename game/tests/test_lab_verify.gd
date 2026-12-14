@@ -9,7 +9,7 @@ func run() -> void:
 	var region0: int = m.active_region;var rod0: int = m.rod_lv;var gold0 = m.gold;var bag0: int = m.bag.size()
 	m.lab.open(m)
 	check(m.lab.active and m.development_preview, "open")
-	for r in 5:
+	for r in 6:
 		m.lab._act(m, "region%d" % r);check(m.active_region == r, "region")
 		for g in [0, 4]:
 			m.lab._act(m, "grade%d" % g)

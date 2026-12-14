@@ -284,7 +284,7 @@ func _reward(m, rw: Rect2, done: bool) -> void:
 	var title: String="완성 보상" if done else "예상 완성 보상"
 	m._text(title,Vector2(rw.position.x+8,rw.position.y+11),9,SUBINK,false,120)
 	var note: String="보상 준비 중"
-	if region<5:
+	if region<6:
 		if done: note="받은 보상" if claimed else "받기 버튼으로 수령"
 		elif region==0 and tab==1: note="완료 예상 · 미기증은 노멀·평균 기준"
 		else: note="다음 해금비의 %d%% · 완료 후 수령"%(10 if tab==1 else 30)
@@ -426,14 +426,14 @@ func _amount(value: int) -> String:
 	return result
 
 func reward_amount(m, area: int, kind: int) -> int:
-	if area<0 or area>4 or kind not in [1,2]: return 0
+	if area<0 or area>5 or kind not in [1,2]: return 0
 	var value: int=int(m.progression.bundle_values.get(m.progression.bundle_key(area,kind),0))
 	return m.progression.reward_gold(area,kind,value)
 
 # Already donated specimens retain their recorded sale values. Missing specimens
 # use current normal/average values for presentation only; payout is unchanged.
 func reward_preview_amount(m, area: int, kind: int) -> int:
-	if area<0 or area>4 or kind not in [1,2]: return 0
+	if area<0 or area>5 or kind not in [1,2]: return 0
 	if area>0 or kind==2 or m.progression.bundle_done(area,kind): return reward_amount(m,area,kind)
 	var value: int=int(m.progression.bundle_values.get(m.progression.bundle_key(area,kind),0))
 	var targets: Array=m.progression.bundle_targets(area,kind)

@@ -1,6 +1,7 @@
 extends RefCounted
 # Approved B rig, native draw transforms. Rendering only; no save or battle mutations.
 const ROOT_PATH = "res://art/angler_b/"
+const AFAIL = preload("res://addons/reservoir/angler_fail.gd")
 const CAST = [[0,98,94,-43,0],[.22,101,72,-90,10],[.50,79,47,-160,1],[.59,79,47,-160,0],[.69,100,66,-80,-25],[.76,103,88,-35,-30],[.83,101,96,-31,13],[.91,97,94,-46,-6],[1,98,94,-43,0]]
 const BODY = [[0,0],[.22,-3],[.5,-7],[.59,-7],[.76,8],[.84,5],[.93,-1],[1,0]]
 const SKINS = [["54431c","b88a22","f5dc58","f0bb26","77502c"],["252c32","374f56","87b3b4","88504e","56343b"],["525d61","d3dfd8","fff8e4","c47456","864e3d"],["213c4a","426a7a","8fbcc3","d6a74e","71502e"],["112622","184e3e","349977","65c7a3","614826"],["2c2047","8056a9","dba7ec","7bd8cb","4b355e"]]
@@ -66,7 +67,9 @@ func rod_point(origin: Vector2,angle: float,bend: float,s: float) -> Vector2:
 		p+=Vector2.from_angle(deg_to_rad(angle+bend*u*u))*98*ds;remaining-=ds
 	return p
 func chair(m) -> void:
-	m.draw_set_transform(Vector2(m.PX-50,m.SURF-285+m.oy))
+	var zoom: float=m.angler_zoom
+	var pivot: Vector2=Vector2(m.PX,m.SURF+m.oy)
+	m.draw_set_transform(pivot*(1.0-zoom)+Vector2(m.PX-50,m.SURF-285+m.oy)*zoom,0.0,Vector2(zoom,zoom))
 	var rects: Array=[[135,551,5,17,"4c392c"],[136,552,2,15,"aa7a47"],[157,551,5,17,"4c392c"],[158,552,2,15,"aa7a47"],[138,560,21,3,"6c4b2f"],[139,560,19,1,"b58a50"],[131,548,35,5,"4b3527"],[132,547,33,3,"bc8f52"],[133,547,31,1,"d9b577"]]
 	# Positions use approved 540px review coordinates, projected to the 270px game.
 	for r in rects: m.draw_rect(Rect2(float(r[0])*.5,float(r[1])*.5,float(r[2])*.5,float(r[3])*.5),Color(r[4])*tint)
@@ -79,13 +82,19 @@ func cat(m,kind: String,local: float) -> void:
 	if kind=="success":
 		action="hop";frame=clampi(int(clampf(local/1.1,0,1)*12),0,11)
 		air=sin(clampf((local-.2)/.65,0,1)*PI) if local<.85 else 0.0
+	var pkind: String=kind
+	if kind=="startle":
+		action="hop";frame=clampi(int(clampf(local/.9,0,1)*12),0,11);air=sin(clampf((local-.1)/.6,0,1)*PI) if local<.7 else 0.0;pkind="failure"
+	elif kind=="slump":
+		action="look";frame=clampi(int(clampf((local-.3)/1.0,0,1)*12),0,11);pkind="failure"
 	var leader: String=PetEffects.leader(m.pet_hut)
 	if leader!="":
-		pet(m,leader,kind,local,air);return
+		pet(m,leader,pkind,local,air);return
 	var image: Texture2D=cats[action][frame]
 	var p: Vector2=Vector2(m.CATX-.5,m.SURF-36.0*247/256.0)
 	var size: Vector2=Vector2(36,36)
-	m.draw_set_transform(Vector2(0,m.oy))
+	var zoom: float=m.angler_zoom
+	m.draw_set_transform(Vector2(m.PX,m.SURF+m.oy)*(1.0-zoom)+Vector2(0,m.oy)*zoom,0.0,Vector2(zoom,zoom))
 	var shadow_width: float=lerpf(17,10,air)
 	m.draw_rect(Rect2(p.x+20-shadow_width*.5,m.SURF,shadow_width,1),Color(.11,.13,.1,lerpf(.25,.09,air)))
 	for off in [Vector2(-.4,0),Vector2(.4,0),Vector2(0,-.35),Vector2(0,.5)]:
@@ -161,12 +170,17 @@ func draw(m) -> Vector2:
 	var dt: float=0.0 if last_clock<0 else clampf(m.clock-last_clock,0,.1)
 	last_clock=m.clock
 	if kind=="fight" and held:crank+=dt*11
-	root=Transform2D(Vector2(.5,0),Vector2(0,.5),Vector2(m.PX-33,m.SURF-93+m.oy))
+	var zoom: float=m.angler_zoom
+	var pivot: Vector2=Vector2(m.PX,m.SURF+m.oy)
+	root=Transform2D(Vector2(.5*zoom,0),Vector2(0,.5*zoom),pivot+(Vector2(m.PX-33,m.SURF-93+m.oy)-pivot)*zoom)
+	var fseq:String=""
+	if phase=="fail" and local<AFAIL.length():fseq=AFAIL.seq_name(str(m.S.get("failKind","")))
 	chair(m)
 	# Celebrate during the visible end of the lift, before the existing measurement overlay.
 	if phase=="catch" and float(m.S.t)>=float(m.S.netEnd)-1.1 and float(m.S.t)<float(m.S.netEnd):
 		cat(m,"success",float(m.S.t)-float(m.S.netEnd)+1.1)
-	else:cat(m,kind,local)
+	else:cat(m,fseq if fseq!="" else kind,local)
+	if fseq!="":return AFAIL.draw(self,m,local,fseq,tint)
 	var strength: float=.25 if kind=="cast" else (.8 if kind=="fight" else 1.0)
 	var breath: float=(.5+.5*sin(m.clock*TAU/3.2))*strength
 	var head_y: float=-.6*(.5+.5*sin(m.clock*TAU/3.2-.22))*strength
