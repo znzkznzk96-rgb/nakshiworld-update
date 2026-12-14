@@ -12,8 +12,9 @@ const PLANET_R = 262.0
 # 레이어: [그림, 배경좌표 중심, 논리 화면 배율(픽셀 1칸=배율), 투명도, 떠다니는 폭, 주기]
 var layers: Array = []
 func setup(source: Vector2, horizon: float) -> void:
+	var add := CanvasItemMaterial.new();add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD;material = add
 	name = "SpaceSky";tex = load("res://art/fx_pvfx/star.png");texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for L in [["nebula", Vector2(193, 560), 1.0, 0.6, 7.0, 40.0], ["moon", Vector2(690, 470), 0.5, 1.0, 1.5, 18.0], ["planet", Vector2(104, 610), 0.5, 1.0, 1.0, 24.0]]:
+	for L in [["nebula", Vector2(150, 520), 1.0, 0.5, 7.0, 40.0], ["moon", Vector2(690, 470), 0.5, 1.0, 1.5, 18.0], ["planet", Vector2(110, 640), 0.4, 0.8, 1.0, 24.0]]:
 		layers.append({"tex": load("res://art/bg/space_%s.png" % L[0]), "p": L[1], "k": L[2], "a": L[3], "amp": L[4], "per": L[5]})
 	var rng := RandomNumberGenerator.new();rng.seed = 6006
 	while stars.size() < COUNT:
@@ -29,13 +30,13 @@ func update(dt: float) -> void:
 	clock += dt;queue_redraw()
 func _draw() -> void:
 	var pc: Vector2 = origin + PLANET_C * scale_px # 큰 행성 원 안쪽은 은하수가 가리지 않게 비워 둔다
-	var pr: float = PLANET_R * scale_px
+	var pr: float = (PLANET_R + 14.0) * scale_px
 	for L in layers:
 		var t: Texture2D = L.tex
 		var sz := t.get_size() * float(L.k)
 		var c: Vector2 = origin + (L.p as Vector2) * scale_px + Vector2(sin(clock * TAU / float(L.per)) * float(L.amp), 0.0)
 		var tl := (c - sz * 0.5).round()
-		var col := Color(1, 1, 1, float(L.a))
+		var col := Color(0.7, 0.8, 1.2, float(L.a)) if L.k >= 1.0 else Color(1, 1, 1, float(L.a))
 		if L.k < 1.0:
 			draw_texture_rect(t, Rect2(tl, sz), false, col);continue
 		var k: float = L.k
