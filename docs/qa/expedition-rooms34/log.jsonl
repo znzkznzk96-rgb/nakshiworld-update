@@ -18,3 +18,8 @@
 {"ch": 4, "room": 8, "before": 647.0, "after": 646.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
 {"ch": 4, "room": 9, "before": 646.0, "after": 645.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
 {"ch": 4, "room": 10, "before": 645.0, "after": 644.0, "cost": 1.0, "usage": {"type": "generations", "generations": 1.0}}
+{"ch": 4, "room": 3, "regen": true, "before": 644.0, "after": 643.0, "cost": 1.0}
+{"ch": 4, "room": 4, "regen": true, "before": 643.0, "after": 642.0, "cost": 1.0}
+{"ch": 4, "room": 7, "regen": true, "before": 642.0, "after": 641.0, "cost": 1.0}
+{"ch": 4, "room": 9, "regen": true, "before": 641.0, "after": 640.0, "cost": 1.0}
+{"ch": 4, "room": 10, "regen": true, "before": 640.0, "after": 639.0, "cost": 1.0}
