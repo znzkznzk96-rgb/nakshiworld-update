@@ -86,8 +86,8 @@ func setup(coop: bool=false) -> void:
 	for id in tier3: textures[id+"_tier3"]=load("res://art/expedition/tier3/%s.png"%id)
 	management.bind(self)
 	if coop: await Engine.get_main_loop().process_frame
-	for i in 20:
-		var path: String="res://art/expedition/rooms/room%02d.png"%(i+1) if i<10 else "res://art/expedition/rooms2/room%02d.png"%(i-9)
+	for i in data.CHAPTERS*10:
+		var path: String="res://art/expedition/%s/room%02d.png"%["rooms" if i<10 else "rooms%d"%(i/10+1),i%10+1]
 		if ResourceLoader.exists(path): textures["room%d"%i]=load(path)
 	if coop: await Engine.get_main_loop().process_frame
 	textures["bfx_spark"]=load("res://art/rhythm/fx/hit-spark.png");textures["bfx_crit"]=load("res://art/rhythm/fx/crit-hit.png");textures["bfx_splash"]=load("res://art/expedition/fx/splash.png")
