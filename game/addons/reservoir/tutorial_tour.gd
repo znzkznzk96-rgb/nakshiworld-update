@@ -339,6 +339,7 @@ func _up_gift(m, d) -> void:
 func _walk_alch(m, ev) -> void:
 	var R: Dictionary = ev.rects;var d = ev.data
 	if sub >= 7: _walk_outro(m, "병사가 나왔어! 더 궁금한 건\n가이드 책을 읽어 봐.");return
+	if not d.soldiers.is_empty(): sub = 7;_walk_outro(m, "병사가 나왔어! 더 궁금한 건\n가이드 책을 읽어 봐.");return   # 이미 병사가 있으면(연성을 마친 뒤 결과를 받았어도) 끝낸다
 	if ev.opened != "alchemy": sub = 0;_w_menu(m, "alchemy", "연성");return
 	if sub == 0: sub = 1
 	if ev.tab != 0: _do("어혼 연성 탭을 눌러 봐!", R.get("tab:0", Rect2()), false);return

@@ -64,6 +64,13 @@ func run() -> void:
 	m.expedition.opened = "";m.tour.walk = "";m.tour.sub = -1
 	# 연성·강화 튜토리얼 재료와 강화 부족 안내
 	var xd = m.expedition.data
+	# 연성 뒤 결과를 이미 받았어도(병사가 있으면) 연성 안내가 끝나야 한다
+	m.tour.walk = "alch";m.tour.sub = 6;m.expedition.open(m, "alchemy");m.expedition.tab = 2
+	var had: Array = xd.soldiers.duplicate(true)
+	if xd.soldiers.is_empty(): xd.soldiers.append({"uid": 1, "id": 0, "level": 0, "star": 0, "locked": false})
+	for i in 3: await process_frame
+	check(m.tour.sub >= 7, "alch walk ends once a soldier exists even on another tab")
+	xd.soldiers = had;m.expedition.opened = "";m.tour.walk = "";m.tour.sub = -1
 	m.TUT.erase("alch_gift");xd.souls = [0, 0, 0, 0, 0]
 	m.tour._alch_gift(m, xd)
 	check(int(xd.souls[0]) >= 1 and int(xd.souls[1]) >= 1, "alch walk gives flying swordsman ingredients")
