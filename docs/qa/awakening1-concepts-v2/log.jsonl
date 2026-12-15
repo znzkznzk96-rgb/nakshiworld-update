@@ -35,3 +35,9 @@
 {"k": "crescent", "try": "d", "before": 503.0, "after": 502.0}
 {"k": "puffer", "try": "d", "before": 502.0, "after": 501.0}
 {"k": "flounder", "try": "d", "before": 501.0, "after": 500.0}
+{"k": "perch", "try": "e", "before": 500.0, "after": 499.0}
+{"k": "eel", "try": "e", "before": 499.0, "after": 498.0}
+{"k": "angler", "try": "e", "before": 498.0, "after": 497.0}
+{"k": "flying", "try": "e", "before": 497.0, "after": 496.0}
+{"k": "loach", "try": "e", "before": 496.0, "after": 495.0}
+{"k": "healer", "try": "e", "before": 495.0, "after": 494.0}
