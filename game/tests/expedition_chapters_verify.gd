@@ -17,4 +17,12 @@ func run():
   for k in d.catalog.rounds[r]:check(ids.has(str(k)),"enemy %s exists (round %d)"%[str(k),r+1])
  for c in range(1,d.CHAPTERS):
   check(int(d.FIRST_GOLD[c*10])<=int(d.FIRST_GOLD[c*10+9]),"reward grows inside chapter")
+ check(d.FIRST_PEARLS.size()==n,"FIRST_PEARLS length")
+ check(d.FIRST_PEARLS.slice(0,20).all(func(x): return x==0),"no pearls in chapters 1-2")
+ check(d.FIRST_PEARLS.slice(20,60).all(func(x): return x>0),"pearls in chapters 3-6")
+ var pd=load("res://addons/expedition/model.gd").new();pd.unlocked=40;pd.completed=[]
+ for id in 3:
+  var u=pd.add_unit(id,3,[8,8,8]);pd.team.append(u.uid)
+ pd.start(23,1000);pd.finish(true,1000);check(pd.battle.pearl_reward==pd.FIRST_PEARLS[22] and pd.claim().pearls==pd.FIRST_PEARLS[22],"first clear gives pearls")
+ pd.start(23,2000);pd.finish(true,2000);check(pd.battle.pearl_reward==0,"repeat gives no pearls")
  print("EXPEDITION_CHAPTERS_VERIFY failures=",failures);quit()

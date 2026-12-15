@@ -3,6 +3,7 @@ var failures: Array=[]
 class ClaimProbe:
 	extends RefCounted
 	var gold: int=10
+	var pearl: int=0
 	var save_ok: bool=true
 	func _save_game() -> bool: return save_ok
 	func show_toast(_a,_b): pass
