@@ -20,4 +20,28 @@ func run():
  v.explore_tab=0;v.route_seen=3;m.ui_clock=10.0;d.unlocked=4;d.completed.append(3)
  v.rects={};v.draw_explore(m,139,600);check(v.route_anim_round==3 and v.route_anim_t==10.0,"unlock animation starts")
  m.ui_clock=14.0;v.rects={};v.draw_explore(m,139,600);check(v.route_anim_t<0.0,"unlock animation ends")
+ # 장 열림 조건: 1장은 항상, 2장은 1장 10방 돌파+2번 낚시터 자격증, 3·4장은 이전 장 클리어+자격증, 5장 이후는 준비 중
+ d.completed=[];d.unlocked=5;m.progression.certificates=[false,false,false,false,false,false];m.progression.main_completed=[false,false,false,false,false,false]
+ check(v.chapter_state(m,0)=="open","chapter1 always open")
+ check(v.chapter_state(m,1)=="clear","chapter2 needs chapter1 clear")
+ d.unlocked=11;check(v.chapter_state(m,1)=="license","chapter2 needs spot2 license")
+ v.stage_view=0;v.turn_page(m,1);check(v.stage_view==0 and v.notice.contains("자격증"),"license notice blocks paging")
+ m.progression.certificates[0]=true;m.progression.main_completed[0]=true
+ check(v.chapter_state(m,1)=="open","chapter2 opens with license")
+ v.turn_page(m,1);check(v.stage_view==1,"pages into chapter2")
+ check(v.chapter_state(m,2)=="clear","chapter3 needs chapter2 clear")
+ v.turn_page(m,1);check(v.stage_view==1 and v.notice.contains("10방"),"unfinished previous chapter blocks paging")
+ check(v.chapter_state(m,4)=="soon","chapter5 not ready yet")
+ m.progression.certificates[0]=false;d.completed=[11];d.unlocked=12
+ check(v.chapter_state(m,1)=="open","played chapter stays open (old saves)")
+ d.completed=[];d.unlocked=11;v.stage_view=1;v.selected_round=11;v.fit_chapter(m)
+ check(v.stage_view==0 and v.selected_round==10,"fit_chapter falls back to open chapter")
+ # 방 그림은 768 또는 반으로 자른 384 폭: 어느 쪽이든 표시 창이 그림 안에 들어와야 한다
+ for key in v.textures:
+  if not str(key).begins_with("room"):continue
+  var tex=v.textures[key];var src:Vector2=tex.get_size()
+  for vp in [Vector2(112,50),Vector2(238,150),Vector2(238,200)]:
+   for pr in [0.0,0.5,1.0]:
+    var w:Rect2=v.room_window(src,vp,pr)
+    check(w.position.x>=0 and w.position.y>=0 and w.end.x<=src.x+1.0 and w.end.y<=src.y+1.0,"room window inside %s %s"%[str(key),str(src)])
  print("ROUTE_UI_VERIFY failures=",failures);quit()

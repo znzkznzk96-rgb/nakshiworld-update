@@ -11,9 +11,11 @@ func _initialize() -> void:
 	assert(load("res://addons/reservoir/personal_dex.gd")!=null,"personal dex exported")
 	assert(load("res://sfx/village/village.ogg").get_length()>60.0,"v1.60 village music exported")
 	var expedition=load("res://addons/expedition/view.gd").new();expedition.setup()
-	assert(expedition.data.catalog.soldiers.size()==15 and expedition.data.catalog.enemies.size()==44,"battle catalog exported")
+	assert(expedition.data.catalog.soldiers.size()==15 and expedition.data.catalog.enemies.size()==104,"battle catalog exported")
 	for key in range(1,19): expedition.enemy_tex(str(key));expedition.enemy_tex(str(20+key))   # 적 그림은 처음 쓸 때 불러오므로 여기서 모두 확인
-	for id in ["3R","5R","7R","10R"]: expedition.enemy_tex(id);expedition.enemy_tex("S"+id)
+	for key in range(41,52): expedition.enemy_tex(str(key));expedition.enemy_tex(str(20+key))   # 3·4장
+	for id in ["3R","5R","7R","10R"]:
+		for tag in ["","S","T","U"]: expedition.enemy_tex(tag+id)
 	for texture in expedition.textures.values():
 		if texture is Array:
 			for frame in texture: assert(frame is Texture2D,"normal frame exported")

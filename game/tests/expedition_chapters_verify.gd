@@ -1,0 +1,20 @@
+extends SceneTree
+var failures:Array=[]
+func check(ok:bool,msg:String):
+ if not ok:failures.append(msg)
+func _initialize():call_deferred('run')
+func run():
+ var M=load("res://addons/expedition/model.gd");var V=load("res://addons/expedition/view.gd")
+ var d=M.new();var n:int=d.CHAPTERS*10
+ check(d.catalog.rounds.size()==n,"rounds per chapter x6")
+ for name in ["ENEMY_ATTACK_SCALE","ENEMY_ATTACK_BOOST","ENEMY_HP_BOOST","FIRST_GOLD","REPEAT_GOLD","FIRST_POUCHES"]:check(d.get(name).size()==n,name+" length")
+ check(V.ROOMS.size()==n,"room names")
+ var ids:={}
+ for e in d.catalog.enemies:
+  check(not ids.has(str(e.id)),"unique enemy id "+str(e.id));ids[str(e.id)]=true
+ for r in n:
+  check(d.catalog.rounds[r].size()==3,"3 encounters round %d"%(r+1))
+  for k in d.catalog.rounds[r]:check(ids.has(str(k)),"enemy %s exists (round %d)"%[str(k),r+1])
+ for c in range(1,d.CHAPTERS):
+  check(int(d.FIRST_GOLD[c*10])<=int(d.FIRST_GOLD[c*10+9]),"reward grows inside chapter")
+ print("EXPEDITION_CHAPTERS_VERIFY failures=",failures);quit()

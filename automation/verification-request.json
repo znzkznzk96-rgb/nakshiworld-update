@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "74a5572d5be3a8dbf02592f03bf850e13f34b94b",
-  "reason": "v2.19 tutorial fixes",
-  "requested_at": "2026-12-15T05:52:05.964071+00:00"
+  "source_before_request": "3f6c8271397fcd370359f5c17fbbb96c87de8f08",
+  "reason": "v2.20 탐험 3·4장 추가",
+  "requested_at": "2026-12-15T14:17:46.858446+00:00"
 }

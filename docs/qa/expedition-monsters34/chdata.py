@@ -1,0 +1,34 @@
+STYLE={3:"grey concrete and warm yellow colors, glowing yellow eyes",4:"dark red, brown and orange colors, glowing orange eyes"}
+D={3:{
+"n01":("small traffic cone creature with a grumpy face and tiny legs, orange and white stripes","the traffic cone hops up then jabs its pointed tip forward in a quick poke, returns"),
+"n02":("rusty shopping cart monster with angry eyes and tiny teeth on the basket, brown rust and grey","the shopping cart rears back then rams forward with its basket jaws snapping, shakes, returns"),
+"n03":("floating ghost shaped like a broken fluorescent tube light with a flickering yellow glow and a spooky face","the fluorescent ghost flickers then dashes forward in a bump attack, tail streaks behind, floats back"),
+"n04":("black tire monster with a slimy grey tread face and tiny yellow eyes, rolling stance","the tire monster rolls back then charges forward in a hard roll tackle, bounces and returns"),
+"n05":("dark oil puddle blob monster with oily rainbow sheen, angry eyes, small drips","the oil puddle swells then lunges forward and splashes a blob of oil, recoils, returns"),
+"n06":("stronger larger tire monster with metal spikes on the tread and a scowling face, black and rust","the spiked tire monster spins up then slams forward with its spikes out, body shakes, returns"),
+"n07":("heavy concrete pillar soldier with a blocky body, yellow and black hazard stripes, rebar arms, tiny eyes","the pillar soldier raises both rebar fists high then smashes them down hard, body shakes, returns"),
+"n08":("bat monster shaped like a car horn with wings and a loud open mouth, grey and yellow","the horn bat flaps back then screeches forward with a loud sonic blast, wings spread, returns"),
+"n09":("crab monster made from a rusty car bumper with two bumper claws, grey and orange rust","the bumper crab raises both claws then snaps them together hard twice, lunges forward and back"),
+"n10":("huge stacked tires giant with two arms made of tires and a scowling face, black rubber, yellow eyes","the tire giant raises both arms high then slams them down with a heavy stomp, shakes, returns"),
+"n11":("dark shadow creature covered in sharp broken glass shards with glowing yellow eyes, low stalking stance","the glass shadow crouches then pounces forward with its shards sticking out, recoils, returns"),
+"b3R":("giant broken parking barrier gate creature with a red and white striped arm like a tail and glaring eyes in the control box, yellow warning lights","the barrier gate raises its striped arm high then swings it down in a heavy slam in front, lights flash, returns, large motion"),
+"b5R":("giant wrecked car golem built from crushed car bodies with headlight eyes and a bumper jaw, grey rust and yellow","the wrecked car golem lifts a car-body fist overhead then pounds it down with huge force, body leans forward, shakes, returns, very large powerful motion"),
+"b7R":("tall dark parking attendant shadow in a cap holding a glowing ticket and a flashlight, yellow eyes, tattered coat","the dark attendant raises the glowing ticket and flashlight then thrusts them forward with a sweeping slash, coat flaps, returns, large motion"),
+"b10R":("enormous underground garage lord, a hulking beast made of concrete pillars, chains and car parts, with a crown of fluorescent tubes, glowing yellow eyes","the garage lord rears up with chains swinging overhead then slams everything down in front in a massive powerful strike, body shakes, returns, very large powerful motion")}}
+
+D[4]={
+"n01":("small steam puff creature, round white-grey cloud body with tiny feet and hissing angry eyes, wisps of steam","the steam puff swells then blasts a jet of hot steam forward, body recoils, returns"),
+"n02":("rusty boiler valve monster, a round red valve wheel head with rust and small arms, angry eyes","the valve monster spins its wheel head then rams forward in a headbutt, shakes, returns"),
+"n03":("fiery rat monster with glowing orange fur and a burning tail, sharp teeth, dark soot body","the fire rat crouches then leaps forward and bites with a flame flash, tail flicks, returns"),
+"n04":("snake monster made of a rusty metal pipe with a bolt-studded head and steam leaking from joints","the pipe snake coils back then strikes forward fast with open jaws, steam bursts, returns"),
+"n05":("black coal slime blob with glowing red ember cracks and angry eyes","the coal slime squashes down then lunges forward and flings a glowing ember blob, recoils, returns"),
+"n06":("stronger larger pipe snake monster with several steel pipes, valves and spikes, scowling face, rust and red","the big pipe snake rears up then slams forward with a heavy bite, steam bursts out, returns"),
+"n07":("boiler tank soldier with a round riveted iron tank body, pressure gauge on chest, thick arms, small glowing eyes","the tank soldier raises both fists high then smashes them down hard, steam vents, shakes, returns"),
+"n08":("bat monster with glowing ember wings that shed sparks, dark soot body, orange eyes","the ember bat flaps back then dives forward in a fast spark-trailing swoop, returns"),
+"n09":("welder goblin wearing a welding mask holding a blazing torch, soot-covered, sparks flying","the welder goblin raises the torch then thrusts it forward with a shower of sparks, returns"),
+"n10":("heavy steam armor knight made of iron plates and pipes, with steam venting from its shoulders and a dark visor with orange eyes","the steam knight raises its iron fist then slams it down with a burst of steam, body shakes, returns"),
+"n11":("boiling dark shadow creature with bubbling red-hot skin, steam rising, glowing orange eyes, low stalking stance","the boiling shadow crouches then pounces forward with a hot splash, recoils, returns"),
+"b3R":("giant floating pressure gauge eyeball with a cracked glass dial, red needle pupil, copper pipes and bolts, veins of steam","the gauge eyeball swells then fires a pulse of steam forward, needle spins wildly, pipes shake, returns, large motion"),
+"b5R":("giant boiler golem built from a huge riveted iron boiler with a furnace mouth glowing orange, pipe arms and valves","the boiler golem raises its pipe fists overhead then pounds them down with huge force, flames burst from its mouth, shakes, returns, very large powerful motion"),
+"b7R":("tall steam engineer shadow in a goggles and cap holding a huge wrench, steam leaking from its coat, orange glowing eyes","the steam engineer lifts the huge wrench high then swings it down in a sweeping heavy strike, steam bursts, returns, large motion"),
+"b10R":("enormous boiling heart beast, a hulking monster of pipes and iron plates with a glowing molten red heart in its chest and steam crown, orange eyes","the heart beast rears up with a molten glow then slams everything down in front in a massive powerful strike, steam explodes, body shakes, returns, very large powerful motion")}
