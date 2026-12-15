@@ -111,12 +111,12 @@ func enemy_tex(key: String):
 	if textures.has(key): return textures[key]
 	var Body=preload("res://addons/expedition/opaque_body.gd")
 	if key.ends_with("R"):
-		var s2: bool=key.begins_with("S");var id: String=key.trim_prefix("S")
-		textures[key]=Body.prepare(load("res://art/expedition/%sboss%s.png"%["s2_" if s2 else "",id]),(320 if id=="10R" else 224) if not s2 else 128)
+		var tag: int="STUVW".find(key.substr(0,1));var id: String=key.substr(1) if tag>=0 else key
+		textures[key]=Body.prepare(load("res://art/expedition/%sboss%s.png"%["s%d_"%(tag+2) if tag>=0 else "",id]),(320 if id=="10R" else 224) if tag<0 else 128)
 	else:
-		var n: int=int(key);var s2n: bool=n>20;var i: int=n-20 if s2n else n
+		var n: int=int(key);var ch: int=(n-1)/20+1;var i: int=n-(ch-1)*20
 		var arr: Array=[]
-		for j in 7: arr.append(Body.prepare(load("res://art/expedition/%snormal%02d_%d.png"%["s2_" if s2n else "",i,j]),128))
+		for j in 7: arr.append(Body.prepare(load("res://art/expedition/%snormal%02d_%d.png"%["s%d_"%ch if ch>1 else "",i,j]),128))
 		textures[key]=arr
 	return textures[key]
 
@@ -362,7 +362,7 @@ func battle_art(m,r: Rect2) -> void:
 			var p: float=(t-.55)/.95
 			m._ui_texture_rect(textures.bolt,Rect2(lerpf(x+30,r.position.x+165,p),ground-22,13,5))
 	var key: String=str(b.enemy.id) if b.enemy.id is String else str(int(b.enemy.id))
-	var is_boss: bool=key.ends_with("R");var n: int=int(enemy_tex(key).get_height()/4) if is_boss else 128;var base_key: String=key.trim_prefix("S")
+	var is_boss: bool=key.ends_with("R");var n: int=int(enemy_tex(key).get_height()/4) if is_boss else 128;var base_key: String=key.substr(1) if "STUVW".contains(key.substr(0,1)) else key
 	var pose: Vector2i=enemy_pose(b);var alpha: float=1.0
 	if phase=="death": alpha=1.0-smoothstep(1.3,2.2,float(b.phase_time))
 	var display: float=minf(room_h*.94,63) if base_key=="10R" else minf(room_h*.77,49) if is_boss else minf(room_h*.95,76)
