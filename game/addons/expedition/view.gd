@@ -603,10 +603,9 @@ func fit_chapter(m) -> void:
 func turn_page(m,step: int) -> void:
 	var n: int=clampi(stage_view+step,0,data.CHAPTERS-1)
 	if n==stage_view: return
-	var state: String=chapter_state(m,n)
-	if state!="open":
-		notice=chapter_notice(state,n);notice_title="아직 열리지 않았어요";start_notice_until=m.ui_clock+2.5;return
-	stage_view=n;selected_round=mini(data.unlocked,clampi(selected_round,n*10+1,n*10+10));m.play("ui")
+	# 잠긴 장도 미리 볼 수 있다. 방은 자물쇠로 보이고 출발은 막힌다
+	stage_view=n;m.play("ui")
+	if chapter_state(m,n)=="open": selected_round=mini(data.unlocked,clampi(selected_round,n*10+1,n*10+10))
 
 func press(m,pos: Vector2) -> void:
 	if formation_uid>=0 and opened=="explore" and explore_tab==1:
@@ -692,7 +691,11 @@ func press(m,pos: Vector2) -> void:
 		turn_page(m,-1 if key=="stage_prev" else 1)
 	elif key.begins_with("round:"):
 		var n: int=int(key.split(":")[1])
-		if n<=data.unlocked: selected_round=n
+		var cs: String=chapter_state(m,(n-1)/10)
+		if cs!="open":
+			notice=chapter_notice(cs,(n-1)/10);notice_title="아직 열리지 않았어요"
+			start_notice_until=m.ui_clock+2.5
+		elif n<=data.unlocked: selected_round=n
 		else:
 			notice="이전 라운드를 먼저 완료하세요";notice_title="아직 열리지 않았어요"
 			start_notice_until=m.ui_clock+2.5

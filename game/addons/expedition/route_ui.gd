@@ -120,7 +120,7 @@ static func passage(m, a: Rect2, b: Rect2, lit: float, t: float) -> void:
 static func card(v, m, r: Rect2, n: int, idx: int, t: float, flash: float) -> void:
 	var data = v.data
 	var cleared: bool = n in data.completed
-	var locked: bool = n > data.unlocked
+	var locked: bool = n > data.unlocked or v.chapter_state(m, (n - 1) / 10) != "open"
 	var selected: bool = n == v.selected_round
 	var local: int = (n - 1) % 10 + 1
 	var boss: bool = local in BOSS_ROUNDS
@@ -198,7 +198,7 @@ static func info(v, m, r: Rect2) -> void:
 	var n: int = v.selected_round
 	var local: int = (n - 1) % 10 + 1
 	var cleared: bool = n in data.completed
-	var locked: bool = n > data.unlocked
+	var locked: bool = n > data.unlocked or v.chapter_state(m, (n - 1) / 10) != "open"
 	m._ui_rect(r, Color("b99460"))
 	m._ui_rect(r.grow(-1), Color("efe0b8"))
 	var x: float = r.position.x + 5
@@ -265,7 +265,11 @@ static func draw(v, m, y: float, bottom: float) -> void:
 			c = Color("17565d").lerp(TEAL, 0.5 + 0.5 * sin(t * 3.0))
 		m._ui_rect(Rect2(sx, y + 21, 22, 7), Color("3a2a18"))
 		m._ui_rect(Rect2(sx + 1, y + 22, 20, 5), c if c != Color("3a2a18") else Color("22160c"))
-	m._text("%d / 10 돌파" % done, Vector2(135, y + 38), 8, Color("6c553b"), true, 100)
+	var cs: String = v.chapter_state(m, v.stage_view)
+	if cs != "open":
+		m._text(v.chapter_notice(cs, v.stage_view), Vector2(135, y + 38), 8, Color("a8432f"), true, 200)
+	else:
+		m._text("%d / 10 돌파" % done, Vector2(135, y + 38), 8, Color("6c553b"), true, 100)
 	var info_h: float = 68.0
 	var info_r := Rect2(17, bottom - 38 - info_h, 236, info_h)
 	var map_y: float = y + 44.0

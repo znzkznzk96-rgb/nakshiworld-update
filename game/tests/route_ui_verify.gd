@@ -25,12 +25,15 @@ func run():
  check(v.chapter_state(m,0)=="open","chapter1 always open")
  check(v.chapter_state(m,1)=="clear","chapter2 needs chapter1 clear")
  d.unlocked=11;check(v.chapter_state(m,1)=="license","chapter2 needs spot2 license")
- v.stage_view=0;v.turn_page(m,1);check(v.stage_view==0 and v.notice.contains("자격증"),"license notice blocks paging")
+ v.stage_view=0;v.selected_round=3;v.turn_page(m,1);check(v.stage_view==1 and v.selected_round==3,"locked chapter can be previewed without moving selection")
+ v.rects={};v.draw_explore(m,139,600);v.press(m,v.rects["round:11"].get_center());check(v.selected_round==3 and v.notice.contains("자격증"),"locked chapter room cannot be selected")
+ v.stage_view=0
  m.progression.certificates[0]=true;m.progression.main_completed[0]=true
  check(v.chapter_state(m,1)=="open","chapter2 opens with license")
  v.turn_page(m,1);check(v.stage_view==1,"pages into chapter2")
  check(v.chapter_state(m,2)=="clear","chapter3 needs chapter2 clear")
- v.turn_page(m,1);check(v.stage_view==1 and v.notice.contains("10방"),"unfinished previous chapter blocks paging")
+ v.turn_page(m,1);check(v.stage_view==2,"unfinished chapter can be previewed")
+ v.stage_view=1
  check(v.chapter_state(m,4)=="soon","chapter5 not ready yet")
  m.progression.certificates[0]=false;d.completed=[11];d.unlocked=12
  check(v.chapter_state(m,1)=="open","played chapter stays open (old saves)")
