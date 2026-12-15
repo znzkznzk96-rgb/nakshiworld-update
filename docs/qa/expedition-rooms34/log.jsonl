@@ -23,3 +23,23 @@
 {"ch": 4, "room": 7, "regen": true, "before": 642.0, "after": 641.0, "cost": 1.0}
 {"ch": 4, "room": 9, "regen": true, "before": 641.0, "after": 640.0, "cost": 1.0}
 {"ch": 4, "room": 10, "regen": true, "before": 640.0, "after": 639.0, "cost": 1.0}
+{"ch": 5, "room": 1, "before": 639.0, "after": 638.0, "cost": 1.0}
+{"ch": 5, "room": 2, "before": 638.0, "after": 637.0, "cost": 1.0}
+{"ch": 5, "room": 3, "before": 637.0, "after": 636.0, "cost": 1.0}
+{"ch": 5, "room": 4, "before": 636.0, "after": 635.0, "cost": 1.0}
+{"ch": 5, "room": 5, "before": 635.0, "after": 634.0, "cost": 1.0}
+{"ch": 5, "room": 6, "before": 634.0, "after": 633.0, "cost": 1.0}
+{"ch": 5, "room": 7, "before": 633.0, "after": 632.0, "cost": 1.0}
+{"ch": 5, "room": 8, "before": 632.0, "after": 631.0, "cost": 1.0}
+{"ch": 5, "room": 9, "before": 631.0, "after": 630.0, "cost": 1.0}
+{"ch": 5, "room": 10, "before": 630.0, "after": 629.0, "cost": 1.0}
+{"ch": 6, "room": 1, "before": 629.0, "after": 628.0, "cost": 1.0}
+{"ch": 6, "room": 2, "before": 628.0, "after": 627.0, "cost": 1.0}
+{"ch": 6, "room": 3, "before": 627.0, "after": 626.0, "cost": 1.0}
+{"ch": 6, "room": 4, "before": 626.0, "after": 625.0, "cost": 1.0}
+{"ch": 6, "room": 5, "before": 625.0, "after": 624.0, "cost": 1.0}
+{"ch": 6, "room": 6, "before": 624.0, "after": 623.0, "cost": 1.0}
+{"ch": 6, "room": 7, "before": 623.0, "after": 622.0, "cost": 1.0}
+{"ch": 6, "room": 8, "before": 622.0, "after": 621.0, "cost": 1.0}
+{"ch": 6, "room": 9, "before": 621.0, "after": 620.0, "cost": 1.0}
+{"ch": 6, "room": 10, "before": 620.0, "after": 619.0, "cost": 1.0}
