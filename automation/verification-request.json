@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "e70f8e323c6f15fb0b2e494d89fa09317d603ebd",
-  "reason": "v2.18 ui fixes",
-  "requested_at": "2026-12-14T16:56:57.778068+00:00"
+  "source_before_request": "74a5572d5be3a8dbf02592f03bf850e13f34b94b",
+  "reason": "v2.19 tutorial fixes",
+  "requested_at": "2026-12-15T05:52:05.964071+00:00"
 }

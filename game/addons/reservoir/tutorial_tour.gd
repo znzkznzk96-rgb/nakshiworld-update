@@ -15,7 +15,7 @@ const PART_LINES := [   # 장비 탭 파츠 설명(찌·바늘·줄·릴·주인
 	"바늘은 ★3 물고기! 찌를 먼저\n장착해야 살 수 있어.",
 	"줄은 ★4 물고기! 앞의 파츠도\n전부 장착해야 해.",
 	"릴은 마지막 파츠야! 다 갖추면\n주인 물고기에 도전할 수 있어.",
-	"주인은 낚시터마다 있는 대물이야.\n잡으면 다음 낚시터가 열려!",
+	"주인은 낚시터마다 있는 대물이야.\n잡아서 번들에 내면 큰 보상을 받아!",
 ]
 
 var target := Rect2()        # 지금 눌러야 할 곳(없으면 자유롭게 조작)
@@ -133,9 +133,11 @@ func update(m, _dt: float) -> void:
 		0:   # 마을 둘러보기: 좌우로 밀면 끝
 			if m.scene != "village" or v.shop != "": return
 			if step_t <= 0.0: _go(m, 0)
-			line = "여기가 낚시월드 마을이야. 화면을 좌우로 밀어 봐!"
-			if absf(v.camera_x - cam0) > 60.0:
-				m.audio_feedback.sound(m, "click", -8.0, 1.5);face = "happy";_go(m, 1);_center_on(m, BUILD_UP)
+			var sx: float = _building(m, BUILD_UP).get_center().x
+			var near: bool = sx > 60.0 and sx < 210.0
+			line = "여기가 낚시월드 마을이야. 화면을 좌우로 밀며\n둘러보다가 '낚시 상점'까지 가 봐!" if absf(v.camera_x - cam0) < 60.0 else "좋아! 계속 밀어서 낚시 상점이\n화면 가운데 올 때까지 가 보자."
+			if near and absf(v.camera_x - cam0) > 60.0:
+				m.audio_feedback.sound(m, "click", -8.0, 1.5);face = "happy";_go(m, 1)
 		1:   # 낚시 상점에서 미끼 선물 받기
 			if m.scene != "village": return
 			if v.shop == "":
@@ -337,6 +339,7 @@ func _up_gift(m, d) -> void:
 func _walk_alch(m, ev) -> void:
 	var R: Dictionary = ev.rects;var d = ev.data
 	if sub >= 7: _walk_outro(m, "병사가 나왔어! 더 궁금한 건\n가이드 책을 읽어 봐.");return
+	if not d.soldiers.is_empty(): sub = 7;_walk_outro(m, "병사가 나왔어! 더 궁금한 건\n가이드 책을 읽어 봐.");return   # 이미 병사가 있으면(연성을 마친 뒤 결과를 받았어도) 끝낸다
 	if ev.opened != "alchemy": sub = 0;_w_menu(m, "alchemy", "연성");return
 	if sub == 0: sub = 1
 	if ev.tab != 0: _do("어혼 연성 탭을 눌러 봐!", R.get("tab:0", Rect2()), false);return
