@@ -52,3 +52,14 @@
 {"ch": 6, "room": 4, "regen": true, "before": 613.0, "after": 612.0, "cost": 1.0}
 {"ch": 6, "room": 6, "regen": true, "before": 612.0, "after": 611.0, "cost": 1.0}
 {"ch": 6, "room": 8, "regen": true, "before": 611.0, "after": 610.0, "cost": 1.0}
+{"ch": 4, "room": 7, "regen": "v3", "before": 610.0, "after": 609.0, "cost": 1.0}
+{"ch": 4, "room": 9, "regen": "v3", "before": 609.0, "after": 608.0, "cost": 1.0}
+{"ch": 4, "room": 10, "regen": "v3", "before": 608.0, "after": 607.0, "cost": 1.0}
+{"ch": 5, "room": 5, "regen": "v3", "before": 607.0, "after": 606.0, "cost": 1.0}
+{"ch": 5, "room": 6, "regen": "v3", "before": 606.0, "after": 605.0, "cost": 1.0}
+{"ch": 5, "room": 9, "regen": "v3", "before": 605.0, "after": 604.0, "cost": 1.0}
+{"ch": 5, "room": 10, "regen": "v3", "before": 604.0, "after": 603.0, "cost": 1.0}
+{"ch": 6, "room": 1, "regen": "v3", "before": 603.0, "after": 602.0, "cost": 1.0}
+{"ch": 6, "room": 4, "regen": "v3", "before": 602.0, "after": 601.0, "cost": 1.0}
+{"ch": 6, "room": 6, "regen": "v3", "before": 601.0, "after": 600.0, "cost": 1.0}
+{"ch": 6, "room": 8, "regen": "v3", "before": 600.0, "after": 599.0, "cost": 1.0}
