@@ -221,18 +221,21 @@ static func info(v, m, r: Rect2) -> void:
 		line += " · 보스전"
 	m._text(line, Vector2(x + 55, y + 28), 8, Color("a44e3c") if boss_name != "" else Color("6c553b"), false, 80)
 	var first: bool = not cleared
-	var scales: int = (26 if first else 2) * n
+	var scales: int = data.FIRST_GOLD[n - 1] if first else data.REPEAT_GOLD[n - 1]
 	m._text("첫 돌파 보상" if first else "반복 보상", Vector2(x, y + 44), 8, Color("6c553b"), false, 70)
-	m._ui_texture_rect(m.icons["coin_s"], Rect2(x + 4, y + 49, 9, 11))
-	m._text("비늘 %d" % scales, Vector2(x + 16, y + 59), 8, INK, false, 52)
+	m._ui_texture_rect(m.icons["coin_s"], Rect2(x + 1, y + 49, 9, 11))
+	m._text(v.short_num(scales), Vector2(x + 12, y + 59), 8, INK, false, 36)
 	var pouch_text: String = ""
 	if first:
 		pouch_text = "×%d" % data.FIRST_POUCHES[n - 1]
 	elif data.BOSS_POUCH_CHANCE.has(n):
 		pouch_text = "%d%%" % roundi(float(data.BOSS_POUCH_CHANCE[n]) * 100.0)
 	if pouch_text != "":
-		m._ui_texture_rect(PouchIcon.icon(), Rect2(x + 70, y + 47, 13, 13))
-		m._text("주머니 " + pouch_text, Vector2(x + 85, y + 59), 8, INK, false, 52)
+		m._ui_texture_rect(PouchIcon.icon(), Rect2(x + 50, y + 47, 13, 13))
+		m._text(pouch_text, Vector2(x + 65, y + 59), 8, INK, false, 28)
+	if first and data.FIRST_PEARLS[n - 1] > 0:
+		m._ui_texture_rect(m.icons["pearl_s"], Rect2(x + 94, y + 49, 11, 11))
+		m._text(str(data.FIRST_PEARLS[n - 1]), Vector2(x + 107, y + 59), 8, INK, false, 26)
 	if locked:
 		m._text("이전 방을 먼저 돌파하세요", Vector2(r.end.x - 47, y + 59), 8, Color("a44e3c"), true, 90)
 	team_sprites(v, m, r.end.x - 92, y + 4)

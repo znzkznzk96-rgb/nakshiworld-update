@@ -488,7 +488,7 @@ func draw_explore(m,y: float,bottom: float) -> void:
 			else:
 				m._text("%s  %d/%d"%[data.catalog.soldiers[int(f.id)].name,int(f.hp),int(f.max_hp)],Vector2(25,y+130+i*20),10,Color("382619"),false,220)
 		m._text("자동 스킬 · 회복 30% / 보호막 35% 상한" if data.TIER_SKILLS.enabled(data) else ("지원 총량: 병사별 HP 35% · 적마다 회복" if int(b.get("utility_revision",0))>=1 else "기존 탐험 규칙 · 다음 출발부터 지원 개선"),Vector2(135,y+187),7,Color("6c553b"),true,220)
-		m._text(("조우 %d/3 · 클리어하면 %d비늘"%[mini(3,int(b.index)+1),(26 if bool(b.first) else 2)*int(b.round)]) if int(b.get("reward_revision",0))>=1 else ("조우 %d/3 · 획득 %d비늘"%[mini(3,int(b.index)+1),int(b.reward)]),Vector2(135,y+203),10,Color("382619"),true,220)
+		m._text(("조우 %d/3 · 클리어하면 %s비늘"%[mini(3,int(b.index)+1),short_num(clear_gold(b))]) if int(b.get("reward_revision",0))>=1 else ("조우 %d/3 · 획득 %d비늘"%[mini(3,int(b.index)+1),int(b.reward)]),Vector2(135,y+203),10,Color("382619"),true,220)
 		if data.active():
 			button(m,"minimize",Rect2(22,bottom-65,226,29),"마을에서 진행 보기")
 			m._text("낚시 중에도 진행 · 앱을 닫으면 일시정지",Vector2(135,bottom-24),8,Color("6c553b"),true,230)
@@ -725,12 +725,12 @@ func press(m,pos: Vector2) -> void:
 			notice="병사 3마리를 편성하고 회복을 기다리세요";notice_title="탐험을 시작할 수 없어요"
 			start_notice_until=m.ui_clock+3.0
 	elif key=="claim":
-		var old: Dictionary=data.serialize().duplicate(true);var old_gold: int=m.gold
+		var old: Dictionary=data.serialize().duplicate(true);var old_gold: int=m.gold;var old_pearl: int=m.pearl
 		var reward: Dictionary=data.claim()
 		if not reward.is_empty():
-			m.gold+=int(reward.gold);notice=""
+			m.gold+=int(reward.gold);m.pearl+=int(reward.pearls);notice=""
 			if not m._save_game():
-				data.restore(old);m.gold=old_gold;notice="저장하지 못했어요. 보상을 다시 받아 주세요."
+				data.restore(old);m.gold=old_gold;m.pearl=old_pearl;notice="저장하지 못했어요. 보상을 다시 받아 주세요."
 			else:
 				explore_tab=1;choosing_slot=-1;formation_scroll=0
 				if old.battle.status!="win" and int(reward.gold)==0: notice="병사 배치를 바꿔 다시 도전해 보세요"
@@ -1137,6 +1137,17 @@ func damage_value(m,at: Vector2,amount: int,role: String,age: float,skill_event:
 	if not skill_event.is_empty():color=Color(1,.86,.36,color.a)
 	m._text(value,pos,10 if not skill_event.is_empty() else 8,color,true,40 if not skill_event.is_empty() else 32)
 
+## 큰 숫자는 만 단위로 줄여 보여준다
+func short_num(n: int) -> String:
+	if n<10000: return str(n)
+	var t: float=n/10000.0
+	return "%d만"%roundi(t) if t>=100.0 or absf(t-roundi(t))<.05 else "%.1f만"%t
+
+func clear_gold(b: Dictionary) -> int:
+	var r: int=int(b.round)
+	if int(b.get("reward_revision",0))>=2: return data.FIRST_GOLD[r-1] if bool(b.first) else data.REPEAT_GOLD[r-1]
+	return (26 if bool(b.first) else 2)*r
+
 func result_copy() -> Dictionary:
 	var b: Dictionary=data.battle
 	var win: bool=b.status=="win"
@@ -1145,6 +1156,7 @@ func result_copy() -> Dictionary:
 	var cleared: int=clampi(int(b.get("cleared",b.get("index",0))),0,3)
 	var reward: String="비늘 %d"%int(b.reward)
 	var pouches: int=int(b.get("pouch_reward",0))
+	if int(b.get("pearl_reward",0))>0: reward+="    진주 %d"%int(b.pearl_reward)
 	if pouches>0: reward+="    어혼 주머니 %d개"%pouches
 	elif win and first and int(b.get("reward_revision",0))==0: reward+="    %s 어혼 1개"%data.ELEMENTS[(round_no-1)%5]
 	return {
