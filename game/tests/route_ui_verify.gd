@@ -35,4 +35,12 @@ func run():
  check(v.chapter_state(m,1)=="open","played chapter stays open (old saves)")
  d.completed=[];d.unlocked=11;v.stage_view=1;v.selected_round=11;v.fit_chapter(m)
  check(v.stage_view==0 and v.selected_round==10,"fit_chapter falls back to open chapter")
+ # 방 그림은 768 또는 반으로 자른 384 폭: 어느 쪽이든 표시 창이 그림 안에 들어와야 한다
+ for key in v.textures:
+  if not str(key).begins_with("room"):continue
+  var tex=v.textures[key];var src:Vector2=tex.get_size()
+  for vp in [Vector2(112,50),Vector2(238,150),Vector2(238,200)]:
+   for pr in [0.0,0.5,1.0]:
+    var w:Rect2=v.room_window(src,vp,pr)
+    check(w.position.x>=0 and w.position.y>=0 and w.end.x<=src.x+1.0 and w.end.y<=src.y+1.0,"room window inside %s %s"%[str(key),str(src)])
  print("ROUTE_UI_VERIFY failures=",failures);quit()
