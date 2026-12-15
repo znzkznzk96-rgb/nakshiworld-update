@@ -251,10 +251,10 @@ static func draw(v, m, y: float, bottom: float) -> void:
 	var anim: float = t - v.route_anim_t if v.route_anim_t >= 0.0 else 99.0
 	if anim > 3.0:
 		v.route_anim_t = -1.0
-	var chapter: String = "1장 · 저수지" if v.stage_view == 0 else "2장 · 수영장"
+	var chapter: String = "%d장 · %s" % [v.stage_view + 1, v.CHAPTER_NAMES[v.stage_view]]
 	var done: int = data.completed.filter(func(r): return r > base and r <= base + 10).size()
 	v.button(m, "stage_prev", Rect2(17, y, 22, 18), "<", v.stage_view > 0)
-	v.button(m, "stage_next", Rect2(231, y, 22, 18), ">", v.stage_view < 1 and data.unlocked >= 11)
+	v.button(m, "stage_next", Rect2(231, y, 22, 18), ">", v.stage_view < data.CHAPTERS - 1)
 	m._text(chapter + " 탐사 노선", Vector2(135, y + 13), 10, INK, true, 150)
 	for i in 10:
 		var sx: float = 21 + i * 23.0

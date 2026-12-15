@@ -13,6 +13,8 @@ const START_SHIELD_RATIO = 0.044
 const POUCH_DROP_CHANCE = 0.25
 const POUCH_PRICE = 500
 const FIRST_GOLD = [200,300,500,800,1200,1800,2500,3500,4500,6000,4200,6300,10500,16800,25200,37800,52500,73500,94500,126000]
+const CHAPTERS := 6   # 장 수(장당 10방)
+const READY_ROUNDS := 20   # 방 데이터·그림이 준비된 방 수(준비되는 대로 올림)
 const REPEAT_GOLD = [10,15,25,35,50,65,85,110,140,180,200,300,500,700,1000,1300,1700,2200,2800,3600]
 const FIRST_POUCHES = [1,1,2,1,3,1,4,1,1,5,2,2,3,2,4,2,5,2,2,6]
 const BOSS_POUCH_CHANCE = {3:0.05,5:0.08,7:0.12,10:0.20,13:0.05,15:0.08,17:0.12,20:0.20}
@@ -65,9 +67,9 @@ func restore(d: Dictionary) -> void:
 	next_uid=maxi(next_uid,int(d.get("next_uid",1)))
 	for uid in d.get("team",[]):
 		if team.size()<3 and not int(uid) in team and not unit(int(uid)).is_empty(): team.append(int(uid))
-	unlocked=clampi(int(d.get("unlocked",1)),1,20)
+	unlocked=clampi(int(d.get("unlocked",1)),1,READY_ROUNDS)
 	for r in d.get("completed",[]):
-		if int(r) in range(1,21) and not int(r) in completed: completed.append(int(r))
+		if int(r) in range(1,READY_ROUNDS+1) and not int(r) in completed: completed.append(int(r))
 	pending=d.get("pending",{}).duplicate(true)
 	battle=d.get("battle",{}).duplicate(true)
 	recovery_until=maxf(0,float(d.get("recovery_until",0)))
@@ -339,7 +341,7 @@ func finish(win: bool,now: float=0) -> void:
 		elif win and float(battle.get("repeat_pouch_roll",1.0))<float(BOSS_POUCH_CHANCE.get(int(battle.round),0.0)): battle.pouch_reward=1
 	if win: battle.progress=100.0
 	if win:
-		unlocked=mini(20,maxi(unlocked,int(battle.round)+1))
+		unlocked=mini(READY_ROUNDS,maxi(unlocked,int(battle.round)+1))
 		if int(battle.round) not in completed:
 			completed.append(int(battle.round))
 			if int(battle.get("reward_revision",0))==0: battle.reward+=20*int(battle.round)

@@ -6,6 +6,7 @@ var tab: int = 0
 var explore_tab: int = 0
 var selected_round: int = 1
 var stage_view: int = 0
+const CHAPTER_NAMES := ["저수지","수영장","지하 주차장","보일러실","폐교 복도","옥상"]
 var page: int = 0
 var selected: Array = []
 var pair: Array = [0,0]
@@ -122,7 +123,7 @@ func open(m,screen: String) -> void:
 	bulk_mode=false;bulk_picks=[];bulk_confirm=false
 	start_notice_until=0.0
 	opened=screen;effect_kind="";page=0;roster_scroll=0;roster_pointer=false;formation_scroll=0;formation_pointer=false;role_filter="all";selected=[];notice="";choosing_slot=-1;m.menu_open=false;m.holding=false
-	selected_round=mini(data.unlocked,maxi(1,selected_round));stage_view=(selected_round-1)/10
+	selected_round=mini(data.unlocked,maxi(1,selected_round));stage_view=(selected_round-1)/10;fit_chapter(m)
 	if screen=="explore" and not data.battle.is_empty() and not data.active(): explore_tab=0
 
 func update(m,dt: float) -> void:
@@ -259,7 +260,7 @@ func skull(m,c: Vector2,king: bool=false) -> void:
 		for x in [-6,-1,4]: m._ui_rect(Rect2(c+Vector2(x,-10),Vector2(2,4)),Color("ffd66f"))
 
 func stage_name(round_no: int) -> String:
-	var r: int=clampi(round_no,1,20)
+	var r: int=clampi(round_no,1,data.CHAPTERS*10)
 	return "%d-%d"%[(r-1)/10+1,(r-1)%10+1]
 
 func encounter_name() -> String:
@@ -578,11 +579,29 @@ func input_event(m,e: InputEvent) -> bool:
 	elif e is InputEventMouseMotion: drag_pos=e.position-Vector2(m.ox,0)
 	return true
 
+## 장 상태: open / soon(준비 중) / clear(이전 장 미돌파) / license(낚시터 자격증 필요). 이미 그 장을 플레이한 저장은 그대로 연다.
+func chapter_state(m,c: int) -> String:
+	if (c+1)*10>data.READY_ROUNDS: return "soon"
+	if c==0: return "open"
+	for r in data.completed:
+		if int(r)>c*10 and int(r)<=c*10+10: return "open"
+	if data.unlocked<=c*10: return "clear"
+	return "open" if m.progression.licensed(c) else "license"
+
+func chapter_notice(state: String,c: int) -> String:
+	return {"soon":"아직 준비 중인 장이에요","clear":"이전 장 10방을 먼저 돌파하세요","license":"%d번 낚시터 자격증이 필요해요"%(c+1)}.get(state,"")
+
+## 열 수 없는 장을 보고 있으면 열린 마지막 장으로 되돌린다
+func fit_chapter(m) -> void:
+	while stage_view>0 and chapter_state(m,stage_view)!="open": stage_view-=1
+	selected_round=clampi(selected_round,stage_view*10+1,mini(data.unlocked,stage_view*10+10))
+
 func turn_page(m,step: int) -> void:
-	var n: int=clampi(stage_view+step,0,1)
+	var n: int=clampi(stage_view+step,0,data.CHAPTERS-1)
 	if n==stage_view: return
-	if n==1 and data.unlocked<11:
-		notice="1단계 10방을 먼저 돌파하세요";notice_title="아직 열리지 않았어요";start_notice_until=m.ui_clock+2.5;return
+	var state: String=chapter_state(m,n)
+	if state!="open":
+		notice=chapter_notice(state,n);notice_title="아직 열리지 않았어요";start_notice_until=m.ui_clock+2.5;return
 	stage_view=n;selected_round=mini(data.unlocked,clampi(selected_round,n*10+1,n*10+10));m.play("ui")
 
 func press(m,pos: Vector2) -> void:
@@ -689,6 +708,9 @@ func press(m,pos: Vector2) -> void:
 		elif uid in data.team: data.team.erase(uid)
 		elif data.team.size()<3: data.team.append(uid)
 	elif key=="start":
+		var cs: String=chapter_state(m,(selected_round-1)/10)
+		if cs!="open":
+			notice=chapter_notice(cs,(selected_round-1)/10);notice_title="탐험을 시작할 수 없어요";start_notice_until=m.ui_clock+3.0;return
 		if data.start(selected_round,Time.get_unix_time_from_system()):
 			m.quest_panel.quests.runs+=1
 			opened="";m.start_trans("village") if m.scene!="village" else m.play("ui")
@@ -1122,9 +1144,9 @@ func result_copy() -> Dictionary:
 		"win":win,
 		"heading":"탐험 성공" if win else "탐험 실패",
 		"stage":"%s · %s"%[stage_name(round_no),ROOMS[round_no-1]],
-		"message":("첫 돌파! 길이 열렸어요" if first and round_no<20 else "모든 탐사 구역을 돌파했어요" if first else "무사히 탐험을 마쳤어요") if win else ("마지막 적에게 막혔어요" if cleared==2 else "탐험대가 돌아왔어요"),
+		"message":("첫 돌파! 길이 열렸어요" if first and round_no<data.READY_ROUNDS else "모든 탐사 구역을 돌파했어요" if first else "무사히 탐험을 마쳤어요") if win else ("마지막 적에게 막혔어요" if cleared==2 else "탐험대가 돌아왔어요"),
 		"record":reward if win else "처치한 적 %d / 3"%cleared,
-		"note":("다음 탐사 구역 %s 개방"%stage_name(round_no+1) if first and round_no<20 else "탐험대가 무사히 돌아왔어요") if win else ("획득 "+reward if int(b.reward)>0 else "병사를 강화하거나 편성을 바꿔 보세요")}
+		"note":("다음 탐사 구역 %s 개방"%stage_name(round_no+1) if first and round_no<data.READY_ROUNDS else "탐험대가 무사히 돌아왔어요") if win else ("획득 "+reward if int(b.reward)>0 else "병사를 강화하거나 편성을 바꿔 보세요")}
 
 func draw_expedition_result(m,h: float) -> void:
 	var c: Dictionary=result_copy();var b: Dictionary=data.battle
