@@ -34,7 +34,7 @@ func run():
  check(v.chapter_state(m,2)=="clear","chapter3 needs chapter2 clear")
  v.turn_page(m,1);check(v.stage_view==2,"unfinished chapter can be previewed")
  v.stage_view=1
- check(v.chapter_state(m,4)=="soon","chapter5 not ready yet")
+ check(v.chapter_state(m,4)=="clear","chapter5 needs chapter4 clear");check(v.chapter_state(m,6)=="soon","chapter7 not ready yet")
  m.progression.certificates[0]=false;d.completed=[11];d.unlocked=12
  check(v.chapter_state(m,1)=="open","played chapter stays open (old saves)")
  d.completed=[];d.unlocked=11;v.stage_view=1;v.selected_round=11;v.fit_chapter(m)
