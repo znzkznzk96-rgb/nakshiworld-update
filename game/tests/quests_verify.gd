@@ -86,7 +86,8 @@ func run()->void:
 		root.get_texture().get_image().save_png(out.path_join("quests_main.png"))
 		P.page=3;m.queue_redraw();await process_frame;await process_frame;await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(out.path_join("quests_main_p4.png"))
-	check(P.rects.get("tabs",[]).size()==2,"탭 2개")
+	m.queue_redraw();await process_frame;await process_frame
+	check(P.rects.get("tabs",[]).size()==3,"탭 3개(일일·주간·메인)")
 	# 퀘스트 창이 열려 있는 동안 끝난 탐험 결과 창이 위로 겹쳐 열리면 안 된다
 	m.expedition.data.battle={"status":"win","round":1,"result_seen":false}
 	m.expedition.opened="";P.opened=true

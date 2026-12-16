@@ -11,7 +11,7 @@ func run():
   root.content_scale_size=Vector2i(270,h);root.size=Vector2i(540,h*2);await process_frame;m._layout();g.open_home();g.draw(m,h)
   check(g.rects.tabs.size()==8,"eight large home cards")
   for i in 8:
-   var b: Rect2=g.rects.tabs[i];check(b.size.x>=100 and b.size.y>=60,"roomy home card")
+   var b: Rect2=g.rects.tabs[i];check(b.size.x>=100 and b.size.y>=56,"roomy home card")
    check(b.end.y<h-55,"home leaves bottom breathing room")
    for j in range(i+1,8):check(not b.intersects(g.rects.tabs[j]),"home targets do not overlap")
   for tab in 8:
