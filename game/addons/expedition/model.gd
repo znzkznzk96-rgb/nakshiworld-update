@@ -23,9 +23,11 @@ const FIRST_PEARLS = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,10,3,15,3,20,3
 const BOSS_POUCH_CHANCE = {3:0.05,5:0.08,7:0.12,10:0.20,13:0.05,15:0.08,17:0.12,20:0.20,23:0.05,25:0.08,27:0.12,30:0.20,33:0.05,35:0.08,37:0.12,40:0.20,43:0.05,45:0.08,47:0.12,50:0.20,53:0.05,55:0.08,57:0.12,60:0.20}
 var pouches: int = 0
 const TRAINING = [0.70,0.80,0.90,1.0]
-const AWAKEN_MULT = [1.0,1.25,1.5]   # 각성 단계별 능력치 배수(3성 +3 이후)
-const AWAKEN_PEARLS = [10,30]
-const AWAKEN_GOLD = [100000,500000]
+const AWAKEN_MULT = [1.0,1.25,1.5,2.0]   # 각성 단계별 능력치 배수(3성 +3 이후)
+const AWAKEN_PEARLS = [10,30,60]
+const AWAKEN_GOLD = [100000,500000,3000000]
+const AWAKEN_OWNER = [0,0,3]   # 초월에는 주인의 혼이 필요
+const CHAPTER_ENEMY_SCALE = [1.0,1.0,1.0,1.0,0.7,0.9]   # 5·6장 적 능력치 보정(각성2·초월 기준)
 const TRAINING_GOLD = [[100,200,400],[2000,4000,8000],[32000,64000,128000]]
 var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://addons/expedition/catalog.json"))
 var souls: Array = [0,0,0,0,0]
@@ -67,7 +69,7 @@ func restore(d: Dictionary) -> void:
 		if uid<1 or not unit(uid).is_empty(): continue
 		var iv: Array=u.get("iv",[0,0,0]);iv.resize(3)
 		for i in 3: iv[i]=clampi(int(iv[i]),0,8)
-		soldiers.append({"uid":uid,"id":int(u.id),"star":clampi(int(u.get("star",1)),1,3),"iv":iv,"rarity":clampi(int(u.get("rarity",0)),0,2),"level":clampi(int(u.get("level",0)),0,3),"awaken":clampi(int(u.get("awaken",0)),0,2) if int(u.get("star",1))==3 and int(u.get("level",0))==3 else 0,"locked":bool(u.get("locked",false))})
+		soldiers.append({"uid":uid,"id":int(u.id),"star":clampi(int(u.get("star",1)),1,3),"iv":iv,"rarity":clampi(int(u.get("rarity",0)),0,2),"level":clampi(int(u.get("level",0)),0,3),"awaken":clampi(int(u.get("awaken",0)),0,3) if int(u.get("star",1))==3 and int(u.get("level",0))==3 else 0,"locked":bool(u.get("locked",false))})
 		discover(int(u.id))
 		next_uid=maxi(next_uid,uid+1)
 	next_uid=maxi(next_uid,int(d.get("next_uid",1)))
@@ -191,21 +193,21 @@ func train(uid: int,gold: int) -> Dictionary:
 
 func awaken_cost(uid: int) -> Dictionary:
 	var u: Dictionary=unit(uid)
-	if u.is_empty() or int(u.star)!=3 or int(u.get("level",0))!=3 or int(u.get("awaken",0))>=2: return {}
+	if u.is_empty() or int(u.star)!=3 or int(u.get("level",0))!=3 or int(u.get("awaken",0))>=3: return {}
 	var a: int=int(u.get("awaken",0))
-	return {"pearls":AWAKEN_PEARLS[a],"gold":AWAKEN_GOLD[a],"next":a+1}
+	return {"pearls":AWAKEN_PEARLS[a],"gold":AWAKEN_GOLD[a],"owner":AWAKEN_OWNER[a],"next":a+1}
 
-func awaken(uid: int,gold: int,pearls: int) -> Dictionary:
+func awaken(uid: int,gold: int,pearls: int,owner_souls: int=0) -> Dictionary:
 	var cost: Dictionary=awaken_cost(uid)
 	if cost.is_empty() or active() or not pending.is_empty(): return {}
-	if gold<int(cost.gold) or pearls<int(cost.pearls): return {}
+	if gold<int(cost.gold) or pearls<int(cost.pearls) or owner_souls<int(cost.owner): return {}
 	unit(uid).awaken=int(cost.next)
 	return cost
 
 func stats(u: Dictionary) -> Dictionary:
 	var v: Dictionary=catalog.soldiers[int(u.id)].stars[str(int(u.star))]
 	var bonus: float=[1.0,1.04,1.08][int(u.get("rarity",0))] if int(u.star)==3 else 1.0
-	bonus*=TRAINING[clampi(int(u.get("level",0)),0,3)]*AWAKEN_MULT[clampi(int(u.get("awaken",0)),0,2)]
+	bonus*=TRAINING[clampi(int(u.get("level",0)),0,3)]*AWAKEN_MULT[clampi(int(u.get("awaken",0)),0,3)]
 	return {"hp":roundi(float(v.hp)*(1+int(u.iv[0])/100.0)*bonus),"atk":roundi(float(v.atk)*(1+int(u.iv[1])/100.0)*bonus),"def":roundi(float(v.def)*(1+int(u.iv[2])/100.0)*bonus)}
 
 func start(round_no: int,now: float) -> bool:
@@ -229,8 +231,8 @@ func spawn_enemy() -> void:
 			battle.enemy=e.duplicate(true);battle.enemy.max_hp=int(e.hp);battle.enemy.poison=0
 			if revised: battle.enemy.atk=roundi(float(e.atk)*ENEMY_ATTACK_SCALE[int(battle.round)-1])
 			if int(battle.get("balance_revision",0))>=2:
-				battle.enemy.atk=roundi(float(battle.enemy.atk)*ENEMY_ATTACK_BOOST[int(battle.round)-1])
-				battle.enemy.hp=roundi(float(e.hp)*ENEMY_HP_BOOST[int(battle.round)-1]);battle.enemy.max_hp=int(battle.enemy.hp)
+				battle.enemy.atk=roundi(float(battle.enemy.atk)*ENEMY_ATTACK_BOOST[int(battle.round)-1]*CHAPTER_ENEMY_SCALE[(int(battle.round)-1)/10])
+				battle.enemy.hp=roundi(float(e.hp)*ENEMY_HP_BOOST[int(battle.round)-1]*CHAPTER_ENEMY_SCALE[(int(battle.round)-1)/10]);battle.enemy.max_hp=int(battle.enemy.hp)
 			break
 	for f in battle.fighters:
 		if int(f.hp)>0 and skill(f)=="shield": f.shield=roundi(int(f.max_hp)*(START_SHIELD_RATIO if revised else 0.22))

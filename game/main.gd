@@ -131,6 +131,7 @@ var trans: = {}
 var bait: = 0
 var expedition = preload("res://addons/expedition/view.gd").new()
 var souls: = 0
+var owner_souls: = 0   # 주인 물고기를 손질해 얻는 "주인의 혼" (병사 초월 재료)
 var testing_grants: Array = []
 const AQUARIUM_OFFLINE_HOURS := 3
 const FACILITIES = preload("res://addons/reservoir/facility_growth.gd")
@@ -3091,7 +3092,7 @@ func _save_game() -> bool:
 	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":active_region,"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "bag_v": 2, "parts": parts_owned, "tips": tips_seen,
 		"town_zoom": V.zoom, "boat_lv": boat_lv, "town_lv": town_lv, "forge_lv": forge_lv, "rod_lv": rod_lv, "rod_owned": rod_owned, "rod_enh": rod_enh, "protection_tickets": protection_tickets, "forge_pending": forge_pending, "forge_seen": forge_seen, 
 		"capture_robot":capture_robot.serialize(),"facility_rev":FACILITIES.REV,"pond_overflow":pond_overflow,"pond_base":pond_base,"pond_cap_lv": pond_cap_lv, "pond_regen_lv": pond_regen_lv, "pond_stock": pond_stock,
-		"expedition": expedition.data.serialize(), "bait": bait, "souls": souls, "aqua_lv": aqua_lv, "aqua": aqua, "dex": DEX, "personal_dex": personal_dex.serialize(), "catch_counts": catch_counts, "catch_legacy": catch_legacy, "world_time": environment.day_seconds, "time": Time.get_unix_time_from_system()})
+		"expedition": expedition.data.serialize(), "bait": bait, "souls": souls, "owner_souls": owner_souls, "aqua_lv": aqua_lv, "aqua": aqua, "dex": DEX, "personal_dex": personal_dex.serialize(), "catch_counts": catch_counts, "catch_legacy": catch_legacy, "world_time": environment.day_seconds, "time": Time.get_unix_time_from_system()})
 	if not ok and not save_warning:
 		save_warning=true;tip_txt="저장 실패 · 저장 공간을 확인해 주세요";tip_t=8.0
 	elif ok: save_warning=false
@@ -3154,7 +3155,7 @@ func _load_game() -> void :
 	active_region = clampi(int(d.get("active_region",0)),0,5)
 	if active_region not in progression.available_regions or not region_shop.is_unlocked(active_region): active_region = 0
 	bag = d.get("bag", []);parts_owned = d.get("parts", []);tips_seen = d.get("tips", [])
-	bait = int(d.get("bait", 0));souls = int(d.get("souls", 0))
+	bait = int(d.get("bait", 0));souls = int(d.get("souls", 0));owner_souls = maxi(0, int(d.get("owner_souls", 0)))
 	V.zoom = clampf(float(d.get("town_zoom", 1.0)), 0.65, 1.6)
 	boat_lv = clampi(int(d.get("boat_lv", 0)), 0, 12);town_lv = clampi(int(d.get("town_lv", 0)), 0, 5)
 	rod_lv = clampi(int(d.get("rod_lv", 0)), 0, 5)
