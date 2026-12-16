@@ -1,0 +1,287 @@
+{
+ "angler": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   32,
+   71,
+   129,
+   184
+  ],
+  "motion_bounds": [
+   15,
+   69,
+   241,
+   201
+  ]
+ },
+ "carp": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   28,
+   67,
+   144,
+   189
+  ],
+  "motion_bounds": [
+   19,
+   59,
+   231,
+   191
+  ]
+ },
+ "catfish": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   20,
+   67,
+   146,
+   185
+  ],
+  "motion_bounds": [
+   17,
+   58,
+   236,
+   196
+  ]
+ },
+ "crescent": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   30,
+   72,
+   139,
+   183
+  ],
+  "motion_bounds": [
+   28,
+   64,
+   227,
+   191
+  ]
+ },
+ "crucian": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   26,
+   68,
+   139,
+   186
+  ],
+  "motion_bounds": [
+   24,
+   57,
+   230,
+   195
+  ]
+ },
+ "eel": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   33,
+   70,
+   138,
+   187
+  ],
+  "motion_bounds": [
+   28,
+   69,
+   230,
+   187
+  ]
+ },
+ "flounder": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   25,
+   69,
+   128,
+   178
+  ],
+  "motion_bounds": [
+   25,
+   69,
+   228,
+   198
+  ]
+ },
+ "flying": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   24,
+   71,
+   122,
+   187
+  ],
+  "motion_bounds": [
+   12,
+   48,
+   237,
+   210
+  ]
+ },
+ "healer": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   25,
+   68,
+   142,
+   187
+  ],
+  "motion_bounds": [
+   22,
+   63,
+   234,
+   208
+  ]
+ },
+ "herbalist": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   23,
+   66,
+   138,
+   186
+  ],
+  "motion_bounds": [
+   12,
+   56,
+   244,
+   199
+  ]
+ },
+ "loach": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   32,
+   70,
+   133,
+   184
+  ],
+  "motion_bounds": [
+   21,
+   56,
+   231,
+   202
+  ]
+ },
+ "perch": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   26,
+   71,
+   143,
+   180
+  ],
+  "motion_bounds": [
+   20,
+   71,
+   235,
+   196
+  ]
+ },
+ "pharmacist": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   23,
+   71,
+   142,
+   182
+  ],
+  "motion_bounds": [
+   8,
+   70,
+   247,
+   194
+  ]
+ },
+ "puffer": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   26,
+   69,
+   141,
+   180
+  ],
+  "motion_bounds": [
+   23,
+   69,
+   233,
+   192
+  ]
+ },
+ "rogue": {
+  "size": [
+   256,
+   256
+  ],
+  "frames": 9,
+  "idle_bounds": [
+   29,
+   69,
+   142,
+   186
+  ],
+  "motion_bounds": [
+   19,
+   50,
+   231,
+   208
+  ]
+ }
+}

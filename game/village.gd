@@ -817,7 +817,7 @@ func _act(m, a: String) -> void :
 		return
 	# Common purchase/sale transaction. Nested equipment changes do not save separately.
 	var before:Dictionary={}
-	for field in ["gold","souls","bait","boat_lv","pond_cap_lv","pond_regen_lv","rod_lv","rod_owned","bag_lv","parts_owned","bag"]:
+	for field in ["gold","souls","owner_souls","bait","boat_lv","pond_cap_lv","pond_regen_lv","rod_lv","rod_owned","bag_lv","parts_owned","bag"]:
 		var value=m.get(field);before[field]=value.duplicate(true) if value is Array or value is Dictionary else value
 	var old_equipment:Dictionary=m.equipment.serialize().duplicate(true)
 	var old_region:Dictionary=m.region_shop.serialize().duplicate(true)
@@ -898,16 +898,17 @@ func _act(m, a: String) -> void :
 		"cleanhigh":
 			clean_high=not clean_high;return
 		"cleanall_do":
-			var gained:=0;var cleaned:=0
+			var gained:=0;var cleaned:=0;var owners:=0
 			for i in range(m.bag.size()-1,-1,-1):
 				var f: Dictionary=m.bag[i]
 				if int(f.grade)>=preload("res://addons/reservoir/market_ui.gd").PROTECT_GRADE and not clean_high: continue
 				gained+=PetEffects.boost_int(soul_of(f), m.pet_fx("scale"), randf());m.bag.remove_at(i);cleaned+=1
+				if int(f.star)>=4: owners+=1
 			if cleaned==0: return
-			m.souls+=gained;m.show_toast("%d마리 손질 · 비늘조각 +%d"%[cleaned,gained], Color("9fd8ff"));m.play("splash_s", -6.0)
+			m.souls+=gained;m.owner_souls+=owners;m.show_toast("%d마리 손질 · 비늘조각 +%d"%[cleaned,gained]+(" · 주인의 혼 +%d"%owners if owners>0 else ""), Color("9fd8ff"));m.play("splash_s", -6.0)
 		"clean":
 			var f: Dictionary = m.bag[n]
-			var soul_gain: int = PetEffects.boost_int(soul_of(f), m.pet_fx("scale"), randf());m.souls += soul_gain;m.bag.remove_at(n);m.show_toast("비늘조각 +%d" % soul_gain, Color("9fd8ff"));m.play("splash_s", -6.0)
+			var soul_gain: int = PetEffects.boost_int(soul_of(f), m.pet_fx("scale"), randf());m.souls += soul_gain;var owner_gain: int = 1 if int(f.star) >= 4 else 0;m.owner_souls += owner_gain;m.bag.remove_at(n);m.show_toast("비늘조각 +%d" % soul_gain + (" · 주인의 혼 +1" if owner_gain > 0 else ""), Color("9fd8ff"));m.play("splash_s", -6.0)
 	if not m._save_game():
 		for field in before:m.set(field,before[field])
 		m.equipment.restore(m,old_equipment);m.region_shop.restore(old_region);m.buyback.restore(old_buyback)

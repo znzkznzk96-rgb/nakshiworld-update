@@ -14,7 +14,7 @@ static func slider(m,x: float,cy: float,w: float,v: float) -> Rect2:
 	return Rect2(x-8,cy-14,w+16,28)
 static func draw(m) -> void:
 	var h: float=m.get_viewport_rect().size.y
-	var H:=214.0 if m.reset_confirm else 450.0
+	var H:=214.0 if m.reset_confirm else 480.0
 	var r:=Rect2(8,maxf(8.0,roundf((h-H)/2.0)),254,H)
 	m._ui_rect(Rect2(-m.ox,0,m.VW+2*m.ox,h),Color(0.04,0.06,0.1,0.84))
 	R.panel(m,r)
@@ -61,7 +61,7 @@ static func draw(m) -> void:
 	for i in GRANTS.size():
 		var gb:=Rect2(x+(i%2)*(half+6),y+(i/2)*30.0,half,24);button(m,gb,GRANTS[i].label);grants.append(gb)
 	m.set_rects.grants=grants
-	y+=62
+	y+=92
 	var license:=Rect2(x,y,half,24);button(m,license,"글꼴·라이선스");m.set_rects.license=license
 	var lab:=Rect2(x+half+6,y,half,24);button(m,lab,"테스트 낚시터");m.set_rects.lab=lab
 	y+=34
@@ -73,19 +73,28 @@ const GRANTS:=[
 	{"label":"진주 +100","what":"pearl","n":100},
 	{"label":"강화 혼 +100","what":"souls","n":100},
 	{"label":"어혼 5종 각 +100","what":"elements","n":100},
+	{"label":"병사 15종 (3성 +3)","what":"soldiers","n":15},
+	{"label":"탐험 6장까지 해금","what":"explore","n":60},
 ]
 static func grant(m,g: Dictionary) -> void:
 	if m.development_preview or m.resetting: return
-	var old_gold: int=m.gold;var old_pearl: int=m.pearl;var old_souls: int=m.souls;var old_el: Array=m.expedition.data.souls.duplicate()
+	var old_gold: int=m.gold;var old_pearl: int=m.pearl;var old_souls: int=m.souls;var old_el: Array=m.expedition.data.souls.duplicate();var old_exp: Dictionary=m.expedition.data.serialize().duplicate(true)
 	match g.what:
 		"gold": m.gold+=int(g.n)
 		"pearl": m.pearl+=int(g.n)
 		"souls": m.souls+=int(g.n)
 		"elements":
 			for i in 5: m.expedition.data.souls[i]+=int(g.n)
+		"soldiers":
+			for id in 15:
+				var u: Dictionary=m.expedition.data.add_unit(id,3,[8,8,8]);u.level=3
+		"explore":
+			var d=m.expedition.data;d.unlocked=int(g.n)
+			for c in range(1,6):
+				if c*10+1 not in d.completed: d.completed.append(c*10+1)
 	if m._save_game(): m.show_toast(str(g.label)+" 받았어요",Color("91e8dc"))
 	else:
-		m.gold=old_gold;m.pearl=old_pearl;m.souls=old_souls;m.expedition.data.souls=old_el
+		m.gold=old_gold;m.pearl=old_pearl;m.souls=old_souls;m.expedition.data.restore(old_exp)
 		m.show_toast("저장하지 못했어요. 다시 눌러 주세요")
 static func press(m,pos: Vector2) -> void:
 	if m.set_rects.is_empty(): return

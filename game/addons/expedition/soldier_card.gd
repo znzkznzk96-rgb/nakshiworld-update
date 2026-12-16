@@ -32,9 +32,9 @@ static func draw(v, m, r: Rect2, u: Dictionary, picked: int = 0, dim: bool = fal
 	var strip := Rect2(r.position + Vector2(2, 40), Vector2(r.size.x - 4, 24))
 	m._ui_rect(strip, STRIP)
 	m._ui_rect(Rect2(strip.position, Vector2(strip.size.x, 1)), EDGE[s])
-	v.sprite(m, int(u.id), Rect2(r.position + Vector2(5, 14), Vector2(r.size.x - 10, 25)), 0, 0.45 if dim else 1.0, int(u.star))
+	v.sprite(m, int(u.id), Rect2(r.position + Vector2(5, 14), Vector2(r.size.x - 10, 25)), 0, 0.45 if dim else 1.0, v.look(u))
 	m._ui_texture_rect(v.textures["role_" + str(spec.role)], Rect2(r.position + Vector2(3, 3), Vector2(11, 11)))
-	m._text("+%d" % int(u.level), r.position + Vector2(r.size.x - 11, 12), 8, DARK, true, 18)
+	m._text("+%d" % int(u.level) if int(u.get("awaken", 0)) == 0 else ("초월" if int(u.awaken) == 3 else "각%d" % int(u.awaken)), r.position + Vector2(r.size.x - 11, 12), 8 if int(u.get("awaken", 0)) < 3 else 6, DARK if int(u.get("awaken", 0)) == 0 else Color("a63d2a"), true, 24)
 	if show_deploy and int(u.uid) in v.data.team:
 		var bx := r.position + Vector2(r.size.x / 2.0 - 9, 3)
 		m._ui_rect(Rect2(bx, Vector2(18, 9)), Color("39715c"))

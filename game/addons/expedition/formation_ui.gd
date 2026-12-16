@@ -117,7 +117,7 @@ func _unit_card(m,r:Rect2,u:Dictionary,title:String,hot:bool)->void:
  label(m,title,band.position+Vector2(band.size.x/2,9),8,Color("fff4d6") if hot else Color("5a3a1e"),true,band.size.x-6)
  var cx:float=r.position.x+r.size.x/2;var base:float=r.position.y+58
  var bob:float=float(int(m.ui_clock*2.4)%2)
- v.sprite(m,int(u.id),Rect2(cx-28,r.position.y+16-bob,56,50),0,1.0,int(u.star))
+ v.sprite(m,int(u.id),Rect2(cx-28,r.position.y+16-bob,56,50),0,1.0,v.look(u))
  label(m,spec.name,Vector2(cx,r.position.y+76),9,Color("5a3a1e"),true,r.size.x-8)
  var ry:float=r.position.y+r.size.y-12
  m._ui_rect(Rect2(r.position.x+2,ry-2,r.size.x-4,12),SoldierCard.STRIP)
