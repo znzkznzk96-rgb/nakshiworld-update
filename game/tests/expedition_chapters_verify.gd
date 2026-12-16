@@ -24,5 +24,6 @@ func run():
  for id in 3:
   var u=pd.add_unit(id,3,[8,8,8]);pd.team.append(u.uid)
  pd.start(23,1000);pd.finish(true,1000);check(pd.battle.pearl_reward==pd.FIRST_PEARLS[22] and pd.claim().pearls==pd.FIRST_PEARLS[22],"first clear gives pearls")
- pd.start(23,2000);pd.finish(true,2000);check(pd.battle.pearl_reward==0,"repeat gives no pearls")
+ pd.start(23,2000);pd.finish(true,2000);check(pd.battle.pearl_reward==pd.REPEAT_PEARLS[22] and pd.REPEAT_PEARLS[22]==1,"repeat gives small pearls")
+ check(pd.REPEAT_PEARLS.size()==n and pd.REPEAT_PEARLS.slice(0,20).all(func(x): return x==0) and pd.REPEAT_PEARLS.slice(40,60).all(func(x): return x==0),"repeat pearls only chapters 3-4")
  print("EXPEDITION_CHAPTERS_VERIFY failures=",failures);quit()

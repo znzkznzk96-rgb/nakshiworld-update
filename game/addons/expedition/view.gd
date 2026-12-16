@@ -768,6 +768,20 @@ func press(m,pos: Vector2) -> void:
 				effect_kind="soldier";effect_time=0;effect_uid=training_uid
 		if notice!="": m.show_toast(notice,Color("ffdc96"))
 		return
+	elif key=="awaken":
+		var before: Dictionary=data.serialize().duplicate(true);var old_gold: int=m.gold;var old_pearl: int=m.pearl
+		var cost: Dictionary=data.awaken(training_uid,m.gold,m.pearl)
+		if cost.is_empty():
+			var c: Dictionary=data.awaken_cost(training_uid)
+			notice="탐험 중에는 각성할 수 없어요" if data.active() else ("진주 %d개 · 비늘 %d개가 필요해요"%[int(c.pearls),int(c.gold)] if not c.is_empty() else "더 이상 각성할 수 없어요")
+		else:
+			m.gold-=int(cost.gold);m.pearl-=int(cost.pearls)
+			if not m._save_game():
+				data.restore(before);m.gold=old_gold;m.pearl=old_pearl;notice="저장하지 못했어요. 다시 시도해 주세요."
+			else:
+				effect_kind="soldier";effect_time=0;effect_uid=training_uid
+		if notice!="": m.show_toast(notice,Color("ffdc96"))
+		return
 	elif key=="training_back": opened="alchemy";tab=2
 	elif key.begins_with("select:") and tab==1:
 		var uid: int=int(key.split(":")[1])
@@ -888,7 +902,9 @@ func draw_training(m,y: float,bottom: float) -> void:
 	training_rows=[];role_badges=[]
 	var spec: Dictionary=data.catalog.soldiers[int(u.id)]
 	var st: Dictionary=data.stats(u);var cost: Dictionary=data.training_cost(training_uid)
+	var acost: Dictionary=data.awaken_cost(training_uid) if cost.is_empty() else {}
 	var next: Dictionary=u.duplicate(true);next.level=mini(3,int(u.get("level",0))+1)
+	if not acost.is_empty(): next.awaken=int(acost.next)
 	var ns: Dictionary=data.stats(next)
 	var spacious: bool=bottom-y>440
 	var hero_h: float=76 if spacious else 55
@@ -897,7 +913,7 @@ func draw_training(m,y: float,bottom: float) -> void:
 	sprite(m,int(u.id),Rect2(hero.position+Vector2(7,2),Vector2(62,hero_h-4)),int(m.ui_clock*7)%frame_count(int(u.id),int(u.star)),1.0,int(u.star),true)
 	m._text(spec.name,hero.position+Vector2(76,18),11,Color("382619"),false,150)
 	role_badge(m,str(spec.role),Rect2(hero.position+Vector2(76,25),Vector2(58,19)))
-	m._text("★".repeat(int(u.star))+" +%d"%int(u.get("level",0)),hero.position+Vector2(140,38),9,Color("8b611e"),false,88)
+	m._text("★".repeat(int(u.star))+" +%d"%int(u.get("level",0))+(" 각%d"%int(u.get("awaken",0)) if int(u.get("awaken",0))>0 else ""),hero.position+Vector2(140,38),9,Color("8b611e"),false,88)
 	var step_y: float=hero.end.y+6
 	for i in 4:
 		var r:=Rect2(27+i*59,step_y,39,23)
@@ -905,7 +921,7 @@ func draw_training(m,y: float,bottom: float) -> void:
 		if i==int(next.level): m._ui_rect(r.grow(-3),Color("edd18c"))
 		m._text("+%d"%i,r.get_center()+Vector2(0,3),10,Color("382619"),true,34)
 		if i<3: m._text("→",Vector2(r.end.x+9,step_y+15),9,Color("96703b"),true,14)
-	m._text("다음 강화" if not cost.is_empty() else "강화 완료",Vector2(46+int(next.level)*59,step_y+34),8,Color("8b611e"),true,54)
+	m._text("다음 강화" if not cost.is_empty() else ("각성 가능" if not acost.is_empty() else "강화 완료"),Vector2(46+int(next.level)*59,step_y+34),8,Color("8b611e"),true,54)
 	var row_y: float=step_y+40
 	var pitch: float=56 if spacious else 39
 	for i in 3:
@@ -924,8 +940,12 @@ func draw_training(m,y: float,bottom: float) -> void:
 		var lacking: bool=m.gold<int(cost.gold) or int(data.souls[int(cost.element)])<int(cost.souls)
 		m._text("%s 어혼 %d개 · %d비늘"%[data.ELEMENTS[int(cost.element)],cost.souls,cost.gold],Vector2(149,cost_y+13),9,Color("b03a2e") if lacking else Color("513b29"),true,198)
 		button(m,"train",Rect2(22,cost_y+23,226,30),"+%d 강화하기"%int(next.level),not data.active() and not lacking)
-	else: m._text("최대 +3 강화 완료",Vector2(135,cost_y+15),12,Color("aa7620"),true,226)
-	var info_y: float=cost_y+(60 if not cost.is_empty() else 25)
+	elif not acost.is_empty():
+		var alack: bool=m.gold<int(acost.gold) or m.pearl<int(acost.pearls)
+		m._text("진주 %d개 · %d비늘"%[int(acost.pearls),int(acost.gold)],Vector2(135,cost_y+13),9,Color("b03a2e") if alack else Color("513b29"),true,198)
+		button(m,"awaken",Rect2(22,cost_y+23,226,30),"각성 %d단계 (능력치 ×%s)"%[int(acost.next),str(data.AWAKEN_MULT[int(acost.next)])],not data.active() and not alack)
+	else: m._text("최대 각성 완료" if int(u.star)==3 else "최대 +3 강화 완료",Vector2(135,cost_y+15),12,Color("aa7620"),true,226)
+	var info_y: float=cost_y+(60 if not (cost.is_empty() and acost.is_empty()) else 25)
 	m._text("확정 성공 · 최대 +3",Vector2(135,info_y+8),9,Color("8b611e"),true,226)
 	m._text("강화하면 세 능력치가 함께 상승합니다.",Vector2(135,info_y+23),8,Color("6c553b"),true,230)
 	if spacious: m._text("초록색 +수치는 다음 강화의 증가량입니다.",Vector2(135,info_y+38),8,Color("6c553b"),true,230)
