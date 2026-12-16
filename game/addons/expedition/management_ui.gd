@@ -52,7 +52,7 @@ func grid(m,y:float,bottom:float):
   for i in 2:
    var r:=Rect2(48+i*83,y+15,49,47);v.card(m,r)
    if i<v.selected.size():
-    var u:Dictionary=d.unit(v.selected[i]);v.sprite(m,u.id,r.grow(-6),0,1.0,int(u.star));select(m,r,str(i+1))
+    var u:Dictionary=d.unit(v.selected[i]);v.sprite(m,u.id,r.grow(-6),0,1.0,v.look(u));select(m,r,str(i+1))
    else:text(m,'재료 선택',r.get_center()+Vector2(0,3),7,true,46)
   text(m,'+',Vector2(114,y+43),14,true,20)
   text(m,'→ ★'+str(int(d.unit(v.selected[0]).star)+1) if not v.selected.is_empty() else '→ ?',Vector2(233,y+43),9,true,38)
@@ -132,7 +132,7 @@ func detail(m):
  var y:float=modal(m,308 if not confirm else 244)
  if confirm:
   text(m,'병사를 분해할까요?',Vector2(135,y+23),13,true)
-  v.sprite(m,int(u.id),Rect2(34,y+34,66,55),0,1.0,int(u.star))
+  v.sprite(m,int(u.id),Rect2(34,y+34,66,55),0,1.0,v.look(u))
   text(m,spec.name,Vector2(111,y+51),10,false,130)
   text(m,'★'.repeat(int(u.star))+' +%d'%u.level,Vector2(111,y+69),9)
   text(m,d.ELEMENTS[d.native_element(uid)]+' 속성 · '+v.ROLES[spec.role],Vector2(111,y+85),9)
@@ -147,7 +147,7 @@ func detail(m):
  var back:=Rect2(27,y+43,216,92)
  m._ui_rect(back,SoldierCard.DARK);m._ui_rect(back.grow(-1),SoldierCard.EDGE[s]);m._ui_rect(back.grow(-2),SoldierCard.BG[s])
  m._ui_rect(Rect2(back.position+Vector2(2,2),Vector2(212,4)),SoldierCard.TOP[s])
- v.sprite(m,int(u.id),Rect2(back.position+Vector2(48,6),Vector2(120,80)),int(m.ui_clock*7),1.0,int(u.star),true)
+ v.sprite(m,int(u.id),Rect2(back.position+Vector2(48,6),Vector2(120,80)),int(m.ui_clock*7),1.0,v.look(u),true)
  m._ui_texture_rect(v.textures['role_'+str(spec.role)],Rect2(back.position+Vector2(6,6),Vector2(14,14)))
  text(m,v.ROLES[spec.role]+' · '+d.ELEMENTS[d.native_element(uid)],back.position+Vector2(170,15),8,true,80)
  for box in [Rect2(27,y+140,216,32),Rect2(27,y+177,216,48)]:
@@ -174,7 +174,7 @@ func result(m,u:Dictionary):
  text(m,'연성 완료!',Vector2(135,y+24),15,true)
  text(m,'새로운 병사를 획득했어요',Vector2(135,y+41),9,true)
  m._ui_style_box(m.sb_chip,Rect2(42,y+49,186,128))
- v.sprite(m,u.id,Rect2(96,y+56,78,69),0,1.0,int(u.star))
+ v.sprite(m,u.id,Rect2(96,y+56,78,69),0,1.0,v.look(u))
  text(m,'★'.repeat(int(u.star)),Vector2(135,y+141),11,true,210,Color('a57425'))
  text(m,spec.name,Vector2(135,y+163),12,true,174)
  for i in 3:

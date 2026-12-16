@@ -188,7 +188,7 @@ static func team_sprites(v, m, x: float, y: float) -> void:
 		if slot < data.team.size():
 			var u: Dictionary = data.unit(int(data.team[slot]))
 			if not u.is_empty():
-				v.sprite(m, int(u.id), box.grow(-2), 0, 1.0, int(u.star))
+				v.sprite(m, int(u.id), box.grow(-2), 0, 1.0, v.look(u))
 		else:
 			m._text("+", box.get_center() + Vector2(0, 4), 10, Color("b99460"), true, 20)
 	v.rects["route_team"] = Rect2(x, y, 86, 40)

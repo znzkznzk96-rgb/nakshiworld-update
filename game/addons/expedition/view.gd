@@ -16,6 +16,7 @@ var textures: Dictionary = {}
 var base_idle_bounds: Dictionary = {}
 var tier2: Dictionary = {}
 var tier3: Dictionary = {}
+var awaken_tiers: Dictionary = {}   # 4=각성1, 5=각성2, 6=초월 그림(3성 시트와 같은 형식)
 var drag_slot: int = -1
 var drag_start: Vector2
 var drag_pos: Vector2
@@ -84,6 +85,9 @@ func setup(coop: bool=false) -> void:
 	for id in tier2: textures[id+"_tier2"]=load("res://art/expedition/tier2/%s.png"%id)
 	tier3=JSON.parse_string(FileAccess.get_file_as_string("res://art/expedition/tier3/manifest.json"))
 	for id in tier3: textures[id+"_tier3"]=load("res://art/expedition/tier3/%s.png"%id)
+	for t in [4,5,6]:
+		awaken_tiers[t]=JSON.parse_string(FileAccess.get_file_as_string("res://art/expedition/tier%d/manifest.json"%t))
+		for id in awaken_tiers[t]: textures[id+"_tier%d"%t]=load("res://art/expedition/tier%d/%s.png"%[t,id])
 	management.bind(self)
 	if coop: await Engine.get_main_loop().process_frame
 	for i in data.CHAPTERS*10:
@@ -167,17 +171,25 @@ func button(m,key: String,r: Rect2,label: String,enabled: bool=true) -> void:
 func fighter_star(f: Dictionary) -> int:
 	# Existing in-progress saves have no star snapshot: resolve their stable unit UID.
 	var owned: Dictionary=data.unit(int(f.get("uid",-1)))
-	return int(owned.get("star",f.get("star",1)))
+	return look(owned) if not owned.is_empty() else int(f.get("star",1))
+
+## 그림 단계: 3성 병사는 각성에 따라 3·4·5·6(3성·각성1·각성2·초월)
+func look(u: Dictionary) -> int:
+	var s: int=int(u.get("star",1))
+	return s+int(u.get("awaken",0)) if s==3 else s
+
+func tier_art(star: int) -> Dictionary:
+	return tier3 if star==3 else (tier2 if star==2 else awaken_tiers.get(star,{}))
 
 func frame_count(id: int,star: int=1) -> int:
 	var spec: Dictionary=data.catalog.soldiers[id]
-	var arts:Dictionary=tier3 if star==3 else tier2
-	return int(arts[spec.id].frames) if star in [2,3] and arts.has(spec.id) else int(spec.frame_count)
+	var arts:Dictionary=tier_art(star)
+	return int(arts[spec.id].frames) if star>=2 and arts.has(spec.id) else int(spec.frame_count)
 
 func sprite_geometry(id: int,box: Rect2,frame: int=0,star: int=1,motion: bool=false) -> Dictionary:
 	var spec: Dictionary=data.catalog.soldiers[id]
-	var arts:Dictionary=tier3 if star==3 else tier2
-	if star in [2,3] and arts.has(spec.id):
+	var arts:Dictionary=tier_art(star)
+	if star>=2 and arts.has(spec.id):
 		var art: Dictionary=arts[spec.id]
 		var bounds: Array=art.motion_bounds if motion else art.idle_bounds
 		var size:=Vector2(float(bounds[2])-float(bounds[0]),float(bounds[3])-float(bounds[1]))
@@ -195,8 +207,8 @@ func sprite(m,id: int,box: Rect2,frame: int=0,alpha: float=1.0,star: int=1,motio
 func battle_sprite_geometry(id:int,box:Rect2,frame:int,star:int)->Dictionary:
 	var spec:Dictionary=data.catalog.soldiers[id]
 	var idle:Rect2;var region:Rect2;var key:String=spec.id
-	if star in [2,3]:
-		var art:Dictionary=(tier3 if star==3 else tier2)[spec.id]
+	if star>=2:
+		var art:Dictionary=tier_art(star)[spec.id]
 		var i:Array=art.idle_bounds;var b:Array=art.motion_bounds
 		idle=Rect2(i[0],i[1],i[2]-i[0],i[3]-i[1])
 		region=Rect2(b[0],b[1],b[2]-b[0],b[3]-b[1]);key+="_tier%d"%star
@@ -209,7 +221,7 @@ func battle_sprite_geometry(id:int,box:Rect2,frame:int,star:int)->Dictionary:
 	var origin:=Vector2(box.get_center().x-idle.get_center().x*scale,box.end.y-idle.end.y*scale)
 	var drawn:=Rect2((origin+region.position*scale).round(),(region.size*scale).round())
 	var body:=Rect2(origin+idle.position*scale,idle.size*scale)
-	var width:int=int((tier3 if star==3 else tier2)[spec.id].size[0]) if star in [2,3] else int(spec.frame_size[0])
+	var width:int=int(tier_art(star)[spec.id].size[0]) if star>=2 else int(spec.frame_size[0])
 	region.position.x+=(frame%frame_count(id,star))*width
 	return {"texture":key,"rect":drawn,"region":region,"body":body}
 
@@ -510,7 +522,7 @@ func draw_roster(m,y: float,bottom: float) -> void:
 		if n>=data.soldiers.size(): break
 		var u: Dictionary=data.soldiers[n];var spec: Dictionary=data.catalog.soldiers[int(u.id)]
 		var r: Rect2=Rect2(18,y+34+i*49,234,45)
-		m._ui_style_box(m.sb_btn,r);sprite(m,int(u.id),Rect2(r.position+Vector2(2,1),Vector2(43,40)),0,1.0,int(u.star))
+		m._ui_style_box(m.sb_btn,r);sprite(m,int(u.id),Rect2(r.position+Vector2(2,1),Vector2(43,40)),0,1.0,look(u))
 		m._text(spec.name+" · "+ROLES[spec.role],r.position+Vector2(49,14),9,Color("382619"),false,177)
 		m._text(management.skill_name(u),r.position+Vector2(49,29),8,Color("6c553b"),false,177)
 		m._text("★".repeat(int(u.star))+rarity_label(u)+(" · 편성 중" if int(u.uid) in data.team else ""),r.position+Vector2(49,40),7,Color("96703b"),false,177)
@@ -551,7 +563,7 @@ func draw_pending(m,y: float,bottom: float) -> void:
 		if u.is_empty(): return
 		management.result(m,u)
 	elif p.kind=="merge":
-		sprite(m,int(p.id),Rect2(94,y,82,69),0,1.0,int(p.star))
+		sprite(m,int(p.id),Rect2(94,y,82,69),0,1.0,look(p))
 		m._text("새 %d성 %s"%[p.star,data.catalog.soldiers[int(p.id)].name],Vector2(135,y+87),11,Color("382619"),true,230)
 		m._text("계승할 개체값 한 묶음을 고르세요",Vector2(135,y+112),10,Color("6c553b"),true,230)
 		for i in 3:
@@ -824,7 +836,7 @@ func draw_confirmation(m,y: float,bottom: float) -> void:
 	m._text("두 병사가 소모됩니다",Vector2(135,y+15),12,Color("9b4329"),true,230)
 	for i in 2:
 		var u:Dictionary=data.unit(int(selected[i]))
-		sprite(m,int(u.id),Rect2(48+i*108,y+23,66,40 if compact else 61),0,1.0,int(u.star))
+		sprite(m,int(u.id),Rect2(48+i*108,y+23,66,40 if compact else 61),0,1.0,look(u))
 		m._text(data.catalog.soldiers[int(u.id)].name,Vector2(81+i*108,y+(78 if compact else 103)),9,Color("382619"),true,104)
 	m._text("가능한 결과 · 각 동일 확률",Vector2(135,y+(99 if compact else 126)),9,Color("382619"),true,230)
 	var names:PackedStringArray=[]
@@ -910,7 +922,7 @@ func draw_training(m,y: float,bottom: float) -> void:
 	var hero_h: float=76 if spacious else 55
 	var hero:=Rect2(18,y+2,234,hero_h)
 	m._ui_style_box(m.sb_chip,hero)
-	sprite(m,int(u.id),Rect2(hero.position+Vector2(7,2),Vector2(62,hero_h-4)),int(m.ui_clock*7)%frame_count(int(u.id),int(u.star)),1.0,int(u.star),true)
+	sprite(m,int(u.id),Rect2(hero.position+Vector2(7,2),Vector2(62,hero_h-4)),int(m.ui_clock*7)%frame_count(int(u.id),look(u)),1.0,look(u),true)
 	m._text(spec.name,hero.position+Vector2(76,18),11,Color("382619"),false,150)
 	role_badge(m,str(spec.role),Rect2(hero.position+Vector2(76,25),Vector2(58,19)))
 	m._text("★".repeat(int(u.star))+" +%d"%int(u.get("level",0))+((" 초월" if int(u.get("awaken",0))==3 else " 각%d"%int(u.get("awaken",0))) if int(u.get("awaken",0))>0 else ""),hero.position+Vector2(140,38),9,Color("8b611e"),false,88)
@@ -1052,7 +1064,7 @@ func draw_upgrade_effect(m,y: float,bottom: float) -> void:
 	m._ui_style_box(m.sb_chip,box.grow(5))
 	m._ui_rect(box,Color("092f38"))
 	var alpha: float=clampf((effect_time-1.0)/0.4,0,1) if effect_kind=="alchemy" else 1.0
-	sprite(m,int(u.id),Rect2(box.position+Vector2(22,37),Vector2(84,70)),int(m.ui_clock*7),alpha,int(u.star),true)
+	sprite(m,int(u.id),Rect2(box.position+Vector2(22,37),Vector2(84,70)),int(m.ui_clock*7),alpha,look(u),true)
 	var fi: int=mini(9,int(effect_time/0.11)) if effect_kind=="alchemy" else mini(12,int(effect_time/0.09))
 	var fade: float=1-alpha if effect_kind=="alchemy" else 1-clampf((effect_time-1.17)/0.35,0,1)
 	if effect_kind=="alchemy" and effect_time<0.77:
