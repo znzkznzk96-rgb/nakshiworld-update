@@ -150,7 +150,9 @@ func draw(m) -> void :
 		if idx >= items.size(): continue
 		var f: Dictionary = items[idx]; var sp: int = int(f.sp)
 		m._ui_fish(sp, Rect2(cell.position + Vector2(5, 5), Vector2(41, 22)))
-		label(m, m.FISH_NAME[sp], Vector2(cell.get_center().x, cell.position.y + 40), 45, 9)
+		var nm: String = m.FISH_NAME[sp]
+		if m._text_w(nm, 9) > 45 and nm.length() > 3: nm = nm.left(nm.length() / 2) + "\n" + nm.substr(nm.length() / 2)   # 한 글자만 다음 줄로 떨어지지 않게 절반씩 나눔
+		label(m, nm, Vector2(cell.get_center().x, cell.position.y + 40), 45, 9)
 		m._text(m._wtxt(float(f.w)), Vector2(cell.get_center().x, cell.position.y + (51 if not m.market_sell else 61)), 8, Color("7c6448"), true, 45)
 		var grade: int = int(f.get("grade", 0));m._ui_rect(Rect2(cell.position + Vector2(5, 29), Vector2(41, 1)), m.GRADE_C[grade])
 		rects.cells.append([cell, sp])

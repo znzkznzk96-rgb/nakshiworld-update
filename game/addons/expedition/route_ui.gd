@@ -277,7 +277,7 @@ static func draw(v, m, y: float, bottom: float) -> void:
 	var info_r := Rect2(17, bottom - 38 - info_h, 236, info_h)
 	var map_y: float = y + 44.0
 	var map_h: float = info_r.position.y - 4 - map_y
-	var tile_h: float = clampf((map_h + GAP) / 5.0, 34.0, 72.0)
+	var tile_h: float = clampf((map_h + GAP) / 5.0, 24.0, 72.0)
 	var map_r := Rect2(13, map_y - 3, 244, tile_h * 5.0 - GAP + 6)
 	m._ui_texture_rect(bg_texture(int(map_r.size.x), int(map_r.size.y)), map_r)
 	m._ui_rect(map_r, Color("050e10"), false, 1)
