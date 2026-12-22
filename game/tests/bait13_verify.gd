@@ -16,7 +16,7 @@ func run() -> void:
 	var m=load("res://main.gd").new();m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false);m.development_preview=true;m.TUT.done=true
 	var rs=m.region_shop
 	check([rs.BAIT_NAMES,rs.BAIT_PRICES,rs.BAIT_SPOT,rs.BAIT_GRADE,rs.BAIT_ROLES,rs.BAIT_WAIT,rs.BAIT_STAR,rs.BAIT_BIG,rs.stocks].all(func(a):return a.size()==15),"15 baits data sized")
-	for i in 15: check(rs.bait_icon(i).get_size()==Vector2(48,48),"icon 48x48 %d"%i)
+	for i in 15: check(rs.bait_icon(i).get_size()==(Vector2(48,48) if i<13 else Vector2(192,192)),"icon size %d"%i)
 	for n in 6: check(rs.SPOT_BAITS[n].size()==2 and rs.BAIT_SPOT[rs.SPOT_BAITS[n][0]]==n and rs.BAIT_SPOT[rs.SPOT_BAITS[n][1]]==n,"two baits per spot %d"%n)
 	# 옛 저장: 6칸이 같은 칸에 남는다
 	rs.restore({"unlocked":[1,4],"stocks":[0,3,4,5,6,7],"selected_bait":5})
