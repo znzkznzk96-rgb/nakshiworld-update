@@ -28,6 +28,7 @@ equipment_verify
 expedition079_verify
 expedition080_verify
 expedition_balance_verify
+expedition_chapters_verify
 expedition_hard_balance_verify
 expedition_label_verify
 expedition_motion_verify
@@ -82,7 +83,9 @@ rod_aura_verify
 selected_ui_verify
 shared_vertical_light_verify
 shop_signs_verify
+shop_verify
 soldier_dex_verify
+soldier_diversity_verify
 soldier_size_verify
 soldier_skill_cues_verify
 soul_pouch_verify
@@ -112,5 +115,3 @@ village_entry_audio_verify
 village_life131_verify
 village_reward_notice_verify
 visual_verify
-expedition_chapters_verify
-soldier_diversity_verify

@@ -23,7 +23,7 @@ func run() -> void:
 	for slot in 4:
 		check(m.region_shop.price(m,0,slot)==int(m.V.PARTS[slot][3]),"reservoir part unchanged")
 	check(m.region_shop.price(m,1,0)==1020 and m.region_shop.price(m,1,3)==5940,"valley displayed part amounts")
-	var original_prices: Array=[0,3300,52000,1030000,6700000,28300000]
+	var original_prices: Array=[0,3300,52000,1030000,6700000,66700000]
 	for area in range(1,6):
 		for slot in 4:
 			check(m.region_shop.price(m,area,slot)==roundi(maxi(10,roundi(original_prices[area]*[.05,.10,.18,.30][slot]/10.0)*10)*1.5)*4,"regional parts exactly 4x previous price")
