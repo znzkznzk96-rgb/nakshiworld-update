@@ -80,13 +80,14 @@ const MAIN_SPECIES = [[1,3,8,9,14,17],[21,24,28,31,34,37],[40,43,48,49,54,57],[6
 const SUB_SPECIES = [[0,2,5,6,10,15],[20,23,25,22,32,36],[41,42,44,45,50,55],[61,62,64,65,70,75],[81,82,84,85,90,95],[101,102,104,105,110,115]]
 const SOUL_REWARD = [15,30,50,50,50,50]
 const PEARL_REWARD = [2,4,6,6,6,6]
+const REWARD_FEE_CAP := 127350000   # 6번 해금비를 올려도 5·6번 번들 보상은 기존 금액 그대로
 const SPOT_PRICES = preload("res://addons/reservoir/spot_selection.gd")
 
 func reward_gold(area: int, kind: int, donated_value: int=0) -> int:
 	if area < 0 or area > 5 or kind not in [1,2]: return 0
 	if area == 0:
 		return roundi(donated_value*1.2) if kind==1 else roundi(SPOT_PRICES.PRICES[1]*0.3)
-	return roundi(SPOT_PRICES.PRICES[mini(area+1,5)]*(0.1 if kind==1 else 0.3))
+	return roundi(mini(SPOT_PRICES.PRICES[mini(area+1,5)],REWARD_FEE_CAP)*(0.1 if kind==1 else 0.3))
 var extra_donations: Dictionary = {}
 var bundle_values: Dictionary = {}
 var extra_completed: Dictionary = {}

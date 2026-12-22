@@ -20,7 +20,7 @@ func run():
 	var Model=load("res://tests/legacy_skill_model.gd")
 	var Old=load("res://tests/combat_feedback_baseline.gd")
 	for id in 15:
-		var fresh=Model.new();var old=Old.new()
+		var fresh=Model.new();var old=Old.new();Model.freeze(old)
 		for model in [fresh,old]:
 			model.rng.seed=1234;model.unlocked=10
 			for j in [id,(id+1)%15,(id+2)%15]: model.team.append(model.add_unit(j,2,[4,4,4]).uid)

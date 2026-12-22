@@ -197,8 +197,8 @@ func comparison(m,cards:bool):
   m._ui_rect(Rect2(bx.position+Vector2(1,1),Vector2(bx.size.x-2,12)),green if good_box else Color("8b5a4a"))
   label(m,"새로 적용되는 효과" if good_box else "사라지는 효과",bx.position+Vector2(bx.size.x/2,10),8,Color("fff4d6"),true,bx.size.x-6)
   var txt:String="없음"
-  if good_box:txt=str(data.catalog.soldiers[int(chosen.id)].description)
-  elif not old.is_empty():txt=str(data.catalog.soldiers[int(old.id)].description)
+  if good_box:txt=v.management.skill_description(chosen)
+  elif not old.is_empty():txt=v.management.skill_description(old)
   label(m,m._ui_wrap(txt,8,bx.size.x-10,4),bx.position+Vector2(5,25),8,Color("493421") if txt!="없음" else muted,false,bx.size.x-8)
  for i in 2:
   var br:=Rect2(o.x+10+i*118,o.y+289,108,29)

@@ -22,7 +22,7 @@ func run() -> void:
 		m.gold=expected;commerce.pending=commerce.quote(m.V,m,"bait:%d:1"%b)
 		check(commerce.confirm(m.V,m) and m.gold==0 and shop.stock(m,b)==before+1,"exact balance purchase %d"%b)
 	check(commerce.quote(m.V,m,"worm:10").price==50,"legacy worm quote aligned")
-	check(preload("res://addons/reservoir/spot_selection.gd").PRICES==[0,19800,936000,23175000,120600000,127350000],"approved tiered unlock fees")
+	check(preload("res://addons/reservoir/spot_selection.gd").PRICES==[0,19800,936000,23175000,120600000,1200000000],"approved tiered unlock fees")
 	check(m.progression.available_regions==[0,1,2,3,4],"approved regions are available; space is not")
 	check(shop.BAIT_PRICES==[5,10,15,2100,2000,8500,8,40,20,85,75,330,500],"approved 13 bait prices")
 	m.development_preview=true

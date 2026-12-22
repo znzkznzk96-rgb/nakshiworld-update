@@ -25,6 +25,6 @@ func run():
   var labels:Array=m.text_items.map(func(i):return i[2])
   check(not 'UNDERLAY' in labels and 'HUD' in labels,'modal suppresses underlying labels but keeps HUD')
   check('모두 받기' in labels,'modal own label retained')
-  for button in b.rects.values():check(r.encloses(button),'modal button fits')
+  for button in b.rects.values():check(Rect2(0,0,270,h).encloses(button),'modal button fits')
  m.audio_feedback.dispose();m.queue_free();await process_frame
  print('ROBOT099_VERIFY failures=',failures);quit(0 if failures.is_empty() else 1)

@@ -27,6 +27,8 @@ const STAR_P: = [0.45, 0.35, 0.15, 0.05, 0.0]
 const EARLY_REGION_STOCK_FLOOR := 0.70
 const OTHER_REGION_STAR_P = [0.62, 0.27, 0.09, 0.018, 0.0]
 const GRADE_P: = [0.71, 0.15, 0.10, 0.03, 0.01]
+const PEARL_DROP := {2: 1, 3: 2}   # 낚시 진주: ★3 1개, ★4 2개 (주인 ★5는 번들 보상만)
+const PEARL_CHANCE := 0.5
 const OTHER_REGION_GRADE_P = [0.8653, 0.0661, 0.0628, 0.0042, 0.0016]
 const FIGHT_GRADE_INITIALS := ["", "R", "U", "L", "M"]
 const GRADE_N: = ["노멀", "레어", "유니크", "전설", "신화"]
@@ -1443,7 +1445,10 @@ func start_catch() -> void :
 	DEX[fish_key(int(S.sp))] = seen
 	S.weight = W_BASE[S.star] * pow(S.lf, 3) * W_GRADE[S.grade]
 	if first_capture:
-		if expedition.data.on_capture(int(S.sp)): show_toast("어혼 주머니 +1 · 가방 인벤토리에서 열기",Color("91e8dc"))
+		var pearls: int = PEARL_DROP.get(int(S.star), 0) if randf() < PEARL_CHANCE else 0
+		pearl += pearls
+		if expedition.data.on_capture(int(S.sp)): show_toast("어혼 주머니 +1 · 진주 +%d" % pearls if pearls > 0 else "어혼 주머니 +1 · 가방 인벤토리에서 열기",Color("91e8dc"))
+		elif pearls > 0: show_toast("진주 +%d" % pearls,Color("fff0f5"))
 	if first_capture: personal_dex.observe(int(S.sp),int(S.grade),float(S.len),float(S.weight),Time.get_date_string_from_system())
 	if S.newRec:
 		REC[fish_key(int(S.sp))] = S.len;_save_rec()

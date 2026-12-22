@@ -3,7 +3,7 @@ var failures: Array=[]
 const FACTORS=[3.0,3.5,3.2,5.0,2.5,4.5,1.5,3.5,3.5,1.0]
 func _initialize() -> void:call_deferred("run")
 func prepare(path: String,r: int,ids: Array,star: int,level: int,iv: int):
- var d=load(path).new();d.unlocked=10
+ var d=load(path).new();d.unlocked=10;load("res://tests/legacy_skill_model.gd").freeze(d)
  for id in ids:
   var u=d.add_unit(id,star,[iv,iv,iv]);u.level=level;d.team.append(u.uid)
  return d

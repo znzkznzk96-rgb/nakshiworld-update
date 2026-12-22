@@ -120,8 +120,9 @@ func draw(m, h: float, u) -> void:
 			m._ui_fish(int(e.sp),Rect2(row.position.x+26,row.position.y+4,40,28))
 			m._text(u.species_name(m,int(e.sp)),Vector2(row.position.x+72,row.position.y+16),10,INK,false,96)
 			var f: Dictionary=m.bag[int(sel[t])] if on else m.bag[int(e.rec)]
-			m._text("%s · %.1fcm"%[m.GRADE_N[int(f.grade)],float(f.len)],Vector2(row.position.x+72,row.position.y+29),9,SUBINK,false,96)
-			m._text("%d비늘"%int(f.get("price",0)),Vector2(row.position.x+72,row.position.y+39),8,Color("9a6f1c"),false,70)
+			var gl: String="%s · %.1fcm"%[m.GRADE_N[int(f.grade)],float(f.len)]
+			m._text(gl,Vector2(row.position.x+72,row.position.y+29),9,SUBINK,false,96)
+			m._text("%d비늘"%int(f.get("price",0)),Vector2(row.position.x+72+m._text_w(gl,9)+6,row.position.y+29),8,Color("9a6f1c"),false,60)
 			if on: m._text("선택됨",Vector2(row.end.x-8-m._text_w("선택됨",9),row.position.y+16),9,Color("1f6f6b"),false,40)
 			if e.matches.size()>1:
 				var ex:=Rect2(row.end.x-50,row.position.y+22,44,16)
