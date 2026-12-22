@@ -145,7 +145,7 @@ static func draw(v, m, y: float, bottom: float) -> void:
 	m._ui_rect(Rect2(sr.position + Vector2(0, sr.size.y - 1), Vector2(sr.size.x, 1)), Color("c7a96c"))
 	m._ui_rect(Rect2(sr.position + Vector2(5, mc - 7), Vector2(26, 14)), Color("7a4f26"))
 	m._text("효과", sr.position + Vector2(18, mc + 4), 7, Color("fff0d1"), true, 26)
-	var dl: PackedStringArray = (m._ui_wrap(str(u.description), 7, 178, 2) if found else "연성하면 알 수 있어요").split("\n")
+	var dl: PackedStringArray = (m._ui_wrap(str(d.TIER_SKILLS.info(id, 1).description), 7, 178, 2) if found else "연성하면 알 수 있어요").split("\n")
 	for li in dl.size():
 		var ly: float = mc + 4 if dl.size() == 1 else mc - 2 + li * 11
 		m._text(dl[li], sr.position + Vector2(38, ly), 7, INK, false, 178)
