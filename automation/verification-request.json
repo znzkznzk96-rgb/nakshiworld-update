@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "6a43757bb7eb4dc075c10a1876d6715fc42fd31c",
-  "reason": "2.26 우주 바다 개방",
-  "requested_at": "2026-12-22T19:47:05.938086+00:00"
+  "source_before_request": "0f7cf4f733ba301abc31aa02dd3913356c4334aa",
+  "reason": "2.26 우주 바다 개방, 체크 표시 겹침 수정",
+  "requested_at": "2026-12-22T20:02:22.900295+00:00"
 }
