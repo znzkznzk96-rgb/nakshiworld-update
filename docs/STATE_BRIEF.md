@@ -24,6 +24,8 @@
 - 언제 필요한가: 업데이터·아이콘·앱 구조를 바꿀 때만. 게임 내용만 바꾸면 패치(버전 올림)로 충분하다
 - 재료(모두 여기서 구한다): 껍데기 APK = migration/shell/nakshiworld_v0.11.apk(키 없음, 저장소에 있음) / 서명키 = Claude 프로젝트(낚시게임) 문서 claude/debug_keystore_b64.txt(base64, 2026-11-29 저장). Projects 도구 project_read로 받아 base64 -d로 풀어 저장소 밖에 둔다(사용자에게 묻지 않는다. 별칭 androiddebugkey, 비밀번호 android, 지문 5939b259…b763 확인). 문서를 못 읽을 때만 사용자에게 요청 / 빌드 도구 = curl https://dl.google.com/android/repository/build-tools_r34-linux.zip 압축을 풀면 android-14 / 봉인 후보 patch.pck = 해당 검증 빌드 run의 release-candidate 아티팩트(gh api repos/znzkznzk96-rgb/nakshiworld-update/actions/artifacts/<id>/zip)
 - 실행(--pck는 반드시 후보의 full.pck, patch.pck 금지): python3 migration/make_apk.py --pck full.pck --code 144 --name 1.44 --shell migration/shell/nakshiworld_v0.11.apk --ks debug.keystore --out NAKSHIWORLD_1.44.apk --bt <android-14 경로>
+- 움직이는 배경화면이 든 APK(2.26, 2026-12-23): 껍데기를 먼저 만든다 → APKTOOL=apktool_2.9.3.jar PLATFORM=android-34/android.jar BT=<android-14> bash migration/wallpaper/build_shell.sh 새껍데기.apk → 위 명령의 --shell 에 넣는다. 앞으로 새 APK는 반드시 이 껍데기로 만든다(옛 껍데기로 만들면 배경화면이 사라진다). 배경화면은 files/save.json의 aqua·active_region을 읽고, 그림은 migration/wallpaper/res/raw(게임 화면에서 뽑은 물고기 f000~f119·낚시터 bg0~bg5)를 쓴다. 새 물고기·낚시터가 생기면 이 그림과 FishScene의 SPECIES·REGIONS를 늘려 APK를 다시 만든다
+- apk_base.json은 APK 1.67과 2.26에 똑같이 든 파일만 남긴 목록이다(2026-12-23). 그래서 patch.pck 하나가 두 앱 모두에 맞는다. APK를 또 새로 만들면 같은 방법으로 겹치는 것만 남긴다
 - 확인: 인증서 SHA-256이 5939b259…b763(기존 앱과 동일)이어야 한다. 아이콘은 스크립트가 승인 세트 24종을 적용한다. 새 키는 절대 만들지 않는다(세이브가 날아감)
 - 키 보관 규칙: 저장소는 공개라 키를 넣지 않는다. PixelLab 키는 클라우드 환경의 네트워크 시크릿(api.pixellab.ai)으로 자동 적용되며 어디에도 저장하지 않는다
 - 11/22 펫 외형 새 화풍 시험 승인(수달 A/B, PixelLab 2회). 개인 안내 문서(Drive) 접근 불가로 생성 대기. 상세는 GAME_BIBLE 최상단
