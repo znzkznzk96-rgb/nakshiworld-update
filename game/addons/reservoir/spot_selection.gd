@@ -44,7 +44,7 @@ func input_event(m, e: InputEvent) -> bool:
 		return true
 	return false
 func price_text(value: int) -> String:
-	if value >= 100000000 and value % 100000000 == 0: return "%d억" % (value / 100000000)
+	if value >= 100000000 and value % 1000000 == 0: return "%s억" % str(snappedf(value / 100000000.0, 0.01)).trim_suffix(".0")
 	if value >= 10000: return ("%.0f만" if value % 10000 == 0 else "%.1f만") % (float(value) / 10000)
 	return str(value)
 func press(m, p: Vector2) -> void :

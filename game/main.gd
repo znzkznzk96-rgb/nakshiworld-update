@@ -2746,7 +2746,8 @@ func _draw_ui(t: float, h: float) -> void :
 	right -= _text_w(ps, 14);_text(ps, Vector2(right, ty), 14, hc)
 	V.commerce.currency_anchors.pearl=Vector2(right+_text_w(ps,14)/2,top_y+28)
 	right -= 13;_ui_texture(icons["pearl_s"], Vector2(right, ty - 9))
-	var gs: = str(spend_fx.shown(self, "gold", gold))
+	var gold_shown: int = spend_fx.shown(self, "gold", gold)
+	var gs: = str(gold_shown) if gold_shown < 1000000000 else "%.2f억" % (floorf(gold_shown / 1000000.0) / 100.0)   # 10억부터는 시계 자리를 밀지 않게 줄여 쓴다
 	right -= 6 + _text_w(gs, 14);_text(gs, Vector2(right, ty), 14, hc)
 	V.commerce.currency_anchors.gold=Vector2(right+_text_w(gs,14)/2,top_y+28)
 	right -= 14;_ui_texture(icons["coin_s"], Vector2(right, ty - 10))

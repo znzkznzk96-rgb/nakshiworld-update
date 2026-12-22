@@ -8,7 +8,7 @@ func run():
 	var art=m.rift_art;art.setup()
 	check(art.catalog.size()==60,"rift, deep office and space sea twenty species each")
 	check(m.FISH_NAME.size()==120 and m.FISH_LEN.size()==120,"space sea entry now has 120 catalog entries")
-	check(m.progression.available_regions==[0,1,2,3,4],"rift and deep office available; space remains gated")
+	check(m.progression.available_regions==[0,1,2,3,4,5],"all six regions available")
 	var old=m.S.duplicate(true);var frames:=0
 	for sp in range(60,80):
 		var e=art.entry(sp);var tex=art.texture(sp)

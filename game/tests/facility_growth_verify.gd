@@ -82,7 +82,11 @@ func run()->void:
 	m.progression.available_regions=[0,1,2,3,4,5];m.region_shop.unlocked=[0,1,2,3,4,5]
 	for action in FG.FIELDS:
 		for lv in range(7 if action=="boat" else 10,13):
-			m.set(FG.FIELDS[action],lv);check(not FG.unlocked(m,action) and not FG.purchase(m,action),"prepared future levels never free-buy")
+			m.set(FG.FIELDS[action],lv);m.aqua.resize(m.aqua_capacity());m.gold=2000000000
+			if lv>=FG.max_level(action): check(not FG.unlocked(m,action) and not FG.purchase(m,action) and FG.lock_label(m,action)=="최대 단계","max level cannot be bought")
+			else:
+				var fee:int=FG.cost(m,action);m.region_shop.unlocked=[0,1,2,3,4];check(fee>0 and not FG.purchase(m,action),"space tier needs spot 6")
+				m.region_shop.unlocked=[0,1,2,3,4,5];check(FG.purchase(m,action) and m.gold==2000000000-fee and FG.level(m,action)==lv+1,"space tier charges its price once")
 	# Independent process resume checks migrated revision, IDs and reserve on disk.
 	m.boat_lv=6;m.aqua_lv=6;m.aqua=[];m.aqua.resize(20);m.aqua[0]=fish(7);m.bag=[fish(9)];m.gold=123456;m.pond_cap_lv=6;m.pond_regen_lv=6;m.pond_stock=130;m.pond_overflow=17;m.testing_grants=["0.78","1.08","unrelated"]
 	check(m._save_game(),"persist final migration specimen")

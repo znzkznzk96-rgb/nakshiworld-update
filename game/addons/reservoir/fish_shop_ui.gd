@@ -231,21 +231,22 @@ static func bait(v, m, r: Rect2, y: float, avail: float) -> void:
 	var w := r.size.x - 24
 	var sel: int = rs.selected_bait
 	var usable: bool = sel >= 0 and rs.bait_usable(m, sel)
-	# 현재 미끼 선반
-	var shelf := Rect2(x0, y, w, 42)
-	Art.draw_art(m, "card", shelf)
-	m._ui_rect(Rect2(shelf.position.x + 4, shelf.end.y - 4, w - 8, 2), Color("8a6238"))
-	var ib := Rect2(shelf.position + Vector2(6, 5), Vector2(32, 32))
-	plate(m, ib)
-	if sel >= 0: m._ui_texture_rect(rs.bait_icon(sel), fit(rs.bait_icon(sel), ib.grow(-2), false), false)
-	var stock: int = rs.stock(m, sel)
-	m._text(("사용 미끼 · " + rs.BAIT_NAMES[sel]) if sel >= 0 else "사용 미끼 · 빈 바늘", Vector2(shelf.position.x + 44, y + 16), 10, INK, false, 150)
-	var line := "빈 바늘로 낚시해요"
-	if sel >= 0: line = "여기선 못 써요 · 빈 바늘" if not usable else (effect(m, sel) if stock > 0 else "소진 · 빈 바늘 사용 중")
-	m._text(line, Vector2(shelf.position.x + 44, y + 31), 8, SUB if (stock > 0 and usable) or sel < 0 else Color("a0442e"), false, 128)
-	m._text("남은", Vector2(shelf.end.x - 46, y + 16), 8, SUB, true, 30)
-	m._text(str(stock if sel >= 0 else 0), Vector2(shelf.end.x - 24, y + 34), 16, INK if stock > 0 and usable else Color("a0442e"), true, 34)
-	y += 48
+	# 현재 미끼 선반 (낮은 화면에서 다른 낚시터 미끼를 펼치면 5곳이 다 들어가게 숨긴다)
+	if avail >= 300 or not others_open:
+		var shelf := Rect2(x0, y, w, 42)
+		Art.draw_art(m, "card", shelf)
+		m._ui_rect(Rect2(shelf.position.x + 4, shelf.end.y - 4, w - 8, 2), Color("8a6238"))
+		var ib := Rect2(shelf.position + Vector2(6, 5), Vector2(32, 32))
+		plate(m, ib)
+		if sel >= 0: m._ui_texture_rect(rs.bait_icon(sel), fit(rs.bait_icon(sel), ib.grow(-2), false), false)
+		var stock: int = rs.stock(m, sel)
+		m._text(("사용 미끼 · " + rs.BAIT_NAMES[sel]) if sel >= 0 else "사용 미끼 · 빈 바늘", Vector2(shelf.position.x + 44, y + 16), 10, INK, false, 150)
+		var line := "빈 바늘로 낚시해요"
+		if sel >= 0: line = "여기선 못 써요 · 빈 바늘" if not usable else (effect(m, sel) if stock > 0 else "소진 · 빈 바늘 사용 중")
+		m._text(line, Vector2(shelf.position.x + 44, y + 31), 8, SUB if (stock > 0 and usable) or sel < 0 else Color("a0442e"), false, 128)
+		m._text("남은", Vector2(shelf.end.x - 46, y + 16), 8, SUB, true, 30)
+		m._text(str(stock if sel >= 0 else 0), Vector2(shelf.end.x - 24, y + 34), 16, INK if stock > 0 and usable else Color("a0442e"), true, 34)
+		y += 48
 	var here: int = m.active_region
 	var rh := 34.0 if avail >= 300 else 30.0   # 낮은 화면에서는 줄 높이를 줄인다
 	if not others_open:

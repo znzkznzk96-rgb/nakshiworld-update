@@ -104,7 +104,7 @@ func draw(m,h: float) -> void:
 	var done: bool=m.progression.bundle_done(region,tab)
 	var prog:=progress(m,region,tab)
 	# 목적 + 진행 바
-	m._text(KIND_GOALS[tab],Vector2(22,y+9),10,INK,false,150)
+	m._text("마지막 낚시터 완주 증표" if region==5 and tab==0 else KIND_GOALS[tab],Vector2(22,y+9),10,INK,false,150)
 	var pt: String="%d / %d종"%[prog[0],prog[1]] if prog[1]>0 else "준비 중"
 	m._text(pt,Vector2(248-m._text_w(pt,10),y+9),10,Color("1f6f6b"),false,80)
 	var bar:=Rect2(19,y+13,232,3)
@@ -209,6 +209,7 @@ func _card(m, cell: Rect2, sp: int, st: String, need_star: int, pop: float=0.0) 
 	var small: bool=cell.size.y<62.0   # 낮은 화면: 입질 별은 카드 모서리로 옮겨 글자·물고기가 겹치지 않게 한다
 	var nm: String=species_name(m,sp)
 	var lines: PackedStringArray=m._ui_wrap(nm,10,cell.size.x-6,2).split("\n")   # 긴 이름은 두 줄로, 잘리지 않게
+	if lines.size()>1 and lines[1].length()==1: lines=PackedStringArray([nm.left(nm.length()/2),nm.substr(nm.length()/2)])   # 한 글자만 떨어지지 않게
 	var extra: float=9.0 if lines.size()>1 else 0.0
 	var fish_h: float=maxf(12,cell.size.y-(32 if small else 40)-extra-(8 if sp>=60 else 0))   # 리프트 물고기는 지느러미가 길어 칸을 줄임
 	m._ui_fish(sp,Rect2(cell.position+Vector2(4,4),Vector2(cell.size.x-8,fish_h)))
@@ -254,8 +255,9 @@ func _exhibit(m, ex: Rect2, targets: Array, done: bool) -> void:
 	var plate:=Rect2(ex.get_center().x-64,chip_y-24,128,20)
 	var fc:=Vector2(ex.get_center().x,(ex.position.y+26+plate.position.y-20)/2.0)
 	for k in [[66.0,0.09],[50.0,0.09],[34.0,0.12]]: m._ui_circle(fc,k[0],Color(0.6,0.95,0.9,k[1]))
-	m._ui_fish(sp,Rect2(fc-Vector2(84,44),Vector2(168,88)))
-	m._ui_rect(Rect2(fc.x-50,fc.y+46,100,3),Color("6e5224"));m._ui_rect(Rect2(fc.x-50,fc.y+46,100,1),gold)
+	var fh: float=clampf(plate.position.y-20-(ex.position.y+26),36,88)   # 낮은 화면에서 제목·별과 겹치지 않게
+	m._ui_fish(sp,Rect2(fc-Vector2(84,fh/2),Vector2(168,fh)))
+	m._ui_rect(Rect2(fc.x-50,fc.y+fh/2+2,100,3),Color("6e5224"));m._ui_rect(Rect2(fc.x-50,fc.y+fh/2+2,100,1),gold)
 	m._text("★★★★★",Vector2(ex.get_center().x,plate.position.y-4),15,Color("ffd770"),true,150,true)
 	m._ui_rect(plate,Color("0a1c28"));_frame(m,plate,gold,1.0)
 	m._text(species_name(m,sp),Vector2(plate.get_center().x,plate.position.y+15),12,Color("fff0d1"),true,plate.size.x-8,true)
@@ -268,16 +270,13 @@ func _exhibit(m, ex: Rect2, targets: Array, done: bool) -> void:
 		m._ui_texture_rect(_icon("medal"),Rect2(ex.end.x-38,ex.position.y+8,28,28))
 func _reward(m, rw: Rect2, done: bool) -> void:
 	m._ui_rect(rw,Color("e7d8b6"))
-	if region>=5:
-		m._text("번들 완성 보상",Vector2(rw.position.x+8,rw.position.y+11),9,SUBINK,false,120)
-		m._text("보상 준비 중",rw.get_center()+Vector2(0,8),12,SUBINK,true,200);return
 	var claimed: bool=m.progression.claimed(region,tab)
 	if tab==0:
 		if not licenses.has(region): licenses[region]=load("res://art/rewards67/license_%d.png"%region)
 		m._ui_texture_rect(licenses[region],Rect2(rw.position+Vector2(4,6),Vector2(60,40)),false)
 		m._text("번들 완성 보상",Vector2(rw.position.x+70,rw.position.y+13),9,SUBINK,false,120)
 		m._text("낚시 자격증 %d급"%(region+1),Vector2(rw.position.x+70,rw.position.y+29),12,INK,false,130)
-		m._text("다음 낚시터 구매 자격",Vector2(rw.position.x+70,rw.position.y+44),9,Color("513b29"),false,162)
+		m._text("다음 낚시터 구매 자격" if region<5 else "마지막 낚시터 완주 증표",Vector2(rw.position.x+70,rw.position.y+44),9,Color("513b29"),false,162)
 		if done: _frame(m,rw,GOLD_C,2.0);m._ui_texture_rect(_icon("medal"),Rect2(rw.end.x-30,rw.position.y+4,24,24))
 		else: _lock(m,Vector2(rw.end.x-16,rw.position.y+6),Color("8e7a58"))
 		return
@@ -287,9 +286,9 @@ func _reward(m, rw: Rect2, done: bool) -> void:
 	if region<6:
 		if done: note="받은 보상" if claimed else "받기 버튼으로 수령"
 		elif region==0 and tab==1: note="완료 예상 · 미기증은 노멀·평균 기준"
+		elif region==5: note="완료 후 수령"
 		else: note="다음 해금비의 %d%% · 완료 후 수령"%(10 if tab==1 else 30)
 	m._text(note,Vector2(rw.get_center().x,rw.end.y-5),9,SUBINK,true,rw.size.x-12)
-	if region>=5: return
 	var mid: float=rw.position.y+30
 	var amt:=_amount(reward_preview_amount(m,region,tab))
 	var second: int=m.progression.SOUL_REWARD[region] if tab==1 else m.progression.PEARL_REWARD[region]
@@ -328,7 +327,7 @@ func reward_dialog(m,h: float) -> void:
 	m._ui_style_box(m.sb_panel,r)
 	m._text("보상을 받았어요!" if just_claimed else "번들 완료!",Vector2(135,r.position.y+29),16,Color("513b29"),true,200)
 	m._text(SPOTS.NAMES[region]+" · "+["필수 번들","서브 번들","주인 번들"][tab],Vector2(135,r.position.y+54),11,Color("513b29"),true,202)
-	var reward: String="낚시 자격증 %d급\n다음 낚시터 구매 자격"%(region+1)
+	var reward: String="낚시 자격증 %d급\n%s"%[region+1,"다음 낚시터 구매 자격" if region<5 else "마지막 낚시터 완주 증표"]
 	if tab==1: reward="%s 비늘\n비늘조각 %d개"%[_amount(reward_amount(m,region,tab)),m.progression.SOUL_REWARD[region]]
 	elif tab==2: reward="%s 비늘\n진주 %d개"%[_amount(reward_amount(m,region,tab)),m.progression.PEARL_REWARD[region]]
 	m._text(reward,Vector2(135,r.position.y+88),12,Color("513b29"),true,200)

@@ -6,7 +6,7 @@ func _initialize() -> void: call_deferred("run")
 func run() -> void:
 	var m=load("res://main.gd").new();m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false);m.development_preview=true;m.TUT.done=true;m.active_region=0
 	var shop=m.region_shop;shop.restore({"stocks":[0,7,9,11,13,15],"selected_bait":1})
-	check(shop.stocks==[0,7,9,11,13,15,0,0,0,0,0,0,0],"old six bait stocks preserved in same slots")
+	check(shop.stocks==[0,7,9,11,13,15,0,0,0,0,0,0,0,0,0],"old six bait stocks preserved in same slots")
 	check(shop.bait_unlocked(0) and shop.bait_unlocked(1) and shop.bait_unlocked(2) and not shop.bait_unlocked(3),"three roles available from reservoir; future baits remain gated")
 	m.equipment.active_parts=["float","hook","line","reel"];m.pond_stock=m.pond_max()
 	var results: Array=[]

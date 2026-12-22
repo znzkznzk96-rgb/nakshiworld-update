@@ -222,7 +222,7 @@ func draw(v, m, r: Rect2, y: float) -> void:
 	var tx: float=expand.get_center().x+6
 	m._text("수족관 확장",Vector2(tx,expand.position.y+15),10,Color("fff0d1"),true,84)
 	if m.FACILITIES.unlocked(m,"aexpand"):
-		m._text("%d비늘"%m.AQUA_COST[m.aqua_lv],Vector2(tx,expand.position.y+27),10,Color("f0c46e") if m.gold>=m.AQUA_COST[m.aqua_lv] else Color("e89c85"),true,84)
+		m._text(m.spots.price_text(m.AQUA_COST[m.aqua_lv])+" 비늘",Vector2(tx,expand.position.y+27),10,Color("f0c46e") if m.gold>=m.AQUA_COST[m.aqua_lv] else Color("e89c85"),true,84)
 		v.rects.rows.append([expand,"aexpand"])
 	else: m._text(m.FACILITIES.lock_label(m,"aexpand"),Vector2(tx,expand.position.y+27),10,Color("cfe6e0"),true,84)
 	m._text(v.aqua_notice if v.aqua_notice!="" else "쉬는 동안에도 최대 %d시간 수입" % m.AQUARIUM_OFFLINE_HOURS,Vector2(135,r.end.y-13),9,Color("6e5c49"),true,232)

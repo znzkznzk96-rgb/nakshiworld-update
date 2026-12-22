@@ -3,27 +3,27 @@ extends RefCounted
 const SPOTS = preload("res://addons/reservoir/spot_selection.gd")
 const KEYS := ["float", "hook", "line", "reel"]
 const TITLES := ["낡은", "폭포", "청자", "균열", "심해", "성운"]
-# 미끼 13종: 0~2 공용, 3~12 낚시터 전용. 칸 번호 0~5는 예전 저장(지렁이·갯지렁이·새우·오징어·황금 루어·전설)과 같은 칸을 쓴다.
-const BAIT_NAMES := ["지렁이","갯지렁이","새우","발광 오징어","차원 루어","심연의 눈","옥수수 떡밥","민물 가재","역류 유충","물방울 잠자리","타일 벌레","형광 젤리","균열 촉수"]
-const BAIT_PRICES := [5,10,15,2100,2000,8500,8,40,20,85,75,330,500]
+# 미끼 15종: 0~2 공용, 3~14 낚시터 전용. 칸 번호 0~5는 예전 저장(지렁이·갯지렁이·새우·오징어·황금 루어·전설)과 같은 칸을 쓴다.
+const BAIT_NAMES := ["지렁이","갯지렁이","새우","발광 오징어","차원 루어","심연의 눈","옥수수 떡밥","민물 가재","역류 유충","물방울 잠자리","타일 벌레","형광 젤리","균열 촉수","별빛 크릴","블랙홀 구슬"]
+const BAIT_PRICES := [5,10,15,2100,2000,8500,8,40,20,85,75,330,500,9000,36000]
 # 쓸 수 있는 낚시터(-1은 어디서나). 구매는 그 낚시터를 해금해야 한다.
-const BAIT_SPOT := [-1,-1,-1,4,3,4,0,0,1,1,2,2,3]
+const BAIT_SPOT := [-1,-1,-1,4,3,4,0,0,1,1,2,2,3,5,5]
 # 낚시터별 [일반, 수집] 미끼
-const SPOT_BAITS := [[6,7],[8,9],[10,11],[12,4],[3,5]]
-const BAIT_ROLES := ["기본","대물","희귀","일반","수집","수집","일반","수집","일반","수집","일반","수집","일반"]
+const SPOT_BAITS := [[6,7],[8,9],[10,11],[12,4],[3,5],[13,14]]
+const BAIT_ROLES := ["기본","대물","희귀","일반","수집","수집","일반","수집","일반","수집","일반","수집","일반","일반","수집"]
 # 입질 대기 배수(작을수록 빠름). 빈 바늘은 BARE_WAIT.
 const BARE_WAIT := 1.15
-const BAIT_WAIT := [1.0,1.15,1.2,0.95,1.25,1.25,0.95,1.25,0.95,1.25,0.95,1.25,0.95]
+const BAIT_WAIT := [1.0,1.15,1.2,0.95,1.25,1.25,0.95,1.25,0.95,1.25,0.95,1.25,0.95,0.95,1.25]
 # ★2 이상이 걸릴 가중치 배수
-const BAIT_STAR := [1.15,1.05,1.0,1.4,1.0,1.0,1.4,1.0,1.4,1.0,1.4,1.0,1.4]
+const BAIT_STAR := [1.15,1.05,1.0,1.4,1.0,1.0,1.4,1.0,1.4,1.0,1.4,1.0,1.4,1.4,1.0]
 # 대물(길이 배율 1.15 이상) 가중치 배수
-const BAIT_BIG := [1.0,1.5,1.0,1.35,1.4,1.4,1.2,1.4,1.25,1.4,1.3,1.4,1.3]
+const BAIT_BIG := [1.0,1.5,1.0,1.35,1.4,1.4,1.2,1.4,1.25,1.4,1.3,1.4,1.3,1.35,1.4]
 # 개체 등급 가중치 배수(등급 0~4). 곱한 뒤 정규화한다.
-const BAIT_GRADE := [[1,1,1,1,1],[1,1,1,1,1],[1,1.4,1.48,1.56,1.64],[1,1,1,1,1],[1,1.5,2.5,4,4.5],[1,1.4,2.2,4.5,6],[1,1,1,1,1],[1,2.2,2.5,2.5,2.5],[1,1,1,1,1],[1,2.0,2.8,3,3],[1,1,1,1,1],[1,1.6,3.0,3.5,3.5],[1,1,1,1,1]]
+const BAIT_GRADE := [[1,1,1,1,1],[1,1,1,1,1],[1,1.4,1.48,1.56,1.64],[1,1,1,1,1],[1,1.5,2.5,4,4.5],[1,1.4,2.2,4.5,6],[1,1,1,1,1],[1,2.2,2.5,2.5,2.5],[1,1,1,1,1],[1,2.0,2.8,3,3],[1,1,1,1,1],[1,1.6,3.0,3.5,3.5],[1,1,1,1,1],[1,1,1,1,1],[1,1.4,2.2,4.5,6]]
 const QUANTITIES := [1,5,10,50,100]
 var unlocked: Array = [0]
 var region := 0
-var stocks: Array = [0,0,0,0,0,0,0,0,0,0,0,0,0]
+var stocks: Array = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 var selected_bait := 0
 var last_bait := -1
 var icons := {}
@@ -33,7 +33,7 @@ func restore(data: Dictionary) -> void:
 	for value in data.get("unlocked",[]):
 		var n:=int(value)
 		if n>0 and n<6 and n not in unlocked: unlocked.append(n)
-	stocks=[0,0,0,0,0,0,0,0,0,0,0,0,0]
+	stocks=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 	var saved: Array = data.get("stocks",[])
 	for i in mini(BAIT_NAMES.size(),saved.size()): stocks[i]=maxi(0,int(saved[i]))
 	selected_bait=clampi(int(data.get("selected_bait",0)),-1,BAIT_NAMES.size()-1)
@@ -65,7 +65,7 @@ func part_region(key: String) -> int:
 func slot_key(key: String) -> String:
 	return key.get_slice("_",1) if key.begins_with("r") and key.contains("_") else key
 # Equipment economics stay independent of entry-fee tuning.
-const PART_PRICE_BASE: = [0, 3300, 52000, 1030000, 6700000, 28300000]
+const PART_PRICE_BASE: = [0, 3300, 52000, 1030000, 6700000, 66700000]
 func price(m, n: int, slot: int) -> int:
 	if n==0: return int(m.V.PARTS[slot][3])
 	var original_price: int = maxi(10,roundi(PART_PRICE_BASE[n]*[0.05,0.10,0.18,0.30][slot]/10.0)*10)
