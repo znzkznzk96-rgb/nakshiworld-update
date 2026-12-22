@@ -4,7 +4,7 @@
 static inline int R0(double x){return (int)(x<0?-floor(-x+.5):floor(x+.5));}
 static const int CDS[3][15]={{7,8,8,9,9,6,8,9,8,8,9,8,9,8,8},{6,8,8,8,8,5,7,8,8,7,8,7,7,7,6},{8,10,9,11,10,7,10,10,10,9,10,9,9,8,10}};
 static const double TR[4]={.7,.8,.9,1.},AW[4]={1.,1.25,1.5,2.},RB[3]={1,1.04,1.08};
-static double KA=1,KH=1,KP=1,KD=1;static int FIX=0;
+static double KA=1,KH=1,KP=1,KD=1;static int FIX=0;static double PM=1;
 typedef struct{int id,star,lv,aw,rar,iv[3];}U;
 typedef struct{int key,src;double left,until,burst;}L;
 typedef struct{int id,star,hp,mx,atk,def,sh,shp;double base,ready,hotu,imb;int hots,nl;L l[8];}F;
@@ -25,19 +25,19 @@ static int cast(B*b,int s){F*f=&b->f[s];int al[3],n=0;for(int i=0;i<3;i++)if(b->
  F*T=&b->f[w],*Fr=&b->f[fr];int id=f->id,hi=f->star==3;double pw=1;if(id==4||id==6||id==7||id==9||id==12)pw=b->support*(id==4?3.:id==9?5.:1.)*KP;double raw=(FIX&&(id==9||id==4))?f->atk:0;
  double atk=f->atk*pw,hp=f->mx*pw,def=f->def;E x=E0;x.pdur=4;x.refl=1;
  if(f->star==1){if((id==6||id==7)&&T->hp==T->mx)return 0;if(id==8&&Fr->hp==Fr->mx)return 0;
-  switch(id){case 0:hit(b,atk,0,0);heal(b,f,hp*.03,0);break;case 1:hit(b,atk*1.5,0,0);break;case 2:x.pdur=3;addE(b,THORNS,s,fr,4,atk*.08,x);break;case 3:shield(b,s,Fr,hp*.08,4,0);break;case 4:addE(b,IMBUE,s,-1,3,atk*.2,x);break;case 5:hit(b,atk*.6,0,0);hit(b,atk*.6,0,0);break;case 6:addE(b,REGEN,s,w,4,hp*.015,x);break;case 7:heal(b,T,atk*1.2,0);break;case 8:heal(b,Fr,hp*.08,0);break;case 9:hit(b,(raw>0?raw:atk)*.8,0,0);addE(b,RATK,s,-1,4,atk*.08,x);break;case 10:hit(b,atk*1.5,.25,0);break;case 11:x.ctr=atk*.6+def;addE(b,PARRY,s,fr,4,def*1.5,x);break;case 12:shield(b,s,Fr,atk*1.2,4,0);break;case 13:addE(b,POISON,s,-1,4,atk*.15,x);break;case 14:x.refl=.5;addE(b,MIRROR,s,fr,3,def*.8,x);break;}return 1;}
+  switch(id){case 0:hit(b,atk,0,0);heal(b,f,hp*.03,0);break;case 1:hit(b,atk*1.5,0,0);break;case 2:x.pdur=3;addE(b,THORNS,s,fr,4,atk*.08,x);break;case 3:shield(b,s,Fr,hp*.08,4,0);break;case 4:addE(b,IMBUE,s,-1,3,(FIX==2?raw*PM:FIX==3?raw*1.6:atk)*.2,x);break;case 5:hit(b,atk*.6,0,0);hit(b,atk*.6,0,0);break;case 6:addE(b,REGEN,s,w,4,hp*.015,x);break;case 7:heal(b,T,atk*1.2,0);break;case 8:heal(b,Fr,hp*.08,0);break;case 9:hit(b,(raw>0?raw*PM:atk)*.8,0,0);addE(b,RATK,s,-1,4,atk*.08,x);break;case 10:hit(b,atk*1.5,.25,0);break;case 11:x.ctr=atk*.6+def;addE(b,PARRY,s,fr,4,def*1.5,x);break;case 12:shield(b,s,Fr,atk*1.2,4,0);break;case 13:addE(b,POISON,s,-1,4,atk*.15,x);break;case 14:x.refl=.5;addE(b,MIRROR,s,fr,3,def*.8,x);break;}return 1;}
  if((id==6||id==7||id==12)&&T->hp==T->mx)return 0;
  switch(id){
  case 0:if(hi)hit(b,atk*3.4,.5,0);else for(int i=0;i<2;i++)hit(b,atk*.9,0,0);break;
  case 1:if(hi){hit(b,atk*4.2,0,0);if(b->t>=b->imm){double d=b->idx==2?.5:1.;b->stun=d;b->imm=b->t+d+3.;}}else for(int i=0;i<3;i++)hit(b,atk*.8,0,0);break;
  case 2:if(hi){addE(b,FOG,s,-1,5,atk*.45,x);addE(b,RATK,s,-1,5,atk*.2,x);}else addE(b,THORNS,s,fr,5,atk*.15,x);break;
  case 3:if(hi)for(int i=0;i<n;i++)shield(b,s,&b->f[al[i]],hp*.15,6,0);else shield(b,s,Fr,hp*.12,5,0);break;
- case 4:if(hi)addE(b,IMBUE,s,-1,10,atk*.55,x);else{hit(b,(raw>0?raw:atk)*1.2,0,0);addE(b,RATK,s,-1,8,atk*.15,x);}break;
+ case 4:if(hi)addE(b,IMBUE,s,-1,10,(FIX==2?raw*PM:FIX==3?raw*1.6:atk)*.55,x);else{hit(b,(raw>0?raw*PM:atk)*1.2,0,0);addE(b,RATK,s,-1,8,atk*.15,x);}break;
  case 5:for(int i=0;i<(hi?4:2);i++)hit(b,atk*(hi?.85:.75),0,0);break;
  case 6:if(hi)for(int i=0;i<n;i++)addE(b,REGEN,s,al[i],5,hp*.025,x);else addE(b,REGEN,s,w,5,hp*.02,x);break;
  case 7:{int low=(double)T->hp/T->mx<=.40;heal(b,T,atk*(hi?(low?4.:3.):(low?2.4:1.8)),0);}break;
  case 8:x.cap=hi?.35:.25;if(hi)for(int i=0;i<n;i++)addE(b,VEIL,s,al[i],5,def*1.3,x);else addE(b,VEIL,s,fr,4,def*.8,x);break;
- case 9:hit(b,(raw>0?raw:atk)*(hi?2.:1.),0,0);if(hi){addE(b,RATK,s,-1,10,atk*.2,x);addE(b,SEAL,s,-1,6,atk,x);}else{addE(b,RDEF,s,-1,7,atk*.12,x);addE(b,RATK,s,-1,7,atk*.12,x);}break;
+ case 9:hit(b,(raw>0?raw*PM:atk)*(hi?2.:1.),0,0);if(hi){addE(b,RATK,s,-1,10,atk*.2,x);addE(b,SEAL,s,-1,6,atk,x);}else{addE(b,RDEF,s,-1,7,atk*.12,x);addE(b,RATK,s,-1,7,atk*.12,x);}break;
  case 10:if(hi)hit(b,atk*4.,0,0);else{hit(b,atk*2.2,0,0);addE(b,RDEF,s,-1,4,atk*.1,x);}break;
  case 11:if(hi)shield(b,s,Fr,hp*.16,5,atk*1.8+def*2.5);else{hit(b,atk+def*1.5,0,0);shield(b,s,Fr,hp*.06,4,0);}break;
  case 12:if(hi){shield(b,s,T,atk*2.4,5,0);addE(b,HERB,s,w,5,atk*.25,x);}else heal(b,T,atk*1.4,0);break;
