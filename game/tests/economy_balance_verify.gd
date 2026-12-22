@@ -7,7 +7,7 @@ func run() -> void:
 	var m=load("res://main.gd").new();m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false);m.development_preview=true;m.TUT.done=true
 	var shop=m.region_shop;var commerce=m.V.commerce
 	shop.restore({"stocks":[0,7,9,11,13,15],"selected_bait":1});m.bait=4
-	check(shop.stocks==[0,7,9,11,13,15,0,0,0,0,0,0,0] and m.bait==4,"existing stock preserved")
+	check(shop.stocks==[0,7,9,11,13,15,0,0,0,0,0,0,0,0,0] and m.bait==4,"existing stock preserved")
 	# Purchases require a real isolated save; preview mode intentionally rejects writes.
 	m.development_preview=false
 	for b in 3:
@@ -23,8 +23,8 @@ func run() -> void:
 		check(commerce.confirm(m.V,m) and m.gold==0 and shop.stock(m,b)==before+1,"exact balance purchase %d"%b)
 	check(commerce.quote(m.V,m,"worm:10").price==50,"legacy worm quote aligned")
 	check(preload("res://addons/reservoir/spot_selection.gd").PRICES==[0,19800,936000,23175000,120600000,1200000000],"approved tiered unlock fees")
-	check(m.progression.available_regions==[0,1,2,3,4],"approved regions are available; space is not")
-	check(shop.BAIT_PRICES==[5,10,15,2100,2000,8500,8,40,20,85,75,330,500],"approved 13 bait prices")
+	check(m.progression.available_regions==[0,1,2,3,4,5],"all six regions are available")
+	check(shop.BAIT_PRICES==[5,10,15,2100,2000,8500,8,40,20,85,75,330,500,9000,36000],"approved 15 bait prices")
 	m.development_preview=true
 	var summary: Array=[]
 	shop.unlocked=[0,1];shop.selected_bait=-1;m.bait=100000

@@ -190,8 +190,7 @@ func _reward_note(m, u) -> String:
 				value+=missing*m.fish_price(sp,u.star(sp),0,1.0)
 		var after:int=m.progression.reward_gold(0,1,value)
 		return "예상 보상 %s → %s 비늘"%[u._amount(before),u._amount(after)]
-	if u.region<5: return "보상 금액은 선택해도 달라지지 않아요" if u.tab!=1 or u.region!=0 else "선택한 개체의 가치로 보상이 정해져요"
-	return ""
+	return "보상 금액은 선택해도 달라지지 않아요" if u.tab!=1 or u.region!=0 else "선택한 개체의 가치로 보상이 정해져요"
 
 func _confirm(m, h: float, u) -> void:
 	m.text_items=m.text_items.filter(func(it): return it[1].y<m.top_y)

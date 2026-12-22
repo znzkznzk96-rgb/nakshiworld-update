@@ -57,7 +57,7 @@ func draw_popup(m) -> void:
 		m._text(count,r.position+Vector2(29,24),7,ink,false,56)
 		var effect: String=["빠른 입질","대물 유인","희귀 확률↑"][i] if i<3 else "일반 미끼" if m.region_shop.BAIT_ROLES[i]=="일반" else "수집 미끼"
 		m._text(effect,r.position+Vector2(46,35),7,ink,true,84)
-		if selected: m._text("✓",r.position+Vector2(84,10),8,Color("fff0d1"),true,10)
+		if selected: m._text("✓",r.position+Vector2(84,24),8,Color("fff0d1"),true,10)
 	m._ui_style_box(m.sb_btn,bare_button)
 	if m.region_shop.selected_bait<0: m._ui_rect(bare_button.grow(-4),Color("07515c"))
 	m._text("미끼 없음",bare_button.get_center()+Vector2(0,3),8,Color("fff0d1") if m.region_shop.selected_bait<0 else Color("513b29"),true,170)

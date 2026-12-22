@@ -55,7 +55,7 @@ static func hall(v,m,r:Rect2,y:float)->void:
   m._text(("어장 규모" if i==0 else "회복 시설")+" %d / 12"%lv,Vector2(x+58,y+20),10,INK,false,w-128)
   var desc:String=v.FACILITIES.lock_label(m,key)
   if available:
-   desc="%d → %d마리"%[roundi(m.pond_max()),roundi(m.pond_base+v.FACILITIES.STOCK_ADD[lv+1])] if i==0 else "시간당 %d → %d마리"%[roundi(m.pond_recovery()),v.FACILITIES.RECOVERY[lv+1]]
+   desc="%d → %d마리"%[roundi(m.pond_max()),roundi(m.pond_base+v.FACILITIES.STOCK_ADD[lv+1])] if i==0 else "시간당 %d → %d"%[roundi(m.pond_recovery()),v.FACILITIES.RECOVERY[lv+1]]
   m._text(v._short(m,desc,10,w-128),Vector2(x+58,y+40),10,TEAL if available else Color("806b53"),false,w-128)
   var b:=Rect2(cell.end.x-65,y+(ch-32)/2,60,32)
   button(m,b,m.spots.price_text(cost) if available else ("완료" if lv>=12 else "잠김"),available and m.gold>=cost)

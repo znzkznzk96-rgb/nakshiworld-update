@@ -24,6 +24,8 @@ run_one() {
 export -f run_one
 echo "== 2. 일반 테스트 $(wc -l < "$ROOT/automation/precheck_tests.txt")개"
 xargs -P2 -I{} bash -c 'run_one {} "$0" "$1" "$2"' "$GODOT" "$PROJ" "$WORK" < "$ROOT/automation/precheck_tests.txt" | tee "$WORK/tests.txt" | grep -v "^ok"
+out=$(XDG_DATA_HOME=$(mktemp -d) timeout 120 "$GODOT" --headless --path "$PROJ" --script tests/soldier_skill_cues_parity.gd -- "$PROJ/tests/soldier_skill_cues_baseline.json" verify 2>&1)
+if echo "$out" | grep -q "failures=\[\]"; then echo "ok   soldier_skill_cues_parity"; else echo "FAIL soldier_skill_cues_parity (수치를 일부러 바꿨으면 기준 파일 갱신)"; fi | tee -a "$WORK/tests.txt" | grep -v "^ok"
 echo "== 3. 네이티브 렌더 테스트"
 for t in bundle_next_unlock_native_verify night_play_native_verify regional_night_native_verify tile107_native_verify valley_native_verify; do
   out=$(XDG_DATA_HOME=$(mktemp -d) timeout 150 xvfb-run -a "$GODOT" --audio-driver Dummy --rendering-method gl_compatibility --path "$PROJ" --script tests/$t.gd -- "$WORK/out/$t" 2>&1)

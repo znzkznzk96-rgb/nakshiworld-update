@@ -90,7 +90,7 @@ func run() -> void:
 	check(m.progression.donate(m,0,2,0) and not m.progression.licensed(1),"completed main waits for receipt")
 	check(m.progression.claim_reward(m,0,0) and m.progression.licensed(1),"receive grants certificate and eligibility")
 	check(m.gold==before,"bundle completion does not pay region cost")
-	check(m.progression.available_regions==[0,1,2,3,4],"regions available without test override");m.gold=19799
+	check(m.progression.available_regions==[0,1,2,3,4,5],"regions available without test override");m.gold=19799
 	check(not m.region_shop.unlock(m,1) and m.gold==19799,"insufficient currency cannot unlock")
 	m.gold=20500;check(m.region_shop.unlock(m,1) and m.gold==700,"certificate then separate currency purchase")
 	check(m.region_shop.unlock(m,1) and m.gold==700,"repeat unlock does not charge twice")
