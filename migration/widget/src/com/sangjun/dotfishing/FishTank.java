@@ -9,9 +9,9 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 
-/** 위젯에 들어갈 그림을 만든다: 크기에 맞춰 이어 붙인 게임 수조와, 꼬리 흔드는 물고기 여섯 장면(세로로 이은 한 장). */
+/** 위젯에 들어갈 그림을 만든다: 크기에 맞춰 이어 붙인 게임 수조와, 크기를 맞춘 물고기. */
 final class FishTank {
-    static final int FRAMES = 6, SLICES = 12;
+    static final int CUTS = 8, MOVE = 6;   // 몸을 나눈 조각 수와 그중 흔들리는 꼬리 쪽 조각 수(gen_res.py와 같다)
     static final int LEFT = 15, TOP = 12, RIGHT = 15, BOTTOM = 10;   // 수조 그림에서 유리 안쪽까지의 두께(도트)
 
     private final Resources res;
@@ -81,28 +81,16 @@ final class FishTank {
         return Bitmap.createScaledBitmap(b, wide * k, h * k, false);
     }
 
-    /** 게임 수족관과 같은 꼬리 흔들림: 머리(오른쪽)는 가만히, 꼬리로 갈수록 크게. */
-    Bitmap swim(int sp, double width, double maxW, double maxH, boolean left) {
+    /** 물고기 한 장. 꼬리는 홈 화면이 조각마다 따로 움직여 흔든다. */
+    Bitmap fish(int sp, double width, double maxW, double maxH, boolean left) {
         Bitmap raw = art(String.format("f%03d", sp));
         double most = Math.min(maxW / raw.getWidth(), maxH / raw.getHeight()), want = Math.min(width / raw.getWidth(), most);
         double scale = want >= 0.75 && most >= 1 ? Math.min(Math.round(want), Math.floor(most)) : want;   // 키울 땐 정수배, 큰 그림은 부드럽게 줄인다
-        int w = Math.max(1, (int) Math.round(raw.getWidth() * scale)), h = Math.max(1, (int) Math.round(raw.getHeight() * scale)), swing = Math.max(1, Math.round(w * 0.026f));
-        Bitmap fish = Bitmap.createScaledBitmap(raw, w, h, scale < 1);
-        int tall = h + swing * 2;
-        Bitmap sheet = Bitmap.createBitmap(w, tall * FRAMES, Bitmap.Config.ARGB_8888);   // 조각내면 위젯 전달 한도를 넘는다
-        Canvas c = new Canvas(sheet);
+        int w = Math.max(CUTS, (int) Math.round(raw.getWidth() * scale)), h = Math.max(1, (int) Math.round(raw.getHeight() * scale));
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
         if (left) c.scale(-1, 1, w / 2f, 0);
-        Rect from = new Rect(), to = new Rect();
-        for (int f = 0; f < FRAMES; f++) {
-            for (int s = 0; s < SLICES; s++) {
-                int x0 = w * s / SLICES, x1 = w * (s + 1) / SLICES;
-                double tail = Math.pow(1 - s / (double) (SLICES - 1), 2);
-                int dy = f * tall + swing + (int) Math.round(Math.sin(f * 2 * Math.PI / FRAMES + s * 0.25) * tail * swing);
-                from.set(x0, 0, x1, h);
-                to.set(x0, dy, x1, dy + h);
-                c.drawBitmap(fish, from, to, null);
-            }
-        }
-        return sheet;
+        c.drawBitmap(Bitmap.createScaledBitmap(raw, w, h, scale < 1), 0, 0, null);
+        return b;
     }
 }

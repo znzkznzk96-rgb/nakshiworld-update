@@ -41,12 +41,13 @@ public final class FishWidget extends AppWidgetProvider {
     }
 
     @Override public void onReceive(Context c, Intent i) {
-        if (SIGN.equals(i.getAction())) refresh(c, true); else super.onReceive(c, i);
+        if (SIGN.equals(i.getAction())) refresh(c, false); else super.onReceive(c, i);
     }
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         for (int id : ids) show(c, m, id, load(c.getFilesDir()), false);
-        // 쌓인 금액: 화면이 켜져 있을 때만 15분마다. 꺼져 있던 동안 밀린 것은 화면을 켤 때 바로 온다
+        // 쌓인 금액: 화면이 켜져 있을 때만 15분마다. 꺼져 있던 동안 밀린 것은 화면을 켤 때 바로 온다.
+        // 홈 화면이 위젯을 옮기면 안드로이드가 헤엄 동작을 지워 물고기가 멈추는데, 그것도 이때 다시 살아난다
         ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).setInexactRepeating(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 60000, AlarmManager.INTERVAL_FIFTEEN_MINUTES, alarm(c));
     }
 
@@ -58,7 +59,7 @@ public final class FishWidget extends AppWidgetProvider {
         return PendingIntent.getBroadcast(c, 0, new Intent(c, FishWidget.class).setAction(SIGN), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    /** signOnly면 팻말만 갈아 끼워 물고기 움직임이 끊기지 않는다. */
+    /** signOnly면 팻말만 갈아 끼운다. 게임하는 동안 저장할 때마다 물고기까지 다시 만들지 않으려는 것이다. */
     static void refresh(Context c, boolean signOnly) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, FishWidget.class));
@@ -118,7 +119,7 @@ public final class FishWidget extends AppWidgetProvider {
         root.setViewPadding(r.getIdentifier("fish_glass", "id", pkg), l, t, FishTank.RIGHT * dot, FishTank.BOTTOM * dot);
         int water = r.getIdentifier("fish_water", "id", pkg), place = r.getIdentifier("fish_place", "id", pkg);
         root.removeAllViews(water);
-        String[] swim = swim(r, pkg);   // 0 종별 성격, 1 성격별 깊이, 2부터 성격×길마다 "출발 위치, 왼쪽 보기, 출발 높이"
+        String[] swim = swim(r, pkg);   // 0 종별 성격, 1 성격별 깊이, 2부터 성격×길마다 "출발 위치, 왼쪽 보기, 출발 높이, 가장 위, 가장 아래"
         List<double[]> fish = save.fish;
         // 물이 좁으면 몇 마리만, 넓히면 더 많이. 다 못 들어가면 30분마다 차례를 돌린다
         int room = Math.max(3, Math.min(SLOTS, Math.round(iw / d * ih / d / 2800))), n = Math.min(room, fish.size());
@@ -130,18 +131,22 @@ public final class FishWidget extends AppWidgetProvider {
             int style = swim[0].charAt((int) f[0]) - '0', variant = same[style]++ % VARIANTS;
             String[] start = swim[2 + style * VARIANTS + variant].split(" "), lanes = swim[1].split(" ");
             double width = unit * Math.max(0.65, Math.min(1.5, 0.45 + 0.07 * Math.sqrt(f[1])));   // 길이(cm)가 길수록 크게
-            Bitmap sheet = art.swim((int) f[0], width, iw * 0.36, ih * 0.6, start[1].equals("1"));
-            int fw = sheet.getWidth(), fh = sheet.getHeight() / FishTank.FRAMES;
-            if ((bytes += fw * 4L * sheet.getHeight()) > most) break;
-            sharp(sheet, dpi);
-            double low = Double.parseDouble(lanes[style * 2]), high = Double.parseDouble(lanes[style * 2 + 1]), free = Math.max(0, ih * 0.96 - fh);
-            double top = ih * 0.02 + (low + (high - low) * ((0.5 + i * 0.5698403) % 1)) * free + Double.parseDouble(start[2]) * ih;
+            boolean left = start[1].equals("1");
+            Bitmap body = art.fish((int) f[0], width, iw * 0.36, ih * 0.6, left);
+            int fw = body.getWidth(), fh = body.getHeight(), swing = Math.max(1, Math.round(fw * 0.026f)), pad = Math.max(swing, (swing * 40 - fh) / 2);
+            if ((bytes += fw * 4L * fh) > most) break;
+            sharp(body, dpi);
+            // 위아래로 노는 폭도 게임과 같은 비율(가로로 가는 만큼)로 하되, 물 높이의 7할까지만
+            double low = Double.parseDouble(lanes[style * 2]), high = Double.parseDouble(lanes[style * 2 + 1]), free = Math.max(1, ih * 0.96 - fh);
+            double from = Double.parseDouble(start[3]), to = Double.parseDouble(start[4]), deep = Math.min(iw * 1.715, free * 0.7 / (to - from));
+            double lane = Math.max(-from * deep, Math.min(free - to * deep, (low + (high - low) * ((0.5 + i * 0.5698403) % 1)) * free));
             RemoteViews one = new RemoteViews(c.getPackageName(), r.getIdentifier("fish_slot_" + style + "_" + variant, "layout", pkg));
-            one.setViewPadding(place, (int) Math.round(Double.parseDouble(start[0]) * iw - fw / 2.0), (int) Math.max(0, Math.min(ih - fh, top)), 0, 0);
-            for (int k = 0; k < FishTank.FRAMES; k++) {   // 여섯 칸이 같은 그림을 쓰고, 음수 여백으로 제 장면만 남긴다
-                int view = r.getIdentifier("fish_f" + k, "id", pkg);
-                one.setImageViewBitmap(view, sheet);
-                one.setViewPadding(view, 0, -k * fh, 0, -(FishTank.FRAMES - 1 - k) * fh);
+            one.setViewPadding(r.getIdentifier("fish_deep", "id", pkg), 0, 0, 0, ih - (int) Math.round(deep));
+            one.setViewPadding(place, (int) Math.round(Double.parseDouble(start[0]) * iw - fw / 2.0), (int) Math.round(ih * 0.02 + lane + Double.parseDouble(start[2]) * deep) - pad, 0, 0);
+            for (int k = 0; k <= FishTank.MOVE; k++) {   // 조각마다 같은 그림을 쓰고, 음수 여백으로 제 몫만 남긴다. 0이 꼬리
+                int view = r.getIdentifier("fish_c" + k, "id", pkg), a = fw * k / FishTank.CUTS, b = k == FishTank.MOVE ? fw : fw * (k + 1) / FishTank.CUTS;
+                one.setImageViewBitmap(view, body);
+                one.setViewPadding(view, left ? b - fw : -a, pad, left ? -a : b - fw, pad);
             }
             root.addView(water, one);
         }

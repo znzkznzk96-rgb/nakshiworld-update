@@ -5,6 +5,7 @@
 import json, math, pathlib, sys
 R = pathlib.Path(__file__).parent / 'res'; NS = 'xmlns:android="http://schemas.android.com/apk/res/android"'
 D = json.load(open(sys.argv[1]))
+CUTS, MOVE, CYCLES = 8, 6, 4   # 몸을 세로로 8조각 내어 꼬리 쪽 6조각만 흔든다(머리 쪽은 1픽셀도 안 움직인다). FishTank.CUTS, MOVE와 같다
 UNIT = 0.01                # 애니메이션 끝 값은 아주 작게 두고, 보간기가 그 배수를 돌려줘 실제 위치가 된다
 for d in ('anim', 'interpolator', 'layout'):
     (R / d).mkdir(parents=True, exist_ok=True)
@@ -38,14 +39,29 @@ for t in D['tracks']:
     <translate android:fromYDelta="0%p" android:toYDelta="{UNIT}%p" android:interpolator="@interpolator/fish_y_{tag}" {rep}/>
 </set>''')
     put('anim', f'fish_run_{tag}.xml', f'<layoutAnimation {NS} android:delay="0" android:animation="@anim/fish_swim_{tag}"/>')
-    wag = min((90, 130, 200, 320), key=lambda ms: abs(ms - 2 * math.pi / D['wag'][t['style']] / 6 * 1000))
-    put('layout', f'fish_slot_{tag}.xml', f'''<FrameLayout {NS} android:layout_width="match_parent" android:layout_height="match_parent" android:layoutAnimation="@anim/fish_run_{tag}">
-    <FrameLayout android:id="@+id/fish_place" android:layout_width="match_parent" android:layout_height="match_parent">
-        <ViewFlipper android:layout_width="wrap_content" android:layout_height="wrap_content" android:autoStart="true" android:flipInterval="{wag}">
-''' + ''.join(f'            <ImageView android:id="@+id/fish_f{n}" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/>\n' for n in range(6)) + '''        </ViewFlipper>
+    # 바깥 칸의 아래 여백으로 안쪽 칸 높이를 정하면, 그 높이만큼 위아래로 논다(FishWidget)
+    put('layout', f'fish_slot_{tag}.xml', f'''<FrameLayout {NS} android:id="@+id/fish_deep" android:layout_width="match_parent" android:layout_height="match_parent">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:layoutAnimation="@anim/fish_run_{tag}">
+        <FrameLayout android:id="@+id/fish_place" android:layout_width="match_parent" android:layout_height="match_parent">
+            <include layout="@layout/fish_body_{t['style']}_{'l' if face < 0 else 'r'}"/>
+        </FrameLayout>
     </FrameLayout>
 </FrameLayout>''')
-    info.append('%.4f %d %.4f' % (cx[0], face < 0, P[0][1]))
+    ys = [p[1] for p in P]
+    info.append('%.4f %d %.4f %.4f %.4f' % (cx[0], face < 0, ys[0], min(ys), max(ys)))
+# 꼬리 흔들림: 게임 aquarium_view._fish와 같은 물결(머리에서 꼬리로, 꼬리일수록 크게). 조각 칸 높이 = 흔들리는 폭 × 40
+for k in range(MOVE):
+    lead = 2.75 * k / (CUTS - 1); big = 100 / 40 * (1 - k / (CUTS - 1)) ** 2; n = 24 * CYCLES
+    wave = [math.sin(2 * math.pi * CYCLES * i / n + lead) - math.sin(lead) for i in range(n + 1)]
+    curve(f'fish_wag_{k}', wave, 0, big / UNIT)
+    for s, speed in enumerate(D['wag']):
+        put('anim', f'fish_wag_{s}_{k}.xml', f'<translate {NS} android:fromYDelta="{big * math.sin(lead):.4f}%p" android:toYDelta="{big * math.sin(lead) + UNIT:.4f}%p" android:interpolator="@interpolator/fish_wag_{k}" android:duration="{round(2000 * math.pi * CYCLES / speed)}" android:repeatCount="infinite" android:repeatMode="restart"/>')
+        put('anim', f'fish_beat_{s}_{k}.xml', f'<layoutAnimation {NS} android:delay="0" android:animation="@anim/fish_wag_{s}_{k}"/>')
+WRAP = 'android:layout_width="wrap_content" android:layout_height="wrap_content"'
+for s in range(len(D['wag'])):
+    part = [f'    <FrameLayout {WRAP} android:layoutAnimation="@anim/fish_beat_{s}_{k}"><ImageView android:id="@+id/fish_c{k}" {WRAP} android:scaleType="matrix"/></FrameLayout>\n' for k in range(MOVE)]
+    part.append(f'    <ImageView android:id="@+id/fish_c{MOVE}" {WRAP} android:scaleType="matrix"/>\n')
+    for side in 'rl': put('layout', f'fish_body_{s}_{side}.xml', f'<LinearLayout {NS} {WRAP} android:orientation="horizontal" android:layoutDirection="ltr">\n' + ''.join(part if side == 'r' else part[::-1]) + '</LinearLayout>')
 (R / 'raw' / 'swim.txt').write_text('\n'.join(info) + '\n')      # FishWidget이 읽는 종별 성격·깊이·출발 자리
 put('layout', 'fish_widget.xml', f'''<FrameLayout {NS} android:id="@+id/fish_root" android:layout_width="match_parent" android:layout_height="match_parent">
     <ImageView android:id="@+id/fish_tank" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"/>

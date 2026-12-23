@@ -1,13 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:layoutAnimation="@anim/fish_run_4_6">
-    <FrameLayout android:id="@+id/fish_place" android:layout_width="match_parent" android:layout_height="match_parent">
-        <ViewFlipper android:layout_width="wrap_content" android:layout_height="wrap_content" android:autoStart="true" android:flipInterval="200">
-            <ImageView android:id="@+id/fish_f0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/>
-            <ImageView android:id="@+id/fish_f1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/>
-            <ImageView android:id="@+id/fish_f2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/>
-            <ImageView android:id="@+id/fish_f3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/>
-            <ImageView android:id="@+id/fish_f4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/>
-            <ImageView android:id="@+id/fish_f5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/>
-        </ViewFlipper>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/fish_deep" android:layout_width="match_parent" android:layout_height="match_parent">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:layoutAnimation="@anim/fish_run_4_6">
+        <FrameLayout android:id="@+id/fish_place" android:layout_width="match_parent" android:layout_height="match_parent">
+            <include layout="@layout/fish_body_4_r"/>
+        </FrameLayout>
     </FrameLayout>
 </FrameLayout>
