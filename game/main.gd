@@ -2419,7 +2419,7 @@ func _fx_draw(t: float) -> void :
 			var a: = i * TAU / n
 			_fx_px(front, reveal_c.x + cos(a) * r, reveal_c.y + sin(a) * r * 0.7, 2, 2, col)
 
-	if S.phase == "result" and S.get("ok", false) and (S.get("newRec", false) or int(S.get("grade", 0)) >= 3) and result_rect.size.x > 0:
+	if S.phase == "result" and S.get("ok", false) and S.get("newRec", false) and result_rect.size.x > 0:
 		var c: = result_rect.get_center()
 		var ka: = minf(1.0, result_t / 0.4)
 		for i in 12:
