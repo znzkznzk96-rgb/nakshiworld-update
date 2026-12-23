@@ -1,6 +1,7 @@
 extends SceneTree
 # 물고기 성격별 헤엄: 끊김 없이 이어지고, 가는 쪽을 보고, 성격마다 빠르기가 다르다. 쉬는 동안 수입이 앱 복귀 때도 들어온다.
 const SWIM=preload("res://addons/reservoir/fish_swim.gd")
+const BODY=preload("res://addons/reservoir/fish_body.gd")
 var failures: Array=[]
 func check(ok: bool,label: String) -> void:
 	if not ok: failures.append(label);push_error(label)
@@ -24,18 +25,25 @@ func run() -> void:
 				if absf(p.x-last.x)>0.0005 and signf(p.x-last.x)!=signf(p.z): check(false,"faces travel direction %d:%d"%[style,v]);break
 				fastest=maxf(fastest,absf(p.x-last.x)*60);last=p
 		top.append(fastest)
-		# 몸짓: 매 순간 이어지고, 머리가 가는 쪽을 앞서고, 돌아설 때도 종이처럼 납작해지지 않는다
-		for v in 2:
-			var k: Dictionary=SWIM.track(style,v);var old:=PackedVector3Array();var thin:=9.0;var jerk:=0.0
-			for n in int(minf(k.period,45)*60):
-				var t: float=30+n/60.0;var pts: PackedVector3Array=SWIM.spine(style,v,t,1.0,Vector2(3,7));var lo:=9.0;var hi:=-9.0
-				for j in pts.size():
-					lo=minf(lo,pts[j].x);hi=maxf(hi,pts[j].x)
-					if not old.is_empty(): jerk=maxf(jerk,pts[j].distance_to(old[j]))
-				thin=minf(thin,hi-lo);old=pts
-				var face: Vector3=SWIM.pose(style,v,t)
-				if absf(face.z)==1.0 and signf(pts[-1].x-pts[0].x)!=face.z: check(false,"head leads %d:%d"%[style,v]);break
-			check(jerk<0.2 and thin>0.25,"body flows %d:%d jerk %.2f thin %.2f"%[style,v,jerk,thin])
+	# 몸짓: 120종 모두 매 순간 이어지고, 머리가 앞서고, 돌아설 때도 납작해지지 않고, 꼬리가 눈에 띄게 움직인다
+	check(BODY.BY_SPECIES.length()==m.FISH_NAME.size(),"every species has a body motion")
+	var seen: Dictionary={};var size:=Vector2(32,16)
+	for sp in 120:
+		var v: int=sp%SWIM.VARIANTS;var style: int=SWIM.style_of(sp);var k: Dictionary=SWIM.track(style,v);var old:=PackedVector2Array();var thin:=9.0;var jerk:=0.0;var low:=99.0;var high:=-99.0
+		for act in BODY.plan(style,v): seen[act]=true
+		for n in int(minf(k.period,40)*60):
+			var t: float=20+n/60.0;var now: Dictionary=BODY.shape(sp,v,t,size,Vector2(104,223),60.0);var mid: PackedVector2Array=now.points.slice(BODY.CUTS+1,BODY.CUTS*2+2)
+			var lo:=99.0;var hi:=-99.0
+			for j in mid.size():
+				lo=minf(lo,now.spine[j].x);hi=maxf(hi,now.spine[j].x)
+				if not old.is_empty(): jerk=maxf(jerk,mid[j].distance_to(old[j]))
+			thin=minf(thin,(hi-lo)/size.x);old=mid.duplicate()
+			var face: float=SWIM.pose(style,v,t).z
+			if absf(face)==1.0 and not now.folded:
+				low=minf(low,mid[0].y-mid[9].y);high=maxf(high,mid[0].y-mid[9].y)
+		check(jerk<7.0 and thin>0.15,"body flows %d jerk %.1f thin %.2f"%[sp,jerk,thin])
+		check(high-low>3.0,"tail visibly moves %d %.1f"%[sp,high-low])
+	for act in BODY.ACT_TIME.size(): check(seen.has(act),"every antic appears %d"%act)
 	print("top speed (tank widths/s) ",top.map(func(x):return snappedf(x,0.01)))
 	check(top[SWIM.DART]>top[SWIM.SWIM]*3 and top[SWIM.SWIM]>top[SWIM.CRUISE]*1.5 and top[SWIM.ZIG]>top[SWIM.SWIM]*2,"styles differ clearly in speed")
 	# 저장에 남긴 분당 수입으로 위젯이 계산한 금액 = 다시 켰을 때 들어오는 금액

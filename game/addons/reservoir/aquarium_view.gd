@@ -3,6 +3,7 @@ const TANK = preload("res://art/aquarium/tank_cozy.png")
 const PLANTS = preload("res://art/aquarium/tank_plants.png")
 const RS = preload("res://addons/reservoir/shop_restyle.gd")
 const SWIM = preload("res://addons/reservoir/fish_swim.gd")
+const BODY = preload("res://addons/reservoir/fish_body.gd")
 # 수조 그림(244x256)을 세 기둥(왼 선반·물·오른 선반)으로 나눠 화면 높이에 맞춘다. 늘리지 않고
 # 0=고정 구간, 1=민무늬 구간(줄을 복제·생략해 길이를 맞춤), 2=높이가 모자라면 빼는 장식 구간.
 const COLS = [[0, 36, [[0, 32, 0], [32, 98, 2], [98, 103, 1], [103, 166, 0], [166, 176, 1], [176, 256, 0]]],
@@ -97,26 +98,6 @@ func _button(v, m, r: Rect2, label: String, action: String, enabled: bool = true
 	m._ui_style_box(m.sb_btn, r)
 	m._text(label, r.position + Vector2(r.size.x / 2, 18), 10, Color("513b29") if enabled else Color("817767"), true, r.size.x - 6)
 	if enabled or (action == "aexpand" and m.FACILITIES.unlocked(m,"aexpand")): v.rects.rows.append([r, action])
-# 몸을 마디로 나눠 등뼈(fish_swim.spine)를 따라 굽혀 그린다
-func _fish(m, sp: int, at: Vector2, size: Vector2, spine: PackedVector3Array) -> void :
-	var tex: Texture2D = m.fish_tex[sp];var full: Vector2 = tex.get_size();var src: Rect2 = Rect2(m.fish_used[sp])
-	var back: bool = (sp == 22 or sp >= 40) != (sp in [64, 93])   # 원본 그림이 왼쪽을 보는 종. 오징어는 뾰족한 몸통이 앞으로 간다
-	var last := spine.size() - 1;var top := PackedVector2Array();var low := PackedVector2Array();var shade := PackedColorArray();var u := PackedFloat32Array()
-	for j in last + 1:
-		var d: Vector3 = spine[mini(j + 1, last)] - spine[maxi(j - 1, 0)];var side := absf(d.x) / maxf(0.0001, sqrt(d.x * d.x + d.z * d.z))
-		# 앞으로 나온 마디는 조금 크게, 앞뒤를 보고 선 마디는 낮고 어둡게(접힌 자리가 종이처럼 각지지 않는다)
-		var half := size.y * 0.5 * (1.0 + spine[j].z / size.x * 0.3) * lerpf(0.7, 1.0, smoothstep(0.0, 0.75, side))
-		var p := at + Vector2(spine[j].x, spine[j].y)
-		top.append(p - Vector2(0, half));low.append(p + Vector2(0, half));shade.append(Color.WHITE.darkened(0.25 * (1.0 - side)))
-		u.append((src.position.x + src.size.x * ((last - j) if back else j) / last) / full.x)
-	var y0 := src.position.y / full.y;var y1 := src.end.y / full.y;var order: Array = range(last)
-	if absf(spine[last].x - spine[0].x) < size.x * 0.8:   # 돌아서는 중: 먼 마디부터 그려야 앞뒤가 맞는다
-		order.sort_custom(func(a, b): return spine[a].z + spine[a + 1].z < spine[b].z + spine[b + 1].z)
-	for j: int in order:
-		if absf(top[j + 1].x - top[j].x) < 0.02: continue
-		m._ui_polygon(PackedVector2Array([top[j], top[j + 1], low[j + 1], low[j]]), PackedColorArray([shade[j], shade[j + 1], shade[j + 1], shade[j]]),
-			PackedVector2Array([Vector2(u[j], y0), Vector2(u[j + 1], y0), Vector2(u[j + 1], y1), Vector2(u[j], y1)]), tex)
-
 func _icon(m, name: String, r: Rect2) -> void:
 	if not icon_cache.has(name):
 		var path: String="res://art/ui/aquarium/"+name+".png"
@@ -201,7 +182,7 @@ func draw(v, m, r: Rect2, y: float) -> void:
 		var top: float=clampf(SWIM.lane(style,visible_index)*room.y+pose.y*swim_bounds.size.y,0,room.y)
 		var box:=Rect2(swim_bounds.position+Vector2(pose.x*room.x,top),Vector2(fishw,fishh))
 		var art: Vector2=Rect2(m.fish_used[int(f.sp)]).size;art*=minf(fishw/art.x,fishh/art.y)
-		_fish(m,int(f.sp),box.get_center(),art,SWIM.spine(style,nth%SWIM.VARIANTS,clock,art.x,Vector2(room.x,swim_bounds.size.y)))
+		BODY.draw(m,int(f.sp),nth%SWIM.VARIANTS,clock,box.get_center(),art,Vector2(room.x,swim_bounds.size.y),top)
 		fish_rects.append([box,i])
 		if i==v.aqua_selected:
 			m._ui_rect(Rect2(box.position-Vector2(1,2),Vector2(4,1)),Color("ffdf8d"))
