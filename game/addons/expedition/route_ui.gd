@@ -43,7 +43,7 @@ static func bg_texture(w: int, h: int) -> ImageTexture:
 
 static func enemy_name(v, key) -> String:
 	for e in v.data.catalog.enemies:
-		if str(e.id) == str(key):
+		if str(e.id).trim_suffix(".0") == str(key).trim_suffix(".0"):   # 숫자 번호는 읽을 때 1.0이 된다
 			return str(e.name)
 	return "?"
 

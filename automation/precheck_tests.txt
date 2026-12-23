@@ -63,6 +63,7 @@ notification091_verify
 odds_rewards_verify
 owner_gauge_verify
 personal_dex_verify
+place_audio_verify
 pond_empty_verify
 pouch_inventory_verify
 reader_verify

@@ -29,5 +29,13 @@ func run() -> void:
 		m.update_catch(.02)
 		check(m.S.phase=="result" and m.S.ok,"finishes successfully")
 		check(m.fish_counts(1)==count_before,"timing does not duplicate catch records")
+	# 빨리 넘기기: 두드리던 탭은 무시하고, 두 번에 나눠 넘어가며, 이어지는 탭이 놓아주기에 닿지 않는다
+	m.bait=10;m.start_wait();m.S.sp=1;m.S.star=0;m.S.grade=3;m.S.len=25.0;m.S.lf=1.0;m.REC[m.fish_key(1)]=0.0;m.start_catch()
+	m.S.t=0.3;m.press(Vector2(135,400));check(m.S.phase=="catch" and m.S.t<1.0,"tap right after the fight is ignored")
+	m.S.t=0.6;m.press(Vector2(135,400));check(is_equal_approx(m.S.t,m.S.netEnd),"first tap jumps to the ruler")
+	m.press(Vector2(135,400));check(m.S.phase=="catch","fast second tap does not skip the ruler")
+	m.S.t=m.S.netEnd+0.45;m.press(Vector2(135,400));check(m.S.phase=="result" and m.S.recFx,"second tap opens the result with the record cue")
+	m.ui_rects={"rel":Rect2(0,0,270,660)};m.press(Vector2(135,400));check(m.S.phase=="result","fast tap cannot release the fish")
+	m.result_t=0.5;m.press(Vector2(135,400));check(m.S.phase=="idle","buttons work after a moment")
 	m.audio_feedback.dispose();m.queue_free();await process_frame
 	print("MEASUREMENT_SPEED_VERIFY failures=",failures);quit(0 if failures.is_empty() else 1)

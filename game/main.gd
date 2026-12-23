@@ -42,6 +42,8 @@ const BY_STAR: = [[0, 1, 2, 3, 4, 5, 6, 7], [8, 9, 10, 11, 12, 13], [14, 15, 16]
 
 const BITE_WAIT: = [2.5, 5.0]
 const CATCH_MEASURE_SECONDS := 1.0
+const CATCH_TAP_GUARD := 0.5
+const CARD_TAP_GUARD := 0.4
 const CATCH_MEASURE_SAVED := 2.2 - CATCH_MEASURE_SECONDS
 const BITE_WINDOW: = [1.5, 1.0, 0.7, 0.5, 0.35]
 
@@ -690,6 +692,9 @@ func hook_tap() -> void :
 	S.len = FISH_LEN[S.sp] * S.lf
 	S.phase = "pre";S.t = 0.0;S.encounter_at = clock;msg = ""
 	visibility_flash = 0.9 if S.judge != "MISS" else 0.0
+	if S.grade >= 3 and S.judge != "MISS" and not S.get("owner", false):   # 전설은 먼 천둥, 신화는 가까운 천둥과 긴 진동
+		audio_feedback.sound(self, "thunder", -8.0 if S.grade == 4 else -17.0, 0.85 if S.grade == 4 else 1.2)
+		buzz([80, 50, 80, 50, 260] if S.grade == 4 else [60, 40, 130]);shake_t = maxf(shake_t, 0.45 if S.grade == 4 else 0.2)
 
 func start_fight() -> void :
 	fight_telegraph.reset();rhythm.reset()
@@ -1574,6 +1579,7 @@ func press(pos: = Vector2.ZERO) -> void :
 		"idle", "result":
 			if S.phase == "result" and S.get("ok", false):
 				holding = false
+				if result_t < CARD_TAP_GUARD: return   # 넘기던 탭이 '놓아주기'에 닿지 않게
 				if ui_rects.get("keep", Rect2()).has_point(pos): keep_fish()
 				elif ui_rects.get("rel", Rect2()).has_point(pos): release_fish()
 				return
@@ -1588,7 +1594,12 @@ func press(pos: = Vector2.ZERO) -> void :
 			hook_tap()
 		"catch":
 			holding = false
-			if S.t >= S.netEnd + 2.6 - CATCH_MEASURE_SAVED: show_result(true)
+			# 두 번에 나눠 넘긴다: 첫 탭은 길이 재기로, 다음 탭은 결과로. 파이팅 때 두드리던 손은 잠깐 무시한다
+			if S.t < S.netEnd:
+				if S.t >= CATCH_TAP_GUARD: S.t = S.netEnd
+			elif S.t >= S.netEnd + CARD_TAP_GUARD:
+				if S.newRec and not S.recFx: S.recFx = true;play("record");buzz([40, 40, 40, 40, 160])
+				show_result(true)
 		"fight":
 			fight_telegraph.on_press(self,fresh_press)
 			rhythm.on_press(self,fresh_press)
@@ -2408,7 +2419,7 @@ func _fx_draw(t: float) -> void :
 			var a: = i * TAU / n
 			_fx_px(front, reveal_c.x + cos(a) * r, reveal_c.y + sin(a) * r * 0.7, 2, 2, col)
 
-	if S.phase == "result" and S.get("ok", false) and S.get("newRec", false) and result_rect.size.x > 0:
+	if S.phase == "result" and S.get("ok", false) and (S.get("newRec", false) or int(S.get("grade", 0)) >= 3) and result_rect.size.x > 0:
 		var c: = result_rect.get_center()
 		var ka: = minf(1.0, result_t / 0.4)
 		for i in 12:
@@ -2472,7 +2483,7 @@ func _fx_update(dt: float, t: float) -> void :
 		if pt.kind == "smoke": pt.v *= 0.965;pt.sz += dt * 14.0
 	parts = parts.filter( func(q): return q.life > 0)
 
-	if S.phase == "result" and S.get("ok", false) and S.get("newRec", false) and result_rect.size.x > 0:
+	if S.phase == "result" and S.get("ok", false) and (S.get("newRec", false) or int(S.get("grade", 0)) >= 3) and result_rect.size.x > 0:
 		spawn_acc += (110.0 if result_t < 0.6 else 36.0) * dt
 		while spawn_acc >= 1.0:
 			spawn_acc -= 1.0
@@ -2529,7 +2540,7 @@ func _cat_jump() -> float:
 
 func _draw_reaction(t: float) -> void :
 	if S.phase == "result": return
-	if S.phase == "catch" and S.t >= S.netEnd and not (S.newRec and _catch_reveal_time() > 4.4): return
+	if S.phase == "catch" and S.t >= S.netEnd: return
 	var lv: = _react_level()
 	if lv == 0 or (S.phase == "catch" and S.t < S.netEnd - 0.6): return
 	var hx: = PX + 44.0
@@ -2895,7 +2906,13 @@ func _draw_result(t: float) -> void :
 	var pop: = int(maxf(0.0, 1.0 - result_t / 0.18) * 10)
 	result_rect = Rect2(15, cy - 92 + pop, 240, 186)
 	var r: = result_rect
+	var grand: bool = S.grade >= 3   # 전설·신화는 카드 둘레에 빛 테두리, 등급 글씨 뒤에 어두운 띠
+	if grand:
+		for i in 4: _ui_rect(r.grow(7 - i * 2), Color(_aura_col(S.grade, t + i * 160, 1.0), 0.28 + i * 0.16))
 	_ui_style_box(sb_panel, r)
+	if grand:
+		var band: = Rect2(r.position.x + 10, r.position.y + 95, r.size.x - 20, 25)
+		_ui_rect(band, Color("2a1830"));_ui_rect(Rect2(band.position, Vector2(band.size.x, 1)), _aura_col(S.grade, t, 1.0));_ui_rect(Rect2(band.position.x, band.end.y - 1, band.size.x, 1), _aura_col(S.grade, t, 1.0))
 	_text(FISH_NAME[S.sp], Vector2(VW / 2.0, r.position.y + 32), 14, Color("382619"), true, 200)
 	_ui_fish(S.sp, Rect2(r.position + Vector2(24, 44), Vector2(192, 43)))
 
@@ -2903,7 +2920,7 @@ func _draw_result(t: float) -> void :
 	var stars: = "★".repeat(S.star + 1)
 	var gc: = _aura_col(S.grade, t, 1.0) if S.grade > 0 else Color("e8e2d0")
 	if S.grade == 1: gc = Color("4fa3ff")
-	_outline_text(stars + " " + GRADE_N[S.grade], Vector2(VW / 2.0, gy), gc, Color("3a2414"), 1.0)
+	_outline_text(stars + " " + GRADE_N[S.grade], Vector2(VW / 2.0, gy), gc.lerp(Color.WHITE, 0.25) if grand else gc, Color("3a2414"), 1.25 if grand else 1.0)
 	var wt: float = S.weight
 	var wtxt: = ("%dg" % int(wt * 1000)) if wt < 1 else ("%.2fkg" % wt)
 	var tr: = tier_of(S.lf)
@@ -2928,7 +2945,7 @@ func _draw_result(t: float) -> void :
 	_text("놓아주기", Vector2(196, by + 20), 11, Color("382619"), true)
 	if S.newRec:
 		var bob: = int(sin(t / 120.0) * 1.5)
-		_outline_text("최대어 갱신!", Vector2(VW / 2.0, r.position.y - 9 + bob), Color("ffe066"), Color("3a2414"), 1.0)
+		_outline_text("최대어 갱신!", Vector2(VW / 2.0, r.position.y - (17 if grand else 9) + bob), Color("ffe066"), Color("3a2414"), 1.0)
 
 
 func _outline_text(s: String, pos: Vector2, col: Color, oc: Color, sc: float) -> void :

@@ -25,6 +25,12 @@ var lesson_stage := ""
 var click_time := -1000
 var suspended := false
 var title_gain := 0.0
+# 낚시터 1~6번 환경음(32초 반복, 효과음 크기를 따름)
+const PLACES = ["reservoir","valley","tile","rift","office","space"]
+var place: AudioStreamPlayer
+var place_area := -1
+var place_gain := 0.0
+var place_timer := 12.0
 func setup(m) -> void:
 	for name in ["water","swim","bubbles","splash","rain","music","click","hook","catch","record","snap","hammer","reel","thunder","tension","cast"]:
 		streams[name] = load(ROOT + name + ".ogg")
@@ -39,12 +45,14 @@ func setup(m) -> void:
 	village_music.stream=streams.village.duplicate();village_music.stream.loop=true
 	for i in 6:
 		var p := AudioStreamPlayer.new();m.add_child(p);pool.append(p)
+	place = AudioStreamPlayer.new();m.add_child(place)
 	music = AudioStreamPlayer.new();rain = AudioStreamPlayer.new();m.add_child(music);m.add_child(rain)
 	music.stream = streams.music.duplicate();music.stream.loop = true
 	rain.stream = streams.rain.duplicate();rain.stream.loop = true
 func stop_all() -> void:
 	for p in pool: p.stop()
 	if is_instance_valid(music): music.stop();rain.stop()
+	if is_instance_valid(place): place.stop()
 	if is_instance_valid(village_music): village_music.stop();village_fx.stop();village_horn.stop()
 func sound(m, name: String, db: float = -8.0, pitch: float = 1.0) -> void:
 	if suspended or m.SET.sfx <= 0.01 or not streams.has(name): return
@@ -65,6 +73,7 @@ func update(m,dt: float) -> void:
 	if suspended: return
 	event_age+=dt;tension_age+=dt
 	update_village(m,dt)
+	update_place(m,dt)
 	var title: bool = m.title_open or m.title_screen.leaving
 	title_gain=move_toward(title_gain,1.0 if title else 0.0,dt*1.5)
 	if title_gain>0.001:
@@ -112,10 +121,30 @@ func dispose() -> void:
 	stop_all()
 	for p in pool:
 		if is_instance_valid(p): p.stream=null
+	if is_instance_valid(place): place.stream=null
 	if is_instance_valid(music): music.stream=null;rain.stream=null
 	if is_instance_valid(village_music): village_music.stream=null;village_fx.stream=null;village_horn.stream=null
 	pool.clear();streams.clear()
 
+func update_place(m,dt: float) -> void:
+	var active: bool=m.scene=="fish" and m.SET.sfx>0.01 and not m.title_open and not m.title_screen.leaving
+	var area: int=clampi(int(m.active_region),0,5)
+	var fighting: bool=m.S.get("phase","") in ["hook","fight"]
+	# 줄다리기 때는 입질·장력 소리가 잘 들리게 줄인다. 다른 낚시터로 바뀌면 줄였다가 새 소리로 켠다
+	var target: float=0.0 if not active or area!=place_area else 0.55 if fighting or m.settings_open or m.lesson_open else 1.0
+	place_gain=move_toward(place_gain,target,dt*0.9)
+	if place_gain<=0.001:
+		place.stop()
+		if active and area!=place_area:
+			place_area=area;place.stream=load("res://sfx/places/"+PLACES[area]+".ogg").duplicate();place.stream.loop=true;place_timer=randf_range(8,18)
+		return
+	place.volume_db=-10.0+linear_to_db(maxf(0.0001,m.SET.sfx*place_gain))
+	if not place.playing: place.play()
+	if not active or area not in [2,3]: return
+	place_timer-=dt
+	if place_timer<=0:   # 타일 바다는 갈매기, 균열 해역은 먼 천둥
+		if area==2: sound(m,"gull1" if randf()<0.5 else "gull2",-24.0,randf_range(0.94,1.06));place_timer=randf_range(16,34)
+		else: sound(m,"thunder",-25.0,randf_range(0.75,0.95));place_timer=randf_range(26,55)
 func update_village(m,dt: float) -> void:
 	var active: bool=m.scene=="village" and not m.title_open and not m.title_screen.leaving
 	if active and not village_active:
