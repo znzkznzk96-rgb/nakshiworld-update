@@ -1,5 +1,6 @@
 package com.sangjun.dotfishing;
 
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -8,48 +9,102 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
+import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.widget.RemoteViews;
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** 홈 화면 수족관 위젯. 게임 저장(save.json)의 수족관 물고기가 헤엄치고, 누르면 게임이 열린다. */
+/** 홈 화면 수족관 위젯. 게임 저장(save.json)의 수족관 물고기가 게임과 같은 버릇으로 헤엄치고, 팻말에 비늘이 나온다. 누르면 게임이 열린다. */
 public final class FishWidget extends AppWidgetProvider {
-    static final int SPECIES = 120, SLOTS = 24;
-    // gen_res.py가 정한 자리별 출발 위치와 방향(동작 자원과 짝이 맞아야 한다)
-    static float home(int slot) { return (float) (0.2 + 0.6 * ((slot * 0.754878 + 0.35) % 1)); }
-    static boolean left(int slot) { return slot % 2 == 1; }
+    static final int SLOTS = 24, VARIANTS = 8;
+    private static final String SIGN = "com.sangjun.dotfishing.SIGN";
 
-    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) show(c, m, id); }
+    /** 위젯이 보여줄 저장 내용. */
+    static final class Save {
+        final List<double[]> fish = new ArrayList<>();   // [종, 길이cm]
+        double gold, rate, seconds, time;
 
-    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { show(c, m, id); }
+        /** 저장한 뒤 지금까지 쌓인 수입. 게임을 열면 이만큼 들어온다(게임 idle_income과 같은 식). */
+        long pile(double now) { return (long) (rate * Math.max(0, Math.min(now - time, seconds)) / 60); }
 
-    static void refresh(Context c) {
-        AppWidgetManager m = AppWidgetManager.getInstance(c);
-        for (int id : m.getAppWidgetIds(new ComponentName(c, FishWidget.class))) show(c, m, id);
+        String[] texts() { long p = pile(System.currentTimeMillis() / 1000.0); return new String[] {money((long) gold), p > 0 ? "+" + money(p) : ""}; }
     }
 
-    private static void show(Context c, AppWidgetManager m, int id) {
+    @Override public void onReceive(Context c, Intent i) {
+        if (SIGN.equals(i.getAction())) refresh(c, true); else super.onReceive(c, i);
+    }
+
+    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+        for (int id : ids) show(c, m, id, load(c.getFilesDir()), false);
+        // 쌓인 금액: 화면이 켜져 있을 때만 15분마다. 꺼져 있던 동안 밀린 것은 화면을 켤 때 바로 온다
+        ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).setInexactRepeating(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 60000, AlarmManager.INTERVAL_FIFTEEN_MINUTES, alarm(c));
+    }
+
+    @Override public void onDisabled(Context c) { ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(alarm(c)); }
+
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { show(c, m, id, load(c.getFilesDir()), false); }
+
+    private static PendingIntent alarm(Context c) {
+        return PendingIntent.getBroadcast(c, 0, new Intent(c, FishWidget.class).setAction(SIGN), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** signOnly면 팻말만 갈아 끼워 물고기 움직임이 끊기지 않는다. */
+    static void refresh(Context c, boolean signOnly) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        int[] ids = m.getAppWidgetIds(new ComponentName(c, FishWidget.class));
+        if (ids.length == 0) return;
+        Save save = load(c.getFilesDir());
+        for (int id : ids) show(c, m, id, save, signOnly);
+    }
+
+    private static void show(Context c, AppWidgetManager m, int id, Save save, boolean signOnly) {
         Bundle o = m.getAppWidgetOptions(id);
         float d = c.getResources().getDisplayMetrics().density;
         // 세로 화면에서의 크기 = 가장 좁은 폭 × 가장 큰 높이
-        int w = Math.round(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320) * d), h = Math.round(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 130) * d);
-        List<double[]> fish = aquarium(c.getFilesDir());
+        int w = Math.max(80, Math.round(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320) * d)), h = Math.max(50, Math.round(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 130) * d));
+        String[] texts = save.texts();
+        if (signOnly) {
+            RemoteViews v = new RemoteViews(c.getPackageName(), c.getResources().getIdentifier("fish_widget", "layout", pack(c)));
+            sign(c, v, w, h, texts);
+            m.partiallyUpdateAppWidget(id, v);
+            return;
+        }
         // 그림 용량 한도는 폰이 정한다(플립은 접은 채 켜면 작게 잡힌다). 넘으면 조금씩 가볍게 다시 만든다
         for (long most = 11000000; most > 200000; most = most * 3 / 4) {
-            try { m.updateAppWidget(id, views(c, Math.max(w, 80), Math.max(h, 50), fish, most)); return; }
+            try { m.updateAppWidget(id, views(c, w, h, save, texts, most)); return; }
             catch (IllegalArgumentException e) { android.util.Log.w("FishWidget", e.getMessage()); }
         }
     }
 
-    static RemoteViews views(Context c, int w, int h, List<double[]> fish, long most) {
+    /** 자원 묶음 이름(com.godot.game)은 앱 이름과 다르다. */
+    private static String pack(Context c) { return c.getResources().getResourcePackageName(c.getApplicationInfo().icon); }
+
+    private static void sign(Context c, RemoteViews root, int w, int h, String[] texts) {
         Resources r = c.getResources();
-        String pkg = r.getResourcePackageName(c.getApplicationInfo().icon);   // 자원 묶음 이름(com.godot.game)은 앱 이름과 다르다
+        String pkg = pack(c);
+        float d = r.getDisplayMetrics().density;
+        FishTank art = new FishTank(r, pkg);
+        Typeface font = Build.VERSION.SDK_INT >= 26 ? r.getFont(r.getIdentifier("fish_num", "font", pkg)) : Typeface.DEFAULT_BOLD;
+        Bitmap b = null;
+        for (int k = Math.max(1, Math.round(d * 0.75f)); k > 0 && (b == null || b.getWidth() > w * 0.9); k--) b = art.sign(texts[0], texts[1], font, k);
+        int view = r.getIdentifier("fish_sign", "id", pkg);
+        root.setImageViewBitmap(view, sharp(b, r.getDisplayMetrics().densityDpi));
+        root.setViewPadding(view, 0, 0, 0, FishTank.dot(w, h, d) * 2);
+    }
+
+    static RemoteViews views(Context c, int w, int h, Save save, String[] texts, long most) {
+        Resources r = c.getResources();
+        String pkg = pack(c);
         FishTank art = new FishTank(r, pkg);
         float d = r.getDisplayMetrics().density;
         int dpi = r.getDisplayMetrics().densityDpi, dot = FishTank.dot(w, h, d);
@@ -57,25 +112,32 @@ public final class FishWidget extends AppWidgetProvider {
         Bitmap tank = art.tank(w * fine / dot, h * fine / dot, fine);
         RemoteViews root = new RemoteViews(c.getPackageName(), r.getIdentifier("fish_widget", "layout", pkg));
         root.setImageViewBitmap(r.getIdentifier("fish_tank", "id", pkg), sharp(tank, dpi));
+        sign(c, root, w, h, texts);
         long bytes = tank.getWidth() * 4L * tank.getHeight();
         int l = FishTank.LEFT * dot, t = FishTank.TOP * dot, iw = w - l - FishTank.RIGHT * dot, ih = h - t - FishTank.BOTTOM * dot;
         root.setViewPadding(r.getIdentifier("fish_glass", "id", pkg), l, t, FishTank.RIGHT * dot, FishTank.BOTTOM * dot);
         int water = r.getIdentifier("fish_water", "id", pkg), place = r.getIdentifier("fish_place", "id", pkg);
         root.removeAllViews(water);
+        String[] swim = swim(r, pkg);   // 0 종별 성격, 1 성격별 깊이, 2부터 성격×길마다 "출발 위치, 왼쪽 보기, 출발 높이"
+        List<double[]> fish = save.fish;
         // 물이 좁으면 몇 마리만, 넓히면 더 많이. 다 못 들어가면 30분마다 차례를 돌린다
         int room = Math.max(3, Math.min(SLOTS, Math.round(iw / d * ih / d / 2800))), n = Math.min(room, fish.size());
         int first = fish.size() > room ? (int) (System.currentTimeMillis() / 1800000 * room % fish.size()) : 0;
         double unit = Math.min(iw * 0.2, Math.max(ih * 0.42, Math.min(ih * 0.75, 28 * d))) * Math.min(1, Math.sqrt(9.0 / Math.max(1, n)) * 0.4 + 0.6);
+        int[] same = new int[10];   // 같은 성격이 몇 마리째인지
         for (int i = 0; i < n; i++) {
             double[] f = fish.get((first + i) % fish.size());
+            int style = swim[0].charAt((int) f[0]) - '0', variant = same[style]++ % VARIANTS;
+            String[] start = swim[2 + style * VARIANTS + variant].split(" "), lanes = swim[1].split(" ");
             double width = unit * Math.max(0.65, Math.min(1.5, 0.45 + 0.07 * Math.sqrt(f[1])));   // 길이(cm)가 길수록 크게
-            Bitmap sheet = art.swim((int) f[0], width, iw * 0.36, ih * 0.6, left(i));
+            Bitmap sheet = art.swim((int) f[0], width, iw * 0.36, ih * 0.6, start[1].equals("1"));
             int fw = sheet.getWidth(), fh = sheet.getHeight() / FishTank.FRAMES;
             if ((bytes += fw * 4L * sheet.getHeight()) > most) break;
             sharp(sheet, dpi);
-            double lane = (0.5 + i * 0.5698403) % 1;
-            RemoteViews one = new RemoteViews(c.getPackageName(), r.getIdentifier(String.format("fish_slot_%02d", i), "layout", pkg));
-            one.setViewPadding(place, Math.round(home(i) * iw - fw / 2f), (int) (ih * 0.04 + lane * Math.max(0, ih * 0.92 - fh)), 0, 0);
+            double low = Double.parseDouble(lanes[style * 2]), high = Double.parseDouble(lanes[style * 2 + 1]), free = Math.max(0, ih * 0.96 - fh);
+            double top = ih * 0.02 + (low + (high - low) * ((0.5 + i * 0.5698403) % 1)) * free + Double.parseDouble(start[2]) * ih;
+            RemoteViews one = new RemoteViews(c.getPackageName(), r.getIdentifier("fish_slot_" + style + "_" + variant, "layout", pkg));
+            one.setViewPadding(place, (int) Math.round(Double.parseDouble(start[0]) * iw - fw / 2.0), (int) Math.max(0, Math.min(ih - fh, top)), 0, 0);
             for (int k = 0; k < FishTank.FRAMES; k++) {   // 여섯 칸이 같은 그림을 쓰고, 음수 여백으로 제 장면만 남긴다
                 int view = r.getIdentifier("fish_f" + k, "id", pkg);
                 one.setImageViewBitmap(view, sheet);
@@ -90,18 +152,40 @@ public final class FishWidget extends AppWidgetProvider {
 
     private static Bitmap sharp(Bitmap b, int dpi) { b.setDensity(dpi); return b; }
 
-    /** 수족관의 물고기 [종, 길이cm]. 저장이 없거나 깨졌으면 .bak, 그것도 없으면 빈 수조. */
-    static List<double[]> aquarium(File dir) {
-        JSONObject save = read(new File(dir, "save.json"));
-        if (save == null) save = read(new File(dir, "save.json.bak"));
-        List<double[]> r = new ArrayList<>();
-        JSONArray a = save == null ? null : save.optJSONArray("aqua");
+    private static String[] swim(Resources r, String pkg) {
+        List<String> lines = new ArrayList<>();
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(r.openRawResource(r.getIdentifier("swim", "raw", pkg))))) {
+            for (String s; (s = in.readLine()) != null; ) lines.add(s);
+        } catch (java.io.IOException e) { throw new IllegalStateException(e); }
+        return lines.toArray(new String[0]);
+    }
+
+    /** 5.31억, 120만, 3.4만, 950. 부풀려 보이지 않게 아래는 버린다. */
+    static String money(long v) {
+        if (v >= 100000000) return trim(v / 1000000 / 100.0) + "억";
+        if (v >= 1000000) return v / 10000 + "만";
+        if (v >= 10000) return trim(v / 1000 / 10.0) + "만";
+        return String.valueOf(v);
+    }
+    private static String trim(double v) { return v == (long) v ? String.valueOf((long) v) : String.valueOf(v); }
+
+    /** 저장이 없거나 깨졌으면 .bak, 그것도 없으면 빈 수조. */
+    static Save load(File dir) {
+        JSONObject j = read(new File(dir, "save.json"));
+        if (j == null) j = read(new File(dir, "save.json.bak"));
+        Save s = new Save();
+        if (j == null) return s;
+        s.gold = j.optDouble("gold", 0);
+        s.time = j.optDouble("time", 0);
+        JSONObject idle = j.optJSONObject("aqua_idle");
+        if (idle != null) { s.rate = idle.optDouble("rate", 0); s.seconds = idle.optDouble("seconds", 0); }
+        JSONArray a = j.optJSONArray("aqua");
         for (int i = 0; a != null && i < a.length(); i++) {
             JSONObject f = a.optJSONObject(i);
             double sp = f == null ? -1 : f.optDouble("sp", -1);
-            if (sp >= 0 && sp < SPECIES) r.add(new double[] {sp, Math.max(1, f.optDouble("len", 20))});
+            if (sp >= 0 && sp < 120) s.fish.add(new double[] {sp, Math.max(1, f.optDouble("len", 20))});
         }
-        return r;
+        return s;
     }
 
     private static JSONObject read(File f) {

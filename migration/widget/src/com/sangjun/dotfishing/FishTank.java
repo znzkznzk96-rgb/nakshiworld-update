@@ -4,7 +4,10 @@ import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.Typeface;
 
 /** 위젯에 들어갈 그림을 만든다: 크기에 맞춰 이어 붙인 게임 수조와, 꼬리 흔드는 물고기 여섯 장면(세로로 이은 한 장). */
 final class FishTank {
@@ -55,6 +58,27 @@ final class FishTank {
         int top = Math.min(16, m / 3), low = Math.min(54, m - top);
         for (int i = 0; i < m; i++) r[i] = i < top ? i : i >= m - low ? i - m + n : top + (i - top) * (n - top - low) / (m - top - low);
         return r;
+    }
+
+    /** 게임 수족관 간판에 비늘 그림과 금액을 적는다. more는 쉬는 동안 쌓인 금액(없으면 빈 글자). */
+    Bitmap sign(String have, String more, Typeface font, int k) {
+        Bitmap board = art("sign"), coin = art("scale");
+        Paint ink = new Paint();   // 도트 글꼴이라 가장자리를 흐리지 않는다
+        ink.setTypeface(font);
+        ink.setTextSize(16);
+        int side = 8, x = side + coin.getWidth() + 4, gap = more.isEmpty() ? 0 : 8;
+        int wide = x + (int) Math.ceil(ink.measureText(have) + gap + ink.measureText(more)) + side, h = board.getHeight();
+        Bitmap b = Bitmap.createBitmap(wide, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawBitmap(board, new Rect(30, 0, 31, h), new Rect(side, 0, wide - side, h), null);   // 양 끝은 그대로, 가운데 한 줄만 늘린다
+        c.drawBitmap(board, new Rect(0, 0, side, h), new Rect(0, 0, side, h), null);
+        c.drawBitmap(board, new Rect(board.getWidth() - side, 0, board.getWidth(), h), new Rect(wide - side, 0, wide, h), null);
+        c.drawBitmap(coin, null, new Rect(side, (h - coin.getHeight()) / 2, side + coin.getWidth(), (h + coin.getHeight()) / 2), null);
+        ink.setColor(Color.rgb(0xf6, 0xd5, 0x8f));
+        c.drawText(have, x, h / 2f + 6, ink);
+        ink.setColor(Color.rgb(0xb4, 0xe8, 0x6c));
+        c.drawText(more, x + ink.measureText(have) + gap, h / 2f + 6, ink);
+        return Bitmap.createScaledBitmap(b, wide * k, h * k, false);
     }
 
     /** 게임 수족관과 같은 꼬리 흔들림: 머리(오른쪽)는 가만히, 꼬리로 갈수록 크게. */

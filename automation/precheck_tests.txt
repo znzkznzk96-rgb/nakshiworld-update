@@ -3,6 +3,7 @@ android_back_verify
 angler_scene_verify
 approved_ui_verify
 aquarium_b_verify
+aquarium_swim_verify
 arrival_gift_verify
 atmosphere_encounter_verify
 audio_save_verify

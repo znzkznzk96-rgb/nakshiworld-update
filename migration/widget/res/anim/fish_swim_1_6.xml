@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:shareInterpolator="false">
+    <scale android:fromXScale="1" android:toXScale="0.9999" android:fromYScale="1" android:toYScale="1" android:pivotX="50%" android:pivotY="50%" android:interpolator="@interpolator/fish_flip_1_6" android:duration="47402" android:repeatCount="infinite" android:repeatMode="restart"/>
+    <translate android:fromXDelta="0%p" android:toXDelta="0.01%p" android:interpolator="@interpolator/fish_x_1_6" android:duration="47402" android:repeatCount="infinite" android:repeatMode="restart"/>
+    <translate android:fromYDelta="0%p" android:toYDelta="0.01%p" android:interpolator="@interpolator/fish_y_1_6" android:duration="47402" android:repeatCount="infinite" android:repeatMode="restart"/>
+</set>
