@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "323771741e5f633a7850baeb791f910377b9d5d5",
-  "reason": "2.28 재구매 무게 초과 표시",
-  "requested_at": "2026-12-23T02:16:02.400957+00:00"
+  "source_before_request": "6cea0d4f6c74d5308237f6f85e8f169759db253b",
+  "reason": "2.28 위젯 헤엄 수정 포함",
+  "requested_at": "2026-12-23T16:45:41.461718+00:00"
 }
