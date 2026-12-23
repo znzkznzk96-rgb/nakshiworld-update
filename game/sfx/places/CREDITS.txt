@@ -1,0 +1,16 @@
+낚시터 환경음 (2.31, 각 32초 반복). 만드는 법: automation/sound/build_places.py
+녹음: BigSoundBank (Joseph SARDIN), CC0 https://creativecommons.org/publicdomain/zero/1.0/
+- reservoir: 1046 Small Waves Facing the Ocean + 0100 Forest
+- valley: 0823 Small Stream + 0507 Small Cascade + 0100 Forest
+- tile: 0265 Beach: Small Waves
+- rift: 0266 Sea: Waves + 0595 Wind + 합성 저음
+- office: 3430 Underwater + 합성 형광등 소리·물방울
+- space: 전부 합성
+
+낚시터 음악 (2.31, 모두 OpenGameArt CC0). 만드는 법: automation/sound/build_place_music.sh
+- reservoir_music: "Calm4 - Sand Castles", Juhani Junkala (SubspaceAudio) https://opengameart.org/content/jrpg-pack-4-calm
+- valley_music: "Harmony in the Mists", Tsorthan Grove https://opengameart.org/content/harmony-in-the-mists
+- tile_music: "Calm3 - Peaceful Days", Juhani Junkala (SubspaceAudio) https://opengameart.org/content/jrpg-pack-4-calm
+- rift_music: "Cathedral in the forest", congusbongus https://opengameart.org/content/cathedral-in-the-forest-ambient-loop
+- office_music: "Underwater Theme II", Cleyton Kauffman https://opengameart.org/content/underwater-theme-ii
+- space_music: "Sparkling Cosmic Dust", Zane Little Music https://opengameart.org/content/sparkling-cosmic-dust (끝 7초를 처음에 겹침)

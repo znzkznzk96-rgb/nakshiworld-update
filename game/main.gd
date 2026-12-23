@@ -42,6 +42,8 @@ const BY_STAR: = [[0, 1, 2, 3, 4, 5, 6, 7], [8, 9, 10, 11, 12, 13], [14, 15, 16]
 
 const BITE_WAIT: = [2.5, 5.0]
 const CATCH_MEASURE_SECONDS := 1.0
+const CATCH_TAP_GUARD := 0.5
+const CARD_TAP_GUARD := 0.4
 const CATCH_MEASURE_SAVED := 2.2 - CATCH_MEASURE_SECONDS
 const BITE_WINDOW: = [1.5, 1.0, 0.7, 0.5, 0.35]
 
@@ -690,6 +692,9 @@ func hook_tap() -> void :
 	S.len = FISH_LEN[S.sp] * S.lf
 	S.phase = "pre";S.t = 0.0;S.encounter_at = clock;msg = ""
 	visibility_flash = 0.9 if S.judge != "MISS" else 0.0
+	if S.grade >= 3 and S.judge != "MISS" and not S.get("owner", false):   # 전설은 먼 천둥, 신화는 가까운 천둥과 긴 진동
+		audio_feedback.sound(self, "thunder", -8.0 if S.grade == 4 else -17.0, 0.85 if S.grade == 4 else 1.2)
+		buzz([80, 50, 80, 50, 260] if S.grade == 4 else [60, 40, 130]);shake_t = maxf(shake_t, 0.45 if S.grade == 4 else 0.2)
 
 func start_fight() -> void :
 	fight_telegraph.reset();rhythm.reset()
@@ -1238,6 +1243,7 @@ func _draw_lesson_card(t: float) -> void :
 	var h: = get_viewport_rect().size.y
 	_ui_rect(Rect2( - ox, 0, VW + 2 * ox, h), Color(0.04, 0.06, 0.1, 0.55))
 	var card: = Rect2(20, 150, 230, 330 if (lesson_after == "practice" or S.get("tut", false)) and not tour.active(self) else 300)   # 건너뛰기 버튼 자리는 옛 연습 튜토리얼에서만
+	text_items = text_items.filter(func(it): return it[1].y < card.position.y - 4 or it[1].y > card.end.y + 14)   # 뒤 글자(등급 표시 등)가 카드 위로 비치지 않게
 	var pop_t: = ui_clock - lesson_clock
 	if lesson_after != "book" and pop_t < POP_IN:   # 팡: 작게 시작해 살짝 커졌다가 제자리(정수 도트 크기)
 		var pk: = pop_t / POP_IN
@@ -1458,7 +1464,7 @@ func start_catch() -> void :
 		REC[fish_key(int(S.sp))] = S.len;_save_rec()
 	S.phase = "catch";S.t = 0.0;S.recFx = false
 	S.netEnd = 16 * 0.13 + 0.6
-	S.catchEnd = S.netEnd + (6.6 - 0.7 if S.newRec else 3.8 - 0.7) - CATCH_MEASURE_SAVED
+	S.catchEnd = S.netEnd + (4.4 - 0.7 if S.newRec else 3.8 - 0.7) - CATCH_MEASURE_SAVED
 	set_anim("net", false);play("splash_b");buzz([60, 60, 120]);msg = "잡았다!"
 	_save_game()
 	if S.grade == 4: hitstop = 0.5;shake_t = 0.5;buzz([120, 40, 120, 40, 300])
@@ -1472,7 +1478,6 @@ func update_catch(dt: float) -> void :
 	var T: float = _catch_reveal_time()
 	if S.newRec and not S.recFx and T > 3.0:
 		S.recFx = true;play("record");buzz([40, 40, 40, 40, 160])
-	if S.newRec and T > 4.4 and anim_name != "trophy": set_anim("trophy", false)
 	if S.t >= S.catchEnd: show_result(true)
 
 func show_result(ok: bool) -> void :
@@ -1574,6 +1579,7 @@ func press(pos: = Vector2.ZERO) -> void :
 		"idle", "result":
 			if S.phase == "result" and S.get("ok", false):
 				holding = false
+				if result_t < CARD_TAP_GUARD: return   # 넘기던 탭이 '놓아주기'에 닿지 않게
 				if ui_rects.get("keep", Rect2()).has_point(pos): keep_fish()
 				elif ui_rects.get("rel", Rect2()).has_point(pos): release_fish()
 				return
@@ -1588,7 +1594,12 @@ func press(pos: = Vector2.ZERO) -> void :
 			hook_tap()
 		"catch":
 			holding = false
-			if S.t >= S.netEnd + 2.6 - CATCH_MEASURE_SAVED: show_result(true)
+			# 두 번에 나눠 넘긴다: 첫 탭은 길이 재기로, 다음 탭은 결과로. 파이팅 때 두드리던 손은 잠깐 무시한다
+			if S.t < S.netEnd:
+				if S.t >= CATCH_TAP_GUARD: S.t = S.netEnd
+			elif S.t >= S.netEnd + CARD_TAP_GUARD:
+				if S.newRec and not S.recFx: S.recFx = true;play("record");buzz([40, 40, 40, 40, 160])
+				show_result(true)
 		"fight":
 			fight_telegraph.on_press(self,fresh_press)
 			rhythm.on_press(self,fresh_press)
@@ -2472,7 +2483,7 @@ func _fx_update(dt: float, t: float) -> void :
 		if pt.kind == "smoke": pt.v *= 0.965;pt.sz += dt * 14.0
 	parts = parts.filter( func(q): return q.life > 0)
 
-	if S.phase == "result" and S.get("ok", false) and S.get("newRec", false) and result_rect.size.x > 0:
+	if S.phase == "result" and S.get("ok", false) and (S.get("newRec", false) or int(S.get("grade", 0)) >= 3) and result_rect.size.x > 0:
 		spawn_acc += (110.0 if result_t < 0.6 else 36.0) * dt
 		while spawn_acc >= 1.0:
 			spawn_acc -= 1.0
@@ -2529,7 +2540,7 @@ func _cat_jump() -> float:
 
 func _draw_reaction(t: float) -> void :
 	if S.phase == "result": return
-	if S.phase == "catch" and S.t >= S.netEnd and not (S.newRec and _catch_reveal_time() > 4.4): return
+	if S.phase == "catch" and S.t >= S.netEnd: return
 	var lv: = _react_level()
 	if lv == 0 or (S.phase == "catch" and S.t < S.netEnd - 0.6): return
 	var hx: = PX + 44.0
@@ -2604,7 +2615,6 @@ func _hook_speed_at(pos: float, center: float, base: float) -> float:
 func _draw_catch(t: float) -> void :
 	if S.t < S.netEnd: return
 	var elapsed: float = _catch_reveal_time()
-	if S.newRec and elapsed > 4.4: return
 	var h: float = get_viewport_rect().size.y
 	var r: = Rect2(15, maxf(100, roundf(h * 0.46) - 150), 240, 300)
 	_ui_style_box(sb_panel, r)
@@ -2763,7 +2773,7 @@ func _draw_ui(t: float, h: float) -> void :
 		expedition.draw_fishing_strip(self)
 	if scene == "village":
 		V.draw_bottom(self, h)
-		if V.shop == "" and not market_open and not settings_open:
+		if V.shop == "" and not _overlay_panel_open():
 			mailbox.draw_button(self);guide.draw_button(self);quest_panel.draw_button(self)
 		_draw_notes()
 		return
@@ -2896,7 +2906,13 @@ func _draw_result(t: float) -> void :
 	var pop: = int(maxf(0.0, 1.0 - result_t / 0.18) * 10)
 	result_rect = Rect2(15, cy - 92 + pop, 240, 186)
 	var r: = result_rect
+	var grand: bool = S.grade >= 3   # 전설·신화는 카드 둘레에 빛 테두리, 등급 글씨 뒤에 어두운 띠
+	if grand:
+		for i in 4: _ui_rect(r.grow(7 - i * 2), Color(_aura_col(S.grade, t + i * 160, 1.0), 0.28 + i * 0.16))
 	_ui_style_box(sb_panel, r)
+	if grand:
+		var band: = Rect2(r.position.x + 10, r.position.y + 95, r.size.x - 20, 25)
+		_ui_rect(band, Color("2a1830"));_ui_rect(Rect2(band.position, Vector2(band.size.x, 1)), _aura_col(S.grade, t, 1.0));_ui_rect(Rect2(band.position.x, band.end.y - 1, band.size.x, 1), _aura_col(S.grade, t, 1.0))
 	_text(FISH_NAME[S.sp], Vector2(VW / 2.0, r.position.y + 32), 14, Color("382619"), true, 200)
 	_ui_fish(S.sp, Rect2(r.position + Vector2(24, 44), Vector2(192, 43)))
 
@@ -2904,7 +2920,7 @@ func _draw_result(t: float) -> void :
 	var stars: = "★".repeat(S.star + 1)
 	var gc: = _aura_col(S.grade, t, 1.0) if S.grade > 0 else Color("e8e2d0")
 	if S.grade == 1: gc = Color("4fa3ff")
-	_outline_text(stars + " " + GRADE_N[S.grade], Vector2(VW / 2.0, gy), gc, Color("3a2414"), 1.0)
+	_outline_text(stars + " " + GRADE_N[S.grade], Vector2(VW / 2.0, gy), gc.lerp(Color.WHITE, 0.25) if grand else gc, Color("3a2414"), 1.25 if grand else 1.0)
 	var wt: float = S.weight
 	var wtxt: = ("%dg" % int(wt * 1000)) if wt < 1 else ("%.2fkg" % wt)
 	var tr: = tier_of(S.lf)
@@ -2929,7 +2945,7 @@ func _draw_result(t: float) -> void :
 	_text("놓아주기", Vector2(196, by + 20), 11, Color("382619"), true)
 	if S.newRec:
 		var bob: = int(sin(t / 120.0) * 1.5)
-		_outline_text("최대어 갱신!", Vector2(VW / 2.0, r.position.y - 9 + bob), Color("ffe066"), Color("3a2414"), 1.0)
+		_outline_text("최대어 갱신!", Vector2(VW / 2.0, r.position.y - (17 if grand else 9) + bob), Color("ffe066"), Color("3a2414"), 1.0)
 
 
 func _outline_text(s: String, pos: Vector2, col: Color, oc: Color, sc: float) -> void :

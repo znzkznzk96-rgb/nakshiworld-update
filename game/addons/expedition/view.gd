@@ -328,11 +328,13 @@ func fighter_effect(f: Dictionary,fx: Dictionary) -> Dictionary:
 	var hit: bool=uid==int(fx.get("hit_uid",-1)) and age>=.38 and age<.68 and not dying
 	return {"alpha":alpha,"x":-sin((age-.38)/.3*PI)*4 if hit else 0.0,"y":minf(1,age/.85)*7 if dying else 0.0,"hit":hit}
 
-func battle_art(m,r: Rect2) -> void:
+# big: 탐험 창의 큰 전투 화면(병사 1.3배, 적 1.7배). 마을·낚시터 위쪽 띠는 예전 크기 그대로 쓴다
+func battle_art(m,r: Rect2,big: bool=false) -> void:
+	var grow: float=1.7 if big else 1.0
 	var b: Dictionary=data.battle
 	var phase: String=str(b.get("phase","approach"));var t: float=float(b.get("clock",0))
 	var fx: Dictionary=b.get("fx",{});var age: float=float(fx.get("age",99))
-	var ground: float=r.end.y-9   # 체력 막대를 발밑(아래 7px)에 두기 위해 땅을 조금 올린다
+	var ground: float=r.end.y-(13 if big else 9)   # 체력 막대를 발밑(아래 7px)에 두기 위해 땅을 조금 올린다
 	var room_h: float=r.size.y-7
 	var front_uid: int=-1;var hit_at: Vector2=Vector2.ZERO
 	for fighter in b.fighters:
@@ -352,7 +354,7 @@ func battle_art(m,r: Rect2) -> void:
 		var x:float=center-20
 		if phase=="fight": x+=sin(clampf(t/1.1,0,1)*PI)*(27 if int(f.uid)==front_uid else 3)
 		if phase=="approach": x-=8*(1-minf(1,float(b.phase_time)/4.0))
-		var fh:float=lane.major
+		var fh:float=lane.major*(1.3 if big else 1.0)
 		if phase=="approach": effect.y+=sin(float(b.phase_time)*12+i)*1.5
 		if int(fx.get("hit_uid",-1))==int(f.uid): hit_at=Vector2(x+20,ground-fh/2)
 		battle_sprite(m,int(f.id),Rect2(x+20-fh/2,ground-fh+float(effect.y),fh,fh),frame,float(effect.alpha),star,r)
@@ -377,8 +379,8 @@ func battle_art(m,r: Rect2) -> void:
 	var is_boss: bool=key.ends_with("R");var n: int=int(enemy_tex(key).get_height()/4) if is_boss else 128;var base_key: String=key.substr(1) if "STUVW".contains(key.substr(0,1)) else key
 	var pose: Vector2i=enemy_pose(b);var alpha: float=1.0
 	if phase=="death": alpha=1.0-smoothstep(1.3,2.2,float(b.phase_time))
-	var display: float=minf(room_h*.94,63) if base_key=="10R" else minf(room_h*.77,49) if is_boss else minf(room_h*.95,76)
-	var enemy_x: float=r.position.x+minf(r.size.x-display-10,145)
+	var display: float=minf(room_h*.94,63*grow) if base_key=="10R" else minf(room_h*.77,49*grow) if is_boss else minf(room_h*.95,76*grow)
+	var enemy_x: float=r.position.x+minf(r.size.x-display-(0 if big else 10),145)
 	if phase=="approach": enemy_x+= (r.end.x+2-enemy_x)*(1-smoothstep(0,3.8,float(b.phase_time)))
 	elif phase=="fight" and age<.38: enemy_x-=sin(age/.38*PI)*9
 	if is_boss and phase=="fight" and age>=.38 and age<.7: enemy_x+=sin(age*110)*1.6
@@ -388,8 +390,8 @@ func battle_art(m,r: Rect2) -> void:
 	if visible.has_area():
 		var clipped: Rect2=Rect2(source.position+(visible.position-target.position)/display*n,visible.size/display*n)
 		m._ui_texture_rect_region(enemy_tex(key) if is_boss else enemy_tex(key)[pose.x],visible,clipped,Color(1,1,1,alpha))
-	if is_boss and phase=="fight": boss_effects(m,fx,age,Vector2(enemy_x+display/2,ground-display*.5),ground-4,hit_at)
-	if phase!="approach" and int(b.enemy.hp)>0:
+	if is_boss and phase=="fight": boss_effects(m,fx,age,Vector2(enemy_x+display/2,ground-display*.5),ground-4,hit_at,grow,r)
+	if phase!="approach" and int(b.enemy.hp)>0 and not big:
 		health_bar(m,Rect2(enemy_x+display/2-18,r.end.y-7,36,4),float(b.enemy.hp),float(b.enemy.max_hp),float(fx.get("enemy_hp_before",b.enemy.hp)) if age<.8 else float(b.enemy.hp),Color("df665a"))
 	if fx.has("attacks") or not b.get("skill_popups",[]).is_empty():
 		for item in skill_feedback.damage_layout(data,r,enemy_x+display/2):
@@ -411,20 +413,49 @@ func battle_art(m,r: Rect2) -> void:
 
 
 # 보스 전용 연출: 공격 때 발밑 물보라 + 맞은 병사에게 치명 타격, 병사가 때릴 때 보스에게 타격 불꽃 (pixelfx, MIT)
-func fx_frame(m,key: String,center: Vector2,age: float,cols: int,fw: int,fh: int,frames: int,sc: float) -> void:
+# 적 이름과 남은 체력(탐험 창). 보스는 붉은 판에 왕관·해골
+func enemy_plate(m,r: Rect2) -> void:
+	var b: Dictionary=data.battle
+	var key: String=str(b.enemy.id) if b.enemy.id is String else str(int(b.enemy.id))
+	var boss: bool=key.ends_with("R")
+	m._ui_rect(r,Color("1c0f16") if boss else Color("20262b"))
+	m._ui_rect(Rect2(r.position,Vector2(r.size.x,1)),Color("d9483b") if boss else Color("6f8a86"))
+	var x: float=r.position.x+6
+	if boss:
+		skull(m,Vector2(x+6,r.position.y+(11 if key.ends_with("10R") else 9)),key.ends_with("10R"));x+=17
+	m._text(RouteUI.enemy_name(self,key),Vector2(x,r.position.y+13),11,Color("ffd9a8") if boss else Color("fff0d1"),false,130)
+	var hp: float=maxf(0,float(b.enemy.hp));var fx: Dictionary=b.get("fx",{})
+	var num: String="%s / %s"%[short_num(int(hp)),short_num(int(b.enemy.max_hp))]
+	m._text(num,Vector2(r.end.x-5-m._text_w(num,9),r.position.y+12),9,Color("fff0d1"))
+	health_bar(m,Rect2(r.position.x+4,r.end.y-6,r.size.x-8,5),hp,float(b.enemy.max_hp),float(fx.get("enemy_hp_before",hp)) if float(fx.get("age",99))<.8 else hp,Color("e0473c") if boss else Color("df8a5a"))
+
+func boss_entrance(m,r: Rect2,t: float) -> void:
+	var a: float=smoothstep(1.2,1.6,t)*(1-smoothstep(3.3,3.8,t))
+	if a<=0: return
+	var c: Vector2=r.get_center()
+	m._ui_rect(Rect2(r.position.x,c.y-15,r.size.x,30),Color(.09,.01,.03,.72*a))
+	for side in [-15,14]: m._ui_rect(Rect2(r.position.x,c.y+side,r.size.x,1),Color(Color("ff5a48"),a))
+	m._outline_text("보스 등장",Vector2(c.x,c.y+8),Color(Color("ff8a72"),a),Color(.12,.02,.04,a),1.35)
+
+func fx_frame(m,key: String,center: Vector2,age: float,cols: int,fw: int,fh: int,frames: int,sc: float,clip: Rect2=Rect2()) -> void:
 	var i: int=int(age*30.0)
 	if age<0 or i>=frames: return
 	var size: Vector2=Vector2(fw,fh)*sc
-	m._ui_texture_rect_region(textures[key],Rect2(center-size*.5,size),Rect2(Vector2(i%cols,i/cols)*Vector2(fw,fh),Vector2(fw,fh)),Color(1,1,1,1))
+	var target: Rect2=Rect2(center-size*.5,size);var source: Rect2=Rect2(Vector2(i%cols,i/cols)*Vector2(fw,fh),Vector2(fw,fh))
+	if clip.has_area():   # 전투 그림 밖으로 번지지 않게 자른다
+		var seen: Rect2=target.intersection(clip)
+		if not seen.has_area(): return
+		source=Rect2(source.position+(seen.position-target.position)/sc,seen.size/sc);target=seen
+	m._ui_texture_rect_region(textures[key],target,source,Color(1,1,1,1))
 
-func boss_effects(m,fx: Dictionary,age: float,center: Vector2,feet: float,hit_at: Vector2) -> void:
+func boss_effects(m,fx: Dictionary,age: float,center: Vector2,feet: float,hit_at: Vector2,grow: float=1.0,clip: Rect2=Rect2()) -> void:
 	if fx.has("hit_uid"):
-		fx_frame(m,"bfx_splash",Vector2(center.x,feet-16),age,7,176,100,76,.8)
+		fx_frame(m,"bfx_splash",Vector2(center.x,feet-16*grow),age,7,176,100,76,.8*grow,clip)
 		if hit_at!=Vector2.ZERO:
-			fx_frame(m,"bfx_crit",hit_at,age-.38,5,216,136,28,.5)
-			fx_frame(m,"bfx_spark",hit_at,age-.38,4,136,80,16,.55)
+			fx_frame(m,"bfx_crit",hit_at,age-.38,5,216,136,28,.5*grow,clip)
+			fx_frame(m,"bfx_spark",hit_at,age-.38,4,136,80,16,.55*grow,clip)
 	elif fx.has("attacks") or fx.has("outgoing"):
-		fx_frame(m,"bfx_spark",center,age,4,136,80,16,.7)
+		fx_frame(m,"bfx_spark",center,age,4,136,80,16,.7*grow,clip)
 
 func TICK_LENGTH() -> float: return 1.5
 
@@ -489,7 +520,11 @@ func draw_explore(m,y: float,bottom: float) -> void:
 		var b: Dictionary=data.battle
 
 		m._text("%s · %s"%[stage_name(int(b.round)),ROOMS[int(b.round)-1]],Vector2(135,y+12),11,Color("382619"),true,230)
-		var r: Rect2=Rect2(17,y+23,236,85);room(m,r,int(b.round)-1);battle_art(m,r)
+		var tall: float=clampf(bottom-65-(y+45)-108,63,150)   # 작은 화면에서는 아래 글이 들어갈 만큼만 키운다
+		enemy_plate(m,Rect2(17,y+21,236,22))
+		var r: Rect2=Rect2(17,y+45,236,tall);room(m,r,int(b.round)-1);battle_art(m,r,tall>=110)
+		if b.phase=="approach" and str(b.enemy.id).ends_with("R"): boss_entrance(m,r,float(b.phase_time))
+		y+=tall-63
 		for i in b.fighters.size():
 			var f: Dictionary=b.fighters[i]
 			if data.TIER_SKILLS.enabled(data):

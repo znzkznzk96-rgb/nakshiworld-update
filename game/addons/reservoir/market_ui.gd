@@ -21,6 +21,14 @@ static func gem(m, p: Vector2, g: int) -> void:
 	m._ui_rect(Rect2(p, Vector2(9, 9)), Color("3a2414"))
 	m._ui_rect(Rect2(p + Vector2(1, 1), Vector2(7, 7)), m._aura_col(g, m.ui_clock * 1000, 1))
 
+# 비늘 아이콘과 겹치지 않게: 6자리는 작은 글씨, 100만부터는 만·억으로 줄여 쓴다
+static func price_button(m, b: Rect2, price: int, word: String, ink: Color, word_ink: Color) -> void:
+	m._ui_texture_rect(m.icons.scale, Rect2(b.position + Vector2(4, 7), Vector2(15, 15)), false)
+	var s := num(price) if price < 1000000 else "%d만" % (price / 10000) if price < 100000000 else "%.1f억" % (floorf(price / 10000000.0) / 10.0)
+	var size := 9 if price >= 100000 and price < 1000000 else 11
+	m._text(s, Vector2(b.end.x - 32 - m._text_w(s, size), b.position.y + 20), size, ink)
+	m._text(word, Vector2(b.end.x - 17, b.position.y + 19), 9, word_ink, true, 24)
+
 static func tabs(v, m, r: Rect2) -> float:
 	var defs := [["sell", "팔기", m.icons.scale], ["clean", "손질", v.tool_icons.soul], ["buyback", "재구매", m.icons.m_book]]
 	var y := r.position.y + 57
@@ -102,9 +110,7 @@ static func sell_row(v, m, r: Rect2, y: float, f: Dictionary, idx: int, sell: bo
 	var val: int = int(f.price) if sell else v.soul_of(f)
 	if sell:
 		m._ui_style_box(v.active_style.header, b)
-		m._ui_texture_rect(m.icons.scale, Rect2(b.position + Vector2(4, 6), Vector2(18, 18)), false)
-		m._text(num(val), Vector2(b.end.x - 32 - m._text_w(num(val), 11), b.position.y + 20), 11, CREAM)
-		m._text("팔기", Vector2(b.end.x - 17, b.position.y + 19), 9, Color("f1d9a6"), true, 24)
+		price_button(m, b, val, "팔기", CREAM, Color("f1d9a6"))
 	else:
 		m.sb_btn.modulate_color = Color(0.6, 0.74, 0.88);m._ui_style_box(m.sb_btn, b);m.sb_btn.modulate_color = Color.WHITE
 		m._ui_texture_rect(v.tool_icons.soul, Rect2(b.position + Vector2(4, 6), Vector2(18, 18)), false)
@@ -183,9 +189,7 @@ static func buyback(v, m, r: Rect2, y: float, lst) -> void:
 		m._text("판매 %s" % num(int(e.sold_price)), cell.position + Vector2(50, 33), 9, Color("8a7a63"), false, 80)
 		m._ui_style_box(v.active_style.header if m.gold >= bb.price(e) else v.active_style.card, b)
 		var ok: bool = m.gold >= bb.price(e)
-		m._ui_texture_rect(m.icons.scale, Rect2(b.position + Vector2(4, 6), Vector2(18, 18)), false)
-		m._text(num(bb.price(e)), Vector2(b.end.x - 32 - m._text_w(num(bb.price(e)), 11), b.position.y + 20), 11, CREAM if ok else Color("817767"))
-		m._text("구매", Vector2(b.end.x - 17, b.position.y + 19), 9, Color("f1d9a6") if ok else Color("817767"), true, 24)
+		price_button(m, b, bb.price(e), "구매", CREAM if ok else Color("817767"), Color("f1d9a6") if ok else Color("817767"))
 	m._text(foot, Vector2(135, r.end.y - 11), 9, SUB, true, 230)
 
 # 판매 연출: 비늘 아이콘이 버튼에서 상단 비늘 숫자로 날아가고 +금액이 떠오른다(0.4초).

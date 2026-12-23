@@ -827,7 +827,7 @@ func _draw_plans_tab(body: Rect2) -> void:
 		var bw := cr.size.x - 84.0
 		_crect(Rect2(tx, cr.position.y + 24, bw, 5), Color(0.1, 0.07, 0.05, 0.75))
 		_crect(Rect2(tx, cr.position.y + 24, bw * clampf(float(frags) / float(cc[0]), 0.0, 1.0), 5), Color("6fd08c") if aff else Color("4aa3ff"))
-		_ctxt("조각 %d/%d · 진주 %d" % [mini(frags, cc[0]), cc[0], cc[1]], Vector2(tx, cr.position.y + 41), 8, sel_c if aff else MUTED, false, bw + 4)
+		_ctxt("조각 %d/%d · 진주 %d" % [mini(frags, cc[0]), cc[0], cc[1]], Vector2(tx, cr.position.y + 41), 8, sel_c if aff or plan_sel == k else MUTED, false, bw + 4)
 		rects["bp:" + k] = cr.intersection(lv)
 	if _plan_max > 0.0:
 		var th2 := maxf(12.0, lv.size.y * lv.size.y / (lv.size.y + _plan_max))

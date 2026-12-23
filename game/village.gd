@@ -482,7 +482,7 @@ func _bubble(m, c: Vector2, s: String) -> void :
 
 
 func draw_bottom(m, h: float) -> void :
-	if shop != "": return
+	if shop != "" or m._overlay_panel_open(): return
 	var y: float = h - m.bot_pad - 99
 	var br: = Rect2(52, y, 210, 34)
 	rects.go = Rect2()
