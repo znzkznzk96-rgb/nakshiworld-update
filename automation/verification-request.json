@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "6cea0d4f6c74d5308237f6f85e8f169759db253b",
-  "reason": "2.28 위젯 헤엄 수정 포함",
-  "requested_at": "2026-12-23T16:45:41.461718+00:00"
+  "source_before_request": "c352edd1b4ead30bad3ae92c785953abdd7c2e9e",
+  "reason": "2.29 수족관 깊이감과 입체 회전",
+  "requested_at": "2026-12-23T20:04:40.642377+00:00"
 }

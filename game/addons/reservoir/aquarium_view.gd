@@ -3,6 +3,7 @@ const TANK = preload("res://art/aquarium/tank_cozy.png")
 const PLANTS = preload("res://art/aquarium/tank_plants.png")
 const RS = preload("res://addons/reservoir/shop_restyle.gd")
 const SWIM = preload("res://addons/reservoir/fish_swim.gd")
+const BODY = preload("res://addons/reservoir/fish_body.gd")
 # 수조 그림(244x256)을 세 기둥(왼 선반·물·오른 선반)으로 나눠 화면 높이에 맞춘다. 늘리지 않고
 # 0=고정 구간, 1=민무늬 구간(줄을 복제·생략해 길이를 맞춤), 2=높이가 모자라면 빼는 장식 구간.
 const COLS = [[0, 36, [[0, 32, 0], [32, 98, 2], [98, 103, 1], [103, 166, 0], [166, 176, 1], [176, 256, 0]]],
@@ -13,7 +14,6 @@ var effects_enabled := true
 var icon_cache := {}
 var room_bounds := Rect2()
 var swim_bounds := Rect2()
-var mirrors = {}
 var fish_rects = []
 var scroll := 0.0
 var viewport := Rect2()
@@ -98,25 +98,6 @@ func _button(v, m, r: Rect2, label: String, action: String, enabled: bool = true
 	m._ui_style_box(m.sb_btn, r)
 	m._text(label, r.position + Vector2(r.size.x / 2, 18), 10, Color("513b29") if enabled else Color("817767"), true, r.size.x - 6)
 	if enabled or (action == "aexpand" and m.FACILITIES.unlocked(m,"aexpand")): v.rects.rows.append([r, action])
-func _fish(m, f: Dictionary, box: Rect2, left: bool = false, turn: float = 1.0, wag: float = 5.0) -> void :
-	var sp = int(f.sp)
-	var flip: bool = left != (sp == 22 or sp >= 40)   # 이 종들은 원본 그림이 왼쪽을 본다
-	var tx: Texture2D = m.fish_tex[sp]
-	var src: Rect2 = Rect2(m.fish_used[sp])
-	if flip:
-		if not mirrors.has(sp):
-			var image = tx.get_image();image.flip_x()
-			mirrors[sp] = [ImageTexture.create_from_image(image), Rect2(tx.get_width() - src.end.x, src.position.y, src.size.x, src.size.y)]
-		tx = mirrors[sp][0];src = mirrors[sp][1]
-	var sz = src.size * minf(box.size.x / src.size.x, box.size.y / src.size.y)
-	sz.x *= turn   # 몸을 도는 동안 폭이 좁아졌다 펴진다
-	var dest = Rect2(box.get_center() - sz / 2, sz)
-
-	for i in 6:
-		var d = Rect2(dest.position + Vector2(dest.size.x * i / 6, 0), Vector2(dest.size.x / 6 + 0.12, dest.size.y))
-		d.position.y += sin(m.ui_clock * wag + i * 0.55 + sp) * pow(float(i if left else 5 - i) / 5, 2) * 0.8
-		m._ui_texture_rect_region(tx, d, Rect2(src.position + Vector2(src.size.x * i / 6, 0), Vector2(src.size.x / 6, src.size.y)))
-
 func _icon(m, name: String, r: Rect2) -> void:
 	if not icon_cache.has(name):
 		var path: String="res://art/ui/aquarium/"+name+".png"
@@ -184,28 +165,22 @@ func draw(v, m, r: Rect2, y: float) -> void:
 	_tank(m,room_bounds)
 	var water:=Rect2(room_bounds.position+Vector2(44,_map(1,40)),Vector2(152,_map(1,214)-_map(1,40)))
 	_effects(m,water,false)
-	if effects_enabled: _plants(m,room_bounds);_gadgets(m,room_bounds)
 	swim_bounds=Rect2(water.position+Vector2(6,6),water.size-Vector2(12,32))
 	fish_rects.clear()
-	var visible_index: int=0;var same: Dictionary={}   # same: 같은 성격이 몇 마리째인지
+	var visible_index: int=0;var same: Dictionary={};var school: Array=[]   # same: 같은 성격이 몇 마리째인지
 	for i in m.aqua.size():
-		var f=m.aqua[i]
-		if f==null: continue
-		var style: int=SWIM.style_of(int(f.sp))
-		var nth: int=same.get(style,0);same[style]=nth+1
-		var pose: Vector3=SWIM.pose(style,nth%SWIM.VARIANTS,m.ui_clock+nth/SWIM.VARIANTS*7.3)
-		var lanes: int=mini(4,maxi(1,m.aqua_count()))
-		var fishw: float=clampf(20+sqrt(float(f.get("len",20)))*2,24,minf(38,20+64/sqrt(maxi(1,m.aqua_count()))))
-		var fishh: float=minf(16,swim_bounds.size.y/lanes-2)
-		var room:=swim_bounds.size-Vector2(fishw,fishh)
-		var top: float=clampf(SWIM.lane(style,visible_index)*room.y+pose.y*swim_bounds.size.y,0,room.y)
-		var box:=Rect2((swim_bounds.position+Vector2(pose.x*room.x,top)).round(),Vector2(fishw,fishh))
-		_fish(m,f,box,pose.z<0,maxf(.08,absf(pose.z)),SWIM.WAG[style])
-		fish_rects.append([box,i])
-		if i==v.aqua_selected:
-			m._ui_rect(Rect2(box.position-Vector2(1,2),Vector2(4,1)),Color("ffdf8d"))
-			m._ui_rect(Rect2(box.end+Vector2(-3,1),Vector2(4,1)),Color("ffdf8d"))
-		visible_index+=1
+		if m.aqua[i]==null: continue
+		var style: int=SWIM.style_of(int(m.aqua[i].sp));var nth: int=same.get(style,0);same[style]=nth+1
+		var clock: float=m.ui_clock+nth/SWIM.VARIANTS*7.3
+		school.append([SWIM.near(style,nth%SWIM.VARIANTS,clock),i,style,nth%SWIM.VARIANTS,clock,visible_index]);visible_index+=1
+	school.sort_custom(func(a,b):return a[0]<b[0])   # 멀리 있는 물고기부터. 아주 먼 물고기는 수초 뒤로 지나간다
+	var planted:=not effects_enabled
+	for one in school:
+		if one[0]>0.35 and not planted: _plants(m,room_bounds);planted=true
+		_swimmer(v,m,one)
+	if not planted: _plants(m,room_bounds)
+	_tank(m,room_bounds,true)   # 틀을 덧그려, 드나드는 물고기가 틀 뒤로 숨는다
+	if effects_enabled: _gadgets(m,room_bounds)
 	_effects(m,water,true)
 	for j in range(fish_rects.size()-1,-1,-1): v.rects.rows.append([fish_rects[j][0],"afish:%d"%fish_rects[j][1]])
 	var info: String="물고기를 눌러 살펴보세요" if m.aqua_count()>0 else "물고기를 넣어 전시를 시작해 보세요"
@@ -229,6 +204,25 @@ func draw(v, m, r: Rect2, y: float) -> void:
 		v.rects.rows.append([expand,"aexpand"])
 	else: m._text(m.FACILITIES.lock_label(m,"aexpand"),Vector2(tx,expand.position.y+27),10,Color("cfe6e0"),true,84)
 	m._text(v.aqua_notice if v.aqua_notice!="" else "쉬는 동안에도 최대 %d시간 수입" % m.AQUARIUM_OFFLINE_HOURS,Vector2(135,r.end.y-13),9,Color("6e5c49"),true,232)
+
+## one: [거리 0 멀리~1 가까이, 수족관 자리, 성격, 길, 시각, 몇 마리째]
+func _swimmer(v, m, one: Array) -> void:
+	var f: Dictionary=m.aqua[one[1]];var sp:=int(f.sp);var pose: Vector3=SWIM.pose(one[2],one[3],one[4])
+	var lanes: int=mini(4,maxi(1,m.aqua_count()))
+	var fishw: float=clampf(20+sqrt(float(f.get("len",20)))*2,24,minf(38,20+64/sqrt(maxi(1,m.aqua_count()))))
+	var fishh: float=minf(16,swim_bounds.size.y/lanes-2)
+	var room:=swim_bounds.size-Vector2(fishw,fishh);var big:=lerpf(0.74,1.05,one[0])
+	var top: float=clampf(SWIM.lane(one[2],one[5])*room.y+pose.y*swim_bounds.size.y,0,room.y)
+	var box:=Rect2(swim_bounds.position+Vector2(pose.x*room.x,top)+Vector2(fishw,fishh)*(1-big)*0.5,Vector2(fishw,fishh)*big)
+	if box.end.x<swim_bounds.position.x-10 or box.position.x>swim_bounds.end.x+14: return   # 틀 뒤
+	var art: Vector2=Rect2(m.fish_used[sp]).size;art*=minf(box.size.x/art.x,box.size.y/art.y)
+	BODY.draw(m,sp,one[3],one[4],box.get_center(),art,Vector2(room.x,swim_bounds.size.y),top,Color.WHITE.lerp(Color("8fdbe6"),(1-one[0])*0.55))
+	var seen:=box.intersection(swim_bounds)
+	if seen.size.x<6: return
+	fish_rects.append([seen,one[1]])
+	if one[1]==v.aqua_selected:
+		m._ui_rect(Rect2(seen.position-Vector2(1,2),Vector2(4,1)),Color("ffdf8d"))
+		m._ui_rect(Rect2(seen.end+Vector2(-3,1),Vector2(4,1)),Color("ffdf8d"))
 
 func _manage(v, m, r: Rect2, y: float) -> void:
 	_button(v,m,Rect2(24,y+3,107,26),"보관통 · 넣기","alist_bag")
@@ -324,10 +318,11 @@ func _map(c: int, y: float) -> float:
 			return s[2] + y - s[0]
 	return -1.0
 
-func _tank(m, room: Rect2) -> void:
+## front면 물 앞쪽 틀(양옆 선반과 유리 테두리)만 그린다
+func _tank(m, room: Rect2, front: bool = false) -> void:
 	_layout(room.size.y)
-	for c in COLS.size():
-		var x0: int = COLS[c][0];var w: int = COLS[c][1] - x0
+	for part in ([[0, 0, 36], [1, 36, 43], [1, 201, 204], [2, 204, 244]] if front else [[0, 0, 36], [1, 36, 204], [2, 204, 244]]):
+		var c: int = part[0];var x0: int = part[1];var w: int = part[2] - x0
 		for s in tank_layout[c]:
 			var dst_h: int = s[3] - s[2]
 			if dst_h <= 0: continue
