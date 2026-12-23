@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "babfefcbe860fdd879ca7c99fee330995c942f9a",
-  "reason": "2.27 물고기 성격별 헤엄",
-  "requested_at": "2026-12-23T01:01:19.276770+00:00"
+  "source_before_request": "05673c51ce9d7e4c6977bb93ca206a8c859b915d",
+  "reason": "2.28 재구매 막힘 수정",
+  "requested_at": "2026-12-23T01:44:11.820280+00:00"
 }
