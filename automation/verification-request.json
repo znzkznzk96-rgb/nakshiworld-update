@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "7bc6420f8d25ed3d2f9cf2c2dbfbb8858ceb4d97",
-  "reason": "2.30 화면 결함 8곳 수정",
-  "requested_at": "2026-12-23T21:37:20.779991+00:00"
+  "source_before_request": "3b2e5b7efc6c099a1677351e73157aa2fa0dabf5",
+  "reason": "2.31 소리·연출·전투 화면",
+  "requested_at": "2026-12-23T22:15:31.142596+00:00"
 }
