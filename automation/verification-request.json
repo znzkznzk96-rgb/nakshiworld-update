@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "c352edd1b4ead30bad3ae92c785953abdd7c2e9e",
-  "reason": "2.29 수족관 깊이감과 입체 회전",
-  "requested_at": "2026-12-23T20:04:40.642377+00:00"
+  "source_before_request": "7bc6420f8d25ed3d2f9cf2c2dbfbb8858ceb4d97",
+  "reason": "2.30 화면 결함 8곳 수정",
+  "requested_at": "2026-12-23T21:37:20.779991+00:00"
 }
