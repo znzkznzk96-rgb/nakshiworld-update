@@ -24,6 +24,18 @@ func run() -> void:
 				if absf(p.x-last.x)>0.0005 and signf(p.x-last.x)!=signf(p.z): check(false,"faces travel direction %d:%d"%[style,v]);break
 				fastest=maxf(fastest,absf(p.x-last.x)*60);last=p
 		top.append(fastest)
+		# 몸짓: 매 순간 이어지고, 머리가 가는 쪽을 앞서고, 돌아설 때도 종이처럼 납작해지지 않는다
+		for v in 2:
+			var k: Dictionary=SWIM.track(style,v);var old:=PackedVector3Array();var thin:=9.0;var jerk:=0.0
+			for n in int(minf(k.period,45)*60):
+				var t: float=30+n/60.0;var pts: PackedVector3Array=SWIM.spine(style,v,t,1.0,Vector2(3,7));var lo:=9.0;var hi:=-9.0
+				for j in pts.size():
+					lo=minf(lo,pts[j].x);hi=maxf(hi,pts[j].x)
+					if not old.is_empty(): jerk=maxf(jerk,pts[j].distance_to(old[j]))
+				thin=minf(thin,hi-lo);old=pts
+				var face: Vector3=SWIM.pose(style,v,t)
+				if absf(face.z)==1.0 and signf(pts[-1].x-pts[0].x)!=face.z: check(false,"head leads %d:%d"%[style,v]);break
+			check(jerk<0.2 and thin>0.25,"body flows %d:%d jerk %.2f thin %.2f"%[style,v,jerk,thin])
 	print("top speed (tank widths/s) ",top.map(func(x):return snappedf(x,0.01)))
 	check(top[SWIM.DART]>top[SWIM.SWIM]*3 and top[SWIM.SWIM]>top[SWIM.CRUISE]*1.5 and top[SWIM.ZIG]>top[SWIM.SWIM]*2,"styles differ clearly in speed")
 	# 저장에 남긴 분당 수입으로 위젯이 계산한 금액 = 다시 켰을 때 들어오는 금액
