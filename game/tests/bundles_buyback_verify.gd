@@ -87,16 +87,25 @@ func run() -> void:
 	m.buyback.scroll=m.buyback.max_scroll();m.text_items=[];m.ui_commands=[];m.V.draw_shop(m,660)
 	var oldest_id: int=m.buyback.entries.back().id
 	check(m.V.rects.rows.any(func(row):return row[1]=="buyback:%d"%oldest_id),"oldest tenth item reachable by scrolling")
-	# 큰 물고기를 되사도 나머지를 계속 되살 수 있고, 보관통에 들어가는 물고기는 어깨로 치지 않는다.
-	var old_lv: int=m.bag_lv;m.bag_lv=13;m.buyback.restore({});m.bag=[];m.gold=100000
-	for w in [3.0,120.0,200.0,4.0,1.0]:
-		var big:=fish(1,100);big.w=w;m.buyback.remember(big)
-	for w in [1.0,120.0,200.0,4.0,3.0]:
-		for entry in m.buyback.entries.duplicate(): if entry.fish.w==w: c.request(m.V,m,"buyback:%d"%int(entry.id))
-		check(c.confirm(m.V,m),"repurchase %skg is never blocked by weight"%w)
-	check(m.bag.size()==5 and m.buyback.entries.is_empty(),"all five specimens returned")
-	check(m.bag.map(func(f):return f.shoulder)==[false,true,true,false,false],"only fish that do not fit go on the shoulder")
-	m.bag=m.bag.filter(func(f):return f.w<100);check(not m.bag_shoulder(),"selling the giants frees fishing again")
+	# 보관통(65kg)+어깨 한 마리: 함께 들고 있던 물고기는 어떤 순서로도 모두 되사고, 넘치는 것만 무게 초과로 막힌다.
+	var old_lv: int=m.bag_lv;m.bag_lv=13
+	for order in [[1.0,120.0,20.0,40.0],[120.0,40.0,20.0,1.0],[50.0,20.0,20.0,20.0],[20.0,20.0,20.0,50.0]]:
+		m.buyback.restore({});m.bag=[];m.gold=100000
+		for w in order:
+			var big:=fish(1,100);big.w=w;m.buyback.remember(big)
+		for w in order:
+			var hit: Array=m.buyback.entries.filter(func(entry):return entry.fish.w==w)
+			check(c.request(m.V,m,"buyback:%d"%int(hit[0].id)) and c.confirm(m.V,m),"repurchase %s in %s"%[w,order])
+		var up: Array=m.bag.filter(func(f):return f.shoulder)
+		check(m.bag.size()==4 and up.size()==1 and up[0].w==order.max(),"only the heaviest is on the shoulder %s"%[order])
+	var extra:=fish(1,100);extra.w=6.0;m.buyback.remember(extra);var extra_id: int=int(m.buyback.entries[0].id);var held_gold: int=m.gold
+	check(not m.buyback.purchase(m,extra_id) and m.gold==held_gold and m.bag.size()==4 and m.buyback.entries.size()==1,"over capacity purchase changes nothing")
+	m.V.open_shop(m,"work");m.V.tab="buyback";m.text_items=[];m.ui_commands=[];m.V.draw_shop(m,660)
+	check(m.text_items.any(func(it):return it[2] is String and it[2]=="무게 초과"),"over capacity row says so")
+	for held in [true,false]:
+		var tap:=InputEventMouseButton.new();tap.button_index=MOUSE_BUTTON_LEFT;tap.pressed=held;tap.position=m.V.rects.rows.filter(func(row):return row[1]=="buyback:%d"%extra_id)[0][0].get_center()+Vector2(m.ox,0);m.buyback.input_event(m,tap)
+	check(c.pending.is_empty() and c.notice.begins_with("무게 초과"),"tapping it gives the reason instead of a dialog")
+	m.bag.pop_back();check(c.request(m.V,m,"buyback:%d"%extra_id) and c.confirm(m.V,m),"freeing room allows it again")
 	m.bag_lv=old_lv
 	# Backward-compatible saves initialize empty new fields, keeping original money and bag.
 	p.restore({"owner_gauge":[44]});m.buyback.restore({})

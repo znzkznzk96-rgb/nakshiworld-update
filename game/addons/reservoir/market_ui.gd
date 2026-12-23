@@ -160,6 +160,7 @@ static func buyback(v, m, r: Rect2, y: float, lst) -> void:
 		m._text("거래 기록이 없어요", Vector2(135, y + 86), 11, SUB, true, 220)
 		m._text("판 물고기는 여기서 다시 살 수 있어요", Vector2(135, y + 102), 9, SUB, true, 220)
 		return
+	var foot := "구매하면 기록이 사라지고 물고기가 돌아와요"
 	for i in bb.entries.size():
 		var yy: float = bb.viewport.position.y + i * PITCH - bb.scroll
 		if yy < bb.viewport.position.y or yy + ROW > bb.viewport.end.y: continue
@@ -170,16 +171,22 @@ static func buyback(v, m, r: Rect2, y: float, lst) -> void:
 		m._text(v._short(m, m.FISH_NAME[int(f.sp)], 11, 78), cell.position + Vector2(50, 11), 11, INK, false, 78)
 		gem(m, cell.position + Vector2(50, 14), int(f.grade))
 		m._text("%s %.1fcm" % [m.GRADE_N[int(f.grade)], float(f.len)], cell.position + Vector2(62, 22), 9, SUB, false, 78)
-		m._text("판매 %s" % num(int(e.sold_price)), cell.position + Vector2(50, 33), 9, Color("8a7a63"), false, 80)
 		var b := Rect2(cell.end.x - 94, yy + 4, 90, 28)
+		v.rects.rows.append([b, "buyback:%d" % int(e.id)])
+		v.rects.rows.append([Rect2(r.position.x + 11, yy, r.size.x - 22, ROW), "buyback:%d" % int(e.id)])
+		if bb.too_heavy(m, e):
+			m._text("무게 %s" % m._wtxt(float(f.w)), cell.position + Vector2(50, 33), 9, Color("a8402c"), false, 80)
+			m._ui_style_box(v.active_style.card, b)
+			m._text("무게 초과", b.get_center() + Vector2(0, 5), 11, Color("a8402c"), true, 84)
+			foot = "보관통 %s + 어깨 한 마리까지 들 수 있어요" % m._wtxt(m.bag_cap())
+			continue
+		m._text("판매 %s" % num(int(e.sold_price)), cell.position + Vector2(50, 33), 9, Color("8a7a63"), false, 80)
 		m._ui_style_box(v.active_style.header if m.gold >= bb.price(e) else v.active_style.card, b)
 		var ok: bool = m.gold >= bb.price(e)
 		m._ui_texture_rect(m.icons.scale, Rect2(b.position + Vector2(4, 6), Vector2(18, 18)), false)
 		m._text(num(bb.price(e)), Vector2(b.end.x - 32 - m._text_w(num(bb.price(e)), 11), b.position.y + 20), 11, CREAM if ok else Color("817767"))
 		m._text("구매", Vector2(b.end.x - 17, b.position.y + 19), 9, Color("f1d9a6") if ok else Color("817767"), true, 24)
-		v.rects.rows.append([b, "buyback:%d" % int(e.id)])
-		v.rects.rows.append([Rect2(r.position.x + 11, yy, r.size.x - 22, ROW), "buyback:%d" % int(e.id)])
-	m._text("구매하면 기록이 사라지고 물고기가 돌아와요", Vector2(135, r.end.y - 11), 9, SUB, true, 230)
+	m._text(foot, Vector2(135, r.end.y - 11), 9, SUB, true, 230)
 
 # 판매 연출: 비늘 아이콘이 버튼에서 상단 비늘 숫자로 날아가고 +금액이 떠오른다(0.4초).
 static func launch(m, from: Rect2, amount: int, count: int) -> void:
