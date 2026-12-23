@@ -18,7 +18,7 @@ func draw(owner,m,y:float,bottom:float)->void:
  if v.formation_uid>=0 and m.get_viewport_rect().size.y<620:comparison(m,false);return
  var green:=Color("39715c")
  label(m,"출전 편성",Vector2(20,y+10),10)
- label(m,"%d / 3"%data.team.size(),Vector2(246,y+10),9,green,true,30)
+ label(m,"%d / 3"%data.team.size(),Vector2(238,y+10),9,green,true,30)
  y+=18
  var names:Array=["전열","중열","후열"]
  var chip:Array=[Color("b3402f"),Color("c8962b"),Color("3f78c4")]

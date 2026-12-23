@@ -66,13 +66,17 @@ func draw_rods(v,m,r:Rect2,y:float):
  var big:float=minf(hero_h-32,104.0)
  rod(v,m,selected,Rect2(hero.get_center().x-big/2,y+6,big,big),Color(.62,.62,.68,.9) if locked else Color.WHITE)
  var can_buy:bool=not owned and not locked
- var tag:String="사용 중" if current else "보유" if owned else "잠김" if locked else "구매 가능"
- var tag_fill:Color=Color("2fb7a8") if current else Color("d9a93f") if owned else Color("8a8f92") if locked else Color("5fae62")
+ var afford:bool=m.gold>=v.ROD_COST[selected]
+ var tag:String="사용 중" if current else "보유" if owned else "잠김" if locked else "구매 가능" if afford else "비늘 부족"
+ var tag_fill:Color=Color("2fb7a8") if current else Color("d9a93f") if owned else Color("8a8f92") if locked else Color("5fae62") if afford else Color("d99a7f")
  chip(m,Rect2(x+8,y+8,58,14),tag,tag_fill,Color("1b1209") if tag!="사용 중" else Color("ffffff"))
  if locked:padlock(m,Vector2(x+w-14,y+16))
  label(m,v.ROD_NAME[selected],Vector2(hero.get_center().x,y+hero_h-9),12,Color("fff0d1"),true,w-20)
- var current_power:float=m.FISHING_DIFFICULTY.base_reel_power(m.rod_lv,m.active_region)
- var selected_power:float=m.FISHING_DIFFICULTY.base_reel_power(selected,m.active_region)
+ var area:int=0   # 마지막에 간 곳이 아니라 열어 둔 가장 먼 낚시터 기준으로 비교한다
+ for i in 6:
+  if m.region_shop.is_unlocked(i):area=i
+ var current_power:float=m.FISHING_DIFFICULTY.base_reel_power(m.rod_lv,area)
+ var selected_power:float=m.FISHING_DIFFICULTY.base_reel_power(selected,area)
  var cmp:=Rect2(x,hero.end.y+5,w,24)
  skin.frame(m,cmp,Color("fff0d1"),false,false)
  label(m,"감는 힘",Vector2(x+10,cmp.position.y+16),9,Color("68533d"))
@@ -91,11 +95,12 @@ func draw_rods(v,m,r:Rect2,y:float):
   var is_locked:bool=i not in m.equipment.rods and i>m.rod_owned+1
   var is_owned:bool=i in m.equipment.rods
   var is_current:bool=i==m.rod_lv and m.equipment.rod_equipped
+  var can_pay:bool=m.gold>=v.ROD_COST[i]
   skin.frame(m,cr,Color("dfd1b7") if is_locked else Color("fff0d1"),false,false)
   var rs:float=cell_h-38.0
   rod(v,m,i,Rect2(cr.position.x+(72-rs)/2,cr.position.y+5,rs,rs),Color(.6,.6,.64,.8) if is_locked else Color.WHITE)
   label(m,["대나무","카본","원투","선상","심해","은하"][i],Vector2(cr.get_center().x,cr.end.y-23),9,Color("8a7962") if is_locked else Color("493421"),true,64)
-  label(m,"사용 중" if is_current else "보유" if is_owned else "잠김" if is_locked else "구매 가능",Vector2(cr.get_center().x,cr.end.y-11),8,Color("08646b") if is_current else Color("68533d") if is_owned else Color("8a7962") if is_locked else Color("1f7a43"),true,64)
+  label(m,"사용 중" if is_current else "보유" if is_owned else "잠김" if is_locked else "구매 가능" if can_pay else "비늘 부족",Vector2(cr.get_center().x,cr.end.y-11),8,Color("08646b") if is_current else Color("68533d") if is_owned else Color("8a7962") if is_locked else Color("1f7a43") if can_pay else Color("a34a40"),true,64)
   if i==selected:m._ui_rect(cr.grow(-1),Color("e7b950"),false,2.0)
   if is_current:check_mark(m,cr.position+Vector2(cr.size.x-11,11))
   elif is_locked:padlock(m,cr.position+Vector2(cr.size.x-11,12))
@@ -104,7 +109,6 @@ func draw_rods(v,m,r:Rect2,y:float):
  var br:=Rect2(x,y,w,34)
  var cost:int=v.ROD_COST[selected]
  if can_buy:
-  var afford:bool=m.gold>=cost
   skin.draw_art(m,"button" if afford else "card",br)
   m._ui_texture_rect(m.icons.scale,Rect2(br.position.x+11,br.position.y+8,15,18))
   label(m,m.spots.price_text(cost),Vector2(br.position.x+33,br.position.y+22),12,Color("fff0d1") if afford else Color("a34a40"),false,100)

@@ -1238,6 +1238,7 @@ func _draw_lesson_card(t: float) -> void :
 	var h: = get_viewport_rect().size.y
 	_ui_rect(Rect2( - ox, 0, VW + 2 * ox, h), Color(0.04, 0.06, 0.1, 0.55))
 	var card: = Rect2(20, 150, 230, 330 if (lesson_after == "practice" or S.get("tut", false)) and not tour.active(self) else 300)   # 건너뛰기 버튼 자리는 옛 연습 튜토리얼에서만
+	text_items = text_items.filter(func(it): return it[1].y < card.position.y - 4 or it[1].y > card.end.y + 14)   # 뒤 글자(등급 표시 등)가 카드 위로 비치지 않게
 	var pop_t: = ui_clock - lesson_clock
 	if lesson_after != "book" and pop_t < POP_IN:   # 팡: 작게 시작해 살짝 커졌다가 제자리(정수 도트 크기)
 		var pk: = pop_t / POP_IN
@@ -1458,7 +1459,7 @@ func start_catch() -> void :
 		REC[fish_key(int(S.sp))] = S.len;_save_rec()
 	S.phase = "catch";S.t = 0.0;S.recFx = false
 	S.netEnd = 16 * 0.13 + 0.6
-	S.catchEnd = S.netEnd + (6.6 - 0.7 if S.newRec else 3.8 - 0.7) - CATCH_MEASURE_SAVED
+	S.catchEnd = S.netEnd + (4.4 - 0.7 if S.newRec else 3.8 - 0.7) - CATCH_MEASURE_SAVED
 	set_anim("net", false);play("splash_b");buzz([60, 60, 120]);msg = "잡았다!"
 	_save_game()
 	if S.grade == 4: hitstop = 0.5;shake_t = 0.5;buzz([120, 40, 120, 40, 300])
@@ -1472,7 +1473,6 @@ func update_catch(dt: float) -> void :
 	var T: float = _catch_reveal_time()
 	if S.newRec and not S.recFx and T > 3.0:
 		S.recFx = true;play("record");buzz([40, 40, 40, 40, 160])
-	if S.newRec and T > 4.4 and anim_name != "trophy": set_anim("trophy", false)
 	if S.t >= S.catchEnd: show_result(true)
 
 func show_result(ok: bool) -> void :
@@ -2604,7 +2604,6 @@ func _hook_speed_at(pos: float, center: float, base: float) -> float:
 func _draw_catch(t: float) -> void :
 	if S.t < S.netEnd: return
 	var elapsed: float = _catch_reveal_time()
-	if S.newRec and elapsed > 4.4: return
 	var h: float = get_viewport_rect().size.y
 	var r: = Rect2(15, maxf(100, roundf(h * 0.46) - 150), 240, 300)
 	_ui_style_box(sb_panel, r)
@@ -2763,7 +2762,7 @@ func _draw_ui(t: float, h: float) -> void :
 		expedition.draw_fishing_strip(self)
 	if scene == "village":
 		V.draw_bottom(self, h)
-		if V.shop == "" and not market_open and not settings_open:
+		if V.shop == "" and not _overlay_panel_open():
 			mailbox.draw_button(self);guide.draw_button(self);quest_panel.draw_button(self)
 		_draw_notes()
 		return
