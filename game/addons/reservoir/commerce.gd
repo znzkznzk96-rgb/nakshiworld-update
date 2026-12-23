@@ -93,6 +93,8 @@ func quote(v, m, a: String) -> Dictionary:
 func request(v, m, a: String) -> bool:
 	var q: = quote(v, m, a)
 	if q.is_empty(): return false
+	if a.begins_with("buyback:") and m.buyback.too_heavy(m,m.buyback.find(int(q.target))):
+		report(m,"무게 초과 · 보관통을 먼저 비워 주세요");return true
 	pending = q;origin = m.spend_fx.btn;m.holding = false;m.play("ui", -8.0);return true
 func balance(m, q: Dictionary) -> int: return m.pearl if q.currency == "pearl" else m.gold
 func confirm(v, m) -> bool:
@@ -103,13 +105,15 @@ func confirm(v, m) -> bool:
 	if balance(m, q) < q.price:
 		report(m,"재화가 부족해요");return false
 
-	pending = {}; var before: = balance(m, q)
+	pending = {}; var before: = balance(m, q);var had_shoulder: bool=m.bag_shoulder()
 	if str(q.action).begins_with("buyback:"):
 		if not m.buyback.purchase(m,int(q.target)):
-			report(m,"보관통과 어깨 공간을 확인해 주세요.");return false
+			report(m,"저장하지 못했어요. 다시 시도해 주세요.");return false
 	else: v._act(m, q.action)
 	if before - balance(m, q) != int(q.price): return false
-	report(m,"구매 완료 · −%d %s"%[int(q.price),"진주" if q.currency=="pearl" else "비늘"],-int(q.price),str(q.currency));notice_icon=q.icon
+	var done: String="구매 완료 · −%d %s"%[int(q.price),"진주" if q.currency=="pearl" else "비늘"]
+	if str(q.action).begins_with("buyback:") and m.bag_shoulder() and not had_shoulder: done="구매 완료 · 제일 큰 물고기를 어깨에 멨어요"
+	report(m,done,-int(q.price),str(q.currency));notice_icon=q.icon
 	return true
 func press(v, m, p: Vector2) -> void :
 	for item in rects.get("quantities",[]):

@@ -49,11 +49,13 @@ def manifest(data):
 src=zipfile.ZipFile(A.shell)
 iz=zipfile.ZipFile(ROOT/'automation/approved-puffer-icons.zip');exp=json.loads(iz.read('SHA256.json'));assert len(exp)==24
 icons={n:iz.read(n) for n in exp};assert all(hashlib.sha256(d).hexdigest()==exp[n] for n,d in icons.items())
-assert {n for n in src.namelist() if n.startswith('res/mipmap') and n.endswith('.png')}==set(icons)
+short=lambda n:n.replace('-v4/','/')   # 배경화면 껍데기는 폴더 이름에 -v4가 없다
+icons={short(n):d for n,d in icons.items()}
+assert {short(n) for n in src.namelist() if n.startswith('res/mipmap') and n.endswith('.png')}==set(icons)
 with zipfile.ZipFile(str(tmp/'unsigned.apk'),'w',zipfile.ZIP_DEFLATED) as dst:
     for info in src.infolist():
         if info.filename.startswith(('assets/','META-INF/')):continue
-        d=icons.get(info.filename,src.read(info.filename))
+        d=icons.get(short(info.filename),src.read(info.filename))
         if info.filename=='AndroidManifest.xml':d=manifest(d)
         dst.writestr(info,d)
     dst.writestr('assets/_cl_',src.read('assets/_cl_'))

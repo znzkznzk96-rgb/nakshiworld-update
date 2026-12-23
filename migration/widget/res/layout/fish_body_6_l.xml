@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:layoutDirection="ltr">
+    <ImageView android:id="@+id/fish_c6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/>
+    <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layoutAnimation="@anim/fish_beat_6_5"><ImageView android:id="@+id/fish_c5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/></FrameLayout>
+    <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layoutAnimation="@anim/fish_beat_6_4"><ImageView android:id="@+id/fish_c4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/></FrameLayout>
+    <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layoutAnimation="@anim/fish_beat_6_3"><ImageView android:id="@+id/fish_c3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/></FrameLayout>
+    <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layoutAnimation="@anim/fish_beat_6_2"><ImageView android:id="@+id/fish_c2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/></FrameLayout>
+    <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layoutAnimation="@anim/fish_beat_6_1"><ImageView android:id="@+id/fish_c1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/></FrameLayout>
+    <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layoutAnimation="@anim/fish_beat_6_0"><ImageView android:id="@+id/fish_c0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="matrix"/></FrameLayout>
+</LinearLayout>

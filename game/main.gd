@@ -271,15 +271,19 @@ var reveal_pending: = false
 var reveal_c: = Vector2.INF
 var reveal_g: = 0
 
+var paused_at := 0.0
 func _notification(what: int) -> void :
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		inventory.cancel_pointer();holding=false;slider_drag=false
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
-		_save_game()
+		_save_game();paused_at=Time.get_unix_time_from_system()
 		audio_feedback.suspended=true;audio_feedback.stop_all()
 		if is_instance_valid(drag_player): drag_player.stop()
 		vib_queue.clear();Input.vibrate_handheld(0)
-	if what == NOTIFICATION_APPLICATION_RESUMED: audio_feedback.suspended=is_instance_valid(intro)
+	if what == NOTIFICATION_APPLICATION_RESUMED:
+		audio_feedback.suspended=is_instance_valid(intro)
+		if progress_loaded and paused_at>0.0 and idle_income(Time.get_unix_time_from_system()-paused_at): _save_game()
+		paused_at=0.0
 
 var cooperative_boot:=false
 # 첫 실행 컷신: 새 플레이어만 한 번 자동 재생(기존 플레이어는 본 것으로 처리), 설정에서 다시 보기
@@ -3098,7 +3102,7 @@ func _save_game() -> bool:
 	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":active_region,"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "bag_v": 2, "parts": parts_owned, "tips": tips_seen,
 		"town_zoom": V.zoom, "boat_lv": boat_lv, "town_lv": town_lv, "forge_lv": forge_lv, "rod_lv": rod_lv, "rod_owned": rod_owned, "rod_enh": rod_enh, "protection_tickets": protection_tickets, "forge_pending": forge_pending, "forge_seen": forge_seen, 
 		"capture_robot":capture_robot.serialize(),"facility_rev":FACILITIES.REV,"pond_overflow":pond_overflow,"pond_base":pond_base,"pond_cap_lv": pond_cap_lv, "pond_regen_lv": pond_regen_lv, "pond_stock": pond_stock,
-		"expedition": expedition.data.serialize(), "bait": bait, "souls": souls, "owner_souls": owner_souls, "aqua_lv": aqua_lv, "aqua": aqua, "dex": DEX, "personal_dex": personal_dex.serialize(), "catch_counts": catch_counts, "catch_legacy": catch_legacy, "world_time": environment.day_seconds, "time": Time.get_unix_time_from_system()})
+		"expedition": expedition.data.serialize(), "bait": bait, "souls": souls, "owner_souls": owner_souls, "aqua_lv": aqua_lv, "aqua": aqua, "aqua_idle": {"rate": aqua_rate(), "seconds": AQUARIUM_OFFLINE_HOURS*3600}, "dex": DEX, "personal_dex": personal_dex.serialize(), "catch_counts": catch_counts, "catch_legacy": catch_legacy, "world_time": environment.day_seconds, "time": Time.get_unix_time_from_system()})
 	if not ok and not save_warning:
 		save_warning=true;tip_txt="저장 실패 · 저장 공간을 확인해 주세요";tip_t=8.0
 	elif ok: save_warning=false
@@ -3135,6 +3139,13 @@ func aqua_rate() -> float:
 		else: r+=float(f.price)/300.0*PetEffects.income_mul(pet_hut,int(f.get("star",0)))
 	for value in owners.values(): r+=float(value)/300.0
 	return r * V.multiplier(self) * 0.3 # 수족관은 부가 수입(전체의 30~40%): 원래 0.75의 40%
+
+## 게임을 꺼 두거나 내려 둔 동안의 수족관 수입. 홈 화면 위젯도 같은 식으로 쌓인 금액을 보여준다
+func idle_income(away: float) -> bool:
+	var earn: = int(aqua_rate() * clampf(away,0.0,AQUARIUM_OFFLINE_HOURS*3600.0) / 60.0)
+	if earn <= 0: return false
+	gold += earn;tip_txt = "쉬는 동안 수족관에서 %d 비늘을 벌었어요!" % earn;tip_t = 5.0
+	return true
 
 func _load_game() -> void :
 	var d: Dictionary = preload("res://addons/reservoir/save_store.gd").read("user://save.json")
@@ -3201,10 +3212,7 @@ func _load_game() -> void :
 	var away: = clampf(Time.get_unix_time_from_system() - float(d.get("time", 0)), 0, 8 * 3600)
 	FACILITIES.refill_reserve(self)
 	pond_stock = minf(pond_max(), pond_stock + pond_recovery() * away / 3600.0)
-	var income_away:float=minf(away,AQUARIUM_OFFLINE_HOURS*3600.0)
-	var earn: = int(aqua_rate() * income_away / 60.0)
-	if earn > 0 and d.has("time"):
-		gold += earn;tip_txt = "쉬는 동안 수족관에서 %d 비늘을 벌었어요!" % earn;tip_t = 5.0
+	if d.has("time"): idle_income(away)
 	if returned_owners>0:
 		tip_txt="중복 주인 %d마리를 보관통으로 돌려보냈어요 · 종류별 1마리 전시"%returned_owners;tip_t=8.0
 	progress_loaded = true

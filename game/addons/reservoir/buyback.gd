@@ -26,15 +26,22 @@ func find(id: int) -> Dictionary:
 	return {}
 func price(entry: Dictionary) -> int:
 	return ceili(int(entry.get("sold_price",0))*1.2)
-func can_receive(m, entry: Dictionary) -> bool:
-	return not entry.is_empty() and (float(entry.fish.get("w",0))<=m.bag_cap()-m.bag_weight() or not m.bag_shoulder())
+# 들 수 있는 양 = 보관통 무게 + 어깨 한 마리. 제일 무거운 한 마리를 어깨에 멨을 때 나머지가 보관통에 들어가면 산다
+func too_heavy(m, entry: Dictionary) -> bool:
+	var top: float=float(entry.fish.get("w",0));var sum: float=top+m.bag_weight()
+	for f in m.bag: top=maxf(top,float(f.w))
+	return sum-top>m.bag_cap()+0.00001
 func purchase(m, id: int) -> bool:
 	var entry:=find(id)
-	if entry.is_empty() or not can_receive(m,entry) or m.gold<price(entry): return false
+	if entry.is_empty() or too_heavy(m,entry) or m.gold<price(entry): return false
 	var before:Dictionary=serialize();var old_bag:Array=m.bag.duplicate(true);var old_gold:int=m.gold
 	var fish: Dictionary=entry.fish.duplicate(true)
-	fish.shoulder=float(fish.get("w",0))>m.bag_cap()-m.bag_weight()
 	m.gold-=price(entry);m.bag.append(fish);entries.erase(entry)
+	var top: Dictionary=fish
+	for f in m.bag:
+		f.shoulder=false
+		if float(f.w)>float(top.w): top=f
+	top.shoulder=m.bag_weight()>m.bag_cap()+0.00001
 	if not m._save_game():
 		restore(before);m.bag=old_bag;m.gold=old_gold;return false
 	return true

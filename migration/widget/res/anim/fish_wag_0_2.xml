@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<translate xmlns:android="http://schemas.android.com/apk/res/android" android:fromYDelta="0.9022%p" android:toYDelta="0.9122%p" android:interpolator="@interpolator/fish_wag_2" android:duration="5027" android:repeatCount="infinite" android:repeatMode="restart"/>

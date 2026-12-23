@@ -2,6 +2,7 @@ extends RefCounted
 const TANK = preload("res://art/aquarium/tank_cozy.png")
 const PLANTS = preload("res://art/aquarium/tank_plants.png")
 const RS = preload("res://addons/reservoir/shop_restyle.gd")
+const SWIM = preload("res://addons/reservoir/fish_swim.gd")
 # 수조 그림(244x256)을 세 기둥(왼 선반·물·오른 선반)으로 나눠 화면 높이에 맞춘다. 늘리지 않고
 # 0=고정 구간, 1=민무늬 구간(줄을 복제·생략해 길이를 맞춤), 2=높이가 모자라면 빼는 장식 구간.
 const COLS = [[0, 36, [[0, 32, 0], [32, 98, 2], [98, 103, 1], [103, 166, 0], [166, 176, 1], [176, 256, 0]]],
@@ -97,8 +98,9 @@ func _button(v, m, r: Rect2, label: String, action: String, enabled: bool = true
 	m._ui_style_box(m.sb_btn, r)
 	m._text(label, r.position + Vector2(r.size.x / 2, 18), 10, Color("513b29") if enabled else Color("817767"), true, r.size.x - 6)
 	if enabled or (action == "aexpand" and m.FACILITIES.unlocked(m,"aexpand")): v.rects.rows.append([r, action])
-func _fish(m, f: Dictionary, box: Rect2, flip: bool = false) -> void :
+func _fish(m, f: Dictionary, box: Rect2, left: bool = false, turn: float = 1.0, wag: float = 5.0) -> void :
 	var sp = int(f.sp)
+	var flip: bool = left != (sp == 22 or sp >= 40)   # 이 종들은 원본 그림이 왼쪽을 본다
 	var tx: Texture2D = m.fish_tex[sp]
 	var src: Rect2 = Rect2(m.fish_used[sp])
 	if flip:
@@ -107,11 +109,12 @@ func _fish(m, f: Dictionary, box: Rect2, flip: bool = false) -> void :
 			mirrors[sp] = [ImageTexture.create_from_image(image), Rect2(tx.get_width() - src.end.x, src.position.y, src.size.x, src.size.y)]
 		tx = mirrors[sp][0];src = mirrors[sp][1]
 	var sz = src.size * minf(box.size.x / src.size.x, box.size.y / src.size.y)
+	sz.x *= turn   # 몸을 도는 동안 폭이 좁아졌다 펴진다
 	var dest = Rect2(box.get_center() - sz / 2, sz)
 
 	for i in 6:
 		var d = Rect2(dest.position + Vector2(dest.size.x * i / 6, 0), Vector2(dest.size.x / 6 + 0.12, dest.size.y))
-		d.position.y += sin(m.ui_clock * 5 + i * 0.55 + sp) * pow(float(i if flip else 5 - i) / 5, 2) * 0.8
+		d.position.y += sin(m.ui_clock * wag + i * 0.55 + sp) * pow(float(i if left else 5 - i) / 5, 2) * 0.8
 		m._ui_texture_rect_region(tx, d, Rect2(src.position + Vector2(src.size.x * i / 6, 0), Vector2(src.size.x / 6, src.size.y)))
 
 func _icon(m, name: String, r: Rect2) -> void:
@@ -184,20 +187,20 @@ func draw(v, m, r: Rect2, y: float) -> void:
 	if effects_enabled: _plants(m,room_bounds);_gadgets(m,room_bounds)
 	swim_bounds=Rect2(water.position+Vector2(6,6),water.size-Vector2(12,32))
 	fish_rects.clear()
-	var visible_index: int=0
+	var visible_index: int=0;var same: Dictionary={}   # same: 같은 성격이 몇 마리째인지
 	for i in m.aqua.size():
 		var f=m.aqua[i]
 		if f==null: continue
-		var phase: float=fposmod(m.ui_clock*(.018+(i%4)*.002)+i*.618034,2.0)
-		var travel: float=phase if phase<=1 else 2-phase
+		var style: int=SWIM.style_of(int(f.sp))
+		var nth: int=same.get(style,0);same[style]=nth+1
+		var pose: Vector3=SWIM.pose(style,nth%SWIM.VARIANTS,m.ui_clock+nth/SWIM.VARIANTS*7.3)
 		var lanes: int=mini(4,maxi(1,m.aqua_count()))
 		var fishw: float=clampf(20+sqrt(float(f.get("len",20)))*2,24,minf(38,20+64/sqrt(maxi(1,m.aqua_count()))))
 		var fishh: float=minf(16,swim_bounds.size.y/lanes-2)
-		var lane: float=(visible_index%lanes+.5)/lanes
-		var center:=Vector2(swim_bounds.position.x+fishw/2+travel*(swim_bounds.size.x-fishw),swim_bounds.position.y+lane*swim_bounds.size.y)
-		center.y+=sin(m.ui_clock*.4+i)*minf(2,(swim_bounds.size.y/lanes-fishh)/2)
-		var box:=Rect2((center-Vector2(fishw,fishh)/2).round(),Vector2(fishw,fishh))
-		_fish(m,f,box,phase>1)
+		var room:=swim_bounds.size-Vector2(fishw,fishh)
+		var top: float=clampf(SWIM.lane(style,visible_index)*room.y+pose.y*swim_bounds.size.y,0,room.y)
+		var box:=Rect2((swim_bounds.position+Vector2(pose.x*room.x,top)).round(),Vector2(fishw,fishh))
+		_fish(m,f,box,pose.z<0,maxf(.08,absf(pose.z)),SWIM.WAG[style])
 		fish_rects.append([box,i])
 		if i==v.aqua_selected:
 			m._ui_rect(Rect2(box.position-Vector2(1,2),Vector2(4,1)),Color("ffdf8d"))
