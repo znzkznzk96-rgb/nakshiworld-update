@@ -26,14 +26,15 @@ func find(id: int) -> Dictionary:
 	return {}
 func price(entry: Dictionary) -> int:
 	return ceili(int(entry.get("sold_price",0))*1.2)
-func can_receive(m, entry: Dictionary) -> bool:
-	return not entry.is_empty() and (float(entry.fish.get("w",0))<=m.bag_cap()-m.bag_weight() or not m.bag_shoulder())
 func purchase(m, id: int) -> bool:
 	var entry:=find(id)
-	if entry.is_empty() or not can_receive(m,entry) or m.gold<price(entry): return false
+	if entry.is_empty() or m.gold<price(entry): return false
 	var before:Dictionary=serialize();var old_bag:Array=m.bag.duplicate(true);var old_gold:int=m.gold
 	var fish: Dictionary=entry.fish.duplicate(true)
-	fish.shoulder=float(fish.get("w",0))>m.bag_cap()-m.bag_weight()
+	# 되사기는 무게로 막지 않는다. 보관통에 안 들어가는 것만 어깨에 메고, 이미 멘 물고기 무게는 보관통 무게로 치지 않는다
+	var inside:=0.0
+	for f in m.bag: inside+=0.0 if f.get("shoulder",false) else float(f.w)
+	fish.shoulder=float(fish.get("w",0))>m.bag_cap()-inside
 	m.gold-=price(entry);m.bag.append(fish);entries.erase(entry)
 	if not m._save_game():
 		restore(before);m.bag=old_bag;m.gold=old_gold;return false

@@ -106,10 +106,12 @@ func confirm(v, m) -> bool:
 	pending = {}; var before: = balance(m, q)
 	if str(q.action).begins_with("buyback:"):
 		if not m.buyback.purchase(m,int(q.target)):
-			report(m,"보관통과 어깨 공간을 확인해 주세요.");return false
+			report(m,"저장하지 못했어요. 다시 시도해 주세요.");return false
 	else: v._act(m, q.action)
 	if before - balance(m, q) != int(q.price): return false
-	report(m,"구매 완료 · −%d %s"%[int(q.price),"진주" if q.currency=="pearl" else "비늘"],-int(q.price),str(q.currency));notice_icon=q.icon
+	var done: String="구매 완료 · −%d %s"%[int(q.price),"진주" if q.currency=="pearl" else "비늘"]
+	if str(q.action).begins_with("buyback:") and m.bag.back().shoulder: done="구매 완료 · 너무 커서 어깨에 멨어요"
+	report(m,done,-int(q.price),str(q.currency));notice_icon=q.icon
 	return true
 func press(v, m, p: Vector2) -> void :
 	for item in rects.get("quantities",[]):

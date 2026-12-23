@@ -87,6 +87,17 @@ func run() -> void:
 	m.buyback.scroll=m.buyback.max_scroll();m.text_items=[];m.ui_commands=[];m.V.draw_shop(m,660)
 	var oldest_id: int=m.buyback.entries.back().id
 	check(m.V.rects.rows.any(func(row):return row[1]=="buyback:%d"%oldest_id),"oldest tenth item reachable by scrolling")
+	# 큰 물고기를 되사도 나머지를 계속 되살 수 있고, 보관통에 들어가는 물고기는 어깨로 치지 않는다.
+	var old_lv: int=m.bag_lv;m.bag_lv=13;m.buyback.restore({});m.bag=[];m.gold=100000
+	for w in [3.0,120.0,200.0,4.0,1.0]:
+		var big:=fish(1,100);big.w=w;m.buyback.remember(big)
+	for w in [1.0,120.0,200.0,4.0,3.0]:
+		for entry in m.buyback.entries.duplicate(): if entry.fish.w==w: c.request(m.V,m,"buyback:%d"%int(entry.id))
+		check(c.confirm(m.V,m),"repurchase %skg is never blocked by weight"%w)
+	check(m.bag.size()==5 and m.buyback.entries.is_empty(),"all five specimens returned")
+	check(m.bag.map(func(f):return f.shoulder)==[false,true,true,false,false],"only fish that do not fit go on the shoulder")
+	m.bag=m.bag.filter(func(f):return f.w<100);check(not m.bag_shoulder(),"selling the giants frees fishing again")
+	m.bag_lv=old_lv
 	# Backward-compatible saves initialize empty new fields, keeping original money and bag.
 	p.restore({"owner_gauge":[44]});m.buyback.restore({})
 	check(p.owner_gauge[0]==44 and not p.bundle_done(0,1) and m.buyback.entries.is_empty(),"old save initializes new fields without invented history")
