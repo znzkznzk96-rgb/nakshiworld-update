@@ -163,3 +163,7 @@ def sprites(out,lands=None):
     """형광등이 물에 비친 자리(빨강=세기, 초록=물). 게임의 LampGlow가 일렁이게 그린다"""
     import common
     s=Scene(HZ,WL,W,H);cubicles(s.g,1);afloat(s.g);front(s.g,1);free=(s.g.Z<-9e5);yy,xx=np.mgrid[0:437,0:414];x,y=(xx+390)*W/804.,(yy+680)*H/1956.;wt=free[np.clip((y*S).astype(int),0,free.shape[0]-1),np.clip((x*S).astype(int),0,free.shape[1]-1)]&(y>=HZ)&(y<WL);v=sum(np.exp(-((x-a-w/2)/(w*.31))**2) for a,_,w in LAMPS[:2]);g=np.zeros((437,414,3),np.float32);g[...,0]=np.clip(v,0,1)*(.45+.55*sm(HZ,WL,y))*wt;g[...,1]=wt;common.png(g,out+'/4_glow.png')
+    # 문 앞과 책상 뒤에 선 그림자: 앞에 놓인 책상·스탠드·화분에 가려지는 곳을 미리 지운다. at=연출 칸(왼쪽 위), z=그림자가 선 깊이
+    s=Scene(HZ,WL,W,H);room(s.g,1);cubicles(s.g,1);front(s.g,1);Z=np.maximum(s.g.Z,np.where(s.g.Y>HZ+6,1e6,-1e9));a=np.asarray(common.Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'figure.png')).convert('RGBA'))
+    for key,at,z in (('door',(110.25,270.),100.),('room',(206.25,271.5),18.)):
+        j,i=np.mgrid[0:104,0:43];o=a[np.minimum(((j+.5)*.75).astype(int),77),np.minimum(((i+.5)*.75).astype(int),31)].copy();o[Z[((at[1]*2+(j+.5)*1.5)*S).astype(int),((at[0]*2+(i+.5)*1.5)*S).astype(int)]>z]=0;common.png(o,'%s/fx_figure_%s.png'%(out,key))

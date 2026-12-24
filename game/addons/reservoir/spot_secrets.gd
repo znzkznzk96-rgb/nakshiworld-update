@@ -14,11 +14,11 @@ const EVENTS := {
 	5: {"space_whale": 30.0, "ufo": 12.0, "whale": 6.0},
 	6: {"room": 9.0, "door_figure": 7.0},
 }
-const FRAMES := {"whale": 10, "whale_swim": 10, "monster": 8, "catfish": 8, "tentacle": 10, "eye": 6, "eye_fire": 6, "eel": 10, "space_whale": 10, "ufo": 3, "carp": 6, "figure_0": 1, "figure_1": 1, "figure_2": 1, "giant_0": 5, "giant_1": 5, "giant_2": 5, "giant_3": 5}
+const FRAMES := {"whale": 10, "whale_swim": 10, "monster": 8, "catfish": 8, "tentacle": 10, "eye": 6, "eye_fire": 6, "eel": 10, "space_whale": 10, "ufo": 3, "carp": 6, "figure_1": 1, "figure_door": 1, "figure_room": 1, "giant_0": 5, "giant_1": 5, "giant_2": 5, "giant_3": 5}
 const BREACH := {2: Vector2(196, 308), 3: Vector2(196, 304), 5: Vector2(204, 388)}   # 고래가 뛰어오르는 자리
 const PANES := [Rect2(150, 213, 46, 35), Rect2(200, 213, 47, 35), Rect2(251, 213, 59, 35), Rect2(150, 252, 46, 54), Rect2(200, 252, 47, 54), Rect2(251, 252, 59, 54)]   # 사무실 창유리
 const METEOR_SKY := {0: Rect2(150, 34, 190, 62), 1: Rect2(120, 40, 230, 120), 2: Rect2(170, 40, 200, 150)}   # 별똥별이 나타나는 하늘
-const COARSE := ["eye_fire", "figure_0", "figure_1", "figure_2"]   # 백룸 그림과 같은 굵은 도트. 나머지는 낚시터 배경처럼 한 칸이 0.75칸이다
+const COARSE := ["eye_fire", "figure_1"]   # 백룸 그림과 같은 굵은 도트. 나머지는 낚시터 배경처럼 한 칸이 0.75칸이다
 const DEEP_TINT := [Color("9cb4dc"), Color("8cc4e8"), Color("a88cc8"), Color("6c90c8")]
 class Canvas extends Node2D:
 	var secrets: RefCounted
@@ -215,8 +215,8 @@ func _figure(c: Canvas) -> void:   # 불이 깜박일 때마다 문밖에 있던
 	if t > 0.7 and t < 3.0:   # 문 유리에 비친 눈
 		dot(c, 119.0, 251.0, 15.0, 21.0, Color(0.02, 0.03, 0.05, 0.88))
 		if fposmod(t, 1.7) > 0.12: dot(c, 122.0, 258.0, 2.0, 2.0, Color("fff6d8"));dot(c, 128.0, 258.0, 2.0, 2.0, Color("fff6d8"))
-	elif t > 3.35 and t < 5.2: stamp(c, "figure_2", 0, Vector2(110, 270))
-	elif t > 5.6 and t < 6.9: stamp(c, "figure_2", 0, Vector2(206, 262), Color.WHITE, false, 327.0)
+	elif t > 3.35 and t < 5.2: stamp(c, "figure_door", 0, Vector2(110.25, 270))   # 자리와 가려진 곳은 office.py의 sprites()와 맞물린다
+	elif t > 5.6 and t < 6.9: stamp(c, "figure_room", 0, Vector2(206.25, 271.5))
 	if _flicker(c, spans, Rect2(0, 0, 310, 431)): _sound(0, 0.0, "creak", -10.0, 0.7)
 func _window_whale(c: Canvas) -> void:   # 창밖으로 고래가 지나가며 안을 들여다본다
 	var k := t / 20.0;var x := (-60.0 + 400.0 * k) if not flip else (340.0 - 400.0 * k)
