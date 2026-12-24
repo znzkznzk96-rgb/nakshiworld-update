@@ -51,7 +51,7 @@ func add_over(parent: Node, z: int) -> void:
 	over = _canvas(parent, "SecretsOver", false);over.z_index = z
 func follow(land: Sprite2D) -> void:
 	var spread := Transform2D(0.0, Times.unit(land, spot), 0.0, land.position)
-	for c in canvases(): c.transform = spread if c == over else c.get_parent().transform.affine_inverse() * spread
+	for c in canvases(): c.transform = (Transform2D(0.0, Vector2(-game.ox, 0.0)) if c == over else c.get_parent().transform.affine_inverse()) * spread
 func busy() -> bool: return str(game.S.get("phase", "")) in ["hook", "pre", "fight", "catch"]
 func play(which: String) -> void:
 	now = which;last = which;t = 0.0;played = 0;flip = rng.randf() < 0.5;calm = 1.0;_redraw()

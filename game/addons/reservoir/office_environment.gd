@@ -48,7 +48,7 @@ func layout(m)->void:
 	var scale:float=fit(view).size.x/SOURCE.x
 	map_rect=fit(view)
 	plate.position=map_rect.position;plate.scale=Vector2.ONE*scale;Times.place(land,map_rect,view);sea_surface.fit(land,4)
-	dark.position=Vector2.ZERO;dark.size=view
+	dark.position=Vector2(-m.ox,0);dark.size=view
 func update_atmosphere(h:float)->void:
 	Times.apply(land,h);lamp_mat.set_shader_parameter("glow_color",Times.pick(h,[Color("e8f6e4"),Color(1.0,0.88,0.42),Color("ffb060"),Color("ffe08c")]))
 func set_visible(value:bool)->void:
