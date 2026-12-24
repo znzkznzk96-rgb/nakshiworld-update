@@ -24,7 +24,7 @@ func _draw()->void:
 		var positions:Array=[Vector2(-120,74),Vector2(155,203),Vector2(322,320),Vector2(-142,356)]
 		for i in ([0,1] if kind=="clouds" else [2,3]):
 			var p:Vector2=(positions[i]+Vector2(sin(t*.028+i*1.7)*22,sin(t*.05+i)*2)).round()
-			draw_texture_rect(banks[i],Rect2(p,banks[i].get_size()*2.0),false,Color(1,1,1,[.96,.94,.90,.80][i]))
+			draw_texture_rect(banks[i],Rect2(p,banks[i].get_size()*1.5),false,Color(1,1,1,[.96,.94,.90,.80][i]))
 	elif kind=="reflection":
 		# Distant sunset and its broken perspective reflection stop at the waterline.
 		var glint:Color=environment.Times.pick(environment.hour,[Color(1,.80,.72),Color(1,.96,1),Color(1,.66,.36),Color(.80,.42,1)])

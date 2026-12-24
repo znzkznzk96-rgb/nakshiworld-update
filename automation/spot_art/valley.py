@@ -1,72 +1,86 @@
-# 2번 거꾸로 폭포 계곡: 호수 물이 하늘에 뜬 섬으로 거꾸로 솟는다. 왼쪽은 절벽에 매단 나무 발판과 굽은 소나무
-import sys
-from flat import *
-W,H,WL,DECK=297,766,337,299
-SKY=[[(0,'23336a'),(.35,'5b5fa6'),(.62,'b98fb8'),(.82,'f6b8a4'),(1,'ffe0bc')],[(0,'0a5cf0'),(.45,'1f98ff'),(.8,'6cd0ff'),(1,'bff0ff')],[(0,'33246e'),(.3,'74307e'),(.55,'d0526c'),(.76,'ff8d50'),(1,'ffd98a')],[(0,'061032'),(.4,'0b2358'),(.75,'174282'),(1,'2f70b4')]]
-DEEP=[[(0,'6fa0b8'),(.1,'4f86a8'),(.4,'35668f'),(.75,'264b74'),(1,'1c385e')],[(0,'1fc0cc'),(.1,'0ba2c4'),(.4,'0582b6'),(.75,'05649c'),(1,'064c80')],[(0,'b07a92'),(.1,'855e8c'),(.4,'574480'),(.75,'3b3268'),(1,'28244e')],[(0,'1f6a92'),(.1,'165578'),(.4,'0e3c62'),(.75,'0a2a4a'),(1,'071e38')]]
-FT=[('5a68a8','ffd0b4',.95,.8),('ffffff','fdfff0',1.04,1.06),('6a4690','ffa25c',1.03,.95),('27508a','6fa8dc',.68,.75)];NT=[('5e68a4','ffdcb8',.94,.86),('ffffff','fffff0',1.04,1.04),('5f4488','ffb468',1.02,1.05),('30508e','86b4e4',.70,.75)]
-FALL=(203,219)
-def main(out):
-    B=Layer(W,H,1)
-    for x,t,w,i in((40,196,52,1),(98,170,44,2),(150,214,40,3),(262,178,56,4),(300,206,40,5),(120,232,36,6),(236,238,34,7)):B.karst(x,t,WL,w,['2f6fb4','4a8cc8','6aa8d8','8cc4e6','b4def2','dcf4fa'],i,True,['2f7a94','3f94a0','5cb0a4','84ccaa','b4e4b4','dcf8cc'])
-    M=Layer(W,H,2);M.karst(276,232,WL,46,['1c4668','2c6484','44829a','68a2ac','98c4bc','cce4d0'],11);M.karst(172,276,WL,30,['1c4668','2c6484','44829a','68a2ac','98c4bc','cce4d0'],12)
-    # 하늘 섬과 사당
-    M.island(212,146,92,34,'rock',5);M.foliage(180,136,9,6,'leaf',3,7,(4,7));M.foliage(247,137,8,5,'leaf',9,6,(4,6));M.pine_tree([(192,142),(196,128),(190,116),(198,106)],[3,2.4,2,1.3],[(188,112,7,2),(201,105,8,3),(200,121,6,2)],seed=4)
-    x,y=222,142;b=M.rect(x-15,y-2,x+16,y+2);M.put(b,hx('b8c0c8'));M.outline(b)
-    for d in(-11,-4,4,11):M.put(M.rect(x+d-1,y-15,x+d+1,y-2),hx('d0482c'));M.put(M.rect(x+d-1,y-15,x+d,y-2),hx('f27a3c'))
-    q=M.rect(x-9,y-13,x+10,y-2);M.put(q&(M.X>x-3)&(M.X<x+4),hx('3a1c14'));M.put(q&((M.X<x-5)|(M.X>x+5)),hx('f0e0b8'))
-    rf=M.poly([(x-22,y-14),(x-17,y-19),(x-8,y-26),(x+9,y-26),(x+18,y-19),(x+23,y-14)]);M.put(rf,hx('2c6a60'));M.put(rf&(M.X%4==0),hx('1c4a48'));M.put(rf&(M.Y<=y-25),hx('9ad8b0'));M.put(rf&(M.Y>=y-15),hx('58a088'));M.outline(rf);M.put(M.rect(x-1,y-30,x+2,y-26),hx('ffd23a'))
-    M.island(120,96,34,13,'rock',8);M.tuft(114,90,5,'leaf',3);M.tuft(123,89,6,'leaf',5);M.island(262,92,26,11,'rock',9);M.tuft(262,86,5,'leaf',7)
-    # 거꾸로 솟는 물기둥
-    f=M.rect(FALL[0],170,FALL[1],WL);v=((np.sin(M.X*2.3)*43758.5)%1);k=((M.Y+(v*40).astype(int))%23)/23;c=np.array([hx(q) for q in('3cb4e0','7cd8f4','b8f0ff','ffffff')]);e=(M.X<FALL[0]+2)|(M.X>=FALL[1]-2);ix=np.where(e,1,np.where(k<.18,3,np.where(k<.45,2,np.where(v>.7,2,1))));ix=np.where((v<.2)&~e,0,ix);M.put(f,c[ix])
-    r=np.random.default_rng(4)
-    for i in range(46):x_=r.normal(211,11);y_=170+r.random()**2*60 if i%2 else r.uniform(300,WL);M.put(M.rect(int(x_),int(y_),int(x_)+1,int(y_)+int(r.integers(1,4))),hx('dcfaff'))
-    # 앞 절벽, 굽은 소나무, 매단 발판
-    N=Layer(W,H,3);cl=N.poly([(-2,-2),(66,-2),(74,18),(70,40),(58,56),(50,84),(56,112),(48,140),(36,168),(40,196),(34,226),(40,252),(34,276),(46,DECK),(60,DECK+16),(52,DECK+30),(58,WL),(-2,WL)]);N.stones(cl,'rock',(19,15),6)
-    N.pine_tree([(44,150),(60,146),(74,132),(92,128),(106,112),(124,108)],[7,6,5,4,3,1.6],[(70,120,14,5),(96,114,15,6),(124,102,14,5),(110,126,10,4),(84,138,10,3)],seed=12)
-    N.moss(cl,'moss',(6,20),.92,7)
-    for y0,x0,x1 in((60,40,62),(118,20,56),(200,8,40),(256,6,40)):N.moss(N.rect(x0,y0,x1,y0+18)&cl,'moss',(5,16),1.,y0,rows=(y0,y0+1))
-    for i,(x,y,q) in enumerate(((12,62,8),(30,58,6),(60,20,8),(14,120,9),(36,116,7),(12,204,8),(30,200,6),(10,262,8),(30,256,6),(50,96,5),(8,30,8))):N.tuft(x,y,q,'moss',i+20)
-    N.vines(4,60,74,(14,34),seed=5,gap=9);N.vines(8,40,212,(8,26),seed=7,gap=9)
-    for x,y in((24,54),(18,116),(40,196),(22,256),(56,14)):N.dots([(x-1,y),(x+1,y),(x,y-1),(x,y+1)],'ffffff');N.dots([(x,y)],'ffd23a')
-    # 발판: 대나무 난간과 밧줄
-    for a,b in((58,DECK+36),(96,DECK+30),(126,DECK+22)):N.line_(a,DECK+8,a-26,b,hx('6b3418'),3)
-    N.planks(20,DECK,140,DECK+5,'plank',h=5,seed=4,nails=False)
-    for i in range(20,140,12):N.planks(i,DECK+4,min(140,i+12),DECK+11,'plank',h=7,seed=i)
-    for x in(36,132):N.post(x,DECK-17,DECK+14,6,'wood',seed=x,rope=DECK-11)
-    for q in(0,1):N.line_(41,DECK-13+q*6,132,DECK-13+q*6,hx('e8d6a0'),1,4);N.line_(41,DECK-12+q*6,132,DECK-12+q*6,hx('8a6a34'),1,4)
-    N.lantern(134,DECK-34+8,8,'ffb04a');N.line_(119,DECK-40,136,DECK-34,INK,2) if 0 else None
-    N.post(131,DECK-40,DECK-16,4,'wood',seed=9,cap=True);N.lantern(142,DECK-36,3,'ffd86a');N.line_(133,DECK-39,143,DECK-39,hx('3a1c14'),2)
-    N.grass(-2,34,DECK,'grass',(2,6),3,.7)
-    # 물속: 이끼 낀 돌과 쓰러진 석등
-    G=Layer(W,H,4)
-    wl=G.poly([(-2,WL),(40,WL),(30,WL+26),(34,WL+58),(18,WL+92),(22,WL+130),(12,WL+170),(26,WL+178),(24,WL+206),(14,WL+236),(20,WL+262),(36,WL+274),(38,WL+300),(28,WL+330),(56,WL+352),(70,WL+390),(110,H),(-2,H)]);wr=G.poly([(299,WL+96),(286,WL+110),(290,WL+150),(278,WL+186),(282,WL+214),(270,WL+226),(268,WL+252),(280,WL+276),(262,WL+306),(250,WL+350),(216,WL+392),(190,H),(299,H)])
-    G.stones(wl|wr,'rock',(20,16),8);G.moss(wl|wr,'moss',(3,9),.85,4);G.vines(6,30,WL+178,(10,24),seed=3,gap=8);G.vines(272,290,WL+226,(8,20),seed=6,gap=8)
-    for i,(x,y,rx,ry) in enumerate(((120,H-22,30,20),(176,H-14,34,18))):G.boulder(x,y,rx,ry,'rock',i+30)
-    G.on&=~(G.Y<WL+4);land=B.on|M.on|N.on;R_=np.arange(H)[:,None]*np.ones((1,W));C=np.ones((H,1))*np.arange(W)[None];sky=(R_<WL)&~land
-    fog=smooth(170,WL,R_)
-    S=dict(i=1,W=W,H=H,WL=WL,sky=sky,sky_h=310,SKY=SKY,DEEP=DEEP,LINE=['ffeede','b8fff4','ffe0ac','8fd4f4'])
-    def light(t,f,L,c):
-        if t==DAY:return f
-        d=np.hypot((c['C']-142)/62,(c['R']-DECK+26)/46);k=np.floor(np.clip((1.12-d)*3.2,0,3)+c['bay']*.8)/3*(.45,0,.7,.95)[t];return mix(f,tone(N.rgb,'a8683a','ffdc98',1.08,1.05),np.clip(k,0,1)[...,None])
-    def water_glow(t,f,L,c):   # 물기둥은 어두울수록 스스로 빛난다
-        if t==NIGHT:m=(c['C']>=FALL[0])&(c['C']<FALL[1])&(c['R']>=172);f[m]=mix(f,hx('8ff0ff'),.35)[m]
-        if t in(DUSK,NIGHT):
-            m=(c['C']>219)&(c['C']<226)&(c['R']>128)&(c['R']<140);f[m]=hx('ffc860')
-        return f
-    top=lambda a:a*(R_<WL)
-    S['land']=[dict(rgb=B.rgb,m=B.on&~M.on&~N.on&(R_<WL),tone=FT,fog=.35+.65*fog,fogcol=['eeb0a6','9fe6ff','f58a5c','2a68aa'],fogk=(.70,.42,.62,.60)),dict(rgb=M.rgb,m=M.on&~N.on&(R_<WL),tone=NT,fog=fog*.8,fogcol=['f0c0b0','b4ecff','f79a68','3a78b4'],fogk=(.34,.18,.28,.30),light=water_glow),dict(rgb=N.rgb,m=N.on&(R_<WL),tone=NT,light=light)]
-    S['floor']=dict(rgb=G.rgb,m=G.on,tone=[('5a78a8','b8c8d0',.8,.7),('c8f4ff','f8fff0',.96,1.),('5a4688','c890a0',.78,.8),('245080','70b0d8',.60,.7)],drop=0,clear=720,span=260,k=.70,k0=.16)
-    def on_sky(t,rgb,c):
-        m=c['R']<WL
-        if t==NIGHT:stars(rgb,m,230,31)
-        if t==DAWN:stars(rgb,c['R']<90,40,32,fade=.55);glow(rgb,m,196,250,110,84,'fff4cc',6)
-        if t==DUSK:glow(rgb,m,196,256,122,104,'fff0a4',7)
-        cc=[('ffe6d8','e0a6b8','a886b4'),('ffffff','e6f8ff','b4e2fb'),('ffd890','f08a5c','a34a78'),('5c84bc','35588e','214078')][t]
-        for i,(x,y,w,h) in enumerate(((150,186,52,7),(268,160,40,5),(76,158,36,5))):cloud(rgb,m,x,y,w,h,cc,60+i,.92)
-    S['on_sky']=on_sky
-    def post(t,rgb,c):
-        k=smooth(WL-50,WL-2,c['R'])*(c['R']<WL)*~N.on;g=np.exp(-((c['C']-211)/34)**2)*.5+.5;rgb[:]=fogged(rgb,('ffe6d2','e4fcff','ffc48a','5aa0d0')[t],k*.62*g,5)
-    S['post']=post
-    return compose(S,out)
-if __name__=='__main__':sheet(main(sys.argv[1]),sys.argv[1]+'/1.png')
+# 2번 거꾸로 폭포 계곡: 호수 물이 하늘에 뜬 섬으로 거꾸로 솟는다. 왼쪽은 이끼 낀 절벽과 돌계단, 굽은 소나무
+from crag import *
+from scene import *
+W,H,WL,DECK=594,1532,674,598
+ZF=1000.
+FX=422   # 물기둥 한가운데
+FAR=('2a6a5c','5c9a58','a8c860');MID=('24603c','4f8c34','a4c246')
+def back(g):
+    R=np.random.default_rng(2)
+    for x,h,w,f,z in ((112,330,60,.70,-960),(560,372,64,.68,-950),(500,300,50,.66,-940),(246,392,62,.62,-930),(330,300,56,.60,-920),(170,262,54,.58,-910),(372,212,60,.54,-900)):karst(g,x,WL+2,w,h,z,f,int(x),'a4b4c8','6478a0','d0c8c8',R.uniform(-.2,.2),FAR,.7)
+    for x,h,w,f,z in ((562,452,82,.34,-520),(196,352,74,.36,-510),(488,262,64,.30,-500),(316,236,58,.30,-490)):karst(g,x,WL+2,w,h,z,f,int(x)+1,'a8b0bc','54648a','dcc4a8',R.uniform(-.15,.15),FAR,1.)
+    karst(g,350,WL+2,56,132,-200,.14,91,'a0a6b0','4c5a7e','d8b898',.1,MID,1.2);karst(g,528,WL+2,70,176,-190,.12,92,'a0a6b0','4c5a7e','d8b898',-.1,MID,1.2)
+def shrine(g,x,y,z,on=None,fog=.05):pavilion(g,x,y,62,z,fog,on)
+def pavilion(*a,**k):
+    import reservoir;return reservoir.pavilion(*a,**k)
+def islands(g,on):
+    for x,y,w,d,f,s_ in ((246,196,52,28,.34,31),(548,214,58,32,.30,32),(300,252,30,18,.40,33)):isle(g,x,y,w,d,-420+s_,f,s_,FAR,vines=.5);tree(g,x-w*.12,y+1,w*.55,w*.44,s_,-400+s_,FAR,fog=f);conifer(g,x+w*.22,y+1,w*.5,w*.24,s_+5,-399+s_,FAR,fog=f)
+    x,y=FX+2,292;isle(g,x,y,196,72,0,.06,7,MID);R=np.random.default_rng(3)
+    for a,h,w,k in ((-84,30,26,0),(-68,42,34,0),(-50,50,22,1),(84,34,28,0),(70,46,22,1),(-36,26,20,0),(92,20,16,0)):(conifer if k else tree)(g,x+a,y+3,h,w,int(a+200),6+R.uniform(0,3),MID,fog=.07)
+    bark(g,[(x-58,y+4,4.4),(x-52,y-22,3.6),(x-62,y-44,3),(x-48,y-62,2.2)],14,41,fog=.06,scale=.6,line=.5);pads(g,[(x-66,y-46,17,6.5,0),(x-46,y-62,19,7,1),(x-34,y-46,12,5,2),(x-74,y-30,10,4.5,1.4)],42,18,('174a40','317446','8cb050'),(2.,.7),.06)
+    shrine(g,x+20,y+2,16,on);skirt(g,x-12,x+54,y+3.4,17,55,.06,MID,'ff9ab8',.8);stone_lantern(g,x-22,y+4,.82,20,8,on,.05);stone_lantern(g,x+62,y+4,.82,20,9,on,.05)
+    for i,(a,b,q) in enumerate(((x-128,y+52,20),(x+122,y+70,24),(x-104,y+112,14),(x+92,y+126,12),(x-46,y+104,10),(x+54,y+96,9))):isle(g,a,b,q,q*.62,4,.08,60+i,MID,vines=.4)
+    rope_bridge(g,(x+94,y+1),(x+126,y-26),6,2,.10);isle(g,x+148,y-26,54,30,-6,.12,71,MID);conifer(g,x+142,y-24,30,15,72,0,MID,fog=.12);tree(g,x+158,y-24,24,20,73,0,MID,fog=.12)
+def column(g):
+    """거꾸로 솟는 물기둥"""
+    r=g.box(FX-30,330,FX+30,WL+2);t=(r.Y-338)/(WL-338);hw=15.5+3.2*np.sin(r.Y*.035)+11*np.clip(t-.86,0,1)*7+9*np.clip(.05-t,0,1)*14;u=(r.X-FX-2.4*np.sin(r.Y*.022))/hw;sw=(u*1.6+r.Y*.030);st=fbm(sw*hw*.55,r.Y,2.3,46,5,3);k=fbm(r.X+sw*6,r.Y,3.2,20,6,3);A=mixc('4cc4ee','d8fbff',np.clip((st-.30)*2.3,0,1));A=np.where((k>.64)[...,None],C('ffffff'),A);A=np.where((np.abs(u)>.80)[...,None],mixc('8ce4fa','f4ffff',(k>.48)*1.),A);g.put(r.sub(np.abs(u)<1),A*.42,(u*.8,-.15,.75),2+np.sqrt(np.clip(1-u*u,0,1))*8,1,.05,emis=A*.62)
+    R=np.random.default_rng(9);n=230;y=np.r_[R.uniform(WL-40,WL,n//2),R.uniform(340,WL-20,n-n//2)];sp=np.where(np.arange(n)<n//2,34,21);x=FX+R.normal(0,1,n)*sp*.55;dabs(g,np.c_[x,y,R.uniform(.7,2.1,n),R.uniform(.6,1.4,n),R.uniform(0,6,n),np.zeros(n),np.full(n,-.4),np.ones(n),np.tile(C('eafcff'),(n,1)),np.full(n,3.),np.ones(n),np.full(n,.03),np.zeros(n),np.full(n,.4),np.full(n,.3)])
+    for i in range(26):   # 밑동의 물보라
+        a=FX+R.normal(0,22);cr=R.uniform(3,8);crown(g,[(a,WL-1-R.uniform(0,7),cr,11.)],i,2,('a8e4f8','dcf8ff','ffffff'),(1.8,1.6),.8,.04,0.,.5)
+def left(g,on):
+    CL=dict(alb='98a4c0',dark='3c4a70',warm='c8bcb4')
+    cliff(g,[(-10,-10),(182,-10),(196,30),(176,74),(160,110),(168,160),(142,206),(120,262),(112,330),(104,400),(96,470),(92,560),(98,WL+6),(-10,WL+6)],ZF-90,3,(34.,44.),moss=.34,rough=4.,**CL)
+    cliff(g,[(-10,190),(62,206),(84,260),(76,330),(86,400),(74,470),(82,540),(76,WL+6),(-10,WL+6)],ZF-52,9,(28.,36.),moss=.40,rough=4.,shade_=lambda X,Y:np.clip(1-.35*np.exp(-((Y-205)/26.)**2),0,1),**CL)
+    stairs(g,118,DECK-6,14,-6.4,-13.4,66,ZF-46,30,'a2a8b8')
+    cliff(g,[(-10,372),(34,392),(52,452),(44,520),(62,572),(54,WL+6),(-10,WL+6)],ZF-24,15,(24.,30.),moss=.46,rough=3.5,**CL)
+    for p,z,s_,rr in (([(60,8),(110,16),(160,26),(198,44)],-84,1,(5,10)),([(96,118),(130,112),(168,122)],-84,2,(4,8)),([(66,214),(110,206),(146,216)],-84,3,(5,9)),([(-6,196),(30,196),(64,208),(84,230)],-46,4,(5,10)),([(82,330),(104,326),(116,340)],-84,5,(4,7)),([(-6,380),(20,376),(44,394),(54,420)],-18,6,(6,10)),([(40,560),(58,572),(66,592)],-18,7,(5,8)),([(-6,500),(20,494),(44,506)],-18,8,(5,9))):drape(g,p,ZF+z,s_,rr,.62,long=1.3)
+    R=np.random.default_rng(7)
+    for x,y,n,z in ((150,30,22,-82),(170,40,30,-82),(186,46,18,-82),(118,118,16,-82),(144,120,24,-82),(120,214,20,-82),(136,216,12,-82),(74,232,18,-44),(48,212,14,-44),(100,342,14,-82)):vine(g,x,y,n,ZF+z,int(x+y))
+    # 굽은 소나무
+    bark(g,[(104,330,13),(134,318,11.5),(158,290,10),(186,276,8.6),(214,282,7.2),(244,268,5.6),(272,246,4),(292,244,2.4)],ZF-30,41,moss=.20,scale=1.1);bark(g,[(178,280,6),(190,254,4.6),(212,238,3.2),(228,236,2)],ZF-31,42,scale=.8);bark(g,[(150,300,5.4),(158,328,4),(178,344,2.8),(196,346,1.8)],ZF-29,43,scale=.8);bark(g,[(232,276,4),(250,292,2.8),(268,296,1.8)],ZF-28,44,scale=.7);bark(g,[(120,326,8),(108,352,5),(98,386,3)],ZF-31,45,scale=.8)
+    pads(g,[(150,268,28,9,-4),(196,246,34,11,0),(232,230,34,11,1),(274,236,36,11,3),(306,248,22,8,4),(186,338,24,8,3),(212,348,16,6,4),(268,290,25,8,4),(292,300,14,5,5),(170,300,17,6,5),(240,254,20,7,5)],24,ZF-26)
+    # 돌 발판
+    FR=DECK+10;cliff(g,[(-10,FR+6),(206,FR+6),(202,FR+34),(176,FR+52),(150,WL+6),(-10,WL+6)],ZF-8,21,(25.,20.),moss=.30,rough=2.5,**CL);slab_top(g,(-10,FR),(226,0),(16,-24),ZF-2,33,'a8aebc','767e98',(21.,10.),.30)
+    x=-10
+    for i,w in enumerate((38,46,40,50,42)):cliff(g,[(x,FR),(x+w-1.4,FR),(x+w-1.4,FR+17),(x,FR+17)],ZF-1,60+i,(w*1.1,22.),moss=.12,rough=1.2,alb='a8b0c8',dark='4a5880',warm='d0c4bc');x+=w
+    # 절벽에서 내민 나무 데크
+    for i in range(10):x=212+i*11;plank(g,(x,FR+1),(14,-22),(10.5,0),(.02,-.93,.36),ZF,'c48a50',100+i,line=.8,wear=.12,dark=.22);plank(g,(x,FR+1),(0,9),(10.5,0),(0,-.12,1),ZF+1,'a86c3c',200+i,line=.9,wear=.35)
+    x1=212+110;plank(g,(x1-.5,FR+1),(14,-22),(0,9),(.9,0,.42),ZF+.5,'a86c3c',240,line=.9);plank(g,(196,FR+10),(x1-190,0),(0,10),(0,-.05,1),ZF-1,'8c5836',7,line=1.)
+    for a,b in (((236,FR+20),(184,FR+50)),((292,FR+20),(206,FR+58))):t=tube(g,[a+(4.4,),b+(4.4,)],1);r,L,Q,tx,ty,ra=t;g.put(r,C('8a5838')*(.8+.3*(grain(L,Q*4,70)<.55))[...,None],round_n(Q,tx,ty),ZF-3,1,line=1)
+    log(g,312,DECK-74,312,FR+22,5.2,ZF+6,61,'a4683c',bands=(FR+4,));t=tube(g,[(310,DECK-64,2.6),(336,DECK-70,2.2)],1);g.put(t[0],C('8a5838')*(.8+.3*(grain(t[1],t[2]*3,71)<.55))[...,None],round_n(t[2],t[3],t[4]),ZF+5,1,line=.9);rope(g,[(331,DECK-68),(331,DECK-60)],.6,ZF+7,'4a3a44');lantern(g,331,DECK-60,16,ZF+8,on=on)
+    log(g,232,DECK-24,232,FR+4,3.4,ZF+7,62,'a4683c');rope(g,[(232,DECK-18),(309,DECK-22)],.85,ZF+8,sag=7);rope(g,[(232,DECK-8),(309,DECK-11)],.85,ZF+8,sag=6)
+    drape(g,[(150,FR+14),(172,FR+17),(204,FR+12)],ZF+2,71,(4,7),.8,long=1.6);drape(g,[(10,FR+16),(34,FR+18)],ZF+2,72,(4,8),.8,long=1.6);drape(g,[(96,FR+17),(112,FR+17)],ZF+2,73,(3,5),.8)
+    stone_lantern(g,74,DECK-8,1.75,ZF-12,5,on);n=170;xs=R.uniform(-4,108,n);grass(g,xs,DECK-13+R.uniform(-2,5,n)+np.abs(xs-50)*.02,np.full(n,ZF-4.),8,(4,12),('2f6a2a','9cc03c'),1.6,bend=1.1);xs=R.uniform(176,226,60);grass(g,xs,DECK-10+R.uniform(-1,3,60),np.full(60,ZF-1.5),9,(3,8),('2f6a2a','9cc03c'),1.5)
+    for x,y in ((22,DECK-20),(33,DECK-16),(12,DECK-15),(200,DECK-15),(210,DECK-12),(218,DECK-16),(14,204),(26,200),(130,118),(142,114),(8,390),(18,384),(112,214),(-2,508),(8,504)):daisy(g,x,y-2,ZF+3,1.25,int(x+y))
+def under(s):
+    g=s.u;CL=dict(alb='7a90b4',dark='34507c',warm=None,mossc=('2f6a48','6fa04c'))
+    f=lambda r:np.clip(.22+(r.Y-WL)/620.,0,1)
+    for p,sd,z in (([(-10,WL),(96,WL),(84,740),(94,800),(60,870),(66,960),(34,1060),(46,1160),(20,1250),(-10,1330)],5,-10),([(606,760),(578,790),(588,880),(566,960),(580,1060),(556,1150),(570,1240),(606,1300)],6,-12)):
+        r=g.poly(p);wobble(r,sd,5.);A,n,k,h,th=stone_tex(r.X,r.Y,sd+20,(32.,40.),moss=.34,**CL);g.put(r,A,n,z+h,1-.8*k,f(r),line=.8,thin=th)
+    # 물에 잠긴 석탑(멀리)
+    for i,(w,y) in enumerate(((78,1256),(64,1222),(52,1190),(41,1160),(31,1132))):
+        fo=.80+.02*i;x=462;stones(g,(x-w*.34,y-24),(w*.68,0),(0,24),(.1,0,1),0,'9aa8c0',i,9.,6.,fo);g.put(g.poly([(x-w*.62,y-22),(x+w*.62,y-22),(x+w*.44,y-31),(x-w*.44,y-31)]),'9aa8c0',(0,-.6,.8),3,1,fo);g.put(g.box(x-w*.62,y-23,x+w*.62,y-19),'7a88a4',(0,.2,1),3,1,fo)
+    t=tube(g,[(462,1104,3.),(462,1074,1.)],1);g.put(t[0],'9aa8c0',round_n(t[2],t[3],t[4]),1,1,.88)
+    R=np.random.default_rng(15)
+    for i,(x,y,rx,ry) in enumerate(((60,1290,56,40),(128,1312,34,24),(18,1240,34,34),(560,1284,50,42),(500,1310,34,24),(420,1330,40,20),(210,1330,40,20),(320,1340,60,22))):rock(g,x,y,rx,ry,130+i,8+i*.3,'7a90b4','34507c',None,fog=.52,moss=.34)
+    for x0,x1,y,n,h in ((36,120,1300,46,(24,74)),(486,560,1290,50,(26,90)),(250,300,1326,16,(14,36))):xs=R.uniform(x0,x1,n);grass(g,xs,np.full(n,float(y))+R.uniform(-3,6,n),np.full(n,14.),R.integers(999),h,('1f6a4c','7ab84a'),2.6,.46,.4,.6)
+def build(s,on=None):g=s.g;back(g);column(g);islands(g,on);left(g,on);under(s)
+def make():
+    o=[]
+    for on in (None,'ffc860'):s=Scene(WL,WL,W,H);build(s,on);o.append((s,))
+    return o
+def mist(cols):
+    """골짜기 바닥에 깔린 물안개"""
+    def f(s,top,m):
+        g=s.g;k=sm(WL-130,WL-6,g.Y+(fbm(g.X,g.Y,70,16,8,3)-.5)*70)*(g.Z<500)*.62+.45*np.exp(-((g.X-FX)/52)**2-((WL-g.Y)/34)**2)*(g.Z<500);k=np.floor(np.clip(k,0,1)*9+(fbm(g.X,g.Y,5,3,9,2)-.5)*1.2)/9;k=np.clip(k,0,.92)[...,None]
+        return top*(1-k)+C(cols)*k
+    return f
+D_=dict
+LAMPS=lambda k:[(331,DECK-46,ZF+20,C('ffa848')*3.2*k,170),(331,DECK-46,ZF+16,C('ffb860')*.8*k,36),(74,DECK-34,ZF+6,C('ffa040')*1.6*k,84),(FX,WL-20,30,C('60d0ff')*.9*k,120)]
+TIMES=[
+ D_(env=Env((-.62,-.46,.60),(.98,.66,.54),(.54,.52,.88),(.46,.42,.50),'a898d4',steps=(.10,.36,.64,.88)),fog2='ffd0c4',sky=[(0,'3e52b4'),(180,'7a78cc'),(360,'d49ccc'),(500,'ffc4ae'),(674,'ffe4c4')],deep=[(WL,'8a9ccc'),(780,'5c82bc'),(960,'3c629c'),(1200,'264676'),(1532,'1c3460')],uenv=Env((-.25,-.9,.35),(.66,.72,.86),(.34,.42,.72),(.22,.28,.44),'3c629c'),line='fff0ea',post=mist('ffe0d4'),refl=.66),
+ D_(env=Env((.55,-.72,.50),(1.02,.92,.70),(.48,.72,1.18),(.48,.58,.52),'3a9cf4'),fog2='9ce4ff',sky=[(0,'0a66ec'),(260,'1e92fa'),(480,'62ccff'),(674,'b8f0ff')],deep=[(WL,'18b4d4'),(760,'0696cc'),(940,'0474b4'),(1180,'045490'),(1532,'043c70')],uenv=Env((.25,-.9,.35),(.80,.98,1.0),(.30,.56,.86),(.22,.38,.5),'0474b4'),line='d0fcff',post=mist('d8f8ff')),
+ D_(env=Env((.82,-.34,.46),(1.30,.68,.32),(.46,.38,.76),(.48,.30,.34),'b8609c',steps=(.08,.32,.60,.85)),fog2='ffb070',sky=[(0,'2e2f86'),(160,'74409a'),(320,'d2568a'),(470,'ff9058'),(674,'ffdc88')],haze=('ffe890',.55,560,90),deep=[(WL,'b0607c'),(770,'7c4a88'),(950,'50387c'),(1190,'34285e'),(1532,'241c48')],uenv=Env((.35,-.85,.35),(1.0,.66,.58),(.42,.36,.70),(.30,.22,.40),'50387c'),line='ffe0b0',post=mist('ffc890'),lights=LAMPS(.55)),
+ D_(env=Env((.42,-.76,.50),(.34,.48,.80),(.13,.22,.46),(.10,.15,.24),'143a80',rim='b0d8ff',rim_a=.30),fog2='3c80c0',sky=[(0,'050c2e'),(240,'0a1e58'),(460,'174488'),(674,'3a7cc0')],deep=[(WL,'14588c'),(770,'0e4274'),(950,'0a2e58'),(1190,'071e40'),(1532,'051632')],uenv=Env((.25,-.9,.35),(.26,.42,.66),(.12,.24,.44),(.08,.14,.24),'0a2e58'),line='a8dcf8',post=mist('4c94cc'),lights=LAMPS(1.)),
+]
+render=lambda s,t:render_mirror(s,t)

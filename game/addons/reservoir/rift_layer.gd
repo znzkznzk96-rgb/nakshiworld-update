@@ -10,8 +10,8 @@ func _draw()->void:
 			for i in 4:rocks.append(load("res://art/bg/spots/3_rock_%d.png"%i))
 		for i in 4:
 			var center:=Vector2([150,770,560,430][i],[770,800,940,830][i]+sin(t*.75+i)*9)
-			var size:Vector2=rocks[i].get_size()*4.0
-			draw_texture_rect(rocks[i],Rect2(((center-size/2)/2.0).round()*2.0,size),false,environment.tint())
+			var size:Vector2=rocks[i].get_size()*3.0
+			draw_texture_rect(rocks[i],Rect2((center-size/2).round(),size),false,environment.tint())
 	elif kind=="surface":
 		var line:Color=environment.Times.pick(environment.hour,[Color(1,.82,.92),Color(.90,.86,1),Color(1,.62,.52),Color(.66,.44,1)])
 		for band in 6:

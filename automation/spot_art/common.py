@@ -1,39 +1,39 @@
-# 여러 낚시터가 함께 쓰는 도트 구름과 저수지 달
-import sys
-from spot import *
-def cloud_sprite(w,h,seed):
-    """뭉게구름: 크고 작은 동그라미를 바닥선 위에 겹치고 덩어리마다 밝은 쪽과 그늘을 준다."""
-    r=np.random.default_rng(seed);Y,X=np.mgrid[0:h,0:w];v=np.zeros((h,w));b=np.zeros((h,w),bool);by=h-4;L=[]
-    for row,(n,lo,hi,up) in enumerate(((5,.26,.40,.24),(8,.18,.28,.12),(10,.12,.20,.0))):   # 뒤 → 앞
-        for i in range(n):
-            u=(i+.5+r.uniform(-.3,.3))/n;arch=np.sin(np.pi*np.clip(u*.84+.08,0,1))**1.5;R=h*r.uniform(lo,hi)*(.45+.75*arch);L.append((w*(.06+.88*u),max(by-R*.75-h*up*arch*1.1,R+1),R))
-    for cx,cy,R in L:
-        d=np.hypot((X-cx)/(R*1.18),(Y-cy)/R);m=(d<1)&(Y<=by);l=-(X-cx)/R*.35-(Y-cy)/R+bayer(h,w)*.16
-        v[m]=np.select([l>.30,l>-.25],[1.,.78],.50)[m];b|=m
-    b[by:by+2]|=(np.abs(X-w*.46)<w*.40)[by:by+2];v[by-1:by+1][b[by-1:by+1]]=.30;v[by+1:][b[by+1:]]=.08
-    return v,b
-def bank(w,h,seed):
-    """균열 해역의 두꺼운 구름층: 작은 뭉치를 겹쳐 쌓고 밝기 다섯 단계만 쓴다"""
-    r=np.random.default_rng(seed);Y,X=np.mgrid[0:h,0:w];v=np.zeros((h,w));b=np.zeros((h,w),bool);by=h-6;L=[]
-    for n,lo,hi,up in((6,.24,.36,.40),(8,.20,.28,.20),(9,.14,.22,.04)):
-        for i in range(n):
-            u=(i+.5+r.uniform(-.4,.4))/n;arch=np.clip(np.sin(np.pi*u)**.8*(.72+.28*np.sin(u*9+seed)),.12,1);R=h*r.uniform(lo,hi)*(.6+.6*arch);L.append((w*(.05+.90*u),max(by-R*.6-h*up*arch*1.5,R+1),R,n))
-    for cx,cy,R,n in L:
-        a=np.arctan2(Y-cy,X-cx);d=np.hypot((X-cx)/1.12,Y-cy)/(R*(1+.06*np.sin(a*7+cx)+.04*np.sin(a*13+cy)));m=(d<1)&(Y<=by+2);dep=(cy/h);l=-(X-cx)/R*.35-(Y-cy)/R*.95+bayer(h,w)*.22-.11-dep*.55+.36
-        v[m]=np.select([l>.72,l>.34,l>-.04,l>-.42],[1.,.78,.54,.32],.14)[m];e=m&(d>.93)&(l<-.30);v[e]=.20;b|=m
-    v[by:][b[by:]]=np.minimum(v[by:][b[by:]],.20);return v,b
-def big_moon(n=115):
-    """저수지에 걸린 큰 달: 바다 무늬와 구덩이"""
-    r=np.random.default_rng(12);Y,X=np.mgrid[0:n,0:n];c=(n-1)/2;R=n*.452;u,w=(X-c)/R,(Y-c)/R;d=np.hypot(u,w);on=d<1;f=np.zeros((n,n))
-    for x,y,a,q in((-.34,-.40,.34,1.),(-.02,-.46,.24,.9),(.24,-.22,.26,1.),(.44,.02,.20,.8),(-.52,-.04,.24,1.),(-.38,.22,.26,.8),(-.12,.02,.20,.7),(.10,.16,.16,.5),(.56,-.34,.10,.9)):f=np.maximum(f,q*(1-np.hypot(u-x,(w-y)*1.1)/a+.18*np.sin(u*17+y*9)*np.sin(w*15+x*7)+.10*np.sin(u*37+w*29)))
-    bay=bayer(n,n);l=.92-.20*np.clip(d,0,1)**3-.16*(u*.5+w*.5)-np.where(f>.12,.34,np.where(f>-.10,.17,0.))+(bay-.5)*.10
-    for i in range(44):
-        x,y=r.uniform(-.85,.85),r.uniform(-.85,.85);q=r.uniform(.025,.085)*(1.6 if i<5 else 1.);
-        if np.hypot(x,y)>.9:continue
-        e=np.hypot(u-x,w-y)/q;s=((u-x)+(w-y))/q;l=np.where((e<1),l-.14+.12*s,l);l=np.where((e>=1)&(e<1.35),l+.10-.10*s,l)
-    e=np.hypot(u-.18,w-.62);a=np.arctan2(w-.62,u-.18);ray=(np.abs(np.sin(a*5.5+1))>.93)&(e<.75)&(e>.07);l=np.where(ray,l+.12,l);l=np.where(e<.06,.98,l);col=np.array([hx(k) for k in('3f8cf0','5fa6fa','8cc0fc','b4d6fd','d6e8fe','ecf4ff','fbfcf6')]);k=np.clip(np.floor(l*7),0,6).astype(int);return col[k],on
+# 여러 낚시터가 함께 쓰는 달과 구름, 파일로 내보내기
+from scene import *
+from PIL import Image
+def moon_art(d=200,seed=3):
+    """큰 달: 바다 무늬와 구덩이"""
+    g=G(d+8,d+8);c=(d+8)/2;R=d/2;r=g.box(0,0,d+8,d+8);x,y=(r.X-c)/R,(r.Y-c)/R;q=np.hypot(x,y);wx,wy=x+(fbm(r.X,r.Y,16,16,seed,3)-.5)*.10,y+(fbm(r.X,r.Y,16,16,seed+1,3)-.5)*.10;z=np.sqrt(np.clip(1-q*q,0,1));k=1/(.55+.45*z);h=np.zeros(x.shape,np.float32);A=mixc('eef2fa','cfd8ea',fbm(r.X,r.Y,20,20,seed+2,3))
+    sea=np.zeros(x.shape,np.float32)
+    for a,b,s in ((-.34,-.38,.34),(.10,-.48,.24),(.34,-.20,.26),(-.52,.06,.30),(-.18,.10,.22),(.46,.16,.17),(-.36,.44,.20),(.06,.30,.12)):sea=np.maximum(sea,sm(1.,.72,np.hypot(wx-a,(wy-b)*1.1)/s+(fbm(r.X,r.Y,9,9,seed+5,3)-.5)*.9))
+    A=A*(1-sea[...,None]*.62)+C('8b9cc4')*sea[...,None]*.62;A=A*(1-.10*(fbm(r.X,r.Y,5,4,seed+6,3)>.60))[...,None];ra=np.random.default_rng(seed);H=np.zeros(x.shape,np.float32)
+    for i in range(70):
+        s=ra.choice([.024,.036,.055,.085,.12],p=[.38,.30,.18,.10,.04])*ra.uniform(.8,1.2);an=ra.uniform(0,6.28);rr=math.sqrt(ra.random())*.93;a,b=math.cos(an)*rr,math.sin(an)*rr;zz=math.sqrt(1-rr*rr)*.8+.2;ca,sa=math.cos(an),math.sin(an);u=((x-a)*ca+(y-b)*sa)/zz;v=-(x-a)*sa+(y-b)*ca;e=np.hypot(u,v)/s;H+=s*(np.exp(-((e-1)/.20)**2)*.55-np.clip(1-e*e,0,1)*.70)
+        if s>.07:
+            for w in range(9):t=an+w*.698+ra.uniform(-.2,.2);L=s*ra.uniform(3,6);px,py=x-a,y-b;u2=px*math.cos(t)+py*math.sin(t);v2=np.abs(-px*math.sin(t)+py*math.cos(t));m=(u2>s)&(u2<L)&(v2<.012*(1-u2/L)+.004);A=np.where(m[...,None],A*.6+C('ffffff')*.4,A)
+    gy,gx=np.gradient(H);f=S*R/ (1.);N=(x*.8-gx*f*1.0,y*.8-gy*f*1.0,z+.45);g.put(r.sub(q<1),A,N,z*20,1);return g
+def cloud_art(w,h,seed,n):
+    g=G(w+24,int(h*1.7)+14);cumulus(g,(w+24)/2,h*1.32+8,w,h,seed,0,n);return g
+CL=Env((.45,-.78,.44),(.66,.66,.66),(.50,.50,.50),(.16,.16,.16),'000000',steps=(-.02,.10,.26,.48))
+CLB=Env((.30,-.80,.50),(.74,.74,.74),(.34,.34,.34),(.10,.10,.10),'000000',steps=(.02,.18,.38,.62))
+def tone(g,e=CL,levels=7,gain=1.):
+    """밝기 단계만 남긴 그림(게임에서 시간대 색을 입힌다)"""
+    v=down(shade(g,e,jitter=.16).astype(np.float32)).mean(-1)*gain;a=down((g.Z>-9e5).astype(np.float32));v=v/np.maximum(a,.5);h,w=v.shape;b=np.tile(B4,(h//4+1,w//4+1))[:h,:w];q=np.clip(np.round(np.clip(v,0,1)*levels+b*.35)/levels,0,1);k=(q*255+.5).astype(np.uint8);return np.dstack([k,k,k,((a>.5)*255).astype(np.uint8)])
+def crop(im):a=im[...,3]>0;y=np.nonzero(a.any(1))[0];x=np.nonzero(a.any(0))[0];return im[y[0]:y[-1]+1,x[0]:x[-1]+1]
+def solid(im,n=60):
+    k,l,st,_=cv2.connectedComponentsWithStats((im[...,3]>0).astype(np.uint8),connectivity=8);im=im.copy();im[np.isin(l,[i for i in range(1,k) if st[i,4]<n])]=0;return im
+def png(im,f):Image.fromarray(im if im.dtype==np.uint8 else (np.clip(im,0,1)*255+.5).astype(np.uint8)).save(f,compress_level=9)
+def spot_files(mod,no,out,times=(0,1,2,3),k=190):
+    lands=[]
+    for i,(sk,la) in zip(times,mod.pages(times,k) if hasattr(mod,'pages') else export(mod,times,k)):
+        h,w=la.shape[:2];lands.append(la);png(la,'%s/%d_land_%d.png'%(out,no,i))
+        if hasattr(mod,'pages'):continue   # 방 안이라 하늘이 없다
+        s=np.zeros((h,w,3),np.float32);s[:sk.shape[0]]=sk;s[sk.shape[0]:]=sk[-1:];png(np.dstack([(np.clip(s,0,1)*255+.5).astype(np.uint8),np.full((h,w),255,np.uint8)]),'%s/%d_sky_%d.png'%(out,no,i))
+    if hasattr(mod,'sprites'):mod.sprites(out,lands)
+def shared(out):
+    m=moon_art();e=Env((.42,-.55,.72),(.46,.46,.46),(.66,.69,.80),(.46,.50,.64),'000000');v=down(np.dstack([shade(m,e,jitter=.12),(m.Z>-9e5).astype(np.float32)]).astype(np.float32));a=v[...,3]>.5;c=np.clip(v[...,:3]/np.maximum(v[...,3:],.5),0,1);png(crop(np.dstack([(quant(np.where(a[...,None],c,.8),22)*255).astype(np.uint8),(a*255).astype(np.uint8)])),out+'/moon.png')
+    for i,(w,h,s,n) in enumerate(((150,34,11,30),(206,52,12,44),(176,38,13,36),(116,26,14,24))):png(crop(solid(tone(cloud_art(w,h,s,n)))),'%s/cloud_%d.png'%(out,i))
 if __name__=='__main__':
-    out=sys.argv[1]
-    for i,(w,h,s) in enumerate(((74,20,3),(104,31,8),(86,22,21),(60,14,5))):v,b=cloud_sprite(w,h,s);save(np.repeat(v[...,None]*255,3,2),b,f'{out}/cloud_{i}.png')
-    for i,(w,h,s) in enumerate(((182,66,2),(155,58,5),(150,54,9),(162,60,14))):v,b=bank(w,h,s);save(np.repeat(v[...,None]*255,3,2),b,f'{out}/3_bank_{i}.png')
-    c,on=big_moon();save(c,on,f'{out}/moon.png')
+    import sys,importlib
+    out=sys.argv[1];shared(out)
+    for a in sys.argv[2:]:no,name=a.split(':');spot_files(importlib.import_module(name),int(no),out)

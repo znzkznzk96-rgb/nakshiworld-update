@@ -46,7 +46,7 @@ func layout(m) -> void:
  var scale: float=maxf(view.x/SOURCE.x,view.y/SOURCE.y)
  map_rect=Rect2((view-SOURCE*scale)/2.0,SOURCE*scale)
  plate.position=map_rect.position;plate.scale=Vector2.ONE*scale
- Times.place(sky,map_rect,view);Times.place(land,map_rect,view);clouds.follow(land)
+ Times.place(sky,map_rect,view);Times.place(land,map_rect,view);clouds.follow(land,2)
 func update(dt:float,hour:float)->void:
  if is_instance_valid(root) and root.visible:clouds.update(dt,hour)
 func update_atmosphere(night:float,h:float)->void:

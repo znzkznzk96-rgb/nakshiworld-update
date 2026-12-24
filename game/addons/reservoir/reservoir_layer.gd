@@ -5,9 +5,9 @@ var environment: RefCounted
 var game: Node2D
 var kind := ""
 var enabled := true
-const POST_ANCHORS := [Vector2(166,990),Vector2(242,978),Vector2(320,969)]
-const LANTERN := Vector2(275,386)   # 느티나무 가지에 매단 등
-const LIGHT_PANES := [Rect2(68,650,9,9),Rect2(80,650,9,9),Rect2(133,671,9,9),Rect2(149,671,9,9),Rect2(205,650,9,9),Rect2(217,650,9,9),Rect2(277,683,9,9),Rect2(291,683,9,9),Rect2(619,514,10,10),Rect2(619,538,10,10)]
+const POST_ANCHORS := [Vector2(155,984),Vector2(268,984),Vector2(354,984),Vector2(110,957),Vector2(223,957),Vector2(324,957)]
+const LANTERNS := [Vector2(275,430),Vector2(354,780)]   # 느티나무 가지에 매단 등, 데크 끝 말뚝 등
+const WINDOWS := [Vector2(132,596),Vector2(198,643),Vector2(173,641),Vector2(339,675),Vector2(392,673),Vector2(122,624),Vector2(366,620),Vector2(581,621),Vector2(618,621),Vector2(656,621),Vector2(694,621),Vector2(769,621),Vector2(732,562),Vector2(737,590),Vector2(732,619),Vector2(523,653)]   # 불 켜지는 창
 
 func night_alpha() -> float:
 	return environment.night_strength()
@@ -36,7 +36,7 @@ func _draw() -> void:
 				_glow(Vector2(615,325),Vector2(550,550),Color(0.65,0.77,1.0,night*0.72))
 		"clouds":
 			for i in 3:   # 도트 한 칸 단위로 흘러간다
-				var p: Vector2=(environment.point(Vector2(cloud_x(i,t),168+i*78))*2.0).round()*0.5
+				var p: Vector2=(environment.point(Vector2(cloud_x(i,t),160+i*66))*4.0).round()*0.25
 				draw_set_transform(p,0.0,environment.front.scale);draw_texture(environment.clouds[i],Vector2.ZERO,Color(1,1,1,0.92))
 		"birds":
 			for i in 2:
@@ -60,17 +60,16 @@ func _draw() -> void:
 				draw_rect(Rect2(p+Vector2(-1,-radius),Vector2(1.3,1.3)),Color(0.9,0.98,1.0,0.29))
 		"village_lights":
 			if night>0.001:
-				for i in LIGHT_PANES.size():
-					var pane: Rect2=LIGHT_PANES[i]
-					var flicker: float=0.94+0.04*sin(t*0.13+i)+0.02*sin(t*4.1+i)
-					draw_rect(pane,Color(1,0.73,0.28,night*0.98*flicker))
-					_glow(pane.get_center(),Vector2(40,44),Color(1,0.60,0.18,night*0.68*flicker))
+				for i in WINDOWS.size():
+					var flicker: float=0.88+0.08*sin(t*0.13+i)+0.04*sin(t*4.1+i)
+					_glow(WINDOWS[i],Vector2(46,46),Color(1,0.60,0.18,night*0.34*flicker))
 		"lamp_light":
 			if night>0.001:
 				var flicker: float=0.97+0.02*sin(t*3.1)+0.01*sin(t*6.7)
-				_glow(LANTERN,Vector2(270,270),Color(1,.66,.24,night*.48*flicker))
-				_glow(LANTERN,Vector2(80,96),Color(1,.78,.36,night*.86*flicker))
-				_glow(Vector2(190,838),Vector2(330,76),Color(1,.66,.27,night*.23))
+				for lantern in LANTERNS:
+					_glow(lantern,Vector2(250,250),Color(1,.66,.24,night*.30*flicker))
+					_glow(lantern,Vector2(70,80),Color(1,.78,.36,night*.42*flicker))
+				_glow(Vector2(92,810),Vector2(150,130),Color(1,.60,.24,night*.22*flicker))
 		"chimney_smoke":
 			for chimney in 3:
 				for i in 7:
@@ -90,7 +89,7 @@ func _draw() -> void:
 					draw_rect(Rect2(p.round(),Vector2(3,3)),Color(1,1,.65,alpha))
 
 func smoke_puff(chimney: int,index: int,t: float) -> Dictionary:
-	var anchors: Array=[Vector2(91,607),Vector2(161,622),Vector2(226,609)]
+	var anchors: Array=[Vector2(161,549),Vector2(214,578),Vector2(358,586)]
 	var age: float=fposmod(t*.105+index/7.0+chimney*.21,1.0)
 	return {"p":anchors[chimney]+Vector2(age*27+sin(age*7+chimney)*age*7,-age*69),"radius":2+age*7,"alpha":sin(PI*age)*.23}
 

@@ -58,7 +58,7 @@ func layout(m) -> void:
 	var view: Vector2 = m.get_viewport_rect().size
 	map_rect=fit(view);var scale:float=map_rect.size.x/SOURCE.x
 	plate.position=map_rect.position;plate.scale=Vector2.ONE*scale
-	Times.place(sky,map_rect,view);Times.place(land,map_rect,view);clouds.follow(land)
+	Times.place(sky,map_rect,view);Times.place(land,map_rect,view);clouds.follow(land,1)
 	for kind in layers:
 		if kind != "plate": layers[kind].queue_redraw()
 func update(dt: float) -> void:

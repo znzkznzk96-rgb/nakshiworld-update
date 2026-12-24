@@ -43,7 +43,7 @@ func setup(m)->void:
 	for kind in ["reflection","cliffs"]:add_scenery(kind,plate)
 	for kind in ["fish","kelp","jellies","motes","bubbles"]:add_underwater(kind)
 	for kind in ["rocks","surface"]:add_layer(kind)
-	boat=Sprite2D.new();boat.name="RiftBoat";boat.centered=false;boat.scale=Vector2.ONE*4.0;plate.add_child(boat)   # 배도 게임 도트 한 칸(원래 그림 4칸)으로 다시 찍었다
+	boat=Sprite2D.new();boat.name="RiftBoat";boat.centered=false;boat.scale=Vector2.ONE*3.0;plate.add_child(boat)   # 배경과 같은 도트 굵기
 	Times.dress(boat,3,"boat")
 	add_layer("foam")
 	light=load("res://addons/reservoir/vertical_water_light.gd").new();light.source_rect=Rect2(0,WATER_Y,1080,1100);light.seed_offset=617.0;plate.add_child(light)

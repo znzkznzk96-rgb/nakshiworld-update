@@ -3,6 +3,7 @@ extends RefCounted
 const STARTS := [4.0, 6.8, 16.2, 19.2]
 const SPAN := 1.2   # 다음 시간대로 넘어가는 데 걸리는 게임 속 시간
 const NAMES := ["dawn", "day", "dusk", "night"]
+const CELLS := [270.0, 297.0, 270.0, 270.0, 310.0, 308.0]   # 연출 좌표가 쓰는 칸 수(그림 가로 전체)
 static func phase(hour: float) -> Dictionary:
 	for i in 4:
 		var since := fposmod(hour - STARTS[i], 24.0)
@@ -19,11 +20,13 @@ static func dress(node: Sprite2D, spot: int, layer: String) -> void:
 	for i in 4: mat.set_shader_parameter(NAMES[i], load("res://art/bg/spots/%d_%s_%d.png" % [spot, layer, i]))
 	node.texture = load("res://art/bg/spots/%d_%s_1.png" % [spot, layer]);node.material = mat
 static func place(node: Sprite2D, map: Rect2, view: Vector2) -> void:
-	# 그림 한 칸이 게임 도트 한 칸(플립6에서 휴대폰 4픽셀)에 꼭 맞게 놓는다
+	# 그림 한 칸이 휴대폰 픽셀에 꼭 맞게 놓는다(플립6에서 한 칸 3픽셀, 게임 도트는 4픽셀)
 	var size := node.texture.get_size();var k := maxf(map.size.y / size.y, minf(map.size.x, view.x) / size.x)
-	if absf(k - roundf(k)) < 0.012: k = roundf(k)
+	if absf(k * 4.0 - roundf(k * 4.0)) < 0.03: k = roundf(k * 4.0) * 0.25
 	node.scale = Vector2.ONE * k
-	node.position = ((map.position + (map.size - size * k) * 0.5) * 2.0).round() * 0.5
+	node.position = ((map.position + (map.size - size * k) * 0.5) * 4.0).round() * 0.25
+static func unit(land: Sprite2D, spot: int) -> Vector2:   # 연출 좌표 한 칸의 화면 크기
+	return land.scale * land.texture.get_width() / float(CELLS[spot])
 static func apply(node: Sprite2D, hour: float) -> void:
 	var p := phase(hour);var mat := node.material as ShaderMaterial
 	mat.set_shader_parameter("from_phase", p.from);mat.set_shader_parameter("to_phase", p.to);mat.set_shader_parameter("amount", p.amount)

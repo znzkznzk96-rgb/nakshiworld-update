@@ -1,140 +1,116 @@
-# 이스터에그 생물 도트. 외곽 점으로 모양을 잡고 자세마다 새로 도트로 찍는다(회전해도 뭉개지지 않는다).
+# 낚시터에 가끔 나타나는 고래와 괴물. 칸 크기는 게임 코드의 FRAMES, stamp()와 맞물린다(한 칸 = 4u... 연출 칸 1 = 2u)
 import sys
-from spot import *
-from PIL import ImageDraw
-SS=6
-def curve(p,n=10):
-    """닫힌 부드러운 곡선"""
-    p=np.array(p,float);k=len(p);o=[]
-    for i in range(k):
-        a,b,c,d=p[i-1],p[i],p[(i+1)%k],p[(i+2)%k]
-        for t in np.linspace(0,1,n,endpoint=False):o.append(.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t**3))
-    return np.array(o)
-def tube(P,R):
-    """중심선과 굵기로 만든 몸"""
-    P=np.array(P,float);T=np.gradient(P,axis=0);T/=np.maximum(1e-6,np.hypot(T[:,0],T[:,1]))[:,None];N=np.c_[-T[:,1],T[:,0]];R=np.array(R)[:,None];return np.r_[P+N*R,(P-N*R)[::-1]]
-def raster(parts,W,H,pal,ang=0.,scale=1.,org=None,bend=None,line='0b1026',light=(-.45,-1.),marks=(),thin=()):
-    """parts=[(색 이름, 점들)] 뒤에서 앞으로. pal[색]=[그늘,바탕,밝음,빛]"""
-    org=org or (W/2,H/2);ca,sa=np.cos(ang),np.sin(ang);names=list(pal)
-    def tf(p):
-        p=np.array(p,float)
-        if bend is not None:p=bend(p)
-        p=p*scale;return np.c_[p[:,0]*ca-p[:,1]*sa+org[0],p[:,0]*sa+p[:,1]*ca+org[1]]
-    im=Image.new('L',(W*SS,H*SS),0);d=ImageDraw.Draw(im)
-    for n,p in parts:d.polygon([tuple(q) for q in tf(p)*SS],fill=names.index(n)+1)
-    a=np.asarray(im).reshape(H,SS,W,SS).transpose(0,2,1,3).reshape(H,W,-1);cnt=np.stack([(a==i).sum(2) for i in range(len(names)+1)],2);on=cnt[...,0]<SS*SS*.5;idx=np.where(on,cnt[...,1:].argmax(2)+1,0)
-    def run(dx,dy,mx=26):   # 그 방향으로 몇 칸 가야 몸 밖인지
-        n=np.full((H,W),mx);Y,X=np.mgrid[0:H,0:W]
-        for k in range(mx,0,-1):
-            y=np.round(Y+dy*k).astype(int);x=np.round(X+dx*k).astype(int);ok=(y>=0)&(y<H)&(x>=0)&(x<W);o=np.zeros((H,W),bool);o[ok]=on[y[ok],x[ok]];n[~o]=k
-        return n
-    L=np.hypot(*light);lx,ly=light[0]/L,light[1]/L;up=run(lx,ly);dn=run(-lx,-ly);thick=up+dn;u=up/np.maximum(thick,1);bay=bayer(H,W);rgb=np.zeros((H,W,3))
-    lev=np.select([up<=1,u+bay*.14<.36,u+bay*.14<.80],[3,2,1],0);lev=np.where((thick<6)&(lev==0),1,lev)
-    for i,n in enumerate(names):
-        c=np.array([hx(k) for k in pal[n]]);m=idx==i+1;rgb[m]=c[lev[m]]
-    for n,p in thin:   # 한 칸 굵기 선
-        q=tf(p);
-        for j in range(len(q)-1):
-            for t in np.linspace(0,1,int(np.hypot(*(q[j+1]-q[j]))*2)+2):
-                x,y=np.floor(q[j]+(q[j+1]-q[j])*t).astype(int)
-                if 0<=x<W and 0<=y<H and on[y,x]:rgb[y,x]=hx(n)
-    ed=on&~(np.roll(on,1,0)&np.roll(on,-1,0)&np.roll(on,1,1)&np.roll(on,-1,1))
-    if line:rgb[ed]=hx(line)
-    for n,p,r in marks:
-        q=tf([p])[0];x,y=np.floor(q).astype(int)
-        for dy in range(r):
-            for dx in range(r):
-                if 0<=x+dx<W and 0<=y+dy<H:rgb[y+dy,x+dx]=hx(n);on[y+dy,x+dx]=True
-    return np.dstack([np.clip(rgb,0,255),on*255.]).astype('uint8')
-def strip(fr,path):
-    o=np.concatenate(fr,1);Image.fromarray(o,'RGBA').save(path);print(path.split('/')[-1],len(fr),fr[0].shape[1],'x',fr[0].shape[0])
-# ── 혹등고래
-WPAL={'fluke':['0f1f3e','1d3560','325786','5e8cba'],'fin':['8fa6bc','c4d6e2','e9f4f8','ffffff'],'body':['10223f','1f3b66','34608f','78a8cc'],'belly':['7f97b0','b7cbd9','e2eef4','ffffff']}
-BODY=curve([(-46,0),(-32,-4),(-14,-10),(8,-14),(28,-13),(43,-9),(52,-1),(47,7),(31,14),(10,15),(-10,10),(-30,4)]);BELLY=curve([(53,0),(40,4),(22,6),(4,8),(-14,9),(-22,7),(-10,11),(10,16),(31,15),(47,8)],8)
-def whale(ang,W,H,scale=.72,ph=0.,amp=0.,pal=WPAL,line='0a1428',flip=False,pect=0.):
-    def bend(p):
-        k=np.clip((20-p[:,0])/66,0,1.3);q=p.copy();q[:,1]+=amp*np.sin(ph-k*1.5)*k**1.5*13;return q
-    fin=np.array([(26,8),(20,17),(11,27),(1,34),(-2,31),(4,22),(11,13),(16,7)],float);c,s=np.cos(pect),np.sin(pect);o=np.array((22,8.));fin=(fin-o)@np.array([[c,s],[-s,c]])+o
-    fl=[(-42,-1),(-51,-7),(-63,-15),(-66,-13),(-60,-4),(-56,1),(-60,6),(-65,14),(-61,16),(-50,8),(-42,2)]
-    parts=[('fluke',curve(fl,6)),('body',curve([(-10,-10),(-17,-17),(-21,-16),(-22,-6)],6)),('body',BODY),('belly',BELLY),('fin',curve(fin,6))]
-    lines=[('5b7690',[(48-i*2.4,6.4+i*1.5),(30-i*4,8+i*1.55),(6-i*4,9.6+i*1.2)]) for i in range(4)]+[('0a1428',[(53,0),(42,4),(33,5)])]
-    a=raster(parts,W,H,pal,ang,scale,bend=bend,line=line,thin=lines if scale>.5 else (),marks=[('f4f8ff',(31,1.6),1),('8fb4cc',(47,-5),1),('8fb4cc',(43,-7.5),1),('8fb4cc',(38,-9.5),1)] if scale>.5 else ())
-    return a[:,::-1] if flip else a
-# ── 저수지 괴물(목 긴 녀석)
-MPAL={'back':['12333a','1d5250','2f7a68','62b48a'],'head':['143a40','215c56','358a70','78c896'],'belly':['5f8a6a','8fbc84','c0dea0','e8f4c4']}
-def monster(k):
-    sw=np.sin(k/8*2*np.pi);t=np.linspace(0,1,24);P=np.c_[14-6*np.sin(t*2.6)+sw*2.2*t**2+t*9,44-44*t+3*np.sin(t*3.1)];R=6.6-3.3*t**.8
-    hd=P[-1];blink=k==6
-    parts=[('back',curve([(28,60),(30,41),(38,35),(47,42),(50,60)],8)),('back',curve([(50,62),(53,47),(59,43),(66,49),(68,62)],8)),('back',tube(P,R)),('belly',tube(P+np.array([2.4,0])*np.linspace(1,.6,24)[:,None],R*.40)),('head',curve(np.array([(-5,-4),(1,-7),(8,-5),(15,-1),(16,3),(8,5),(-3,5)])+hd,8))]
-    spikes=[('back',[(P[i][0]-R[i]+.6,P[i][1]-2),(P[i][0]-R[i]-2.8,P[i][1]-1),(P[i][0]-R[i]+.8,P[i][1]+2)]) for i in (4,8,12,16,20)]
-    return raster(spikes+parts,76,58,MPAL,org=(4,8),line='081a22',marks=[('0a1a1e' if blink else 'ffe45c',(hd[0]+4,hd[1]-3),1 if blink else 2),('0c2024',(hd[0]+14,hd[1]-1),1)]+([] if blink else [('1a0c04',(hd[0]+5,hd[1]-2),1)]))
-# ── 대왕 메기
-CPAL={'fin':['1a1a24','2c2c3a','44465a','6c7088'],'body':['1c1f2a','2f3442','4a5164','7c869a'],'belly':['6d6f70','a3a498','cfccb4','eeeacc']}
-def catfish(k,W=132,H=52):
-    ph=k/8*2*np.pi
-    def bend(p):
-        u=np.clip((24-p[:,0])/80,0,1.2);q=p.copy();q[:,1]+=np.sin(ph-u*2.6)*u**1.4*9;return q
-    parts=[('fin',curve([(-47,-3),(-58,-10),(-65,-7),(-67,1),(-65,8),(-58,10),(-47,4)],6)),('fin',curve([(16,-11),(9,-18),(4,-17),(4,-10)],6)),('fin',curve([(-2,9),(-16,14),(-34,12),(-46,7),(-44,2),(-10,4)],6)),('body',curve([(-50,0),(-30,-6),(-6,-10),(18,-13),(38,-11),(52,-5),(56,1),(48,8),(28,12),(4,10),(-24,5)],10)),('belly',curve([(54,3),(46,5),(26,7),(2,8),(-16,7),(4,11),(28,13),(47,9)],8)),('fin',curve([(26,8),(18,19),(10,18),(14,8)],6))]
-    w=np.sin(ph)*3;a=raster(parts,W,H,CPAL,0,1.,bend=bend,line='0a0c14',thin=[('12141c',[(54,2),(46,3),(38,2)])],marks=[('ffe08a',(42,-6),2),('0a0a10',(43,-5),1)])
-    for sx,sy,ex,ey in((52,1,63,12+w),(50,4,58,20+w),(52,0,64,4+w*.6)):   # 수염
-        for t in np.linspace(0,1,26):x=int(W/2+sx+(ex-sx)*t);y=int(H/2+sy+(ey-sy)*t**1.7);a[min(H-1,y),min(W-1,x)]=(*hx('4a5164').astype(int),255)
-    return a
-# ── 균열의 촉수
-TPAL={'skin':['2c0f4e','4e1c7c','7a34ae','b468e0'],'in':['7a2a72','b44a92','e080b4','ffc0d8']}
-def tentacle(k,W=46,H=74,seed=0):
-    ph=k/10*2*np.pi+seed;t=np.linspace(0,1,34);x=W*.42+7*np.sin(t*2.4+ph)*t+9*np.sin(t*4.2+ph*1.+1.)*t**1.6;y=H+4-(H-3)*t+6*np.maximum(0,t-.72)**1*np.cos(ph)*3;P=np.c_[x,y];R=6.2*(1-t)**.72+.9
-    a=raster([('skin',tube(P,R)),('in',tube(P+np.c_[R*.52,np.zeros(34)],R*.36))],W,H,TPAL,org=(0,0),line='14062a')
-    for i in range(3,30,3):
-        px,py=int(P[i][0]+R[i]*.55),int(P[i][1])
-        if 0<py<H-1 and 0<px<W-1 and a[py,px,3] and R[i]>2.4:a[py,px,:3]=hx('ffe6f0')
-    return a
-# ── 균열 속 거대한 눈
-def eye(o,look=0.,W=74,H=34,rot=0.,glow='ff9ae8',iris=('fffbe0','5cf0e0','2a78d8','241a78'),pad=(0,0)):
-    CW,CH=W+pad[0],H+pad[1];Y,X=np.mgrid[0:CH,0:CW].astype(float);X-=CW/2-.5;Y-=CH/2-.5;c,s=np.cos(rot),np.sin(rot);X,Y=X*c+Y*s,-X*s+Y*c
-    u=X/(W/2-2);lid=np.sqrt(np.clip(1-np.abs(u)**1.7,0,1))*(H/2-3)*o;d=np.abs(Y);on=(d<=lid)&(np.abs(u)<1)&(lid>.6);bay=bayer(CH,CW)
-    rgb=bands([(0,'fff3c8'),(.45,'ffd070'),(.8,'e8683c'),(1,'7a1c4a')],np.clip(np.hypot(u,Y/(H/2)),0,1),6,.5);ix=look*W*.16;r=np.hypot(X-ix,Y*1.02);R=H*.40
-    ir=r<R;ang=np.arctan2(Y,X-ix);ray=(np.sin(ang*13)+np.sin(ang*21+1))*.12;cc=bands([(0,iris[0]),(.3,iris[1]),(.65,iris[2]),(1,iris[3])],np.clip(r/R+ray,0,1),6,.5);rgb[ir]=cc[ir]
-    sl=np.abs(X-ix)<H*.077*np.sqrt(np.clip(1-(Y/(R*.92))**2,0,1));rgb[sl]=hx('08041c');hl=np.hypot(X-ix+H*.12,Y+H*.15)<max(.8,H*.053);rgb[hl]=255
-    top=on&(Y<0)&(lid-d<H*.076);rgb[top]=rgb[top]*.45;gl=(d<=lid+max(1.,H*.06))&(np.abs(u)<1)&~on&(lid>.6);rgb[gl]=hx(glow);return np.dstack([rgb,(on|gl)*255.]).astype('uint8')
-# ── 복도 끝의 키 큰 것
-def figure(h):
-    w=max(8,int(h*.42));a=np.zeros((h,w,4),np.uint8);c=w/2-.5;Y,X=np.mgrid[0:h,0:w];v=Y/h;hw=np.select([v<.02,v<.13,v<.16,v<.22,v<.52,v<.56],[0,h*.036*np.sqrt(np.clip(1-((v-.075)/.06)**2,0,1))+.4,h*.012+.4,h*.070*np.clip((v-.15)/.05,0,1)+.5,h*.062-(v-.22)*h*.05,h*.045],h*.0)
-    m=np.abs(X-c)<=hw;leg=(v>=.55)&((np.abs(X-c-h*.026)<h*.014+.35)|(np.abs(X-c+h*.026)<h*.014+.35));arm=(v>.17)&(v<.66)&((np.abs(X-c-(h*.078+(v-.17)*h*.07))<h*.011+.35)|(np.abs(X-c+(h*.078+(v-.17)*h*.07))<h*.011+.35));m|=leg|arm;a[m]=(8,9,14,255);ey=int(h*.075);g=max(1,round(h*.018))
-    for s in(-1,1):x=int(round(c+s*g));a[ey:ey+max(1,h//60),x:x+max(1,h//70)]=(255,250,220,255)
-    return a
-# ── 심해 사무실의 거대 장어
-EPAL={'fin':['0c2c34','14505a','2a8a8a','7ae0cc'],'body':['0a1c26','12333e','1f5560','4a9a96'],'belly':['3a6a66','6fa89a','a8d8bc','e0fbe0']}
-def eel(k,W=196,H=56):
-    ph=k/10*2*np.pi;t=np.linspace(0,1,60);x=8+170*t;y=H/2+np.sin(t*7.4+ph)*(13*(1-t)**.6+2.5);P=np.c_[x,y];R=np.interp(t,[0,.12,.5,.85,.95,1],[.8,3.2,6.2,7.2,6.4,5.]);F=P-np.c_[np.zeros(60),R+2.6];hd=P[-1]
-    parts=[('fin',tube(np.c_[x,y-R*.8],np.interp(t,[0,.05,.9,1],[1,3.4,3.4,0]))),('body',tube(P,R)),('belly',tube(P+np.c_[np.zeros(60),R*.55],R*.34)),('body',curve(np.array([(-6,-7),(4,-7),(13,-2),(15,1),(9,2),(-4,4)])+hd,8)),('body',curve(np.array([(-4,4),(8,4),(13,6),(8,9),(-4,8)])+hd,8))]
-    a=raster(parts,W,H,EPAL,org=(0,0),line='040c12',marks=[('f0ffd8',(hd[0]+3,hd[1]-4),2),('06100c',(hd[0]+4,hd[1]-3),1)])
-    for i in range(5):   # 이빨
-        xx,yy=int(hd[0]+2+i*2.3),int(hd[1]+3)
-        if 0<=xx<W and 0<=yy<H:a[yy,xx]=(240,250,230,255)
-    for i in range(6,54,6):xx,yy=int(P[i][0]),int(P[i][1]);a[yy,xx]=(130,255,220,255)
-    return a
-# ── 우주 고래(몸속에 별이 비친다), UFO, 황금 잉어
-SPAL={'fluke':['1a1650','2c2a84','4a5cc8','9ad8ff'],'fin':['3a3aa0','6272dc','9cc4ff','e4fbff'],'body':['16124a','262478','3c44b0','8ac4ff'],'belly':['4a58c0','7ea0f0','b8e4ff','f0ffff']}
-def space_whale(k):
-    a=whale(-.10,150,72,1.05,k/10*2*np.pi,1.,SPAL,'8fe8ff',pect=.25*np.sin(k/10*2*np.pi));r=np.random.default_rng(5);B=(a[...,3]>0)&(a[...,2]<190)&(a[...,2]>60)
-    for _ in range(70):
-        x,y=int(r.integers(8,142)),int(r.integers(10,62))
-        if B[y,x]:a[y,x,:3]=hx(r.choice(['ffffff','bfe8ff','ffd0f8','8ab0ff']))
-    return a
-def ufo(k):
-    P={'hull':['3a4260','6b7696','aab6cc','eef6ff'],'dome':['2a7aa0','4cc0d8','9af0f0','f0ffff']}
-    a=raster([('dome',curve([(-6,-2),(-5,-7),(0,-9),(5,-7),(6,-2)],6)),('hull',curve([(-15,0),(-7,-3),(7,-3),(15,0),(7,3.4),(-7,3.4)],6))],34,18,P,org=(17,11.5),line='12162a')
-    for i,x in enumerate((-10,-5,0,5,10)):a[12,17+x,:3]=hx(('ffe25c','ff6a8a','6affc0')[(i+k)%3])
-    return a
-def carp(k):
-    P={'fin':['b8541c','ee8a2c','ffc458','fff0a8'],'body':['c4501a','f28a1e','ffc83c','fff6b0'],'belly':['e8b060','ffe08c','fff4c8','ffffff']};ph=k/6*2*np.pi
-    def bend(p):u=np.clip((8-p[:,0])/26,0,1.2);q=p.copy();q[:,1]+=np.sin(ph-u*2)*u**1.3*5;return q
-    return raster([('fin',curve([(-13,0),(-22,-8),(-19,0),(-22,8)],6)),('fin',curve([(4,-5),(-2,-10),(-7,-4)],6)),('body',curve([(-15,0),(-4,-6),(8,-6),(15,-1),(14,3),(6,6),(-5,5)],8)),('belly',curve([(15,2),(6,3),(-5,4),(-3,6),(6,7),(13,4)],6)),('fin',curve([(5,4),(0,11),(-3,9),(0,4)],6))],52,52,P,-np.pi/2+.10*np.sin(ph),1.,bend=bend,line='5a1c10',marks=[('1a0a08',(10,-2),1)])
-if __name__=='__main__':
-    o=sys.argv[1]
-    strip([whale(np.deg2rad(d),84,84,.68,p,.8,pect=q) for d,p,q in((-74,0,.5),(-66,.6,.3),(-56,1.2,.1),(-42,1.6,-.2),(-24,1.9,-.5),(-4,2.2,-.7),(18,2.6,-.9),(38,3,-1.),(56,3.4,-1.1),(68,3.8,-1.1))],o+'/fx_whale.png')
-    strip([whale(0,176,92,1.28,k/10*2*np.pi,1.,pect=.22*np.sin(k/10*2*np.pi+1)) for k in range(10)],o+'/fx_whale_swim.png')
-    strip([monster(k) for k in range(8)],o+'/fx_monster.png');strip([catfish(k) for k in range(8)],o+'/fx_catfish.png')
-    strip([tentacle(k) for k in range(10)],o+'/fx_tentacle.png');L=((.12,0),(.35,0),(.65,0),(1,0),(1,-1),(1,1));strip([eye(v,l,rot=np.deg2rad(-29),pad=(0,34)) for v,l in L],o+'/fx_eye.png');strip([eye(v,l,34,17,glow='ff7a30',iris=('fffbe0','ffe27a','ff8a2a','8a1c10')) for v,l in L],o+'/fx_eye_fire.png')
-    for i,h in enumerate((30,46,78)):strip([figure(h)],f'{o}/fx_figure_{i}.png')
-    strip([eel(k) for k in range(10)],o+'/fx_eel.png');strip([space_whale(k) for k in range(10)],o+'/fx_space_whale.png');strip([ufo(k) for k in range(3)],o+'/fx_ufo.png');strip([carp(k) for k in range(6)],o+'/fx_carp.png')
+from crag import *
+from common import png
+DAYL=Env((.34,-.80,.50),(.98,.95,.88),(.52,.64,.96),(.70,.78,.92),'000000',rim='fff4d8',rim_a=.40)
+def spine(cx,cy,L,th,bend,n=40,wave=None):
+    """머리에서 꼬리로 가는 등줄기. th=머리 쪽 방향(위가 +), bend=휘는 정도"""
+    s=np.linspace(.5,-.5,n);a=th+bend*s*2
+    if wave:amp,ph,k=wave;a=a+amp*np.sin(ph+(.5-s)*k)*(.12+(.5-s))**1.15
+    dx,dy=-np.cos(a),np.sin(a);x=np.r_[0,np.cumsum((dx[1:]+dx[:-1])/2)]*L/(n-1);y=np.r_[0,np.cumsum((dy[1:]+dy[:-1])/2)]*L/(n-1);m=n//2;return np.c_[x-x[m]+cx,y-y[m]+cy]
+def frame(P,t):
+    """등줄기 위 자리: 원점, 꼬리 쪽 방향, 배 쪽 방향"""
+    n=len(P)-1;i=min(n-1,int(t*n));f=t*n-i;o=P[i]*(1-f)+P[i+1]*f;j0,j1=max(0,i-1),min(n,i+2);T=P[j1]-P[j0];T=T/np.hypot(*T);return o,T,np.array([T[1],-T[0]])
+def flesh(g,P,prof,z,belly=1):
+    """몸통: 돌려주는 값은 조각, 앞뒤 위치 t, 등-배 위치 q(-1 등, 1 배), 면 방향, 반지름"""
+    t=np.linspace(0,1,len(P));R_=np.interp(t,*zip(*prof));tb=tube(g,[(a,b,c) for (a,b),c in zip(P,R_)],1);r,L,Q,tx,ty,ra=tb;return r,L/L.max(),-Q*belly,round_n(Q,tx,ty),ra
+def limb(g,P,t,pts,n,z,fill,sg=1,line=1.,thin=.15,tex=None):
+    """등줄기 자리에 붙인 지느러미. pts=[(꼬리 쪽, 바깥 쪽)]"""
+    o,T,B=frame(P,t);B=B*sg;p=[tuple(o+T*a+B*b) for a,b in pts];p=[tuple(q) for q in spline(p,5,True)];r=g.poly(p);x,y=r.X-o[0],r.Y-o[1];u,v=x*T[0]+y*T[1],x*B[0]+y*B[1];g.put(r,fill(u,v,r) if callable(fill) else fill,n,z,1,0,line=line,thin=thin);return r,u,v
+WH=[(0,.10),(.02,.34),(.07,.62),(.15,.86),(.26,1.),(.40,.98),(.55,.80),(.70,.52),(.84,.27),(.94,.16),(1.,.13)]
+def whale(g,P,R0,z=0,pal=('24365a','4a6692','7c9cc4'),bel=('b8c8dc','f2f6fa'),fin=0.,star=None,seed=3):
+    d,m,l=map(C,pal);b0,b1=map(C,bel);S_=R0/20.;em=lambda q:None if star is None else q
+    def skin(u,v,r,k=0.):n=fbm(r.X,r.Y,7*S_+2,6*S_+2,seed+4,3);A=d+(m-d)*np.clip(n*1.5-.25+k,0,1)[...,None];return A
+    def white(u,v,r):n=fbm(r.X,r.Y,5*S_+1.5,4*S_+1.5,seed+5,3);e=(n>.60)|(v<2*S_);A=np.where(e[...,None],m*.9,b1*(.88+.16*n)[...,None]);bn=(fbm(r.X,r.Y,1.8,1.6,seed+6,1)>.86);return np.where(bn[...,None],C('d8d0b0'),A)
+    # 뒤쪽 가슴지느러미, 꼬리
+    limb(g,P,.30,[(-3*S_,2),(7*S_,14*S_),(19*S_,(30+fin*6)*S_),(24*S_,(33+fin*6)*S_),(20*S_,22*S_),(12*S_,4)],(-.2,.3,.9),z-6,lambda u,v,r:white(u,v,r)*.62)
+    o,T,B=frame(P,.985);k=.60+.40*abs(math.sin(fin*1.2+.6))
+    for sg,q in ((-1,1.),(1,k*.82)):limb(g,P,.975,[(-2*S_,0),(8*S_,6*S_),(17*S_,19*S_*q),(27*S_,31*S_*q),(24*S_,17*S_*q),(19*S_,7*S_*q),(15*S_,0)],(0,-.45*(1 if sg<0 else .3),.8),z+(1 if sg<0 else -2),lambda u,v,r:skin(u,v,r,.12 if sg<0 else -.10),sg)
+    r,t,q,n,ra=flesh(g,P,[(a,b*R0) for a,b in WH],z);nz=fbm(r.X,r.Y,9*S_+2,6*S_+2,seed,4)-.5;ed=.30+nz*.55-.55*sm(.50,.74,t)*-1;be=q>ed;pl=np.abs(((q*8.5+.35*np.sin(t*9))%1)-.5)<.17;A=d+(m-d)*np.clip(.45-q*.55+nz*1.1,0,1)[...,None];sp=(fbm(r.X,r.Y,2.6,2.2,seed+1,2)>.77)&(q<ed-.05);A=np.where(sp[...,None],l*.85+m*.15,A);W_=b1*(.90+.14*nz)[...,None];W_=np.where((pl&(t<.62))[...,None],b0*.80,W_);A=np.where(be[...,None],W_,A)
+    jaw=np.abs(q-(.20+.18*sm(0,.2,t)))<.045;jaw&=t<.215;A=np.where(jaw[...,None],d*.55,A);bn=(fbm(r.X,r.Y,1.7,1.5,seed+7,1)>.885)&((t<.16)|(t>.9));A=np.where(bn[...,None],C('d8d0b0'),A);oc=(1-.35*(pl&be&(t<.62)))*(1-.16*sm(.4,1.,q));E=None
+    if star is not None:
+        c0,c1,c2=star;gx=fbm(r.X*.7+r.Y*.5,r.Y,20*S_+4,8*S_+3,seed+9,4);A=np.where(be[...,None],A,A*(1-np.clip(gx*2-.9,0,1)[...,None]*.6)+C(c0)*np.clip(gx*2-.9,0,1)[...,None]*.6);E=C(c1)*(np.clip(gx*2.2-1.05,0,1)*.42*(~be))[...,None]
+    g.put(r,A,n,z+np.sqrt(np.clip(1-q*q,0,1))*ra*.55,oc,0,emis=E,line=1.,thin=0.)
+    # 등지느러미, 주둥이 혹, 눈, 앞쪽 가슴지느러미
+    o,T,B=frame(P,.63);h=float(np.interp(.63,*zip(*WH)))*R0;limb(g,P,.63,[(-7*S_,h-3*S_),(-1*S_,h+3*S_),(5*S_,h+7.5*S_),(6.5*S_,h+3*S_),(9*S_,h-3*S_)],(.1,-.4,.8),z+2,lambda u,v,r:skin(u,v,r,.05),-1)
+    for i in range(9):a=.025+i*.017;o,T,B=frame(P,a);rr=float(np.interp(a,*zip(*WH)))*R0;c=o-B*rr*(.55+.30*(i%2));b_=g.box(c[0]-3,c[1]-3,c[0]+3,c[1]+3);dd=np.hypot(b_.X-c[0],b_.Y-c[1])/(1.15*S_+.3);g.put(b_.sub(dd<1),l,((b_.X-c[0])/2,(b_.Y-c[1])/2-.3,.6),z+R0*.6,1)
+    o,T,B=frame(P,.205);rr=float(np.interp(.205,*zip(*WH)))*R0;c=o+B*rr*.30;b_=g.box(c[0]-5*S_,c[1]-4*S_,c[0]+5*S_,c[1]+4*S_);dd=np.hypot(b_.X-c[0],b_.Y-c[1]);g.put(b_.sub(dd<2.9*S_+.4),d*.6,(0,0,1),z+R0*.62,1);g.put(b_.sub(dd<1.7*S_+.3),'120c14',(0,0,1),z+R0*.63,1);g.put(b_.sub(np.hypot(b_.X-c[0]+.6*S_,b_.Y-c[1]+.8*S_)<.75*S_+.25),'ffffff',(0,-.3,1),z+R0*.64,1,emis=C('ffffff')*.5)
+    limb(g,P,.29,[(-4*S_,5*S_),(0,15*S_),(5*S_,(28+fin*10)*S_),(13*S_,(44+fin*8)*S_),(18*S_,(50+fin*8)*S_),(17*S_,(38+fin*7)*S_),(14*S_,(22+fin*4)*S_),(10*S_,8*S_)],(.15,.05,.95),z+R0*.7,white)
+    if star is not None:   # 별자리와 빛나는 점
+        ra_=np.random.default_rng(12);K=[]
+        for i in range(46):
+            a,b=ra_.uniform(.06,.94),ra_.uniform(-.86,.12);o,T,B=frame(P,a);c=o+B*float(np.interp(a,*zip(*WH)))*R0*b;s_=ra_.choice([.7,1.1,1.7],p=[.55,.32,.13]);b_=g.box(c[0]-4,c[1]-4,c[0]+4,c[1]+4);dd=np.minimum(np.hypot(b_.X-c[0],b_.Y-c[1]),np.abs(b_.X-c[0])*3+np.abs(b_.Y-c[1])*.55 if s_>1.5 else 99);dd=np.minimum(dd,np.abs(b_.Y-c[1])*3+np.abs(b_.X-c[0])*.55 if s_>1.5 else 99);g.put(b_.sub(dd<s_),star[2],(0,0,1),z+R0*.9,1,emis=C(star[2])*.9);s_>1. and K.append(tuple(c))
+        K=sorted(K)[::2];[g.put(tt[0],star[1],(0,0,1),z+R0*.88,1,emis=C(star[1])*.35) for a,b in zip(K[:-1:2],K[1::2]) if math.hypot(a[0]-b[0],a[1]-b[1])<46 for tt in (tube(g,[a+(.4,),b+(.4,)],1),)]
+def sheet(fr,key,out,e=DAYL,k=72,gain=1.,glow=None):
+    """여러 장면을 가로로 이어 한 장으로. 색 수를 함께 맞춘다"""
+    I=[];A=[]
+    for g in fr:im=shade(g,e,jitter=.10,shadow_len=20);a=(g.Z>-9e5).astype(np.float32);A_=down(a);c=down((im*a[...,None]).astype(np.float32))/np.maximum(A_,1e-3)[...,None];m=A_>.5;I.append(crisp(np.clip(c*gain,0,1),m));A.append(m)
+    im=np.concatenate(I,1);m=np.concatenate(A,1);q=quant(np.where(m[...,None],im,im[m].mean(0)),k);o=np.dstack([(q*255+.5).astype(np.uint8),(m*255).astype(np.uint8)]);png(o,'%s/fx_%s.png'%(out,key));return o
+def cat(g,ph):
+    """큰 메기"""
+    P=spine(128,52,206,.02,0,wave=(.36,ph,3.6));PR=[(0,.55),(.03,.80),(.10,1.),(.22,1.),(.36,.86),(.55,.60),(.75,.36),(.92,.20),(1.,.17)];R0=19.;d,m,l=map(C,('2a2c2e','545a50','8a8c74'));f=lambda u,v,r:(d+(m-d)*np.clip(fbm(r.X,r.Y,5,4,3,3)*1.3-.2,0,1)[...,None])*(1-.30*(np.abs((u*.30+v*.10)%1-.5)<.14))[...,None]
+    limb(g,P,.50,[(-8,8),(4,17),(28,19),(56,13),(74,8),(70,3),(0,4)],(0,.3,.9),-4,f);limb(g,P,.985,[(-6,-9),(6,-15),(20,-13),(24,0),(20,13),(6,15),(-6,9)],(.1,-.1,1),-2,f);limb(g,P,.32,[(-6,14),(0,28),(9,31),(16,19)],(0,-.4,.8),-2,f,-1)
+    r,t,q,n,ra=flesh(g,P,[(a,b*R0) for a,b in PR],0);nz=fbm(r.X,r.Y,8,5,5,4)-.5;A=d+(m-d)*np.clip(.5-q*.4+nz*1.6,0,1)[...,None];bl=(fbm(r.X,r.Y,6,5,6,3)>.60)&(q<.4);A=np.where(bl[...,None],d*.8,A);b=q>.42+nz*.5;A=np.where(b[...,None],C('a8a48c')*(.86+.2*nz)[...,None],A);mo=(np.abs(q-.16-.25*t*4)<.055)&(t<.135);A=np.where(mo[...,None],d*.5,A);g.put(r,A,n,np.sqrt(np.clip(1-q*q,0,1))*9,1-.2*sm(.4,1,q),0,line=1.)
+    o,T,B=frame(P,.10);c=o-B*7;b_=g.box(c[0]-4,c[1]-4,c[0]+4,c[1]+4);dd=np.hypot(b_.X-c[0],b_.Y-c[1]);g.put(b_.sub(dd<2.4),'e8c85c',(0,0,1),14,1,line=.8);g.put(b_.sub(dd<1.2),'141010',(0,0,1),15,1);limb(g,P,.24,[(-5,9),(2,20),(12,30),(17,24),(10,10)],(.2,.2,.9),14,f)
+    o,T,B=frame(P,.012)
+    for i,(a,L,s_) in enumerate(((-.5,34,-1),(-.1,42,-1),(.45,40,1),(.8,32,1),(1.05,26,1))):p=[(o[0]-T[0]*2+B[0]*(4 if s_>0 else -4),o[1]-T[1]*2+B[1]*(4 if s_>0 else -4),1.1)];x,y=p[0][:2];[p.append((x+j*L/6*math.cos(a+.2*math.sin(ph+j*.8+i)),y+j*L/6*math.sin(a+.3*math.sin(ph+j*.9+i)),1.1-.13*j)) for j in range(1,7)];tt=tube(g,p,3);g.put(tt[0],'6a6a5c',round_n(tt[2],tt[3],tt[4]),10+i,1,line=.6)
+def eel(g,ph):
+    """이빨 난 심해 장어"""
+    P=spine(188,56,352,0,0,60,wave=None);s=np.linspace(0,1,60);P=np.c_[368-s*352,56+np.sin(s*7.2-ph)*(7+17*s)];PR=[(0,.80),(.03,1.),(.10,.94),(.3,.86),(.6,.66),(.85,.34),(1.,.06)];R0=12.5;d,m=map(C,('10262c','2c5a58'));f=lambda u,v,r:(d+(m-d)*np.clip(fbm(r.X,r.Y,5,4,3,3)*1.4-.2,0,1)[...,None])*(1-.42*(np.abs((r.X*.20+v*.06)%1-.5)<.13))[...,None]
+    top=[];bot=[]
+    for a in np.linspace(.10,.99,40):o,T,B=frame(P,a);h=float(np.interp(a,*zip(*PR)))*R0;q=h+7.5*math.sin(math.pi*min(1,(a-.08)*1.12))**.7+1.3*math.sin(a*70+ph*2);top.append(tuple(o-B*q));bot.append(tuple(o))
+    r=g.poly(top+bot[::-1]);g.put(r,f(r.X,r.Y,r)*1.15,(0,-.3,.9),-3,1,line=.8,thin=.35);r,t,q,n,ra=flesh(g,P,[(a,b*R0) for a,b in PR],0);nz=fbm(r.X,r.Y,7,4,5,4)-.5;A=d+(m-d)*np.clip(.55-q*.5+nz*1.4,0,1)[...,None];A=np.where((q>.38+nz*.4)[...,None],C('7a9a88')*(.8+.3*nz)[...,None],A);g.put(r.sub(t>.055),A,n,np.sqrt(np.clip(1-q*q,0,1))*8,1,line=1.)
+    for i in range(26):a=.12+i*.032;o,T,B=frame(P,a);h=float(np.interp(a,*zip(*PR)))*R0;c=o+B*h*.10;b_=g.box(c[0]-3,c[1]-3,c[0]+3,c[1]+3);dd=np.hypot(b_.X-c[0],b_.Y-c[1]);k=.6+.4*math.sin(ph*2-i*.7);g.put(b_.sub(dd<1.5),'8affea',(0,0,1),12,1,emis=C('60ffdc')*(.9*k))
+    # 머리: 벌린 턱과 바늘 이빨
+    o,T,B=frame(P,.06);F=lambda a,b:tuple(o-T*a+B*b);j=2.4+1.6*math.sin(ph)
+    up=[F(-6,-12),F(6,-13.5),F(18,-9),F(27,-3.4),F(29,.4),F(20,.8),F(8,1.5),F(-4,4)];lo=[F(-6,2),F(6,4),F(18,5+j),F(25,6.4+j*1.5),F(26,9+j*1.6),F(16,11.5+j),F(2,12.5),F(-8,11)];r=g.poly([F(-2,0),F(22,0),F(24,8+j*1.4),F(2,8)]);g.put(r,'4a1a2c',(0,0,1),5,.6)
+    for p,n_ in ((up,(.1,-.35,.9)),(lo,(.1,.35,.9))):r=g.poly([tuple(q) for q in spline(p,5,True)]);nz=fbm(r.X,r.Y,5,4,9,3)-.5;g.put(r,(d+(m-d)*np.clip(.62+nz*1.5,0,1)[...,None]),n_,9,1,line=1.1)
+    for i in range(7):a=8+i*3.;b=1.2-i*.12;g.put(g.poly([F(a,b),F(a+1.9,b),F(a+.8,b+5.4-(i%2)*1.8)]),'f0fff4',(0,.1,1),11,1,line=.5);b2=5.6+(a-4)*.16+j*(.4+a*.045);g.put(g.poly([F(a,b2),F(a+1.9,b2),F(a+1.1,b2-5.+(i%2)*1.8)]),'e4f4ec',(0,-.2,1),11,1,line=.5)
+    c=F(12,-7);b_=g.box(c[0]-6,c[1]-6,c[0]+6,c[1]+6);dd=np.hypot(b_.X-c[0],b_.Y-c[1]);g.put(b_.sub(dd<3.9),'0c1a1c',(0,0,1),12,1);g.put(b_.sub(dd<2.9),'eaffb0',(0,0,1),13,1,emis=C('d0ff80')*.9);g.put(b_.sub((np.abs(b_.X-c[0])<.7)&(np.abs(b_.Y-c[1])<2.4)),'0c1008',(0,0,1),14,1)
+def nessie(g,i):
+    """목 긴 녀석. 물선은 위에서 100u"""
+    ph=i/7*2*math.pi;bl=i==6;d,m,l=map(C,('1c4238','3a7a5c','86b87c'));w=100
+    def skin(r,q,nz):A=d+(m-d)*np.clip(.62-q*.35+nz*1.5,0,1)[...,None];sp=(fbm(r.X,r.Y,3.4,3,21,2)>.66)&(q<.25);A=np.where(sp[...,None],l*.55+m*.45,A);return np.where((q>.36+nz*.4)[...,None],C('c0cc96')*(.84+.24*nz)[...,None]*np.where(np.abs((r.Y*.22)%1-.5)<.10,.80,1.)[...,None],A)
+    for x,rx,ry,z in ((98,23,24,-4),(134,14,13,-6)):   # 등
+        r=g.box(x-rx-1,w-ry-1,x+rx+1,w+10);u,v=(r.X-x)/rx,(r.Y-w)/ry;nz=fbm(r.X,r.Y,8,6,int(x),4)-.5;q=u*u+v*v;g.put(r.sub((q<1)&(v<.35)),skin(r,v*.9+.35,nz)*(1-.35*sm(-.35,.1,v))[...,None],(u*.9,v*.9,np.sqrt(np.clip(1-q,0,1))+.1),z+(1-q)*8,1,line=1.)
+        for k in range(5):a=-.72+k*.36;y=w-ry*math.sqrt(max(0,1-a*a));g.put(g.poly([(x+a*rx-3.4,y+2),(x+a*rx+2.8,y+2),(x+a*rx+.8,y-5.6*(ry/24)**.4)]),m*.8,(.1,-.4,.8),z-1,1,line=.9)
+    sw=math.sin(ph)*2.4;p=[(26+0,w+12,11.5),(23,w-8,10.2),(20+sw*.3,w-30,8.4),(24+sw*.7,w-52,7.),(33+sw,w-68,6.6),(42+sw,w-74,6.8)]
+    for k in range(9):a=k/8.6;q=spline(p,8);j=int(a*(len(q)-1));o=q[j];T=q[min(len(q)-1,j+1)]-q[max(0,j-1)];T=T[:2]/np.hypot(*T[:2]);B=np.array([T[1],-T[0]]);B=B if B[0]<0 else -B;c=o[:2]+B*o[2]*.86;c[1]<w-3 and g.put(g.poly([tuple(c-T*3.4),tuple(c+T*3.4),tuple(c+B*6.2-T*2.2)]),C('c87a4a')*.9,(-.5,-.2,.8),-1,1,line=.9)
+    r,L,Q,tx,ty,ra=tube(g,p,8);nz=fbm(r.X,r.Y,7,6,23,4)-.5;g.put(r.sub(r.Y<w+8),skin(r,Q,nz)*(1-.30*sm(w-14,w,r.Y))[...,None],round_n(Q,tx,ty),np.sqrt(np.clip(1-Q*Q,0,1))*6,1,line=1.1)
+    hx_,hy=44+sw,w-76;hd=[(hx_-9,hy-6),(hx_-2,hy-10),(hx_+8,hy-9),(hx_+20,hy-3.5),(hx_+29,hy-1),(hx_+31,hy+3.6),(hx_+24,hy+7.4),(hx_+10,hy+9.6),(hx_-4,hy+9)];r=g.poly([tuple(q) for q in spline(hd,5,True)]);v=(r.Y-hy)/9;nz=fbm(r.X,r.Y,6,5,24,4)-.5;A=skin(r,v*.62,nz);mo=np.abs(r.Y-hy-4.4-np.sin((r.X-hx_)*.16)*1.1)<.62;A=np.where((mo&(r.X>hx_+9))[...,None],d*.55,A);g.put(r,A,((r.X-hx_-10)/34,v*.75-.1,.72),7,1,line=1.1)
+    b_=g.box(hx_+24,hy-3,hx_+30,hy+3);g.put(b_.sub(np.hypot(b_.X-hx_-26.6,(b_.Y-hy-.2)*1.4)<1.1),d*.4,(0,0,1),9,1);[g.put(g.poly([(hx_+a,hy-7.6),(hx_+a+4,hy-8.4),(hx_+a-1.6,hy-15)]),'c87a4a',(-.2,-.4,.8),6,1,line=.9) for a in (-4,2)]
+    c=(hx_+9,hy-3.4);b_=g.box(c[0]-5,c[1]-5,c[0]+5,c[1]+5);dd=np.hypot(b_.X-c[0],b_.Y-c[1])
+    if bl:g.put(b_.sub((np.abs(b_.Y-c[1])<.8)&(np.abs(b_.X-c[0])<3)),d*.4,(0,0,1),10,1)
+    else:g.put(b_.sub(dd<3.5),'ffe07a',(0,0,1),10,1,emis=C('ffd860')*.25,line=.9);g.put(b_.sub((np.abs(b_.X-c[0]-.5)<.95)&(np.abs(b_.Y-c[1])<2.7)),'16140c',(0,0,1),11,1);g.put(b_.sub(np.hypot(b_.X-c[0]+.9,b_.Y-c[1]+1.3)<.75),'ffffff',(0,0,1),12,1)
+def tent_(g,ph):
+    """빨판 달린 촉수. 밑동은 x=38u"""
+    n=16;x=y=0;p=[];a=math.pi/2
+    for i in range(n):t=i/(n-1);p.append((38+x,150-y,11.5*(1-t)**.82+1.1));a=math.pi/2+(.62*math.sin(ph+t*3.4)*t**.8+.9*math.sin(ph*1.+.6)*t**3);x+=math.cos(a)*9.9;y+=math.sin(a)*9.9
+    r,L,Q,tx,ty,ra=tube(g,p,4);nz=fbm(r.X,r.Y,7,6,31,4)-.5;t=L/L.max();A=mixc('4a1a78','9a3ac8',np.clip(.55+Q*.4+nz*1.5,0,1));sp=(fbm(r.X,r.Y,4,3.4,32,2)>.66)&(Q>-.1);A=np.where(sp[...,None],C('d070f0'),A);A=np.where((Q<-.30+nz*.2)[...,None],C('f0a0c8')*(.86+.24*nz)[...,None],A);g.put(r,A,round_n(Q,tx,ty),np.sqrt(np.clip(1-Q*Q,0,1))*8,1-.3*(np.abs((L*.16)%1-.5)<.07),line=1.1,emis=C('c050ff')*(.10*sp)[...,None])
+    q=spline(p,4);l=np.r_[0,np.cumsum(np.hypot(*np.diff(q[:,:2],axis=0).T))];s=5.
+    while s<l[-1]-8:
+        o=np.array([np.interp(s,l,q[:,k]) for k in range(3)]);e=np.array([np.interp(s+1,l,q[:,k]) for k in range(2)])-o[:2];e/=np.hypot(*e);B=np.array([-e[1],e[0]]);c=o[:2]+(B if B[0]>0 else -B)*o[2]*(.66 if B[0]>0 else -.66)*1.;c=o[:2]+np.array([e[1],-e[0]])*o[2]*.62*(-1);R_=max(.9,o[2]*.27);b_=g.box(c[0]-R_-2,c[1]-R_-2,c[0]+R_+2,c[1]+R_+2);dd=np.hypot(b_.X-c[0],b_.Y-c[1])/R_;g.put(b_.sub(dd<1),np.where((dd<.50)[...,None],C('6a2050'),C('ffd8ea')),((b_.X-c[0])/R_*.6,(b_.Y-c[1])/R_*.6-.1,.7),12,1,line=.8);s+=max(3.4,o[2]*.78)
+def eye(g,op,lk):
+    """하늘 틈으로 내다보는 눈. op=뜬 정도, lk=보는 쪽"""
+    cx,cy=74,68;a=-.46;ca,sa=math.cos(a),math.sin(a);r=g.box(0,0,148,136);x,y=r.X-cx,r.Y-cy;u,v=(x*ca+y*sa)/64,(-x*sa+y*ca)/64;h=.05+.44*op;lim=h*np.clip(1-np.abs(u)**2.0,0,1);lid=lim+.055*np.clip(1-np.abs(u)**3,0,1);m=(np.abs(v)<lid)&(np.abs(u)<1);inn=(np.abs(v)<lim)&(np.abs(u)<.985);sc=fbm(r.X,r.Y,3,3,41,2);A=mixc('8a3a9a','f0a0ff',sc);g.put(r.sub(m&~inn),A,(u*.4,np.sign(v)*.5,.7),6,1,line=1.,emis=C('d060ff')*(.30+.3*sc)[...,None])
+    px,py=u-lk*.26,v;d=np.hypot(px,py)/.36;an=np.arctan2(py,px);W_=mixc('f8b070','c0506a',np.clip(np.abs(u)*.9+np.abs(v)*.5,0,1));ve=(np.abs(fbm(u*9+v*3,v*16,1.,1.,43,3)-.5)<.030)&(d>1.15);W_=np.where(ve[...,None],C('b02a4a'),W_);fi=fbm(an*9.,d*2.2,1.,1.,44,3);I=mixc('1a3cc0','60f0ff',np.clip((1-d)*1.1+(fi-.5)*1.5+.15,0,1));I=np.where((d>.88)[...,None],C('10206a'),I);I=np.where((np.abs(d-.46)<.05)[...,None],C('d8ffff'),I);A=np.where((d<1)[...,None],I,W_);sl=np.hypot(px/.052,py/.33)<1;A=np.where(sl[...,None],C('05030c'),A);hl=(np.hypot(px+.12,py+.12)<.062)|(np.hypot(px-.10,py-.10)<.030);A=np.where(hl[...,None],C('ffffff'),A);sh=np.clip((lim-v*0-np.abs(v))/.10,0,1);A=A*(.50+.50*sh)[...,None];g.put(r.sub(inn),A*.30,(u*.5,v*.5,.8),0,1,emis=A*.80)
+def koi(g,ph):
+    """거슬러 오르는 황금 잉어(머리가 위)"""
+    P=spine(52,48,74,1.30,0,wave=(.95,ph,3.8));PR=[(0,.22),(.05,.52),(.14,.84),(.30,1.),(.46,.96),(.64,.66),(.82,.36),(.94,.24),(1.,.22)];R0=13.5;f=lambda c0,c1:(lambda u,v,r:mixc(c0,c1,np.clip(np.hypot(u,v)/24+(np.abs((np.arctan2(v,u)*4.2)%1-.5)<.16)*.45,0,1)))
+    limb(g,P,.97,[(-2,0),(5,-7),(17,-15),(26,-14),(18,-3),(17,0),(18,4),(27,13),(17,14),(5,7)],(0,-.2,.95),-3,f('f07818','ffe08a'),thin=.5);limb(g,P,.40,[(-8,8),(0,19),(12,21),(20,14),(18,6)],(.1,-.3,.9),-2,f('f07818','ffd870'),-1,thin=.5)
+    r,t,q,n,ra=flesh(g,P,[(a,b*R0) for a,b in PR],0);L_=t*74;s=q*ra;row=np.floor(L_/3.3);fx=((s/3.6+(row%2)*.5)%1)-.5;fy=(L_/3.3)%1;sc=np.hypot(fx*1.7,fy-.1)>.86;nz=fbm(r.X,r.Y,8,7,51,3);A=mixc('e85c10','ffc030',np.clip(.62-q*.5+(nz-.5)*1.1,0,1));A=np.where((nz>.62)[...,None],C('fff4e0'),A);A=np.where((sc&(t>.24)&(t<.94))[...,None],A*.74,A);A=np.where((q>.55)[...,None],C('fff0c8'),A);ch=np.abs(np.hypot((t-.13)*4.6,q*.8)-.52)<.045;A=np.where((ch&(t>.16))[...,None],A*.6,A);g.put(r,A,(n[0]+fx*.4,n[1]+(fy-.5)*.35,n[2]),np.sqrt(np.clip(1-q*q,0,1))*7,1,line=1.1)
+    limb(g,P,.28,[(-4,7),(1,17),(11,24),(16,17),(9,7)],(.2,.1,.9),8,f('f07818','ffe08a'),thin=.5);o,T,B=frame(P,.115);c=o+B*3.4;b_=g.box(c[0]-4,c[1]-4,c[0]+4,c[1]+4);dd=np.hypot(b_.X-c[0],b_.Y-c[1]);g.put(b_.sub(dd<2.5),'fff4d8',(0,0,1),10,1,line=.8);g.put(b_.sub(dd<1.5),'1a1010',(0,0,1),11,1);g.put(b_.sub(np.hypot(b_.X-c[0]-.5,b_.Y-c[1]+.6)<.6),'ffffff',(0,0,1),12,1);o,T,B=frame(P,.015)
+    for sg in (-1,1):tt=tube(g,[tuple(o+B*sg*2.4)+(.9,),tuple(o+B*sg*6-T*3)+(.7,),tuple(o+B*sg*7+T*2)+(.4,)],4);g.put(tt[0],'f8b040',round_n(tt[2],tt[3],tt[4]),9,1,line=.6)
+def ufo(g,k):
+    x,y=34,20;r=g.box(0,0,68,36);u,v=(r.X-x)/13.5,(r.Y-y+3)/12.5;q=u*u+v*v;m=(q<1)&(v<.2);A=mixc('3a90b0','c8fff8',np.clip(.62-u*.5-v*.4,0,1));al=(np.hypot((r.X-x)/4.6,(r.Y-y+6)/5.)<1)|((np.abs(r.X-x)<3.4)&(r.Y>y-4)&(r.Y<y));A=np.where(al[...,None],C('78d05a'),A);ey=(np.hypot((np.abs(r.X-x)-2.)/1.2,(r.Y-y+6.4)/1.8)<1);A=np.where(ey[...,None],C('101018'),A);hl=np.hypot(u+.42,v+.52)<.17;A=np.where(hl[...,None],C('ffffff'),A);g.put(r.sub(m),A,(u*.8,v*.8,.6),6,1,line=1.,emis=C('50e8d8')*.16)
+    d=((r.X-x)/32.)**2+((r.Y-y-1.5)/8.2)**2;v=(r.Y-y-1.5)/8.2;A=mixc('d4dcec','7a88a8',np.clip(.5+v*.7+(fbm(r.X,r.Y,7,2.4,61,2)-.5)*.6,0,1));A=np.where((np.abs(v+.02)<.09)[...,None],C('4a5674'),A);g.put(r.sub(d<1),A,((r.X-x)/40,v*.95-.05,.55),2+(1-d)*2,1,line=1.1);d=((r.X-x)/14.)**2+((r.Y-y-8.4)/4.2)**2;g.put(r.sub((d<1)&(r.Y>y+7)),'9afce4',(0,.5,.6),3,1,line=.9,emis=C('60ffd8')*.7)
+    for i in range(7):a=-1.18+i*.393;lx,ly=x+27*math.sin(a),y+3.6+2.*math.cos(a);on=(i+k)%3==0;b_=g.box(lx-3,ly-3,lx+3,ly+3);dd=np.hypot(b_.X-lx,b_.Y-ly);c=C(('ff6a5a','ffe070','70f0ff')[(i+k)%3]);g.put(b_.sub(dd<2.1),c,(0,-.2,.9),7,1,line=.8,emis=c*(.8 if on else .35))
+def main(out):
+    fr=[]
+    for i in range(10):u=(i+.5)/10;g=G(168,168);whale(g,spine(84,84,128,1.28-2.42*u,-.62+.30*abs(u-.5)),18.,fin=math.sin(u*5));fr.append(g)
+    sheet(fr,'whale',out);sw=lambda k,W_,H_,L,R0,**a:[(lambda g:(whale(g,spine(W_/2+4,H_/2-14,L,.0,0,wave=(.42,i/10*2*math.pi,3.0)),R0,fin=math.sin(i/10*2*math.pi)*.5,**a),g)[1])(G(W_,H_)) for i in range(k)]
+    sheet(sw(10,352,184,280,35.),'whale_swim',out,k=84);sheet(sw(10,300,144,238,28.,pal=('241a6a','4a3cb4','a098ff'),bel=('7a78d0','d0d8ff'),star=('b04ae8','70d8ff','ffffff'),seed=13),'space_whale',out,Env((.30,-.75,.58),(.70,.70,.92),(.56,.54,.98),(.60,.58,.96),'000000',rim='b0f0ff',rim_a=.7),k=84)
+    def run(key,n,W_,H_,f,**k):q=[];[(lambda g:(f(g,i),q.append(g)))(G(W_,H_)) for i in range(n)];sheet(q,key,out,**k)
+    cyc=lambda n:(lambda i:i/n*2*math.pi)
+    run('monster',8,152,116,nessie);run('catfish',8,264,104,lambda g,i:cat(g,cyc(8)(i)));run('tentacle',10,92,148,lambda g,i:tent_(g,cyc(10)(i)));run('eel',10,392,112,lambda g,i:eel(g,cyc(10)(i)));run('carp',6,104,104,lambda g,i:koi(g,cyc(6)(i)));run('ufo',3,68,36,ufo,k=40);run('eye',6,148,136,lambda g,i:eye(g,(0.,.34,.70,1.,1.,1.)[i],(0,0,0,0,-1,1)[i]),k=64)
+if __name__=='__main__':main(sys.argv[1])

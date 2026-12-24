@@ -58,8 +58,8 @@ func _draw():
  _reverse_fall(t)
  draw_set_transform(Vector2.ZERO)
 func _reverse_fall(t: float):
- # 하늘 섬으로 거꾸로 솟는 물기둥. 좌표는 새 배경의 도트 칸이다.
- var k: float=valley.land.scale.x
+ # 하늘 섬으로 거꾸로 솟는 물기둥. 좌표는 연출 칸(그림 가로 297칸)이다.
+ var k: float=valley.map_rect.size.x/297.0
  draw_set_transform(valley.land.position,0,Vector2.ONE*k)
  for i in 74:
   var speed: float=58.0+46.0*rnd(i)

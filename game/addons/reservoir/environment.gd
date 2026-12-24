@@ -23,6 +23,8 @@ var secrets: Array = []   # 낚시터마다 가끔 나타나는 고래와 괴물
 var active_region := 0
 var scene_visible := true
 var backplate: Sprite2D
+var root: Node2D            # 저수지 배경 층 모음. 실제 앱에서는 게임 화면 바깥(휴대폰 해상도)에 그린다
+var native_canvas: CanvasLayer
 var elapsed := 0.0
 var scenery_softness := 1.0
 var day_seconds := 0.0
@@ -45,14 +47,19 @@ var redraw_clock := 0.0
 
 func setup(m) -> void:
 	var coop: bool=m.cooperative_boot
-	game=m;backplate=m.bg_node
+	game=m;backplate=m.bg_node;root=Node2D.new();root.name="ReservoirLayers"
+	if is_instance_valid(m.text_layer) and m.get_viewport() is SubViewport and m.text_layer.get_viewport()!=m.get_viewport():
+		native_canvas=CanvasLayer.new();native_canvas.name="ReservoirNativeBackground";native_canvas.layer=-1;m.text_layer.get_viewport().add_child(native_canvas);native_canvas.add_child(root)
+		m.tree_exiting.connect(func():if is_instance_valid(native_canvas):native_canvas.queue_free(),CONNECT_ONE_SHOT)
+	else:m.add_child(root)
+	backplate.reparent(root,false)
 	backplate.z_index=-30;backplate.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	moon=Sprite2D.new();moon.name="ReservoirMoon";moon.z_index=-28
 	moon.texture=load("res://art/bg/spots/moon.png")
 	moon.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	m.add_child(moon)
+	root.add_child(moon)
 	if coop: await m.get_tree().process_frame
-	front=Times.sprite(0,"land");front.name="ReservoirTerrainOcclusion";front.z_index=-26;m.add_child(front)
+	front=Times.sprite(0,"land");front.name="ReservoirTerrainOcclusion";front.z_index=-26;root.add_child(front)
 	var gradient:=Gradient.new()
 	gradient.offsets=PackedFloat32Array([0.0,0.25,0.6,1.0])
 	gradient.colors=PackedColorArray([Color(1,1,1,0.6),Color(1,1,1,0.32),Color(1,1,1,0.07),Color(1,1,1,0)])
@@ -69,11 +76,11 @@ func setup(m) -> void:
 			rays.set_shader_parameter("source_pixels",Vector2(803,820))
 			rays.set_shader_parameter("seed_offset",399.67199999999997)
 		if kind=="clouds":node.material=cloud_material()
-		m.add_child(node);layers[kind]=node
+		root.add_child(node);layers[kind]=node
 	layer=layers.fish;light_layer=layers.underwater_light
 	water_layers.assign([layers.surface_water,layers.post_ripples,layers.bubbles])
 	atmosphere_layers.assign([layers.clouds,layers.plants,layers.birds,layers.fireflies])
-	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,0,413,263),0.72,Color(1.0,0.96,0.82),0.6);sea_surface.z_index=-25;m.add_child(sea_surface)
+	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,0,413,263),0.72,Color(1.0,0.96,0.82),0.6);sea_surface.z_index=-25;root.add_child(sea_surface)
 	if coop: await m.get_tree().process_frame
 	valley.setup(m)
 	if coop: await m.get_tree().process_frame
@@ -91,7 +98,7 @@ func _setup_secrets(m) -> void:
 	for i in spots.size():
 		var one=load("res://addons/reservoir/spot_secrets.gd").new();secrets.append(one)
 		if i==0:
-			one.setup(m,0,m,m);one.back.z_index=-28;one.front.z_index=-20
+			one.setup(m,0,root,root);one.back.z_index=-28;one.front.z_index=-20
 		elif i==ROOMS:
 			one.setup(m,i,rooms.plate,rooms.plate);one.back.scale=Vector2.ONE*4.0;one.front.scale=Vector2.ONE*4.0   # 백룸 그림은 한 칸이 4픽셀이다
 		else:
@@ -102,7 +109,7 @@ func _setup_secrets(m) -> void:
 func layout(m) -> void:
 	active_region=ROOMS if m.rooms.active else m.active_region;bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
 	valley.layout(m);tile.layout(m);rift.layout(m);office.layout(m);space.layout(m);rooms.layout(m)
-	if m.get_viewport() is SubViewport: m.get_viewport().transparent_bg=active_region in [1,2,3,4,5,ROOMS]
+	if m.get_viewport() is SubViewport: m.get_viewport().transparent_bg=true
 	var view: Vector2=m.get_viewport_rect().size
 	# Uniform cover; never independent X/Y stretching.
 	var scale: float=maxf(view.x/SOURCE.x,view.y/SOURCE.y)
@@ -157,7 +164,7 @@ func update(dt: float) -> void:
 	tile.light.update_light(elapsed,h)
 	if not scene_visible or active_region!=0: return
 	var night:=night_strength()
-	moon.modulate=Times.pick(h,[Color(1.0,0.90,0.92,0.72),Color(1,1,1,0.60),Color(1.0,0.86,0.72,0.88),Color.WHITE])
+	moon.modulate=Times.pick(h,[Color(1.0,0.88,0.92,0.62),Color(0.86,0.94,1.0,0.44),Color(1.0,0.84,0.70,0.80),Color.WHITE])
 	Times.apply(backplate,h);Times.apply(front,h)
 	color_clouds(layers.clouds.material,[Color("ffe0d4"),Color("ffffff"),Color("ffd08a"),Color("6f8fd0")],[Color("a37bb4"),Color("a4d2f8"),Color("a1487c"),Color("263f7e")])
 	light_layer.material.set_shader_parameter("elapsed",elapsed)
