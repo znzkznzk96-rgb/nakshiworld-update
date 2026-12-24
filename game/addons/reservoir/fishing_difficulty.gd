@@ -32,7 +32,7 @@ static func configure(m) -> void:
  if area==5 and int(m.S.sp)>=100:resistance*=SPACE_SPECIES[(int(m.S.sp)-100)%20]
  var power:float=rod_power(m.rod_lv)
  m.S.reelMul=power*(1.0+.06*m.forge_lv)/resistance
- m.S.tensionMul=pow(region,.32)/(pow(power,.9)*(1.0+.06*m.forge_lv))
+ m.S.tensionMul=pow(region,.32)/(pow(power,.9)*(1.0+.06*m.forge_lv))*(1.0-m.pet_fx("tension"))
  var gap:float=maxf(1.0,resistance/region*rod_power(area)/(power*(1.0+GAP_ENH*m.forge_lv)))
  m.S.tensionMul*=pow(gap,GAP_STRENGTH[area])
  m.S.slackMul=pow(gap,GAP_STRENGTH[area])

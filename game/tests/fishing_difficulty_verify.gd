@@ -28,6 +28,14 @@ func run():
  m.active_region=0;m.S.bt=.4;cfg.warning_floor(m);check(m.S.bt==.4,"reservoir warnings unchanged")
  for i in range(1,6):check(cfg.rod_power(i)>cfg.rod_power(i-1),"higher existing rods remain stronger")
  check(cfg.upgrade_labels(5,2)[0]=="+30%" and cfg.upgrade_labels(5,2)[1]=="-23%","forge displays actual denominator reduction")
+ # 장력 완화 펫(슬라임 5%)은 저수지뿐 아니라 여섯 낚시터에서 모두 통한다
+ var pets:Dictionary=m.pet_hut.duplicate(true)
+ for area in 6:
+  m.active_region=area;m.rod_lv=area;m.forge_lv=5;var base:={"sp":area*20,"star":1,"grade":0,"lf":1.0}
+  m.pet_hut={};m.S=base.duplicate();m.start_fight();var plain:float=m.S.tensionMul
+  m.pet_hut={"e":["c_slime"],"l":"c_slime"};m.S=base.duplicate();m.start_fight()
+  check(is_equal_approx(m.S.tensionMul,plain*.95),"tension pet works in region %d"%area)
+ m.pet_hut=pets
  m.rod_enh=state.rod_enh;m.rod_lv=0
  check(m.bag==state.bag and m.gold==state.gold and m.equipment.serialize()==state.equipment,"configuration preserves bag wallet and owned equipment")
  m.audio_feedback.dispose();m.queue_free();await process_frame
