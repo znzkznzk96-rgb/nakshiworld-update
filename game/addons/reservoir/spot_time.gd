@@ -25,6 +25,21 @@ static func place(node: Sprite2D, map: Rect2, view: Vector2) -> void:
 	if absf(k * 4.0 - roundf(k * 4.0)) < 0.03: k = roundf(k * 4.0) * 0.25
 	node.scale = Vector2.ONE * k
 	node.position = ((map.position + (map.size - size * k) * 0.5) * 4.0).round() * 0.25
+static func plant(spot: int, layer: String, sway: float) -> Sprite2D:   # 배경과 같은 붓으로 그린 흔들리는 풀·덩굴
+	var node := sprite(spot, layer);(node.material as ShaderMaterial).set_shader_parameter("sway", sway);return node
+static func pin(node: Sprite2D, land: Sprite2D, at: Vector2) -> void:   # at = 배경 그림의 도트 자리(왼쪽 위)
+	node.scale = land.scale;node.position = land.position + at * land.scale
+# 도트로 찍는 작은 것들. dot = 그리는 좌표에서 도트 한 칸의 크기
+static func dots(c: CanvasItem, p: Vector2, dot: float, cells: Array, color: Color) -> void:
+	p = (p / dot).round() * dot
+	for q in cells: c.draw_rect(Rect2(p + Vector2(q[0], q[1]) * dot, Vector2(dot, dot)), color)
+const RING := [[[0, -1], [1, 0], [0, 1], [-1, 0]], [[-1, -2], [0, -2], [1, -2], [2, -1], [2, 0], [2, 1], [1, 2], [0, 2], [-1, 2], [-2, 1], [-2, 0], [-2, -1]]]
+static func bubble(c: CanvasItem, p: Vector2, big: bool, dot: float, color: Color) -> void:
+	dots(c, p, dot, RING[int(big)], color);dots(c, p, dot, [[-1, -1] if big else [0, 0]], Color(1, 1, 1, color.a))
+static func gull(c: CanvasItem, p: Vector2, wing: float, dot: float, color: Color) -> void:   # 먼 새. wing = -1(내린 날개)~1(든 날개)
+	var up := roundi(wing * 1.4);var cells := [[0, 0], [0, 1]]
+	for i in [1, 2, 3]: for side in [-1, 1]: cells.append([i * side, -up * (i - 1)])
+	dots(c, p, dot, cells, color)
 static func unit(land: Sprite2D, spot: int) -> Vector2:   # 연출 좌표 한 칸의 화면 크기
 	return land.scale * land.texture.get_width() / float(CELLS[spot])
 static func apply(node: Sprite2D, hour: float) -> void:

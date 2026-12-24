@@ -60,7 +60,7 @@ def temple(g,on=None):
     for i in range(17):   # 처마 밑 술 장식
         x=6+i*14;r=g.box(x-6.6,186,x+6.6,204);q=((r.X-x)/6.4)**2+np.clip((r.Y-190)/11,0,None)**2;A=C(('f0e2bc','2f9ca8','e8763c')[i%3])*(.9+.14*fbm(r.X,r.Y,4,5,i,2))[...,None];A=np.where((q>.72)[...,None],C('f0b83c'),A);g.put(r.sub(q<1),A,((r.X-x)*.05,-.05,1),ZF-8+(i%2)*.8,1,0.,line=.8,thin=.3);b=g.box(x-2,200,x+2,206);g.put(b.sub(np.hypot(b.X-x,b.Y-202.6)<1.6),'f0b83c',(.2,-.3,.9),ZF-6,1,0.,line=.6)
     curtain(g,50,92,188,DECK-12,ZF-22,43,'e06a48',tie=404);pillar(g,34,187,DECK-1,13,ZF-14,44,line=1.);pillar(g,216,187,DECK-1,12,ZF-10,45,line=1.)
-    drape(g,[(150,190),(176,188),(204,190),(236,186)],ZF-4,46,(3,5.5),.7,('1f5a3c','4c8a34','a4c040'),(2.2,1.45),0.,.5,2.2);[vine(g,x,192,n,ZF-3,x) for x,n in ((160,16),(172,24),(190,13),(228,28),(236,18),(8,20),(18,30))];drape(g,[(-6,188),(20,190)],ZF-5,47,(3,5.5),.7,('1f5a3c','4c8a34','a4c040'),(2.2,1.45),0.,.5,2.)
+    drape(g,[(150,190),(176,188),(204,190),(236,186)],ZF-4,46,(3,5.5),.7,('1f5a3c','4c8a34','a4c040'),(2.2,1.45),0.,.5,2.2);[vine(g,x,192,n,ZF-3,x) for x,n in ((8,20),(18,30))];drape(g,[(-6,188),(20,190)],ZF-5,47,(3,5.5),.7,('1f5a3c','4c8a34','a4c040'),(2.2,1.45),0.,.5,2.)
     rope(g,[(146,186),(146,214)],.7,ZF-20,'8a6a3c');lantern(g,146,216,21,ZF-18,on=on,frame='2f6a80',brass='f0b83c')
     # 바닥: 무늬 타일과 양탄자
     r=quad(g,(-10,F),(246,0),(12,-24));a,b=para(r,(-10,F),(246,0),(12,-24));A,nx,ny,k=glaze(a*246,b*24,(17.,8.),48,'d8d4c4','b8c8c4','diamond','2f8cac','e8763c',gr=.4,wear=.03,every=2);g.put(r,A,(nx*.3,-.93,.36),ZF-2,1-k,line=.8);r=quad(g,(98,F-3),(104,0),(8,-17));a,b=para(r,(98,F-3),(104,0),(8,-17));q=(np.minimum(a,1-a)*104<4)|(np.minimum(b,1-b)<.18);p,_=motif('diamond',((a*8)%1)*2-1,b*2-1);A=np.where(q[...,None],C('f0c878'),np.where(p[...,None],C('f0e2bc'),C('c8503c')));fr=(np.minimum(a,1-a)*104<1.6)&((b*9%1)<.5);g.put(r.sub(~fr),A*(.88+.2*(fbm(r.X,r.Y,1.3,1.2,49,1)>.5))[...,None],(0,-.93,.36),ZF-1.4,1,line=.7)
@@ -82,11 +82,19 @@ def under(s):
     for x,yy,sd in ((484,1108,70),(528,1062,71)):pillar(g,x,yy,y0+6,15,4,sd,'flute',.40,1.,b='b8ccc8',cap='c8d0c0')
     tiled(g,[(466,1096),(560,1088),(560,1106),(468,1112)],(0,-.1,1),20,(12.,9.),72,.38,.9,**U);log_=[(340,1262),(420,1242)];r,L,Q,tx,ty,ra=tube(g,[(334,1270,13),(430,1244,13)],1);a=np.arcsin(np.clip(Q,-1,1))*13;fl=(a/5.4)%1-.5;g.put(r,C('b8ccc8')*(.85+.2*fbm(r.X,r.Y,5,5,73,3))[...,None],round_n(Q,tx,ty),14,1-.45*(np.abs(fl)>.4),.28,line=1.)
     R=np.random.default_rng(15)
-    for x0,x1,y,n,h in ((8,70,1192,24,(16,46)),(92,150,1254,30,(20,60)),(440,520,1262,46,(26,84)),(320,350,1268,14,(12,30)),(200,240,1264,16,(14,40))):xs=R.uniform(x0,x1,n);grass(g,xs,np.full(n,float(y))+R.uniform(-3,6,n),np.full(n,22.),R.integers(999),h,('1f7a5c','8ac85a'),2.6,.28,.4,.6)
+    for x0,x1,y,n,h in ((8,70,1192,24,(16,46)),(320,350,1268,14,(12,30)),(200,240,1264,16,(14,40))):xs=R.uniform(x0,x1,n);grass(g,xs,np.full(n,float(y))+R.uniform(-3,6,n),np.full(n,22.),R.integers(999),h,('1f7a5c','8ac85a'),2.6,.28,.4,.6)
     for i,(x,y,rx,ry) in enumerate(((520,1296,38,26),(456,1306,20,12),(40,1300,26,16),(176,1310,18,10))):rock(g,x,y,rx,ry,130+i,24+i*.3,'6fa0b0','3a6880',None,fog=.26,moss=.30)
     for x,y,s_ in ((400,1290,1.),(118,1298,.8),(232,1306,.7)):   # 불가사리
         for i in range(5):an=i*1.2566-1.57;dabs(g,[[x+math.cos(an)*4*s_,y+math.sin(an)*2.6*s_,5*s_,2.*s_,math.atan2(math.sin(an)*.65,math.cos(an)),0,-.5,.8,*(C('f08050')),30,1,.14,.8,0,.6]])
 def build(s,on=None):g=s.g;far(g,on);temple(g,on);under(s)
+def vines(g):
+    """처마에서 늘어진 덩굴(흔들리는 겹)"""
+    for x,n in ((160,16),(172,24),(190,13),(203,19),(228,28),(236,18)):vine(g,x,192,n,ZF-3,x)
+def weed(g):
+    R=np.random.default_rng(25)
+    for x0,x1,y,n,h in ((92,150,1254,30,(20,60)),(440,520,1262,46,(26,84))):xs=R.uniform(x0,x1,n);grass(g,xs,np.full(n,float(y))+R.uniform(-3,6,n),np.full(n,22.),R.integers(999),h,('1f7a5c','8ac85a'),2.6,.28,.4,.6)
+def sprites(out,lands=None):
+    import common,sys;me=sys.modules[__name__];common.sway(me,2,out,'vine',(150,186,246,288),vines,False);common.sway(me,2,out,'weed',(84,1161,528,1272),weed)
 def make():
     o=[]
     for on in (None,'ffc860'):s=Scene(HZ,WL,W,H);build(s,on);f=Scene(HZ,WL,W,H);far(f.g,on);o.append((s,f))

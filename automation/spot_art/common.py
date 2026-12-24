@@ -23,6 +23,14 @@ def crop(im):a=im[...,3]>0;y=np.nonzero(a.any(1))[0];x=np.nonzero(a.any(0))[0];r
 def solid(im,n=60):
     k,l,st,_=cv2.connectedComponentsWithStats((im[...,3]>0).astype(np.uint8),connectivity=8);im=im.copy();im[np.isin(l,[i for i in range(1,k) if st[i,4]<n])]=0;return im
 def png(im,f):Image.fromarray(im if im.dtype==np.uint8 else (np.clip(im,0,1)*255+.5).astype(np.uint8)).save(f,compress_level=9)
+def sway(mod,no,out,name,box,draw,under=True):
+    """흔들리는 풀·덩굴 한 겹. 배경과 같은 붓과 빛으로 시간대마다 한 장씩 그리고, 게임(spot_time.gdshader)이 도트 단위로 흔든다. box=잘라 낼 자리(u, 3의 배수. 게임 코드의 도트 자리 = u*2/3)"""
+    q=(slice(box[1]*S//DOT,box[3]*S//DOT),slice(box[0]*S//DOT,box[2]*S//DOT))
+    for i,t in enumerate(mod.TIMES):
+        s=Scene(mod.HZ,mod.WL);g=s.u if under else s.g;draw(g)
+        if under:im=shade(g,t['uenv'],fogmap=s.under_bg(t['deep']),ka=.75,shadow_len=7)
+        else:im=shade(g,t['env'],fogmap=gaze(g.Y,mod.HZ-150,mod.HZ,t['env'].fog,t['fog2']),lights=t.get('lights',()))
+        c,m=shrink(im,g.Z>-9e5);c,m=c[q],m[q];png(np.dstack([(quant(np.where(m[...,None],c,c[m].mean(0)),48)*255+.5).astype(np.uint8),m.astype(np.uint8)*255]),'%s/%d_%s_%d.png'%(out,no,name,i))
 def spot_files(mod,no,out,times=(0,1,2,3),k=190):
     lands=[]
     for i,(sk,la) in zip(times,mod.pages(times,k) if hasattr(mod,'pages') else export(mod,times,k)):

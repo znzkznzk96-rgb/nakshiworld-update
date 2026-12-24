@@ -74,7 +74,8 @@ def under(s,on):
     for x,y,a,b in ((214,1238,12,11),(162,1254,6,4)):q=g.box(x-a-1,y-b-1,x+a+1,y+b+1);dq=np.hypot((q.X-x)/a,(q.Y-y)/b);g.put(q.sub(dq<1),'160e34',(0,0,1),17,.5,fo-.06,emis=None if not on else C('a060ff')*np.clip(1-dq*1.5,0,1)[...,None]*.9,line=1.,zt=30)
     for i in range(11):x=134+i*7.6;y=1286-i*1.2;q=g.poly([(x,y),(x+5.4,y-.6),(x+2.4,y+10-(i%3))]);g.put(q,'f4f0ff',(.2,.1,.9),18,1,fo-.06,line=1.)
     bone(g,[(130,1306,5),(170,1312,6),(208,1302,6),(238,1278,5)],15,252,fo-.02);[g.put(g.poly([(142+i*8,1306+i*.2),(147+i*8,1306+i*.2),(145+i*8,1296)]),'f4f0ff',(.2,-.1,.9),16,1,fo-.06,line=1.) for i in range(8)]
-    for x,y,s_,sd,n,z,fo_ in ((44,1184,30,301,6,4,.24),(16,1096,24,302,5,2,.40),(70,1262,40,303,8,20,.10),(500,1196,34,304,6,4,.24),(526,1086,24,305,5,2,.42),(486,1272,46,306,8,20,.10),(104,1290,20,307,6,24,.10),(440,1292,22,308,6,24,.10),(262,1300,14,309,5,26,.12),(20,992,16,310,4,1,.60),(528,984,16,311,4,1,.62)):cluster(g,x,y,s_,z,sd,n,fo_,gl)
+    for x,y,s_,sd,n,z,fo_ in ((44,1184,30,301,6,4,.24),(16,1096,24,302,5,2,.40),(70,1262,40,303,8,20,.10),(500,1196,34,304,6,4,.24),(526,1086,24,305,5,2,.42),(486,1272,46,306,8,20,.10),(104,1290,20,307,6,24,.10),(440,1292,22,308,6,24,.10),(262,1300,14,309,5,26,.12),(20,992,16,310,4,1,.60),(528,984,16,311,4,1,.62)):cluster(g,x,y,s_,z,sd,n,fo_,gl,spread=.5 if y<1150 else 1.)
+    for x,y,s_,sd,fo_ in ((40,1184,30,1,.24),(12,1096,24,2,.40),(508,1196,36,3,.24),(532,1086,25,4,.42),(16,992,17,5,.60),(532,984,17,6,.62)):rock(g,x,y+s_*.34,s_*1.15,s_*.46,400+sd,24,fog=fo_,line=1.,**K)   # 벽에 붙은 수정이 딛고 선 턱
 def boat(on=None):
     """등불 돛단배 256x236칸(반 칸 단위). 갑판 152, 물선 214"""
     g=G(256,236);dk=152;x=g.X;y=g.Y
@@ -110,9 +111,14 @@ def make():
     o=[]
     for on in (None,'ffc860'):s=Scene(HZ,WL,W,H);build(s,on);f=Scene(HZ,WL,W,H);far(f.g,on);o.append((s,f))
     return o
+def weed(g):
+    """양쪽 벽에 붙어 자라는 보랏빛 풀(흔들리는 겹)"""
+    R=np.random.default_rng(25)
+    for x0,x1,n in ((22,62,34),(486,524,34)):xs=R.uniform(x0,x1,n);grass(g,xs,1188+R.uniform(-3,4,n),np.full(n,40.),R.integers(999),(14,62),('3c2288','d08cff'),2.4,.16,.4,.6)
 def sprites(out,lands=None):
+    import sys;common.sway(sys.modules[__name__],3,out,'weed',(0,1113,540,1194),weed)
     for t in range(4):
-        on='ffc860' if t>=2 else None;e=TIMES[t]['env'];k=(0,0,.55,1.)[t];g=boat(on);im=shade(g,e,lights=[(72,56,40,C('ffb050')*2.2*k,150),(230,100,46,C('ffb050')*1.3*k,60)] if on else ());common.png(finish(im,(g.Z>-9e5).astype(np.float32),110),'%s/3_boat_%d.png'%(out,t))
+        on='ffc860' if t>=2 else None;e=TIMES[t]['env'];k=(0,0,.55,1.)[t];g=boat(on);im=shade(g,e,lights=[(72,56,40,C('ffb050')*2.2*k,150),(230,100,46,C('ffb050')*1.3*k,60)] if on else ());o=finish(im,(g.Z>-9e5).astype(np.float32),110);w=C(TIMES[t]['deep'][0][1])*255;o[142:,:,:3]=(o[142:,:,:3]*.42+w*.58).astype(np.uint8);o[141,:,:3]=(o[141,:,:3]*.5+C(TIMES[t]['line'])*127).astype(np.uint8);common.png(o,'%s/3_boat_%d.png'%(out,t))   # 물에 잠긴 밑동(142줄부터)은 물빛이 덮는다
     e=TIMES[1]['env']
     for i in range(4):g=floating(i,None);common.png(finish(shade(g,e),(g.Z>-9e5).astype(np.float32),48),'%s/3_rock_%d.png'%(out,i));common.png(bank(i),'%s/3_bank_%d.png'%(out,i))
 D_=dict

@@ -10,7 +10,7 @@ const Times = preload("res://addons/reservoir/spot_time.gd")
 const LAYER_ORDER := {
 	"moon_glow":-29,"clouds":-27,"birds":-25,"surface_water":-22,
 	"post_ripples":-21,"underwater_light":-19,"fish":-17,
-	"sand_fish":-16,"plants":-14,"bubbles":-13,
+	"sand_fish":-16,"bubbles":-13,
 	"chimney_smoke":-24,"village_lights":-12,"lamp_light":-11,"fireflies":-10
 }
 var valley = preload("res://addons/reservoir/valley_environment.gd").new()
@@ -34,6 +34,7 @@ var extra := 0.0
 var canvas_height := 585.0
 var layer: Node2D
 var front: Sprite2D
+var weed: Sprite2D   # 흔들리는 물풀
 var water_layers: Array[Node2D] = []
 var sea_surface: ColorRect
 var light_layer: Node2D
@@ -78,9 +79,10 @@ func setup(m) -> void:
 			rays.set_shader_parameter("seed_offset",399.67199999999997)
 		if kind=="clouds":node.material=cloud_material()
 		root.add_child(node);layers[kind]=node
+	weed=Times.plant(0,"weed",-4.0);weed.z_index=-14;root.add_child(weed)
 	layer=layers.fish;light_layer=layers.underwater_light
 	water_layers.assign([layers.surface_water,layers.post_ripples,layers.bubbles])
-	atmosphere_layers.assign([layers.clouds,layers.plants,layers.birds,layers.fireflies])
+	atmosphere_layers.assign([layers.clouds,layers.birds,layers.fireflies])
 	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,0,SOURCE.x,WATER_Y-HORIZON_Y),0.72,Color(1.0,0.96,0.82));sea_surface.z_index=-25;root.add_child(sea_surface)
 	if coop: await m.get_tree().process_frame
 	valley.setup(m)
@@ -117,7 +119,7 @@ func layout(m) -> void:
 	# Uniform cover; never independent X/Y stretching.
 	var scale: float=maxf(view.x/SOURCE.x,view.y/SOURCE.y)
 	map_rect=Rect2((view-SOURCE*scale)*0.5,SOURCE*scale)
-	Times.dress(backplate,0,"sky");Times.place(backplate,map_rect,view);Times.place(front,map_rect,view)
+	Times.dress(backplate,0,"sky");Times.place(backplate,map_rect,view);Times.place(front,map_rect,view);Times.pin(weed,front,Vector2(0,754))
 	if is_instance_valid(sea_surface): sea_surface.position=point(Vector2(0,HORIZON_Y));sea_surface.scale=Vector2.ONE*scale;sea_surface.fit(front,0)
 	moon.position=point(Vector2(615,325)).round()+Vector2.ONE*0.5;moon.scale=front.scale
 	var lands: Array=[front,valley.land,tile.land,rift.land,office.land,space.land]
@@ -168,7 +170,7 @@ func update(dt: float) -> void:
 	if not scene_visible or active_region!=0: return
 	var night:=night_strength()
 	moon.modulate=Times.pick(h,[Color(1.0,0.88,0.92,0.62),Color(0.86,0.94,1.0,0.44),Color(1.0,0.84,0.70,0.80),Color.WHITE])
-	Times.apply(backplate,h);Times.apply(front,h)
+	Times.apply(backplate,h);Times.apply(front,h);Times.apply(weed,h)
 	color_clouds(layers.clouds.material,[Color("ffe0d4"),Color("ffffff"),Color("ffd08a"),Color("6f8fd0")],[Color("a37bb4"),Color("a4d2f8"),Color("a1487c"),Color("263f7e")])
 	light_layer.material.set_shader_parameter("elapsed",elapsed)
 	light_layer.material.set_shader_parameter("sun_shear",cos(clampf((h-6)/12,0,1)*PI)*.55*820.0/803.0)
@@ -184,7 +186,7 @@ func show_scene(is_fishing: bool) -> void:
 	scene_visible=is_fishing;valley.set_visible(is_fishing and active_region==1);tile.set_visible(is_fishing and active_region==2)
 	var show: bool=is_fishing and active_region==0
 	if is_instance_valid(backplate):backplate.visible=show
-	front.visible=show;moon.visible=show
+	front.visible=show;moon.visible=show;weed.visible=show
 	for kind in layers:layers[kind].visible=show
 	if not secrets.is_empty():secrets[0].back.visible=show;secrets[0].front.visible=show
 	if is_instance_valid(sea_surface): sea_surface.visible=show

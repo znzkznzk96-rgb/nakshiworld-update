@@ -9,6 +9,9 @@ func run() -> void:
 	for i in 6:
 		for t in 4:
 			for layer in (["land"] if i == 4 else ["sky", "land"]): check(ResourceLoader.exists("res://art/bg/spots/%d_%s_%d.png" % [i, layer, t]), "%d번 %s %d" % [i + 1, layer, t])
+		check(ResourceLoader.exists("res://art/bg/spots/%d_water.png" % i), "%d번 물 자리" % (i + 1))
+	for plant in ["0_weed", "2_weed", "2_vine", "3_weed"]:
+		for t in 4: check(ResourceLoader.exists("res://art/bg/spots/%s_%d.png" % [plant, t]), "흔들리는 풀 %s %d" % [plant, t])
 	for row in [[5.6, 0], [12.0, 1], [18.0, 2], [23.0, 3], [2.0, 3]]:
 		var p := Times.phase(row[0]);check(p.to == row[1] and is_equal_approx(p.amount, 1.0), "시간대 %s" % row[0])
 	var turn := Times.phase(16.8);check(turn.from == 1 and turn.to == 2 and is_equal_approx(turn.amount, 0.5), "낮에서 저녁으로 절반")

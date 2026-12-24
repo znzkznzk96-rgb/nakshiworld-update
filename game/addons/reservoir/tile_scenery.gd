@@ -1,5 +1,7 @@
 extends Node2D
 # Approved tile scenery; imported resources, local motion RNG, no save/gameplay state.
+const Times=preload("res://addons/reservoir/spot_time.gd")
+var dot:=2.2   # 배경 도트 한 칸의 크기(이 층의 좌표로)
 var elapsed:float=0
 var mist_node:Sprite2D
 var assets:Dictionary={}
@@ -23,7 +25,7 @@ func _process(dt:float)->void:
  redraw_clock=0;queue_redraw()
 func _ready():
  add_mist()
- for key in ["mist","arch-vine","ledge-grass","floor-ribbon","floor-broad","wall-ribbon","bubble-cluster","water-specks","gull"]:
+ for key in ["water-specks"]:
   var path:String="res://art/atmosphere/tile/"+key+".png"
   if ResourceLoader.exists(path):
    var image:Image=read_image(path);assets[key]=ImageTexture.create_from_image(image);bounds[key]=Rect2(image.get_used_rect())
@@ -52,21 +54,7 @@ func sprite(key:String,pos:Vector2,width:float,tint:Color=Color.WHITE,flip:bool=
  if not assets.has(key):return
  var tex:Texture2D=assets[key];var used:Rect2=bounds[key];var h:float=width*used.size.y/used.size.x
  draw_set_transform(pos,0,Vector2(-1 if flip else 1,1))
- if key in ["arch-vine","floor-ribbon","floor-broad","wall-ribbon"]:
-  for band in 10:
-   var a:float=band/10.0
-   var influence:float=a if key=="arch-vine" else (1-a if key.begins_with("floor") else absf(a-.4))
-   var shift:float=sin(elapsed*1.1+a*2+pos.x*.01)*3*influence*influence
-   draw_texture_rect_region(tex,Rect2(-width*.5+shift,-h*.5+a*h,width,h/10+.1),Rect2(used.position+Vector2(0,a*used.size.y),Vector2(used.size.x,used.size.y/10)),tint)
- elif key.begins_with("fish"):
-  # Head-right source: keep body fixed; flex the actual tail pixels only.
-  draw_texture_rect_region(tex,Rect2(-width*.18,-h*.5,width*.68,h),Rect2(used.position+Vector2(used.size.x*.32,0),Vector2(used.size.x*.68,used.size.y)),tint)
-  for band in 4:
-   var a:float=band/4.0
-   var shift:float=sin(elapsed*6.0-a*.8+pos.y)*1.6*(1-a)
-   draw_texture_rect_region(tex,Rect2(-width*.5+a*width*.32,-h*.5+shift,width*.08,h),Rect2(used.position+Vector2(a*used.size.x*.32,0),Vector2(used.size.x*.08,used.size.y)),tint)
- else:
-  draw_texture_rect_region(tex,Rect2(-width*.5,-h*.5,width,h),used,tint)
+ draw_texture_rect_region(tex,Rect2(-width*.5,-h*.5,width,h),used,tint)
  draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 func draw_fish(index:int,pos:Vector2,width:float,alpha:float,going_right:bool):
  var tex:Texture2D=tile_fish[index%tile_fish.size()];var used:Rect2=fish_bounds[index%fish_bounds.size()]
@@ -77,10 +65,6 @@ func draw_fish(index:int,pos:Vector2,width:float,alpha:float,going_right:bool):
  draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 func _draw():
  if is_instance_valid(mist_node):mist_node.position=Vector2(557+sin(elapsed*.05)*18,826)
- sprite("arch-vine",Vector2(33,480),53)
- sprite("floor-ribbon",Vector2(40+sin(elapsed*1.1)*2,1738),50)
- sprite("floor-broad",Vector2(585,1822),52)
- sprite("wall-ribbon",Vector2(706,1806),58,Color(.9,.98,1,1),true)
  for depth in 3:
   for i in 2:
    var phase:float=elapsed*(.10+depth*.025+i*.007)+i*1.7+depth*1.3
@@ -90,7 +74,7 @@ func _draw():
   var x:float=(55 if i%2==0 else 729)+sin(elapsed*.7+i)*8
   var y:float=1710-fposmod(elapsed*(26+i*3)+i*83,700)
   var fade:float=clampf((y-1010)/60,0,1)*clampf((1710-y)/60,0,1)
-  sprite("bubble-cluster",Vector2(x,y),[18,24,31][i%3],Color(1,1,1,.6*fade))
+  for k in 3:Times.bubble(self,Vector2(x,y)+[Vector2(-7,3),Vector2(6,-4),Vector2(3,9)][k],k==i%3,dot,Color(.80,1,1,.62*fade))
  for i in 8:
   sprite("water-specks",Vector2(60+fposmod(i*131+elapsed*3,690),1070+fposmod(i*91+elapsed*4,550)),25,Color(.85,1,1,.35))
  # Phase-offset near/far gulls, never above HUD. Motion frames are PixelLab output.

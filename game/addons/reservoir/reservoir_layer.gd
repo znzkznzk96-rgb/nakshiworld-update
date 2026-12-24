@@ -1,4 +1,5 @@
 extends Node2D
+const Times=preload("res://addons/reservoir/spot_time.gd")
 # All positions use the immutable plate's native803x1959 coordinate system.
 # Deterministic environment motion never consumes the fishing random stream.
 var environment: RefCounted
@@ -29,6 +30,7 @@ func _draw() -> void:
 	draw_set_transform(environment.map_rect.position,0.0,scale)
 	var t: float=environment.elapsed
 	var night: float=night_alpha()
+	var dot: float=environment.front.scale.x/scale.x   # 배경 도트 한 칸
 	var tint: Color=environment.scenery_tint()
 	match kind:
 		"moon_glow":
@@ -42,8 +44,7 @@ func _draw() -> void:
 			for i in 2:
 				var x: float=fposmod(t*(18.0-i*3.0)+i*195.0,1120.0)-180.0
 				var p:=Vector2(x,315+i*40+sin(t*0.9+i)*6)
-				var flap: float=roundf(sin(t*6.5+i)*4.0)
-				draw_polyline(PackedVector2Array([p+Vector2(-8,flap),p,p+Vector2(8,flap)]),Color(0.16,0.24,0.34,0.72*(1.0-night)),2.2)
+				Times.gull(self,p,sin(t*6.5+i),dot,Color(0.16,0.24,0.34,0.80*(1.0-night)))
 		"surface_water":_surface(t,night)
 		"post_ripples":_posts(t,night)
 		"underwater_light":
@@ -51,13 +52,9 @@ func _draw() -> void:
 			draw_texture_rect(environment.glow,Rect2(0,1001,803,820),false)
 		"fish":_fish(t,night)
 		"sand_fish":_sand(t,night)
-		"plants":_plants(t,tint)
 		"bubbles":
 			for i in 11:
-				var p:=bubble_position(i,t)
-				var radius: float=1.4+float(i%3)*0.6
-				draw_arc(p,radius,0,TAU,8,Color(0.67,0.89,0.96,0.22*(1.0-night*0.45)),1.1)
-				draw_rect(Rect2(p+Vector2(-1,-radius),Vector2(1.3,1.3)),Color(0.9,0.98,1.0,0.29))
+				Times.bubble(self,bubble_position(i,t),i%3==2,dot,Color(0.67,0.89,0.96,0.42*(1.0-night*0.45)))
 		"village_lights":
 			if night>0.001:
 				for i in WINDOWS.size():
@@ -164,20 +161,3 @@ func _sand(t: float,night: float) -> void:
 			draw_rect(Rect2(p+Vector2((k-4)*age*4,-sin(age*PI)*7),Vector2(2,1)),Color(0.91,0.75,0.37,(1-age)*0.5))
 	if bury>0.5:
 		draw_arc(p,12,PI*1.05,PI*1.95,12,Color(0.55,0.44,0.24,0.22),1.4)
-
-func _plants(t: float,tint: Color) -> void:
-	var roots: Array=[Vector2(150,1846),Vector2(690,1866),Vector2(330,1872),Vector2(745,1760)]
-	for i in roots.size():
-		for blade in 3:
-			var anchor: Vector2=roots[i]+Vector2((blade-1)*6,0)
-			var height: float=45+float((i*7+blade*13)%39)
-			var points:=PackedVector2Array()
-			for step in 9:
-				var v: float=step/8.0
-				var sway: float=sin(t*(0.7+i*0.07)+i*2.0+blade+v)*7*v*v
-				points.append(anchor+Vector2((blade-1)*v*9+sway,-height*v))
-			var color:=Color(0.30+blade*0.04,0.55+blade*0.06,0.26)*tint
-			draw_polyline(points,color,3.0)
-			for j in [3,5,7]:
-				var p: Vector2=points[j]
-				draw_line(p,p+Vector2((-1 if j%2 else 1)*8,-6),color.lightened(0.12),2.0)

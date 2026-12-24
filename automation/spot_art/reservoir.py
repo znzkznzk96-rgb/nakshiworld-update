@@ -180,13 +180,19 @@ def under(s):
     for i in range(20):   # 왼쪽 물가 비탈
         t=i/19;y=WL-2+t*300;x=30-62*t**.7+R.uniform(-14,14);rx=R.uniform(18,34)*(1.1-.3*t);rock(g,x,y,rx,rx*R.uniform(.75,1.05),100+i,-10+t*8+R.uniform(0,3),fog=min(1.,.14+t*.80),moss=.34*(1-t),line=1.,**WD)
     for i,(x,y,rx,ry) in enumerate(((12,1218,42,30),(64,1234,24,16),(-8,1180,26,26),(100,1244,15,9),(530,1216,40,32),(482,1236,26,16),(550,1176,24,26),(444,1246,15,9),(330,1250,13,8),(206,1256,11,7),(300,1286,20,10),(150,1282,18,9),(420,1290,22,11))):rock(g,x,y,rx,ry,130+i,6+i*.3,fog=.30,moss=.24,line=1.,**WD)
-    for x0,x1,y,n,h in ((36,96,1232,46,(24,74)),(448,520,1232,52,(26,88)),(250,286,1230,16,(14,36)),(360,392,1234,16,(14,40))):
+    for x0,x1,y,n,h in ((250,286,1230,16,(14,36)),(360,392,1234,16,(14,40))):
         xs=R.uniform(x0,x1,n);grass(g,xs,np.full(n,float(y))+R.uniform(-3,6,n),np.full(n,12.),R.integers(999),h,('1f6a4c','8ac04a'),2.6,.24,.4,.6)
     # 항아리, 가라앉은 나무
     x,y=402,1250;r=g.box(x-16,y-30,x+16,y+4);v=(r.Y-(y-26))/28;hw=np.interp(v,[0,.08,.16,.45,1.],[6.5,7.,6,12.5,6.5]);u=(r.X-x-(v-.5)*5)/hw;ln=(np.abs(v-.36)<.02)|(np.abs(v-.42)<.015);g.put(r.sub((np.abs(u)<1)&(v>0)&(v<1)),np.where(ln[...,None],C('c89a6a'),C('8a5a40')*(.85+.3*fbm(r.X,r.Y,5,4,7,2))[...,None]),(u,.1,np.sqrt(np.clip(1-u*u,0,1))+.1),14,np.where(v<.05,.4,1),.28,line=1.)
     bark(g,[(250,1262,7),(290,1249,6),(326,1240,4.6)],9,17,fog=.30,moss=.3);bark(g,[(292,1249,3),(304,1229,2.2),(300,1217,1.2)],10,18,fog=.30)
     for i in range(26):x=R.uniform(120,470);dabs(g,[[x,R.uniform(1232,1312),R.uniform(1.4,3.4),R.uniform(1.,1.8),0,0,-.5,.8,*(C('d8b890')*R.uniform(.7,1.1)),1.,1,.2,.3,0,.6]])
 
+def weed(g):
+    """양쪽 바위 앞 물풀(흔들리는 겹)"""
+    R=np.random.default_rng(25)
+    for x0,x1,y,n,h in ((36,96,1232,46,(24,74)),(448,520,1232,52,(26,88))):xs=R.uniform(x0,x1,n);grass(g,xs,np.full(n,float(y))+R.uniform(-3,6,n),np.full(n,12.),R.integers(999),h,('1f6a4c','8ac04a'),2.6,.24,.4,.6)
+def sprites(out,lands=None):
+    import common;common.sway(sys.modules[__name__],0,out,'weed',(0,1131,540,1248),weed)
 D_=dict
 LAMPS=lambda k:[(185,290,ZF-14,C('ffa848')*2.1*k,175),(185,290,ZF-10,C('ffb860')*.8*k,40),(62,548,ZF+22,C('ff8e40')*1.8*k,92),(238,524,ZF+24,C('ffa848')*2.0*k,170),(238,526,ZF+16,C('ffd890')*1.2*k,40)]
 TIMES=[
