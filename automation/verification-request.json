@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "3368a087fc2df693e48de52978448ba94c1f5b4d",
-  "reason": "낚시터 여섯 곳 새 배경과 이스터에그를 2.32에 합침",
-  "requested_at": "2026-12-24T19:41:55.457064+00:00"
+  "source_before_request": "badb876c3b5e3757653f946668531dd90bb8ceda",
+  "reason": "2.32 새 배경(도트 3픽셀)과 이스터에그, 백룸 1차 최종 검증",
+  "requested_at": "2026-12-24T22:12:11.948398+00:00"
 }
