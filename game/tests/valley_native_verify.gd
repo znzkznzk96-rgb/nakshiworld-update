@@ -49,7 +49,7 @@ func run():
 		await capture(out.path_join("before_%d.png"%h))
 		valley.root.reparent(valley.native_canvas,false)
 		m.active_region=0;m._layout()
-		check(not valley.root.visible and not sv.transparent_bg,"reservoir transition %d"%h)
+		check(not valley.root.visible and m.environment.front.is_visible_in_tree(),"reservoir transition %d"%h)
 		m.active_region=1;m._layout();m._switch_scene("village")
 		check(not valley.root.visible,"village hides external scenery %d"%h)
 		m._switch_scene("fish")

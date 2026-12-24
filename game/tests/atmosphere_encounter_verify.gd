@@ -13,7 +13,7 @@ func run() -> void:
 		for c in 3:
 			for i in 7:
 				var p: Dictionary=e.layers.chimney_smoke.smoke_puff(c,i,t)
-				check(p.p.y>=535 and p.p.y<=625 and p.radius<=9 and p.alpha>=0,"bounded chimney motion")
+				check(p.p.y>=475 and p.p.y<=590 and p.radius<=9 and p.alpha>=0,"bounded chimney motion")
 		for i in 18:
 			var p: Vector2=e.layers.fireflies.firefly_position(i,t)
 			check(p.y>=730 and p.y<=920 and p.x>150 and p.x<790,"fireflies above surface")

@@ -39,7 +39,7 @@ func run():
 		m.V.shop="";m.active_region=1;m._layout();m._switch_scene("fish")
 		check(not tile.root.visible and m.environment.valley.root.visible,"valley transition")
 		m.active_region=0;m._layout()
-		check(not tile.root.visible and not sv.transparent_bg,"reservoir transition")
+		check(not tile.root.visible and m.environment.front.is_visible_in_tree(),"reservoir transition")
 	var canvas=tile.native_canvas;m.audio_feedback.dispose();app.queue_free();await process_frame;await process_frame
 	check(not is_instance_valid(canvas),"native canvas disposed")
 	print("TILE107_NATIVE_VERIFY failures=",failures);quit(0 if failures.is_empty() else 1)

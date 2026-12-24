@@ -6,7 +6,7 @@ func _initialize() -> void:call_deferred("run")
 func run() -> void:
 	var m=load("res://main.gd").new();m.SET.sfx=0;m.SET.music=0;m.title_open=false;root.add_child(m);await process_frame;m.set_process(false)
 	var e=m.environment
-	check(e.front.texture.get_size()==Vector2(270,660) and e.backplate.texture.get_size()==Vector2(270,660),"one art dot per game dot")
+	check(e.front.texture.get_size()==Vector2(360,880) and e.backplate.texture.get_size()==Vector2(360,880),"one art dot is three phone pixels on Flip6")
 	check(e.layers.size()==14,"independent bounded environment layers")
 	for size in [Vector2i(270,660),Vector2i(270,540),Vector2i(270,480),Vector2i(360,660)]:
 		root.size=size;await process_frame;m.active_region=0;m._layout()

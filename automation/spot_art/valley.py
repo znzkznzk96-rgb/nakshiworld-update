@@ -8,7 +8,7 @@ FAR=('2a6a5c','5c9a58','a8c860');MID=('24603c','4f8c34','a4c246')
 def back(g):
     R=np.random.default_rng(2)
     for x,h,w,f,z in ((112,330,60,.70,-960),(560,372,64,.68,-950),(500,300,50,.66,-940),(246,392,62,.62,-930),(330,300,56,.60,-920),(170,262,54,.58,-910),(372,212,60,.54,-900)):karst(g,x,WL+2,w,h,z,f,int(x),'a4b4c8','6478a0','d0c8c8',R.uniform(-.2,.2),FAR,.7)
-    for x,h,w,f,z in ((562,452,82,.34,-520),(196,352,74,.36,-510),(488,262,64,.30,-500),(316,236,58,.30,-490)):karst(g,x,WL+2,w,h,z,f,int(x)+1,'a8b0bc','54648a','dcc4a8',R.uniform(-.15,.15),FAR,1.)
+    for x,h,w,f,z in ((562,452,82,.34,-520),(196,352,90,.34,-510),(488,262,64,.30,-500),(316,236,58,.30,-490)):karst(g,x,WL+2,w,h,z,f,int(x)+1,'a8b0bc','54648a','dcc4a8',R.uniform(-.15,.15),FAR,1.)
     karst(g,350,WL+2,56,132,-200,.14,91,'a0a6b0','4c5a7e','d8b898',.1,MID,1.2);karst(g,528,WL+2,70,176,-190,.12,92,'a0a6b0','4c5a7e','d8b898',-.1,MID,1.2)
 def shrine(g,x,y,z,on=None,fog=.05):pavilion(g,x,y,62,z,fog,on)
 def pavilion(*a,**k):
@@ -64,11 +64,36 @@ def under(s):
     R=np.random.default_rng(15)
     for i,(x,y,rx,ry) in enumerate(((60,1290,56,40),(128,1312,34,24),(18,1240,34,34),(560,1284,50,42),(500,1310,34,24),(420,1330,40,20),(210,1330,40,20),(320,1340,60,22))):rock(g,x,y,rx,ry,130+i,8+i*.3,'7a90b4','34507c',None,fog=.52,moss=.34)
     for x0,x1,y,n,h in ((36,120,1300,46,(24,74)),(486,560,1290,50,(26,90)),(250,300,1326,16,(14,36))):xs=R.uniform(x0,x1,n);grass(g,xs,np.full(n,float(y))+R.uniform(-3,6,n),np.full(n,14.),R.integers(999),h,('1f6a4c','7ab84a'),2.6,.46,.4,.6)
-def build(s,on=None):g=s.g;back(g);column(g);islands(g,on);left(g,on);under(s)
+GX,GY=203,424   # 왼쪽 돌기둥에 숨은 거인 얼굴(두 눈 사이)
+def giant(g,op=0.,look=0.,k=.62):
+    """돌결에 새겨진 얼굴. 평소에는 눈을 감고 있어 바위처럼 보인다. op=눈 뜬 정도, look=보는 쪽, k=얼굴이 드러난 정도"""
+    r=g.box(GX-50,GY-40,GX+50,GY+76);b=(slice(r.y0,r.y1),slice(r.x0,r.x1));m=(g.Z[b]>-514)&(g.Z[b]<-476);x,y=r.X-GX,r.Y-GY;ax=np.abs(x);wx=x+(fbm(r.X,r.Y,8,9,401,3)-.5)*3.4;wy=y+(fbm(r.X,r.Y,9,7,402,3)-.5)*3.0;aw=np.abs(wx)
+    bl=lambda a,c,rx,ry:np.exp(-(((aw-a)/rx)**2+((wy-c)/ry)**2));br=wy+13.5-aw*.10+4.5*np.exp(-(aw/7)**2);nw=4.6+np.clip(wy+14,0,40)*.12
+    h=10*np.exp(-(br/4.6)**2)*sm(33,25,aw)-8*bl(16.5,1.5,11,8)+10*np.exp(-(aw/nw)**2)*sm(-14,-4,wy)*sm(31,25,wy)+5*bl(8,23,4.2,4.4)+6*bl(23,20,9,9)+5*np.exp(-((wy-35-aw*.05)/3.6)**2)*sm(19,11,aw)+6*np.exp(-((wy-46.5)/3.6)**2)*sm(16,9,aw)-9*np.exp(-((wy-40.6+aw*aw*.010)/1.7)**2)*sm(23,18,aw)+6*np.exp(-((aw/16)**2+((wy-61)/8)**2))
+    h=h*k;gy,gx=np.gradient(cv2.GaussianBlur(h.astype(np.float32),(0,0),1.0));sa,sn,sk,_,_=stone_tex(r.X,r.Y,406,(10.,15.),.8,None,'a8b0bc','5e6e94',0.,stain=.5);N=g.N[b];A=g.A[b];bare=np.clip(bl(16.5,1.5,13,9)*1.6+np.exp(-(aw/9)**2)*sm(-12,0,wy)*sm(34,28,wy)*1.3+np.exp(-((wy-40)/7)**2)*sm(24,16,aw)*1.3,0,1)[...,None]*m[...,None]*min(1,k*1.2);A[:]=A*(1-bare*.85)+sa*bare*.85;bk=bare[...,0]
+    nx,ny,nz=nrm(N[...,0]*(1-bk*.7)+sn[0]*bk*.62-gx*S*.62,N[...,1]*(1-bk*.7)+sn[1]*bk*.62-gy*S*.62,np.full(x.shape,.80,np.float32));N[m]=np.stack([nx,ny,nz],-1)[m];cr=np.exp(-((wy-40.6+aw*aw*.010)/1.5)**2)*sm(23,18,aw);sl=np.exp(-((wy-3.4+((aw-16.5)/9.5)**2*3.)/1.1)**2)*(np.abs(aw-16.5)<10.5);g.O[b][m]=(g.O[b]*(1-.60*sk*bk)*(1-.80*np.clip(cr*min(1,k*1.3)+sl*(op<.1),0,1))*(1-.38*bl(16.5,-1,12,7))*(1-.30*bl(0,31,10,3)))[m];g.Z[b][m]=(-500+h*1.5)[m]
+    for sd in (-1,1):   # 눈: 돌 눈꺼풀, 흰자, 눈동자
+        if op<.1:break
+        u,v=(r.X-GX-sd*16.5)/10.5,(r.Y-GY-1.2)/7.4;lim=op*np.clip(1-np.abs(u)**2.2,0,1);up=-lim*.92;lo=lim*.78;eye=(v>up)&(v<lo)&(np.abs(u)<1);lid=(v>up-.24)&(v<lo+.20)&(np.abs(u)<1.12)&~eye;g.put(r.sub(lid),mixc('8a94a8','56668c',fbm(r.X,r.Y,3,3,404,2)),(u*.4,np.sign(v)*.75-.1,.55),-479,1,.30,line=.9)
+        px=u-look*.30;d=np.hypot(px*1.02,(v+.04)*.74)/.46;an=np.arctan2(v,px);W_=mixc('fff0b0','e8a83c',np.clip(np.abs(u)*.9+np.abs(v)*.35,0,1));I=mixc('2c6a34','b8f070',np.clip((1-d)*1.2+(fbm(an*8,d*2,1,1,405,2)-.5)*1.3+.1,0,1));I=np.where((d>.84)[...,None],C('143a24'),I);A_=np.where((d<1)[...,None],I,W_);A_=np.where((d<.40)[...,None],C('0a1610'),A_);A_=np.where((np.hypot(px+.17,v+.30)<.15)[...,None],C('ffffff'),A_);sh=np.clip((v-up)/.42,0,1);A_=A_*(.50+.50*sh)[...,None];g.put(r.sub(eye),A_*.35,(u*.4,v*.4,.85),-478,1,.05,emis=A_*.70)
+    if op<.1:drape(g,[(GX-28,GY-17),(GX-20,GY-20),(GX-9,GY-15)],-478,411,(2.6,4.6),.45,MID,(1.9,1.3),.34,.4,.9);drape(g,[(GX+9,GY-15),(GX+20,GY-20),(GX+29,GY-17)],-478,412,(2.6,4.6),.45,MID,(1.9,1.3),.34,.4,.9);drape(g,[(GX-20,GY+53),(GX-9,GY+57),(GX+4,GY+58),(GX+17,GY+54)],-478,413,(3.,5.4),.9,MID,(2.,1.3),.34,.4,1.5)
+def build(s,on=None):g=s.g;back(g);giant(g);column(g);islands(g,on);left(g,on);under(s)
 def make():
     o=[]
     for on in (None,'ffc860'):s=Scene(WL,WL,W,H);build(s,on);o.append((s,))
-    return o
+    PAGES[:]=o;return o
+PAGES=[]
+def sprites(out,lands):
+    """잠을 깬 거인: 시간대마다 한 장, 감은 눈·반쯤 뜬 눈·뜬 눈·왼쪽·오른쪽. 배경과 달라지는 자리만 담아 이음매가 없다"""
+    from common import png
+    x0,y0,x1,y1=[int(q*S/DOT) for q in (GX-51,GY-42,GX+51,GY+78)];cut=(slice(y0,y1),slice(x0,x1))
+    for i,t in enumerate(TIMES):
+        s,=PAGES[i>=2];g=s.g;keep=[a.copy() for a in (g.A,g.N,g.Z,g.O,g.F,g.E,g.Q,g.T)];shot=lambda:shrink(*above(s,t)[1:]);base=shot()[0][cut];pal=np.unique(lands[i][lands[i][...,3]>0][:,:3],axis=0)/255.;o=[]
+        for op,look in ((0,0),(.5,0),(1,0),(1,-1),(1,1)):
+            giant(g,op,look,1.);c,m=shot();c=c[cut];m=m[cut]&(np.abs(c-base).max(-1)>.02)
+            for a,b in zip((g.A,g.N,g.Z,g.O,g.F,g.E,g.Q,g.T),keep):a[...]=b
+            q=quant(np.where(m[...,None],c,pal[0]),pal=np.r_[lab(pal[None])[0],palette(c[m][None],40)].astype(np.float32));o.append(np.dstack([(q*255+.5).astype(np.uint8),m.astype(np.uint8)*255]))
+        png(np.concatenate(o,1),'%s/fx_giant_%d.png'%(out,i))
 def mist(cols):
     """골짜기 바닥에 깔린 물안개"""
     def f(s,top,m):

@@ -29,6 +29,7 @@ def spot_files(mod,no,out,times=(0,1,2,3),k=190):
         h,w=la.shape[:2];lands.append(la);png(la,'%s/%d_land_%d.png'%(out,no,i))
         if hasattr(mod,'pages'):continue   # 방 안이라 하늘이 없다
         s=np.zeros((h,w,3),np.float32);s[:sk.shape[0]]=sk;s[sk.shape[0]:]=sk[-1:];png(np.dstack([(np.clip(s,0,1)*255+.5).astype(np.uint8),np.full((h,w),255,np.uint8)]),'%s/%d_sky_%d.png'%(out,no,i))
+    png(mod.WATER,'%s/%d_water.png'%(out,no))
     if hasattr(mod,'sprites'):mod.sprites(out,lands)
 def shared(out):
     m=moon_art();e=Env((.42,-.55,.72),(.46,.46,.46),(.66,.69,.80),(.46,.50,.64),'000000');v=down(np.dstack([shade(m,e,jitter=.12),(m.Z>-9e5).astype(np.float32)]).astype(np.float32));a=v[...,3]>.5;c=np.clip(v[...,:3]/np.maximum(v[...,3:],.5),0,1);png(crop(np.dstack([(quant(np.where(a[...,None],c,.8),22)*255).astype(np.uint8),(a*255).astype(np.uint8)])),out+'/moon.png')

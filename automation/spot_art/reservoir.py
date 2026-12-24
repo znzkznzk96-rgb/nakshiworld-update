@@ -1,6 +1,7 @@
 from scene import *
 import sys,time
 HZ,WL,DECK=482,672,570
+HIDE=((-1,252,574,672,.7),)   # 데크 밑 그늘
 def far_n(r,N,b,k,seed):
     N=cv2.GaussianBlur(N,(0,0),b*S/2);N=N/(np.linalg.norm(N,axis=2,keepdims=True)+1e-6);N[...,0]+=(fbm(r.X,r.Y,2.6,1.7,seed+7,2)-.5)*k;N[...,1]+=(fbm(r.X,r.Y,2.4,1.6,seed+8,2)-.5)*k;return N
 def hills(g):

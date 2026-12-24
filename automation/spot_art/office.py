@@ -157,7 +157,7 @@ TIMES=[dict(e,sky=[(0,'5a4a20'),(862,'5a4a20')],fog2=e['env'].fog,star=0.,stand=
 def pages(times=(0,1,2,3),k=190):
     o=[]
     for t in times:
-        s=Scene(HZ,WL,W,H);room(s.g,t);cubicles(s.g,t);afloat(s.g);front(s.g,t);under(s,t);f=Scene(HZ,WL,W,H);room(f.g,t);sky,full,cov=render(s,f,TIMES[t]);cov[:]=1.;o.append((dither(down(sky.astype(np.float32))),finish(full,cov,k)))
+        s=Scene(HZ,WL,W,H);room(s.g,t);cubicles(s.g,t);afloat(s.g);front(s.g,t);under(s,t);f=Scene(HZ,WL,W,H);room(f.g,t);sky,full,cov=render(s,f,TIMES[t]);cov[:]=1.;globals()['WATER']=water_mask(s);o.append((dither(down(sky.astype(np.float32))),finish(full,cov,k)))
     return o
 def sprites(out,lands=None):
     """형광등이 물에 비친 자리(빨강=세기, 초록=물). 게임의 LampGlow가 일렁이게 그린다"""

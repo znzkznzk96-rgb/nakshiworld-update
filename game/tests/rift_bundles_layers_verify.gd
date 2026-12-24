@@ -43,7 +43,7 @@ func run():
 		m.clock=i*.1;e.update(.1)
 		check(absf(e.bob_offset())<=1.5001 and e.boat.rotation==0,"small vertical motion no rotation")
 	check(randf()==expected_rng and p.serialize()==state,"layers preserve gameplay RNG and saves")
-	check(e.layers.size()==14 and e.boat.texture.get_size()==Vector2(128,118),"separate boat and procedural layers")
+	check(e.layers.size()==14 and e.boat.texture.get_size()==Vector2(171,157),"separate boat and procedural layers")
 	for kind in ["sky","clouds","reflection","cliffs"]:check(e.layers.has("scenery_"+kind),"independent concept scenery layer "+kind)
 	var tears=e.layers["open_tears"]
 	check(tears is Sprite2D and tears.texture!=null and tears.texture.get_width()>=500,"sky tear is the approved nebula rift art, not a polyline")

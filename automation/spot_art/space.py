@@ -6,6 +6,7 @@ import common
 W,H,HZ,WL,DECK=616,1504,642,858,706
 ZF=1000.;PC=(392.,428.);PR=156.
 K_={k:v for k,v in RK.items() if k!='stain'}
+HIDE=((-1,262,700,860,.9),)   # 잔교 바위 밑
 def planet(g):
     cx,cy=PC;R=PR;r=g.box(cx-R-2,cy-R-2,cx+R+2,cy+R+2);X,Y=(r.X-cx)/R,(r.Y-cy)/R;q=np.hypot(X,Y);z=np.sqrt(np.clip(1-q*q,0,1));a=-.30;u=X*math.cos(a)+Y*math.sin(a);v=-X*math.sin(a)+Y*math.cos(a);lat=np.arcsin(np.clip(v*.96-z*.24,-1,1));lon=np.arctan2(u,v*.24+z*.96)
     p,l=lon*2.2,lat*5.2;w1=fbm(p*1.,l*2.6,1.,1.,5,4)-.5;w2=fbm(p*2.6+w1*2.4,l*3.4+w1*2.2,1.,1.,9,4)-.5;b=l+w1*.95+w2*.42;t=fbm(b*0+3.1,b*1.55,1.,1.,13,3);band=np.clip(.10+(t-.24)*1.75+w2*.26,0,.999)
@@ -90,12 +91,13 @@ def build(s,on=None):far(s.g,on);front(s.g,on);under(s,on)
 def make():
     o=[]
     for on in (None,'ffc860'):s=Scene(HZ,WL,W,H);build(s,on);f=Scene(HZ,WL,W,H);far(f.g,on);o.append((s,f))
-    return o
+    globals()['SCENE']=s;return o
 def small_moon(i):
     n=40;m=common.moon_art(34,9);e=TIMES[i]['env'];return finish(shade(m,e,jitter=.12)*np.array([1.,1.,1.06],np.float32),(m.Z>-9e5).astype(np.float32),20)
 def sprites(out,lands):
+    dry=down((SCENE.g.Z>-9e5).astype(np.float32))>.5
     for i in range(4):
-        common.png(common.crop(small_moon(i)),'%s/5_moon_%d.png'%(out,i));la=lands[i];k=S/DOT;a=la[int((DECK+58)*k):int((DECK+112)*k),:int(272*k)].copy();common.png(a,'%s/5_plat_%d.png'%(out,i))
+        common.png(common.crop(small_moon(i)),'%s/5_moon_%d.png'%(out,i));la=lands[i];k=S/DOT;q=(slice(int((DECK+58)*k),int((DECK+112)*k)),slice(0,int(272*k)));a=la[q].copy();a[...,3]=np.where(dry[q],a[...,3],0);common.png(a,'%s/5_plat_%d.png'%(out,i))
 def sky_post(sky,s,t):
     """행성 둘레의 빛무리와 성운"""
     X,Y=s.g.X,s.g.Y;d=(np.hypot(X-PC[0],Y-PC[1])-PR);c,a=t['halo'];g_=np.exp(-np.clip(d,0,None)/13.)*.62+np.exp(-np.clip(d,0,None)/62.)*.30;sky=sky*(1-(g_*a)[...,None])+C(c)*(g_*a)[...,None];n=fbm(X+Y*.35,Y,120,70,55,5);m=fbm(X,Y+X*.4,60,34,56,5);k=sm(.46,.70,n*.7+m*.3)*np.clip(1.1-np.abs(X*.55+Y-560)/330,0,1)*t['neb'];sky=sky*(1-(k*.55)[...,None])+(C('a050e8')*(1-m[...,None])+C('50c8ff')*m[...,None])*(k*.55)[...,None];return sky
@@ -106,4 +108,4 @@ TIMES=[
  D_(env=Env((-.72,-.36,.58),(1.28,.68,.44),(.50,.36,.80),(.50,.30,.42),'7a3496',steps=(.08,.32,.60,.85),rim='ffd8a0'),fog2='ff8c78',halo=('ffb890',.75),neb=.9,sky=[(180,'1c1050'),(320,'4c1a78'),(470,'a43488'),(570,'f06a78'),(642,'ffbc78')],haze=('ffe090',.4,640,34),water=D_(stops=[(0,'ff9c70'),(.16,'cc5a80'),(.5,'743488'),(1,'422468')],refl=(.66,.24),spark='ffd0a0',edge='ffd8a8'),deep=[(WL,'7a3c90'),(950,'562c78'),(1120,'3c205e'),(1330,'281644'),(H,'180d2c')],uenv=Env((.35,-.85,.35),(1.0,.58,.70),(.44,.30,.76),(.30,.18,.42),'3c205e'),line='ffd0a8',star=.55),
  D_(env=Env((-.50,-.62,.60),(.62,.56,1.04),(.24,.22,.62),(.18,.14,.36),'2a1c84',rim='b8e8ff',rim_a=.40),fog2='7a48cc',halo=('80c8ff',.62),neb=1.,sky=[(180,'03051e'),(340,'0c0c40'),(500,'221a70'),(600,'4c2aa4'),(642,'9048d8')],haze=('d080ff',.35,642,30),water=D_(stops=[(0,'7848c8'),(.16,'3a44b0'),(.5,'183690'),(1,'0c2468')],refl=(.70,.26),spark='b8d8ff',edge='b8c8ff'),deep=[(WL,'143694'),(950,'0c2878'),(1120,'081a58'),(1330,'050f38'),(H,'030822')],uenv=Env((.25,-.9,.35),(.38,.44,.92),(.18,.22,.60),(.12,.14,.32),'081a58'),line='a8c4ff',star=1.),
 ]
-for t_ in TIMES:t_['post_sky']=sky_post;t_['star_top']=600
+for t_ in TIMES:t_['water'].update(smear=.12,ripple=2.6);t_['post_sky']=sky_post;t_['star_top']=600

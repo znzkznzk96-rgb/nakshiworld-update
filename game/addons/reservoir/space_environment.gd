@@ -30,12 +30,12 @@ func setup(m)->void:
 	sky=load("res://addons/reservoir/space_sky.gd").new();sky.setup(SOURCE,HORIZON_Y);root.add_child(sky)
 	land=Times.sprite(5,"land");root.add_child(land)
 	plate=Node2D.new();root.add_child(plate)
-	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,HORIZON_Y,SOURCE.x,WATER_Y-HORIZON_Y),0.55,Color(0.78,0.7,1.0),0.0);plate.add_child(sea_surface)
+	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,HORIZON_Y,SOURCE.x,WATER_Y-HORIZON_Y),0.55,Color(0.78,0.7,1.0));plate.add_child(sea_surface)
 	mirror=Sprite2D.new();mirror.name="PlatformMirror";mirror.centered=false;mirror.flip_v=true;mirror.scale=Vector2.ONE*SOURCE.x/land.texture.get_width();mirror.position=Vector2(0,403)*SOURCE.x/Times.CELLS[5]   # 잔교가 물에 일렁이며 비친다
 	var mm:=ShaderMaterial.new();mm.shader=load("res://addons/reservoir/space_mirror.gdshader");mirror.material=mm;plate.add_child(mirror)
 	var edge:=ColorRect.new();edge.name="WaterEdge";edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;edge.color=Color.WHITE;edge.position=Vector2(0,WATER_Y);edge.size=Vector2(SOURCE.x,SOURCE.y-WATER_Y)
 	var em:=ShaderMaterial.new();em.shader=load("res://addons/reservoir/space_water_edge.gdshader");em.set_shader_parameter("edge_x",-100.0);edge.material=em;plate.add_child(edge)
-	sea_surface.material.set_shader_parameter("reflect_scale",1.18);sea_surface.material.set_shader_parameter("reflect_amount",0.30)   # 그림에 비친 행성을 물결 따라 일렁이게 한다
+	sea_surface.material.set_shader_parameter("reflect_amount",0.30)   # 그림에 비친 행성을 물결 따라 일렁이게 한다
 	deep=load("res://addons/reservoir/space_deep.gd").new();deep.setup();root.add_child(deep)
 	root.hide()
 # 찌가 떨어지는 물 경계를 다른 낚시터와 같은 높이(화면의 약 51%)로 맞춘다(5번과 같은 방식)
@@ -49,7 +49,7 @@ func layout(m)->void:
 	map_rect=fit(view)
 	var scale:float=map_rect.size.x/SOURCE.x
 	plate.position=map_rect.position;plate.scale=Vector2.ONE*scale
-	Times.place(back,map_rect,view);Times.place(land,map_rect,view)
+	Times.place(back,map_rect,view);Times.place(land,map_rect,view);sea_surface.fit(land,5)
 	sky.layout(map_rect.position,scale)
 	deep.layout(map_rect.position,scale,map_rect.position.y+WATER_Y*scale,minf(map_rect.position.y+SAND_Y*scale,view.y-150.0),view.x)
 func update_atmosphere(h:float)->void:

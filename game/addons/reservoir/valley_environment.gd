@@ -43,7 +43,7 @@ func setup(m) -> void:
 	clouds.setup([[1,150,86,0.7],[0,60,126,1.1],[2,236,150,0.9],[3,190,112,1.5],[3,20,74,0.5]],[Color("ffe9dc"),Color("ffffff"),Color("ffdc98"),Color("7ba4d8")],[Color("b08fbe"),Color("a8dcfa"),Color("b0507e"),Color("27488a")])
 	land=Times.sprite(1,"land");root.add_child(land)
 	plate = Node2D.new();root.add_child(plate);layers.plate=plate
-	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,WATER_Y,SOURCE.x,260),0.55,Color(0.85,1.0,1.0),0.0);(sea_surface.material as ShaderMaterial).set_shader_parameter("band_amount",0.0);(sea_surface.material as ShaderMaterial).set_shader_parameter("glint_amount",0.0);(sea_surface.material as ShaderMaterial).set_shader_parameter("bottom_fade",0.5);(sea_surface.material as ShaderMaterial).set_shader_parameter("wobble_amount",2.4);(sea_surface.material as ShaderMaterial).set_shader_parameter("flow_speed",0.8);plate.add_child(sea_surface)
+	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,WATER_Y,SOURCE.x,260),0.55,Color(0.85,1.0,1.0));(sea_surface.material as ShaderMaterial).set_shader_parameter("reflect_scale",1.02);(sea_surface.material as ShaderMaterial).set_shader_parameter("band_amount",0.0);(sea_surface.material as ShaderMaterial).set_shader_parameter("glint_amount",0.0);(sea_surface.material as ShaderMaterial).set_shader_parameter("bottom_fade",0.5);(sea_surface.material as ShaderMaterial).set_shader_parameter("wobble_amount",2.4);(sea_surface.material as ShaderMaterial).set_shader_parameter("flow_speed",0.8);plate.add_child(sea_surface)
 	var light=load("res://addons/reservoir/vertical_water_light.gd").new()
 	light.name="ValleyVerticalWaterLight";light.shader_path="res://addons/reservoir/valley_water_light.gdshader"
 	light.source_rect=Rect2(0,WATER_Y,SOURCE.x,SAND_Y-WATER_Y)
@@ -58,7 +58,7 @@ func layout(m) -> void:
 	var view: Vector2 = m.get_viewport_rect().size
 	map_rect=fit(view);var scale:float=map_rect.size.x/SOURCE.x
 	plate.position=map_rect.position;plate.scale=Vector2.ONE*scale
-	Times.place(sky,map_rect,view);Times.place(land,map_rect,view);clouds.follow(land,1)
+	Times.place(sky,map_rect,view);Times.place(land,map_rect,view);clouds.follow(land,1);sea_surface.fit(land,1)
 	for kind in layers:
 		if kind != "plate": layers[kind].queue_redraw()
 func update(dt: float) -> void:

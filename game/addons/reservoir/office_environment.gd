@@ -28,7 +28,7 @@ func setup(m)->void:
 	else:m.add_child(root)
 	land=Times.sprite(4,"land");root.add_child(land)
 	plate=Node2D.new();root.add_child(plate)
-	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(390,900,414,217),0.7,Color(1.0,0.92,0.6),0.5);(sea_surface.material as ShaderMaterial).set_shader_parameter("reflect_amount",0.0);plate.add_child(sea_surface)
+	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,898,SOURCE.x,WATER_Y-898),0.7,Color(1.0,0.92,0.6));(sea_surface.material as ShaderMaterial).set_shader_parameter("reflect_amount",0.0);plate.add_child(sea_surface)
 	var lamp:=ColorRect.new();lamp.name="LampGlow";lamp.mouse_filter=Control.MOUSE_FILTER_IGNORE;lamp.color=Color.WHITE;lamp.position=Vector2(390,680);lamp.size=Vector2(414,WATER_Y-680.0)
 	var lm:=ShaderMaterial.new();lm.shader=load("res://addons/reservoir/office_lamp_glow.gdshader");lm.set_shader_parameter("rect_size",lamp.size);lm.set_shader_parameter("glow_map",load("res://art/bg/spots/4_glow.png"));lamp.material=lm;lamp_mat=lm;plate.add_child(lamp)
 	var edge:=ColorRect.new();edge.name="WaterEdge";edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;edge.color=Color.WHITE;edge.position=Vector2(0,WATER_Y);edge.size=Vector2(SOURCE.x,SOURCE.y-WATER_Y)
@@ -47,7 +47,7 @@ func layout(m)->void:
 	var view:Vector2=m.get_viewport_rect().size
 	var scale:float=fit(view).size.x/SOURCE.x
 	map_rect=fit(view)
-	plate.position=map_rect.position;plate.scale=Vector2.ONE*scale;Times.place(land,map_rect,view)
+	plate.position=map_rect.position;plate.scale=Vector2.ONE*scale;Times.place(land,map_rect,view);sea_surface.fit(land,4)
 	dark.position=Vector2.ZERO;dark.size=view
 func update_atmosphere(h:float)->void:
 	Times.apply(land,h);lamp_mat.set_shader_parameter("glow_color",Times.pick(h,[Color("e8f6e4"),Color(1.0,0.88,0.42),Color("ffb060"),Color("ffe08c")]))

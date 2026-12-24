@@ -35,7 +35,7 @@ func setup(m)->void:
 	back=Node2D.new();root.add_child(back)
 	land=Times.sprite(3,"land");root.add_child(land)
 	plate=Node2D.new();root.add_child(plate)
-	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,1100,1080,214),0.46,Color(1.0,0.78,0.88));plate.add_child(sea_surface)
+	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,1092,1080,WATER_Y-1092),0.46,Color(1.0,0.78,0.88));plate.add_child(sea_surface)
 	add_scenery("sky",back)
 	add_scenery("clouds",back)
 	var tear=load("res://addons/reservoir/rift_tear.gd").new();tear.name="RiftOpenTears";tear.environment=self;back.add_child(tear);layers["open_tears"]=tear
@@ -60,7 +60,7 @@ func layout(m)->void:
 	var scale:float=maxf(view.x/SOURCE.x,view.y/SOURCE.y)
 	map_rect=Rect2((view-SOURCE*scale)/2,SOURCE*scale)
 	plate.position=map_rect.position;plate.scale=Vector2.ONE*scale;back.position=plate.position;back.scale=plate.scale
-	Times.place(sky,map_rect,view);Times.place(land,map_rect,view)
+	Times.place(sky,map_rect,view);Times.place(land,map_rect,view);sea_surface.fit(land,3)
 	update(0)
 func update(dt:float)->void:
 	if is_instance_valid(game):elapsed=game.clock

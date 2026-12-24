@@ -4,6 +4,7 @@ const DAY_LENGTH := 1200.0
 const SOURCE := Vector2(803,1959)
 const DECK_Y := 846.0
 const WATER_Y := 998.0
+const HORIZON_Y := 715.0
 const SAND_Y := 1750.0
 const Times = preload("res://addons/reservoir/spot_time.gd")
 const LAYER_ORDER := {
@@ -80,7 +81,7 @@ func setup(m) -> void:
 	layer=layers.fish;light_layer=layers.underwater_light
 	water_layers.assign([layers.surface_water,layers.post_ripples,layers.bubbles])
 	atmosphere_layers.assign([layers.clouds,layers.plants,layers.birds,layers.fireflies])
-	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,0,413,263),0.72,Color(1.0,0.96,0.82),0.6);sea_surface.z_index=-25;root.add_child(sea_surface)
+	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,0,SOURCE.x,WATER_Y-HORIZON_Y),0.72,Color(1.0,0.96,0.82));sea_surface.z_index=-25;root.add_child(sea_surface)
 	if coop: await m.get_tree().process_frame
 	valley.setup(m)
 	if coop: await m.get_tree().process_frame
@@ -94,7 +95,8 @@ func setup(m) -> void:
 	_setup_secrets(m)
 
 func _setup_secrets(m) -> void:
-	var spots: Array=[[null,front],[valley.sky,valley.land],[tile.sky,tile.land],[rift.back,rift.land],[office.land,office.land],[space.sky,space.land],[null,null]]
+	# 낚시터마다 [이 층 바로 앞(하늘 연출), 이 층 바로 앞(물 위 연출)]. 물낯의 반짝임보다 앞에 둬야 고래가 물에 잠겨 보이지 않는다
+	var spots: Array=[[null,front],[valley.sky,valley.land],[tile.sky,tile.sea_surface],[rift.back,rift.layers.scenery_reflection],[office.land,office.land],[space.sky,space.mirror],[null,null]]
 	for i in spots.size():
 		var one=load("res://addons/reservoir/spot_secrets.gd").new();secrets.append(one)
 		if i==0:
@@ -102,9 +104,10 @@ func _setup_secrets(m) -> void:
 		elif i==ROOMS:
 			one.setup(m,i,rooms.plate,rooms.plate);one.back.scale=Vector2.ONE*4.0;one.front.scale=Vector2.ONE*4.0   # 백룸 그림은 한 칸이 4픽셀이다
 		else:
-			var root: Node=spots[i][1].get_parent();one.setup(m,i,root,root)
+			one.setup(m,i,spots[i][0].get_parent(),spots[i][1].get_parent())
 			if i==4:one.add_over(m,3)
-			root.move_child(one.back,spots[i][0].get_index()+1);root.move_child(one.front,spots[i][1].get_index()+1)
+			one.back.get_parent().move_child(one.back,spots[i][0].get_index()+1)
+			one.front.get_parent().move_child(one.front,spots[i][1].get_index()+1)
 
 func layout(m) -> void:
 	active_region=ROOMS if m.rooms.active else m.active_region;bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
@@ -115,7 +118,7 @@ func layout(m) -> void:
 	var scale: float=maxf(view.x/SOURCE.x,view.y/SOURCE.y)
 	map_rect=Rect2((view-SOURCE*scale)*0.5,SOURCE*scale)
 	Times.dress(backplate,0,"sky");Times.place(backplate,map_rect,view);Times.place(front,map_rect,view)
-	if is_instance_valid(sea_surface): sea_surface.position=point(Vector2(390,735));sea_surface.scale=Vector2.ONE*scale
+	if is_instance_valid(sea_surface): sea_surface.position=point(Vector2(0,HORIZON_Y));sea_surface.scale=Vector2.ONE*scale;sea_surface.fit(front,0)
 	moon.position=point(Vector2(615,325)).round()+Vector2.ONE*0.5;moon.scale=front.scale
 	var lands: Array=[front,valley.land,tile.land,rift.land,office.land,space.land]
 	for i in lands.size():secrets[i].follow(lands[i])
