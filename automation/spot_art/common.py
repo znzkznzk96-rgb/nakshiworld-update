@@ -27,7 +27,7 @@ def sway(mod,no,out,name,box,draw,under=True):
     """흔들리는 풀·덩굴 한 겹. 배경과 같은 붓과 빛으로 시간대마다 한 장씩 그리고, 게임(spot_time.gdshader)이 도트 단위로 흔든다. box=잘라 낼 자리(u, 3의 배수. 게임 코드의 도트 자리 = u*2/3)"""
     q=(slice(box[1]*S//DOT,box[3]*S//DOT),slice(box[0]*S//DOT,box[2]*S//DOT))
     for i,t in enumerate(mod.TIMES):
-        s=Scene(mod.HZ,mod.WL);g=s.u if under else s.g;draw(g)
+        s=Scene(mod.HZ,mod.WL);g=s.u if under else s.g;draw(g);tidy(g)
         if under:im=shade(g,t['uenv'],fogmap=s.under_bg(t['deep']),ka=.75,shadow_len=7)
         else:im=shade(g,t['env'],fogmap=gaze(g.Y,mod.HZ-150,mod.HZ,t['env'].fog,t['fog2']),lights=t.get('lights',()))
         c,m=shrink(im,g.Z>-9e5);c,m=c[q],m[q];png(np.dstack([(quant(np.where(m[...,None],c,c[m].mean(0)),48)*255+.5).astype(np.uint8),m.astype(np.uint8)*255]),'%s/%d_%s_%d.png'%(out,no,name,i))

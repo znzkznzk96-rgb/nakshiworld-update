@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cs5uy1m7qmy4m"
-path="res://.godot/imported/5_plat_3.png-980ec6b7499667f0d80866a25faca3d3.ctex"
+uid="uid://fvia4s71x43j"
+path="res://.godot/imported/3_vein_3.png-26cdc2eff91b8cfbf21a0bca6ba542d6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/bg/spots/5_plat_3.png"
-dest_files=["res://.godot/imported/5_plat_3.png-980ec6b7499667f0d80866a25faca3d3.ctex"]
+source_file="res://art/bg/spots/3_vein_3.png"
+dest_files=["res://.godot/imported/3_vein_3.png-26cdc2eff91b8cfbf21a0bca6ba542d6.ctex"]
 
 [params]
 

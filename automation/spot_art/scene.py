@@ -7,14 +7,14 @@ B4=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16.-.47
 def dither(img,step=1/28.):
     """부드러운 번짐을 도트 무늬로"""
     h,w=img.shape[:2];b=np.tile(B4,(h//4+1,w//4+1))[:h,:w,None];return np.clip(np.round(img/step+b)*step,0,1)
-def cumulus(g,x,y,w,h,seed,z,n=34,alb='ffffff',fog=0.,flat=.30,thin=0.,soft=2.6,warp=(9.,7.)):
+def cumulus(g,x,y,w,h,seed,z,n=34,alb='ffffff',fog=0.,flat=.30,thin=0.,soft=2.6,warp=(9.,7.),ragged=0.):
     """뭉게구름: 공 여러 개를 합친 높이로 음영"""
     r=np.random.default_rng(seed);q=g.box(x-w*.62,y-h*1.25,x+w*.62,y+h*.35)
     if q is None:return
     a_,b_=warp;wx,wy=q.X+(fbm(q.X,q.Y,a_,a_*.9,seed+1,2)-.5)*b_,q.Y+(fbm(q.X,q.Y,a_,a_*.9,seed+2,2)-.5)*b_*.86;Z=np.full(q.X.shape,-1.,np.float32)
     for i in range(n):
         t=r.uniform(-1,1);env=(1-abs(t)**1.7);a=x+t*w*.5;R=h*(.17+.27*env*r.uniform(.55,1.15));b=y-R*.35-env*h*r.uniform(0,.62);d=(wx-a)**2+((wy-b)*1.08)**2;Z=np.maximum(Z,np.sqrt(np.clip(R*R-d,0,None))+r.uniform(0,2)*(d<R*R)-1.*(d>=R*R))
-    m=(Z>0)&(wy<y+h*.10);Zs=cv2.GaussianBlur(np.where(m,Z,0),(0,0),soft);gy,gx=np.gradient(Zs);q=q.sub(m);k=sm(y-h*.55,y+h*.12,wy);g.put(q,mixc(alb,'b8c4e8',k*.55),(-gx*1.2,-gy*1.2-.12,.75),z+Z*.4,1-.25*k,fog,line=0,thin=thin)
+    m=(Z>0)&(wy+(fbm(q.X,q.X*0,w*.13,1,seed+3,3)-.5)*h*ragged<y+h*.10);Zs=cv2.GaussianBlur(np.where(m,Z,0),(0,0),soft);gy,gx=np.gradient(Zs);q=q.sub(m);k=sm(y-h*.55,y+h*.12,wy);g.put(q,mixc(alb,'b8c4e8',k*.55),(-gx*1.2,-gy*1.2-.12,.75),z+Z*.4,1-.25*k,fog,line=0,thin=thin)
 class Scene:
     W,H=540,1320
     def __init__(s,HZ,WL,W=540,H=1320):s.HZ,s.WL,s.W,s.H=HZ,WL,W,H;s.g=G(W,WL+4);s.u=G(W,H)
@@ -69,6 +69,10 @@ def stars(h,w,seed,n=150,top=330):
         if k==1. and r.random()<.6:
             for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)):a[min(h-1,y+dy),x+dx]=c*.42
     return a
+def tidy(g,n=5):
+    """아무 데도 붙지 않은 점(가는 풀 끝이 끊긴 부스러기)을 지운다"""
+    A=(down((g.Z>-9e5).astype(np.float32))>.5).astype(np.uint8);k,l,st,_=cv2.connectedComponentsWithStats(A,connectivity=8);b=np.isin(l,[i for i in range(1,k) if st[i,4]<=n])
+    if b.any():g.Z[cv2.resize(b.astype(np.uint8),(g.w,g.h),interpolation=cv2.INTER_NEAREST)>0]=-1e6
 def merge(sky,land):a=land[...,3:]/255.;o=np.zeros(land.shape[:2]+(3,),np.float32);o[:sky.shape[0]]=sky;return o*(1-a)+land[...,:3]/255.*a
 def water_mask(s,hide=()):
     """게임이 물결을 얹을 자리(흰색). 배·잔교·바위에는 번지지 않는다. hide=옅게 할 곳(x0, x1, y0, y1, 세기)"""
@@ -81,7 +85,9 @@ def water_mask(s,hide=()):
     return (a*255+.5).astype(np.uint8)
 def export(mod,times=(0,1,2,3),k=190):
     """모듈(TIMES, make) 하나 → [(하늘 그림, 땅 RGBA)...]"""
-    o=[];P=mod.make();mod.WATER=water_mask(P[0][0],getattr(mod,'HIDE',()))
+    o=[];P=mod.make()
+    for p in P:getattr(mod,'SPECKS',False) or tidy(p[0].g);tidy(p[0].u)
+    mod.WATER=water_mask(P[0][0],getattr(mod,'HIDE',()))
     for i in times:
         p=P[1 if i>=2 else 0];t=mod.TIMES[i];sky,full,cov=mod.render(*p,t) if hasattr(mod,'render') else render(*p,t);sk=dither(down(sky.astype(np.float32)))
         k_=t.get('star',(.35,0.,0.,.9)[i])

@@ -15,7 +15,6 @@ var deep:Node2D
 var sky:Node2D
 var native_canvas:CanvasLayer
 var active:=false
-var mirror:Sprite2D   # 물에 비친 잔교
 var shown:=-1
 var map_rect:=Rect2()
 func setup(m)->void:
@@ -31,8 +30,6 @@ func setup(m)->void:
 	land=Times.sprite(5,"land");root.add_child(land)
 	plate=Node2D.new();root.add_child(plate)
 	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,HORIZON_Y,SOURCE.x,WATER_Y-HORIZON_Y),0.55,Color(0.78,0.7,1.0));plate.add_child(sea_surface)
-	mirror=Sprite2D.new();mirror.name="PlatformMirror";mirror.centered=false;mirror.flip_v=true;mirror.scale=Vector2.ONE*SOURCE.x/land.texture.get_width();mirror.position=Vector2(0,403)*SOURCE.x/Times.CELLS[5]   # 잔교가 물에 일렁이며 비친다
-	var mm:=ShaderMaterial.new();mm.shader=load("res://addons/reservoir/space_mirror.gdshader");mirror.material=mm;plate.add_child(mirror)
 	var edge:=ColorRect.new();edge.name="WaterEdge";edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;edge.color=Color.WHITE;edge.position=Vector2(0,WATER_Y);edge.size=Vector2(SOURCE.x,SOURCE.y-WATER_Y)
 	var em:=ShaderMaterial.new();em.shader=load("res://addons/reservoir/space_water_edge.gdshader");em.set_shader_parameter("edge_x",-100.0);edge.material=em;plate.add_child(edge)
 	sea_surface.material.set_shader_parameter("reflect_amount",0.30)   # 그림에 비친 행성을 물결 따라 일렁이게 한다
@@ -51,13 +48,12 @@ func layout(m)->void:
 	plate.position=map_rect.position;plate.scale=Vector2.ONE*scale
 	Times.place(back,map_rect,view);Times.place(land,map_rect,view);sea_surface.fit(land,5)
 	sky.layout(map_rect.position,scale)
-	deep.layout(map_rect.position,scale,map_rect.position.y+WATER_Y*scale,minf(map_rect.position.y+SAND_Y*scale,view.y-150.0),view.x)
+	deep.dot=land.scale.x;deep.layout(map_rect.position.y+WATER_Y*scale,minf(map_rect.position.y+SAND_Y*scale,view.y-150.0))
 func update_atmosphere(h:float)->void:
 	Times.apply(back,h);Times.apply(land,h)
 	var p:=Times.phase(h);var now:int=p.to if p.amount>0.5 else p.from
 	if now==shown:return
 	shown=now;sky.show_phase(now)
-	mirror.texture=load("res://art/bg/spots/5_plat_%d.png"%now)
 func set_visible(value:bool)->void:
 	active=value
 	if is_instance_valid(root):root.visible=value

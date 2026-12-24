@@ -26,7 +26,13 @@ def book(g,x,y,w,h,z,c,seed,lean=0.):
     if k in (0,2) and w>5:t=(np.abs(u)<.5)&(v>.36)&(v<.70)&(np.sin(r.Y*2.6+seed)>-.1);A=np.where(t[...,None],C('f0e4c8')*.9,A)
     if k==3:t=(np.abs(v-.62)<.13)&(np.abs(u)<.78);A=np.where(t[...,None],C('e8dcc0'),A);t2=t&(np.sin(r.Y*3.1)>.35);A=np.where(t2[...,None],C('5a4a48'),A)
     g.put(r,A,(u*.7,-.04,.8),z+(1-u*u)*1.2,1-.34*(np.abs(u)>.86),line=.9)
-def room(g,t):
+def leaking(g,R_):
+    """창틀과 창턱 사이 틈에서 새는 물: 창턱에 고였다가 넘쳐 떨어진다"""
+    r=g.box(288,619,326,633);d=((r.X-304)/17)**2+((r.Y-627.5)/4.6)**2+(fbm(r.X,r.Y,5,2.4,23,2)-.5)*.9;g.put(r.sub(d<1),mixc('7cc4d4','d8f8ff',(fbm(r.X,r.Y,5,1.6,24,2)>.55)*1.),(0,-.85,.5),-23,1,emis=C('5ab0c0')*.10)
+    t_=tube(g,[(302,622,.9),(299,629,1.9),(297,637,2.4),(296.6,662,2.7),(298,HZ,3.6)],6);k=fbm(t_[0].X*2.,t_[0].Y,1.6,16,22,2);g.put(t_[0],mixc('6cc0d4','eafcff',(k>.54)*1.),round_n(t_[2],t_[3],t_[4]),-18,1,emis=C('5ab0c0')*.10)
+    for x,n in ((309,20),(318,12)):t_=tube(g,[(x,633,.8),(x+.5,633+n,.9)],1);g.put(t_[0],'9cdcea',round_n(t_[2],t_[3],t_[4]),-18.5,1,emis=C('5ab0c0')*.10)   # 옆으로 새는 물방울
+    [dabs(g,[[298+R_.normal(0,7),HZ-R_.uniform(0,7),1.6,1.2,0,0,-.4,1,*C('e8ffff'),-14,1,0,0,.4,.3]]) for _ in range(16)]
+def room(g,t,leak=True):
     R_=np.random.default_rng(3)
     # 벽지
     r=g.box(0,300,W,HZ);st=np.floor(r.X/14);fx,fy=(r.X/14-st)*2-1,((r.Y/20+(st%2)*.5)%1)*2-1;p,_=motif('lily',fx*1.25,fy*1.15);b=np.where(st%2==0,1.,.90);A=mixc('e0b52a','c8981c',np.clip((fbm(r.X,r.Y,46,60,5,4)-.36)*1.5,0,1))*b[...,None];A=np.where((p&(st%2==0))[...,None],A*1.13,A);A=np.where((np.abs(np.abs(fx)-1)<.09)[...,None],A*.80,A)
@@ -43,10 +49,9 @@ def room(g,t):
     for px,py,pw,ph in PANES:q=g.box(px,py,px+pw,py+ph);im=v[q.y0-r.y0:q.y1-r.y0,q.x0-r.x0:q.x1-r.x0];ed=np.minimum(np.minimum(q.X-px,q.Y-py),np.minimum(px+pw-q.X,py+ph-q.Y));g.put(q,im*.10,(0,0,1),-44,1,emis=im*(.62+.38*sm(0,6,ed))[...,None],zt=0)
     for a,b,c_,d_ in ((392,y0,400,y1),(494,y0,502,y1)):r=g.box(a,b,c_,d_);u=(r.X-(a+c_)/2)/4;g.put(r,'9aa8bc',(u*.9,0,.7),-34+(1-u*u)*2,1,line=.7)
     r=g.box(x0,496,x1,504);u=(r.Y-500)/4;g.put(r,'9aa8bc',(0,u*.9,.7),-33+(1-u*u)*2,1,line=.7);[nail(g,a,500,-28,0,1.) for a in (396,498)]
-    r=g.box(x0-3,y0-6,x1,426);k=((r.Y-y0+6)/4.6)%1;g.put(r,C('e8dfc0')*(.90+.12*fbm(r.X,r.Y,20,2,21,2))[...,None],(0,-.8+k*1.5,.7),-28+k*2,1-.5*(k>.84),line=.9);[g.put(g.box(a-.5,426,a+.5,b),'d8d0b0',(0,0,1),-26,1) for a,b in ((330,456),(440,470),(560,452))]
-    g.put(g.poly([(x0-22,y1+10),(W,y1+10),(W,y1+22),(x0-18,y1+22)]),'c0c8d4',(0,-.65,.75),-24,1,line=.9);g.put(g.box(x0-18,y1+21,W,y1+27),'7a8698',(0,.3,.9),-26,.85,line=.7)
-    # 창틈으로 새는 물
-    t_=tube(g,[(306,606,1.6),(309,640,2.2),(307,HZ,3.)],6);k=fbm(t_[0].X*2.,t_[0].Y,1.6,16,22,2);g.put(t_[0],mixc('7ac8d8','f0ffff',(k>.52)*1.),round_n(t_[2],t_[3],t_[4]),-18,1,emis=C('5ab0c0')*.12);[dabs(g,[[307+R_.normal(0,7),HZ-R_.uniform(0,7),1.4,1.,0,0,-.4,1,*C('e8ffff'),-14,1,0,0,.4,.3]]) for _ in range(16)]
+    r=g.box(x0-3,y0-6,x1,426);k=((r.Y-y0+6)/4.6)%1;g.put(r,C('e8dfc0')*(.90+.12*fbm(r.X,r.Y,20,2,21,2))[...,None],(0,-.8+k*1.5,.7),-28+k*2,1-.5*(k>.84),line=.9);[(g.put(g.box(a-.75,426,a+.75,b),'d8d0b0',(0,0,1),-26,1),g.put(g.box(a-1.8,b-.5,a+1.8,b+4.),'b89a5c',(.2,-.1,1),-25.5,1,line=.8)) for a,b in ((342,450),(447,460),(560,452))]
+    g.put(g.poly([(x0-11,y1+10),(W,y1+10),(W,y1+22),(x0-13,y1+22)]),'c0c8d4',(0,-.65,.75),-24,1,line=.9);g.put(g.box(x0-11,y1+21,W,y1+27),'7a8698',(0,.3,.9),-26,.85,line=.7);[g.put(g.poly([(q,y1+26),(q+6,y1+26),(q+4,y1+36),(q+2,y1+36)]),'8a94a6',(.2,0,1),-25,1,line=.8) for q in range(320,W,74)]
+    leak and leaking(g,R_)
     # 창턱의 화분과 물고기 트로피
     pot(g,584,y1+12,8,12,-14,23,'c86a3c','zig',True,None);pot(g,330,y1+12,6,9,-14,24,'e8e0d0','wave',True,'ff8ab0')
     # 문
@@ -89,13 +94,13 @@ def trim_v(g,x,y,w,h,z,alb='b0b8c6'):r=g.box(x,y,x+w,y+h);u=(r.X-x)/w*2-1;g.put(
 def afloat(g):
     """물 위에 떠다니는 것들"""
     # 종이
-    for i,(x,y,w,s_) in enumerate(((344,744,18,.2),(398,770,13,-.3),(560,742,15,.4),(300,800,16,-.2),(486,836,14,.3))):r=g.poly([(x-w,y),(x-w*.4,y-w*.42),(x+w,y-w*.30),(x+w*.5,y+w*.18)]);ln=((r.Y-(r.X-x)*s_*.4)%2.6<.8);g.put(r,np.where(ln[...,None],C('a8a494'),C('ece6d4')),(.05,-.85,.5),300+y*.1,1,line=.9)
+    for i,(x,y,w,s_) in enumerate(((344,744,18,.2),(398,770,13,-.3),(462,748,15,.4),(300,800,16,-.2),(486,836,14,.3))):r=g.poly([(x-w,y),(x-w*.4,y-w*.42),(x+w,y-w*.30),(x+w*.5,y+w*.18)]);ln=((r.Y-(r.X-x)*s_*.4)%2.6<.8);g.put(r,np.where(ln[...,None],C('a8a494'),C('ece6d4')),(.05,-.85,.5),300+y*.1,1,line=.9)
     # 고무 오리
-    x,y=516,776;r=g.box(x-22,y-32,x+22,y+2);bd=((r.X-x-2)/16)**2+((r.Y-y+8)/10)**2;tl=(np.abs(r.X-x-15)<6)&(r.Y>y-19+(18-(r.X-x))*.9)&(r.Y<y-6);m=((bd<1)|tl)&(r.Y<y);u,v=(r.X-x-2)/16,(r.Y-y+8)/10;g.put(r.sub(m),mixc('ffd22e','f0a818',sm(.2,1.,v)),(u*.9,v*.9-.15,.6),380+np.sqrt(np.clip(1-bd,0,1))*8,1,line=1.1);hd=np.hypot(r.X-x+9,r.Y-y+22)/8.6;g.put(r.sub(hd<1),'ffd22e',((r.X-x+9)/9,(r.Y-y+22)/9-.1,.6),390+np.sqrt(np.clip(1-hd*hd,0,1))*6,1,line=1.1);g.put(g.poly([(x-17,y-23),(x-25,y-20.5),(x-23,y-17.5),(x-16,y-18)]),'f07a28',(-.4,-.3,.8),398,1,line=1.);q=g.box(x-15,y-28,x-8,y-21);d=np.hypot(q.X-x+12,q.Y-y+24.6);g.put(q.sub(d<1.9),'1a1420',(0,0,1),400,1);g.put(q.sub(np.hypot(q.X-x+12.6,q.Y-y+25.4)<.8),'ffffff',(0,0,1),401,1,emis=C('ffffff')*.4);w_=((r.X-x-5)/8)**2+((r.Y-y+9)/4.6)**2;g.put(r.sub(w_<1),'f8bc20',((r.X-x-5)/9,(r.Y-y+9)/5,.7),396,np.where(w_>.7,.8,1),line=.9)
+    x,y=500,778;r=g.box(x-22,y-32,x+22,y+2);bd=((r.X-x-2)/16)**2+((r.Y-y+8)/10)**2;tl=(np.abs(r.X-x-15)<6)&(r.Y>y-19+(18-(r.X-x))*.9)&(r.Y<y-6);m=((bd<1)|tl)&(r.Y<y);u,v=(r.X-x-2)/16,(r.Y-y+8)/10;g.put(r.sub(m),mixc('ffd22e','f0a818',sm(.2,1.,v)),(u*.9,v*.9-.15,.6),380+np.sqrt(np.clip(1-bd,0,1))*8,1,line=1.1);hd=np.hypot(r.X-x+9,r.Y-y+22)/8.6;g.put(r.sub(hd<1),'ffd22e',((r.X-x+9)/9,(r.Y-y+22)/9-.1,.6),390+np.sqrt(np.clip(1-hd*hd,0,1))*6,1,line=1.1);g.put(g.poly([(x-17,y-23),(x-25,y-20.5),(x-23,y-17.5),(x-16,y-18)]),'f07a28',(-.4,-.3,.8),398,1,line=1.);q=g.box(x-15,y-28,x-8,y-21);d=np.hypot(q.X-x+12,q.Y-y+24.6);g.put(q.sub(d<1.9),'1a1420',(0,0,1),400,1);g.put(q.sub(np.hypot(q.X-x+12.6,q.Y-y+25.4)<.8),'ffffff',(0,0,1),401,1,emis=C('ffffff')*.4);w_=((r.X-x-5)/8)**2+((r.Y-y+9)/4.6)**2;g.put(r.sub(w_<1),'f8bc20',((r.X-x-5)/9,(r.Y-y+9)/5,.7),396,np.where(w_>.7,.8,1),line=.9)
     # 골판지 상자
     x,y=404,822;crate(g,x,y,40,12,20,330,44,alb='c89458',rows=1,lid=False);g.tint(g.box(x+15,y-20,x+24,y),'ecd8a8',.7);r=g.box(x+27,y-9,x+36,y-4);g.tint(r,'7a4a28',.8)
     # 의자
-    x,y=584,790;t_=tube(g,[(x,y,2.6),(x,y-16,2.6)],1);g.put(t_[0],'5a6478',round_n(t_[2],t_[3],t_[4]),350,1,line=1.);r=g.box(x-22,y-26,x+22,y-14);d=((r.X-x)/20)**2+((r.Y-y+20)/5.4)**2;g.put(r.sub(d<1),mixc('3e5478','2c3e5c',(fbm(r.X,r.Y,3,3,45,2)>.55)*1.),((r.X-x)/26,(r.Y-y+20)/7-.4,.7),354,1,line=1.1);r=g.box(x-17,y-60,x+17,y-26);u,v=(r.X-x)/15.5,(r.Y-y+44)/16;m=np.abs(u)**4+np.abs(v)**4<1;g.put(r.sub(m),mixc('46608a','34486a',(fbm(r.X,r.Y,3,3,46,2)>.55)*1.),(u*.6,v*.4,.8),352+(1-u*u)*2,1,line=1.1);t_=tube(g,[(x,y-28,2.),(x,y-22,2.)],1);g.put(t_[0],'5a6478',round_n(t_[2],t_[3],t_[4]),351,1,line=.8)
+    x,y=555,794;t_=tube(g,[(x,y,2.6),(x,y-16,2.6)],1);g.put(t_[0],'5a6478',round_n(t_[2],t_[3],t_[4]),350,1,line=1.);r=g.box(x-22,y-26,x+22,y-14);d=((r.X-x)/20)**2+((r.Y-y+20)/5.4)**2;g.put(r.sub(d<1),mixc('3e5478','2c3e5c',(fbm(r.X,r.Y,3,3,45,2)>.55)*1.),((r.X-x)/26,(r.Y-y+20)/7-.4,.7),354,1,line=1.1);r=g.box(x-17,y-60,x+17,y-26);u,v=(r.X-x)/15.5,(r.Y-y+44)/16;m=np.abs(u)**4+np.abs(v)**4<1;g.put(r.sub(m),mixc('46608a','34486a',(fbm(r.X,r.Y,3,3,46,2)>.55)*1.),(u*.6,v*.4,.8),352+(1-u*u)*2,1,line=1.1);t_=tube(g,[(x,y-31,2.6),(x+1,y-20,2.6)],1);g.put(t_[0],'6a7488',round_n(t_[2],t_[3],t_[4]),353,1,line=.8)
     # 구명 튜브
     x,y=332,842;r=g.box(x-20,y-9,x+20,y+7);u,v=(r.X-x)/17,(r.Y-y)/6.4;d=np.hypot(u,v);an=np.arctan2(v,u);m=(d<1)&(d>.42);k=(np.floor((an+.4)/(math.pi/2)*1.)%2==0);g.put(r.sub(m),np.where(k[...,None],C('e8583c'),C('f4ece0')),((d-.7)*3*np.cos(an),(d-.7)*3*np.sin(an)*.6-.5,.6),340,1,line=1.1)
 def front(g,t):
@@ -130,14 +135,14 @@ def front(g,t):
     x,y=256,T+1;g.put(g.poly([(x-10,y+2),(x+10,y+2),(x+7,y-2),(x-7,y-2)]),'d8a840',(0,-.6,.8),ZF+7,1,line=1.1);t_=tube(g,[(x,y-1,1.6),(x+1,y-30,1.5),(x-4,y-40,1.4)],5);g.put(t_[0],'e8b84c',round_n(t_[2],t_[3],t_[4]),ZF+7,1,line=1.);on=t in (0,2,3);r=g.poly([(x-22,y-36),(x+14,y-36),(x+9,y-47),(x+2,y-50),(x-10,y-50),(x-17,y-47)]);v=(r.Y-y+50)/14;A=mixc('2f9a64','1c6a48',v);g.put(r,A,((r.X-x+4)/22,-.6+v*.6,.7),ZF+10,1,line=1.1,emis=A*(.5 if on else 0));r=g.box(x-20,y-36,x+12,y-33);g.put(r,'fff0b8',(0,.6,.7),ZF+9.5,1,emis=C('ffe8a0')*(1. if on else 0),line=.8)
     if on:g.lit+= [(x-4,y-26,ZF+26,C('ffcc70')*(1.1,0,1.7,2.2)[t],120)]
     # 받침: 떨어져 나온 바닥판(노란 카펫, 콘크리트, 철근)
-    yb=T+138;cliff(g,[(-10,yb+4),(284,yb+4),(300,yb+13),(290,WL+6),(-10,WL+6)],ZF-10,61,(30.,18.),alb='b8b0a0',dark='6a645c',warm='c8b48c',moss=.30,mossc=('4a7a3a','90a848'),rough=2.);r=g.poly([(-10,yb-6),(280,yb-6),(300,yb+13),(280,yb+15),(-10,yb+10)]);wobble(r,62,1.6);cp=fbm(r.X,r.Y,1.3,1.1,63,1);A=mixc('d8a824','a87c18',(cp>.55)*1.)*(.84+.3*fbm(r.X,r.Y,20,9,64,3))[...,None];g.put(r,A,(.1,-.9,.4),ZF-8,1,line=1.);[g.put(tt[0],'8a5434',round_n(tt[2],tt[3],tt[4]),ZF-4,1,line=.8) for tt in (tube(g,[(290,yb+14,1.2),(306+i*4,yb+15+i*4,1.1),(312+i*3,yb+11+i*4,1.)],4) for i in range(3))]
+    yb=T+138;cliff(g,[(-10,yb+4),(284,yb+4),(300,yb+13),(298,WL+6),(-10,WL+6)],ZF-10,61,(30.,18.),alb='b8b0a0',dark='6a645c',warm='c8b48c',moss=.30,mossc=('4a7a3a','90a848'),rough=2.);r=g.poly([(-10,yb-6),(280,yb-6),(300,yb+13),(280,yb+15),(-10,yb+10)]);wobble(r,62,1.6);cp=fbm(r.X,r.Y,1.3,1.1,63,1);A=mixc('d8a824','a87c18',(cp>.55)*1.)*(.84+.3*fbm(r.X,r.Y,20,9,64,3))[...,None];g.put(r,A,(.1,-.9,.4),ZF-8,1,line=1.);[g.put(tt[0],'8a5434',round_n(tt[2],tt[3],tt[4]),ZF-4,1,line=.8) for tt in (tube(g,[(290,yb+14,1.2),(306+i*4,yb+15+i*4,1.1),(312+i*3,yb+11+i*4,1.)],4) for i in range(3))]
     drape(g,[(200,yb+10),(262,yb+13)],ZF-2,65,(3,5),.6,('3a6a34','5c9038','a0b850'),(2.2,1.4),0.,.5,1.2);x,y=22,yb+4;crate(g,-4,yb+5,30,10,24,ZF+4,48,alb='9a7a50',cross=True)
 def under(s,t):
     g=s.u;f=lambda r,a=.30,b=330.:np.clip(a+(r.Y-WL)/b,0,.96)
-    r=g.poly([(-10,WL),(290,WL),(276,WL+34),(214,WL+66),(130,WL+82),(60,WL+110),(-10,WL+126)]);wobble(r,71,5.);A,n,k,h,th=stone_tex(r.X,r.Y,72,(30.,24.),alb='8a9890',dark='46585c',warm=None,moss=.2,mossc=('2f6a58','6a9a68'));g.put(r,A,n,h,1-.8*k,f(r),line=1.,thin=th)
+    r=g.poly([(-10,WL-6),(299,WL-6),(297,WL+12),(282,WL+30),(262,WL+36),(248,WL+58),(214,WL+62),(196,WL+84),(150,WL+80),(128,WL+104),(88,WL+98),(62,WL+124),(28,WL+120),(-10,WL+140)]);wobble(r,71,5.);A,n,k,h,th=stone_tex(r.X,r.Y,72,(30.,24.),alb='8a9890',dark='46585c',warm=None,moss=.2,mossc=('2f6a58','6a9a68'));g.put(r,A,n,h,1-.8*k,f(r),line=1.,thin=th)
     R_=np.random.default_rng(9)
     for i,(x,L) in enumerate(((40,250),(96,170),(150,300),(206,200),(262,240))):
-        p=[(x+math.sin(j*.9+i)*7,WL+20+L*j/8,1.7-.8*j/8) for j in range(9)];tt=tube(g,p,5);g.put(tt[0],'3a5048' if i%2 else '7a5a40',round_n(tt[2],tt[3],tt[4]),6,1,f(tt[0],.34,320.),line=.8)
+        y0=WL+np.interp(x,[0,62,128,196,262,300],[98,92,72,52,14,0]);p=[(x+math.sin(j*.9+i)*7,y0+L*j/8,1.7-.6*j/8) for j in range(9)];tt=tube(g,p,5);g.put(tt[0],'3a5048' if i%2 else '7a5a40',round_n(tt[2],tt[3],tt[4]),-6,1,f(tt[0],.34,320.),line=.8)
     # 가라앉은 사무실
     yf=1464
     for k,(z,fo,sc,y0) in enumerate(((-60,.90,.7,1420),(-30,.80,.9,1446),(0,.62,1.2,1488))):
@@ -153,11 +158,11 @@ ENV=[
  D_(env=Env((.55,-.50,.66),(.52,.32,.20),(.46,.34,.36),(.36,.24,.20),'5a3444',rim='ffc880',rim_a=.45),water=D_(stops=[(0,'8a5844'),(.3,'5c3a44'),(1,'3a283c')],refl=(.66,.24),spark='ffd0a0'),deep=[(WL,'5c3c54'),(920,'46304a'),(1080,'2e2038'),(1300,'1e1528'),(H,'181122')],uenv=Env((.2,-.9,.35),(.56,.38,.42),(.28,.22,.36),(.16,.12,.2),'2e2038'),line='ffd8b0'),
  D_(env=Env((.30,-.62,.72),(.18,.22,.34),(.20,.24,.36),(.14,.14,.18),'101e34',rim='a0c8ff',rim_a=.25),water=D_(stops=[(0,'243c54'),(.3,'142c42'),(1,'0c1e30')],refl=(.72,.26),spark='a8d0f0'),deep=[(WL,'12304a'),(920,'0d243c'),(1080,'08182c'),(1300,'050f20'),(H,'040c1a')],uenv=Env((.1,-.9,.35),(.24,.34,.48),(.12,.18,.30),(.06,.1,.18),'08182c'),line='a8d8e8'),
 ]
-TIMES=[dict(e,sky=[(0,'5a4a20'),(862,'5a4a20')],fog2=e['env'].fog,star=0.,stand=[(306,438,721,56,.62,(20,80)),(470,W,713,56,.62,(20,80)),(440,470,712,40,.5,(50,90)),(494,540,777,30,.55,(370,420)),(402,460,823,24,.5,(320,345)),(560,W,791,60,.5,(345,360)),(310,354,846,14,.5,(335,345)),(-2,300,WL-14,14,.5,(980,1010))]) for e in ENV]
+TIMES=[dict(e,sky=[(0,'5a4a20'),(862,'5a4a20')],fog2=e['env'].fog,star=0.,stand=[(288,306,HZ,58,.75,(-18.5,-10)),(306,438,721,56,.62,(20,80)),(470,W,713,56,.62,(20,80)),(440,470,712,40,.5,(50,90)),(476,524,779,30,.55,(370,420)),(402,460,823,24,.5,(320,345)),(532,579,795,60,.5,(345,360)),(310,354,846,14,.5,(335,345)),(-2,300,WL-14,14,.5,(980,1010))]) for e in ENV]
 def pages(times=(0,1,2,3),k=190):
     o=[]
     for t in times:
-        s=Scene(HZ,WL,W,H);room(s.g,t);cubicles(s.g,t);afloat(s.g);front(s.g,t);under(s,t);f=Scene(HZ,WL,W,H);room(f.g,t);sky,full,cov=render(s,f,TIMES[t]);cov[:]=1.;globals()['WATER']=water_mask(s);o.append((dither(down(sky.astype(np.float32))),finish(full,cov,k)))
+        s=Scene(HZ,WL,W,H);room(s.g,t);cubicles(s.g,t);afloat(s.g);front(s.g,t);under(s,t);tidy(s.g);tidy(s.u);f=Scene(HZ,WL,W,H);room(f.g,t,False);sky,full,cov=render(s,f,TIMES[t]);cov[:]=1.;globals()['WATER']=water_mask(s);o.append((dither(down(sky.astype(np.float32))),finish(full,cov,k)))
     return o
 def sprites(out,lands=None):
     """형광등이 물에 비친 자리(빨강=세기, 초록=물). 게임의 LampGlow가 일렁이게 그린다"""

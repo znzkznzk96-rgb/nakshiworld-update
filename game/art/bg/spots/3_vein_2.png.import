@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c7morvucpjxwa"
-path="res://.godot/imported/beam.png-15fe43d7f1e3e875cc40bd1ec1e1a2d9.ctex"
+uid="uid://4n54u5olls7g"
+path="res://.godot/imported/3_vein_2.png-2d11a28efca8ad5ee35eb30eaa45f2b7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/fx_pvfx/beam.png"
-dest_files=["res://.godot/imported/beam.png-15fe43d7f1e3e875cc40bd1ec1e1a2d9.ctex"]
+source_file="res://art/bg/spots/3_vein_2.png"
+dest_files=["res://.godot/imported/3_vein_2.png-2d11a28efca8ad5ee35eb30eaa45f2b7.ctex"]
 
 [params]
 

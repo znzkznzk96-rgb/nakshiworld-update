@@ -41,14 +41,3 @@ func _draw()->void:
 			var points:=PackedVector2Array()
 			for x in range(-4,549,4):points.append(Vector2(x,y+roundf(sin(x*.028+t*.7+band*.8)*(2+band*.45)+sin(x*.069-t*.5+band)*1.2)))
 			draw_polyline(points,Color(ripple,.13+band*.009),1,false)
-	elif kind=="cliffs":
-		# Edge-only fissures leave the central fight space clear.
-		var paths:Array=[PackedVector2Array([Vector2(0,1158),Vector2(14,1164),Vector2(28,1155),Vector2(42,1160)]),PackedVector2Array([Vector2(0,1214),Vector2(18,1220),Vector2(36,1210),Vector2(54,1216)]),PackedVector2Array([Vector2(526,1088),Vector2(534,1094),Vector2(540,1090)]),PackedVector2Array([Vector2(508,1134),Vector2(520,1141),Vector2(530,1135),Vector2(540,1140)]),PackedVector2Array([Vector2(508,1198),Vector2(522,1205),Vector2(532,1198),Vector2(540,1202)])]
-		for i in paths.size():crack(paths[i],t,i+3,.65)
-func crack(points:PackedVector2Array,t:float,index:int,width:float)->void:
-	var strength:float=.65+.12*sin(t*.55+index*1.9)+.06*sin(t*1.1+index)
-	draw_polyline(points,Color(.57,.12,.96,.08*strength),width*14,false)
-	draw_polyline(points,Color(.80,.23,1,.20*strength),width*6,false)
-	draw_polyline(points,Color(.95,.35,1,.75*strength),width*2.4,false)
-	draw_polyline(points,Color(.20,.81,1,.95*strength),width*1.15,false)
-	draw_polyline(points,Color(.74,.98,1,.90*strength),maxf(.7,width*.42),false)

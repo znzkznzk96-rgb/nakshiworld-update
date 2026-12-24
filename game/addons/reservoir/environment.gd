@@ -98,7 +98,7 @@ func setup(m) -> void:
 
 func _setup_secrets(m) -> void:
 	# 낚시터마다 [이 층 바로 앞(하늘 연출), 이 층 바로 앞(물 위 연출)]. 물낯의 반짝임보다 앞에 둬야 고래가 물에 잠겨 보이지 않는다
-	var spots: Array=[[null,front],[valley.sky,valley.land],[tile.sky,tile.sea_surface],[rift.back,rift.layers.scenery_reflection],[office.land,office.land],[space.sky,space.mirror],[null,null]]
+	var spots: Array=[[null,front],[valley.sky,valley.land],[tile.sky,tile.sea_surface],[rift.back,rift.layers.scenery_reflection],[office.land,office.land],[space.sky,space.sea_surface],[null,null]]
 	for i in spots.size():
 		var one=load("res://addons/reservoir/spot_secrets.gd").new();secrets.append(one)
 		if i==0:

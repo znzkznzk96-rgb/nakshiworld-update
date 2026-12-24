@@ -12,6 +12,7 @@ var plate:Node2D
 var sky:Sprite2D
 var land:Sprite2D
 var weed:Sprite2D   # 흔들리는 풀
+var vein:Sprite2D   # 물속 벽 틈에서 숨 쉬듯 새는 빛
 var dot:=1.5   # 배경 도트 한 칸의 크기(2배 확대 좌표로)
 var boat:Sprite2D
 var light:Node2D
@@ -36,6 +37,7 @@ func setup(m)->void:
 	sky=Times.sprite(3,"sky");root.add_child(sky)
 	back=Node2D.new();root.add_child(back)
 	land=Times.sprite(3,"land");root.add_child(land)
+	vein=Times.sprite(3,"vein");vein.name="RiftVeins";root.add_child(vein)
 	weed=Times.plant(3,"weed",-4.0);root.add_child(weed)
 	plate=Node2D.new();root.add_child(plate)
 	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,1092,1080,WATER_Y-1092),0.46,Color(1.0,0.78,0.88));plate.add_child(sea_surface)
@@ -43,7 +45,7 @@ func setup(m)->void:
 	add_scenery("clouds",back)
 	var tear=load("res://addons/reservoir/rift_tear.gd").new();tear.name="RiftOpenTears";tear.environment=self;back.add_child(tear);layers["open_tears"]=tear
 	add_scenery("clouds_front",back)
-	for kind in ["reflection","cliffs"]:add_scenery(kind,plate)
+	add_scenery("reflection",plate)
 	for kind in ["fish","jellies","motes","bubbles"]:add_underwater(kind)
 	for kind in ["rocks","surface"]:add_layer(kind)
 	boat=Sprite2D.new();boat.name="RiftBoat";boat.centered=false;boat.scale=Vector2.ONE*3.0;plate.add_child(boat)   # 배경과 같은 도트 굵기
@@ -63,7 +65,7 @@ func layout(m)->void:
 	var scale:float=maxf(view.x/SOURCE.x,view.y/SOURCE.y)
 	map_rect=Rect2((view-SOURCE*scale)/2,SOURCE*scale)
 	plate.position=map_rect.position;plate.scale=Vector2.ONE*scale;back.position=plate.position;back.scale=plate.scale
-	Times.place(sky,map_rect,view);Times.place(land,map_rect,view);sea_surface.fit(land,3);Times.pin(weed,land,Vector2(0,742));dot=land.scale.x/scale/2.0
+	Times.place(sky,map_rect,view);Times.place(land,map_rect,view);sea_surface.fit(land,3);Times.pin(weed,land,Vector2(0,742));Times.pin(vein,land,Vector2(0,598));dot=land.scale.x/scale/2.0
 	update(0)
 func update(dt:float)->void:
 	if is_instance_valid(game):elapsed=game.clock
@@ -71,6 +73,7 @@ func update(dt:float)->void:
 	var scale:float=maxf(.001,map_rect.size.x/SOURCE.x)
 	boat.position=Vector2(-4,DECK_Y-306+bob_offset()/scale)
 	if layers.has("open_tears"):layers["open_tears"].sync(elapsed)
+	vein.modulate.a=.5+.5*sin(elapsed*.9)
 	light.update_light(elapsed,12)
 	if light.shader_material!=null:
 		light.shader_material.set_shader_parameter("light_tint",Times.pick(hour,[Color(.86,.72,1),Color(.80,.76,1),Color(1,.52,.62),Color(.60,.42,1)]))
@@ -80,7 +83,7 @@ func update(dt:float)->void:
 	redraw_clock=0
 	for n in layers.values():n.queue_redraw()
 func update_atmosphere(h:float)->void:
-	hour=h;Times.apply(sky,h);Times.apply(land,h);Times.apply(weed,h);Times.apply(boat,h)
+	hour=h;Times.apply(sky,h);Times.apply(land,h);Times.apply(weed,h);Times.apply(vein,h);Times.apply(boat,h)
 func tint()->Color:return Times.pick(hour,[Color(1.0,.92,.98),Color(1.12,1.10,1.12),Color(1.0,.78,.80),Color(.74,.72,1.0)])
 func set_visible(value:bool)->void:
 	if is_instance_valid(root):root.visible=value

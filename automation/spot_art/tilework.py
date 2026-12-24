@@ -33,6 +33,9 @@ def trim(g,x0,y0,x1,y1,z,fog=0.,alb='ecd8ac',line=.6,n=(.05,0,1),bead=0.,seed=0,
     v=(r.Y-y0)/max(.1,y1-y0)*2-1;A=C(alb)*(.90+.18*fbm(r.X,r.Y,7,3,seed+3,3))[...,None];k=((r.X+seed*7)%joint<.7);oc=1-.45*k
     if bead:q=np.abs(((r.X/bead)%1)-.5);A=np.where((q<.26)[...,None],A,A*.74)
     g.put(r,A,(n[0],v*.75-.12,.8),z+(1-v*v)*1.2,oc,fog,line=line)
+def edge_trim(g,x0,y0,x1,y1,z,fog=0.,alb='ecd8ac',line=.6):
+    """세로 테두리: 타일 띠의 끝을 마감하는 모서리 돌"""
+    r=g.box(x0,y0,x1,y1);u=(r.X-x0)/max(.1,x1-x0)*2-1;g.put(r,C(alb)*(.90+.18*fbm(r.X,r.Y,3,7,5,3))[...,None],(u*.8,-.05,.7),z+(1-u*u)*1.2,1,fog,line=line)
 def ring(g,x,y,rad,h,z,fog=0.,alb='ecd8ac',line=.6,seed=0):
     r=g.box(x-rad,y-h/2,x+rad,y+h/2);u=(r.X-x)/rad;v=(r.Y-y)/(h/2);m=np.abs(u)<1-.10*np.abs(v)**3;A=C(alb)*(.90+.18*fbm(r.X,r.Y,5,3,seed+3,3))[...,None];g.put(r.sub(m),A,(u*.95,v*.70-.10,np.sqrt(np.clip(1-u*u,0,1))+.1),z+np.sqrt(np.clip(1-u*u,0,1))*rad*.6,1,fog,line=line)
 def pillar(g,x,y0,y1,rad,z,seed,style='spiral',fog=0.,line=.8,a='34aaa8',b='ece0c0',c='1a6c80',cap='ecd8ac'):

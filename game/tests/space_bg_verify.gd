@@ -17,7 +17,8 @@ func run() -> void:
 	check(sp.sky.stars.size() == 16, "별 16개")
 	for s in sp.sky.stars:
 		var p: Vector2 = s.p
-		check(not (p.x > 100.0 and p.y > 500.0), "별이 행성 자리에 없음")
+		check(p.distance_to(sp.sky.PLANET_C) >= sp.sky.PLANET_R, "별이 행성 자리에 없음")
+	check(sp.deep.beams.size() == 2 and sp.deep.dot == sp.land.scale.x, "빛줄기와 기포가 배경 도트 굵기를 따름")
 	m.active_region = 4;m._layout();m.environment.show_scene(true)
 	check(not sp.root.visible, "5번 낚시터에서는 6번 배경이 꺼짐")
 	print("SPACE_BG_VERIFY failures=", failures)

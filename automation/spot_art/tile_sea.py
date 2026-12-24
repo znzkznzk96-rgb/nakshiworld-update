@@ -3,6 +3,7 @@ from tilework import *
 from scene import *
 W,H,HZ,WL,DECK=540,1322,558,658,598
 ZF=1000.
+STEPS=((258,622),(280,635),(302,648))   # 계단마다 (오른쪽 끝, 윗면)
 TEAL=dict(alb='3aaea6',alb2='1c8698')
 def far(g,on=None):
     # 먼 바위섬
@@ -11,19 +12,20 @@ def far(g,on=None):
     h=h+ridged(X,Z,17,(44,22,11),.30)*np.clip(h/36,.1,1)-7;h=cv2.GaussianBlur(erode(h,60000,7,ero=.22),(0,0),.9);L=Land(g,h,1.,0,HZ-3,9,-3000);r,D,V,N=L.region();r.m&=V>-3;N=cv2.GaussianBlur(N,(0,0),2.);N=N/(np.linalg.norm(N,axis=2,keepdims=True)+1e-6);f=fbm(r.X,V,14,8,31,3);g.put(r,mixc('8a94b0','b8c4b0',f),(N[...,0]+(f-.5)*.4,N[...,1],N[...,2]),-3000-D,1,.52+.14*sm(0,150,D))
     aqueduct(g);gate(g,on);city(g,on);sailboat(g,206,HZ+3,1.0,26,.10);sailboat(g,352,HZ+6,1.35,30,.06,flip=True);sailboat(g,250,HZ-1,.6,20,.22)
 def aqueduct(g):
-    """멀리 이어진 부서진 수로"""
-    f=.36;z=-700;y0=HZ-92;holes=[shoe(64+i*34,HZ,22,56,1.0) for i in range(5)]+[shoe(58+i*17,HZ-62,10,20,1.0,10) for i in range(9)];p=[(38,HZ),(38,y0),(176,y0),(186,y0+8),(192,y0+4),(200,y0+22),(212,y0+30),(210,y0+46),(218,y0+60),(216,HZ)];tiled(g,p,(.1,0,1),z,(6.,5.),3,f,.3,holes,alb='5ab0ac',alb2='3c8ca0',streak=.4,wear=.12)
-    for yy in (y0-1.5,HZ-64):trim(g,36,yy,176 if yy<HZ-80 else 214,yy+3.4,z+2,f,line=.3)
+    """멀리 이어진 이층 수로. 오른쪽 끝은 물탑"""
+    f=.36;z=-700;y0=HZ-92;holes=[shoe(64+i*34,HZ,22,56,1.0) for i in range(5)]+[shoe(58+i*17,HZ-62,10,20,1.0,10) for i in range(11)];tiled(g,[(38,HZ),(38,y0),(236,y0),(236,HZ)],(.1,0,1),z,(6.,5.),3,f,.3,holes,alb='5ab0ac',alb2='3c8ca0',streak=.4,wear=.08)
+    for yy in (y0-1.5,HZ-64):trim(g,36,yy,238,yy+3.4,z+2,f,line=.3)
     for i in range(5):around(g,shoe(64+i*34,HZ,25,57.5,1.0)[1:-1],3.2,z+1,f,i,None,'ecd8ac','e0c898',line=.2)
     for i in range(6):drape(g,[(44+i*31,y0+2),(58+i*31,y0+3)],z+4,i,(1.6,3.),.6,('2a6a5c','5c9a50','a8c45c'),(1.3,.9),f,.2,1.2)
-    for x,h in ((238,40),(262,24)):   # 무너진 기둥
-        tiled(g,[(x,HZ),(x+1,HZ-h),(x+7,HZ-h-5),(x+13,HZ-h+3),(x+14,HZ)],(.1,0,1),z,(6.,5.),x,f,.3,alb='5ab0ac',alb2='3c8ca0');drape(g,[(x+2,HZ-h),(x+12,HZ-h)],z+3,x,(1.6,3.),.6,('2a6a5c','5c9a50','a8c45c'),(1.3,.9),f,.2)
+    x0,x1=230,255;c=(x0+x1)/2;tiled(g,[(x0,HZ),(x0,y0-22),(x1,y0-22),(x1,HZ)],(.1,0,1),z+4,(6.25,5.),8,f,.3,[shoe(c,HZ,11,22,1.0,10)],frame=((x0,HZ-115),(25,0),(0,115)),alb='62b8b2',alb2='3f90a4',streak=.4)
+    for yy in (y0-25,y0-1.5,HZ-64):trim(g,x0-2,yy,x1+2,yy+3.4,z+6,f,line=.3)
+    r=g.poly(shoe(c,y0-5,7,13,1.0,10));g.put(r,'2c5a78',(0,0,1),z+4.5,.7,f);dome(g,c,y0-25,10.5,11.5,z+6,9,f,ribs=6,line=.3);drape(g,[(x0-1,HZ-62),(x0+9,HZ-61)],z+9,12,(1.6,3.),.6,('2a6a5c','5c9a50','a8c45c'),(1.3,.9),f,.2)
 def gate(g,on):
     """물에 선 꽃 모자이크 문"""
     x,z,f=300,-60,.09;w,h=88,150;y0=HZ-h;hole=shoe(x,HZ,50,104,1.10);p=[(x-w/2,HZ),(x-w/2,y0),(x+16,y0),(x+22,y0+9),(x+30,y0+6),(x+34,y0+22),(x+w/2,y0+30),(x+w/2,HZ)]
     tiled(g,p,(.10,0,1),z,(8.,8.),11,f,.55,[hole],streak=.4,wear=.07,**TEAL)
     r=g.poly(p,[hole]);q=(np.abs(np.abs(r.X-x)-(w/2-4.5))<4.5);A,nx,ny,k=glaze(np.abs(r.X-x)-(w/2-9),r.Y-HZ,(9.,9.),12,'ecdcb8','dcc89c','lily','2f8cac','e8763c');g.put(r.sub(q),A,(.1+nx,ny,1),z+1.6,1-k,f,line=.4)
-    around(g,shoe(x,HZ,68,115,1.10)[1:-1],16,z+3,f,13,'flower',tile=13.);around(g,shoe(x,HZ,51.5,105,1.10)[1:-1],2.6,z+4.6,f,14,None,'f0dcac','e8d09c')
+    around(g,shoe(x,HZ,68,115,1.10)[1:-1],16,z+3,f,13,'flower',tile=13.,cut=lambda X,Y:Y<HZ-58);[trim(g,x+q,HZ-59,x+q+25,HZ-52.4,z+7,f,line=.5) for q in (-w/2-3,w/2-22)];around(g,shoe(x,HZ,51.5,105,1.10)[1:-1],2.6,z+4.6,f,14,None,'f0dcac','e8d09c',cut=lambda X,Y:Y<HZ-56)
     trim(g,x-w/2-4,y0-1,x+18,y0+4.6,z+5,f);tiled(g,[(x-w/2-1,y0-9),(x+14,y0-9),(x+16,y0-1),(x-w/2-1,y0-1)],(.1,0,1),z+3,(8.,8.),15,f,.4,pat='star',alb='ecdcb8',alb2='dcc89c',c1='2f8cac');trim(g,x-w/2-4,y0-13,x+14,y0-8.6,z+6,f)
     for a in (-34,-14,6):dome(g,x+a,y0-12.6,8.2,9.6,z+4,a+90,f,ribs=6,line=.4)
     trim(g,x-w/2-6,HZ-9,x-20,HZ-4,z+6,f);trim(g,x+20,HZ-9,x+w/2+6,HZ-4,z+6,f);drape(g,[(x+16,y0+4),(x+26,y0+8),(x+36,y0+26),(x+44,y0+32)],z+8,16,(2.6,4.6),.8,('1f5a40','4c8a38','a4c044'),(1.7,1.1),f,.35,1.6);drape(g,[(x-46,y0-10),(x-34,y0-11)],z+8,17,(2.4,4.),.8,('1f5a40','4c8a38','a4c044'),(1.7,1.1),f,.35,1.8)
@@ -56,7 +58,7 @@ def temple(g,on=None):
     hole=shoe(4,DECK-8,56,150,1.06);tiled(g,[(-10,DECK-8),(-10,180),(40,180),(40,DECK-8)],(.25,0,.97),zb,(12.,12.),31,0.,.8,[hole],streak=.4,**TEAL);r=g.poly(hole);g.put(r,mixc('16324c','2c5a78',sm(-20,30,r.X)),(0,0,1),zb-12,.55,emis=None if on is None else C('ff9a50')*.10);around(g,shoe(4,DECK-8,72,160,1.06)[1:-1],13,zb+2,0.,32,'flower',tile=12.);around(g,shoe(4,DECK-8,57,151,1.06)[1:-1],2.6,zb+3.4,0.,33,None,'f0dcac','e8d09c')
     trim(g,-10,356,40,362,zb+4);tiled(g,[(-10,362),(40,362),(40,378),(-10,378)],(.25,0,.97),zb+1,(16.,16.),34,0.,.5,pat='key',alb='ecdcb8',alb2='dcc89c',c1='2f8cac');trim(g,-10,377,40,383,zb+4);trim(g,-10,206,40,212,zb+4)
     # 천장과 돔, 처마
-    dome(g,84,142,152,120,ZF-60,41,ribs=15,row=9.,line=1.,finial=False);tiled(g,[(-10,146),(234,146),(234,176),(-10,176)],(.05,0,1),ZF-6,(15.,15.),42,0.,.9,pat='flower',**TEAL);trim(g,-10,138,240,147,ZF-1,line=.9);trim(g,-10,175,242,183,ZF-1,line=.9);trim(g,-10,183,238,187,ZF-3,bead=5.,line=.6)
+    dome(g,84,142,152,120,ZF-60,41,ribs=15,row=9.,line=1.,finial=False);tiled(g,[(-10,146),(234,146),(234,176),(-10,176)],(.05,0,1),ZF-6,(15.,15.),42,0.,.9,frame=((-21,146),(255,0),(0,30)),pat='flower',**TEAL);edge_trim(g,231,146,236.4,176,ZF-3,line=.8);trim(g,-10,138,240,147,ZF-1,line=.9);trim(g,-10,175,242,183,ZF-1,line=.9);trim(g,-10,183,238,187,ZF-3,bead=5.,line=.6)
     for i in range(17):   # 처마 밑 술 장식
         x=6+i*14;r=g.box(x-6.6,186,x+6.6,204);q=((r.X-x)/6.4)**2+np.clip((r.Y-190)/11,0,None)**2;A=C(('f0e2bc','2f9ca8','e8763c')[i%3])*(.9+.14*fbm(r.X,r.Y,4,5,i,2))[...,None];A=np.where((q>.72)[...,None],C('f0b83c'),A);g.put(r.sub(q<1),A,((r.X-x)*.05,-.05,1),ZF-8+(i%2)*.8,1,0.,line=.8,thin=.3);b=g.box(x-2,200,x+2,206);g.put(b.sub(np.hypot(b.X-x,b.Y-202.6)<1.6),'f0b83c',(.2,-.3,.9),ZF-6,1,0.,line=.6)
     curtain(g,50,92,188,DECK-12,ZF-22,43,'e06a48',tie=404);pillar(g,34,187,DECK-1,13,ZF-14,44,line=1.);pillar(g,216,187,DECK-1,12,ZF-10,45,line=1.)
@@ -64,19 +66,22 @@ def temple(g,on=None):
     rope(g,[(146,186),(146,214)],.7,ZF-20,'8a6a3c');lantern(g,146,216,21,ZF-18,on=on,frame='2f6a80',brass='f0b83c')
     # 바닥: 무늬 타일과 양탄자
     r=quad(g,(-10,F),(246,0),(12,-24));a,b=para(r,(-10,F),(246,0),(12,-24));A,nx,ny,k=glaze(a*246,b*24,(17.,8.),48,'d8d4c4','b8c8c4','diamond','2f8cac','e8763c',gr=.4,wear=.03,every=2);g.put(r,A,(nx*.3,-.93,.36),ZF-2,1-k,line=.8);r=quad(g,(98,F-3),(104,0),(8,-17));a,b=para(r,(98,F-3),(104,0),(8,-17));q=(np.minimum(a,1-a)*104<4)|(np.minimum(b,1-b)<.18);p,_=motif('diamond',((a*8)%1)*2-1,b*2-1);A=np.where(q[...,None],C('f0c878'),np.where(p[...,None],C('f0e2bc'),C('c8503c')));fr=(np.minimum(a,1-a)*104<1.6)&((b*9%1)<.5);g.put(r.sub(~fr),A*(.88+.2*(fbm(r.X,r.Y,1.3,1.2,49,1)>.5))[...,None],(0,-.93,.36),ZF-1.4,1,line=.7)
-    x1=236;tiled(g,[(-10,F),(x1,F),(x1,F+17),(-10,F+17)],(0,-.05,1),ZF,(16.,16.),50,0.,.9,frame=((0,F+.5),(1,0),(0,1)) if 0 else None,pat='key',alb='ecdcb8',alb2='dcc89c',c1='2f8cac');trim(g,-10,F-2,x1+3,F+3.5,ZF+2,line=.9);trim(g,-10,F+17,x1+2,F+22,ZF+2,line=.9);g.put(quad(g,(x1+2,F-2),(12,-24),(0,24)),'8ab8b4',(.92,0,.4),ZF-1,1,line=.9)
-    tiled(g,[(-10,F+22),(x1-6,F+22),(x1-6,WL+4),(-10,WL+4)],(0,0,1),ZF-2,(17.,11.),51,0.,.9,streak=.5,alb='359c98',alb2='1c7484',occ=lambda X,Y:1-.45*sm(WL-24,WL,Y))
-    for i,(a,b,c) in enumerate(((x1-4,x1+22,F+16),(x1-4,x1+44,F+30),(x1-4,x1+66,F+44))):   # 바다로 내려가는 계단
-        z=ZF+3+i*1.5;tiled(g,[(a,c),(b,c),(b,WL+4),(a,WL+4)],(0,0,1),z,(11.,7.),52+i,0.,.9,alb='359c98',alb2='1c7484');g.put(quad(g,(a,c),(b-a,0),(6,-8)),'d8d4c4',(0,-.93,.36),z-.4,1,line=.7);trim(g,a,c-1.6,b+1.6,c+3,z+1.4,line=.8);g.put(quad(g,(b,c),(6,-8),(0,14)),'5a9ca0',(.92,0,.4),z-.6,1,line=.7)
-    pot(g,60,DECK-1,12,20,ZF+4,55);pot(g,250,F+14,8.5,14,ZF+8,56,'2f8cac','wave',True,'ffd040')
+    x1=236;tiled(g,[(-10,F),(x1,F),(x1,F+17),(-10,F+17)],(0,-.05,1),ZF,(16.,16.),50,0.,.9,frame=((x1-256,F+2),(256,0),(0,16)),pat='key',alb='ecdcb8',alb2='dcc89c',c1='2f8cac');trim(g,-10,F-2,x1+3,F+3.5,ZF+2,line=.9);trim(g,-10,F+17,x1+2,F+22,ZF+2,line=.9);edge_trim(g,x1-3.4,F+3,x1+1.6,F+18,ZF+1.4,line=.8);g.put(quad(g,(x1+2,F-2),(12,-24),(0,24)),'8ab8b4',(.92,0,.4),ZF-1,1,line=.9)
+    tiled(g,[(-10,F+22),(x1-6,F+22),(x1-6,WL+4),(-10,WL+4)],(0,0,1),ZF-2,(17.,11.),51,0.,.9,frame=((x1-6-255,F+22),(255,0),(0,33)),streak=.5,alb='359c98',alb2='1c7484',occ=lambda X,Y:1-.45*sm(WL-24,WL,Y))
+    for i,(b,c) in enumerate(STEPS):   # 바다로 내려가는 계단
+        a=x1-8;z=ZF+3+i*1.5;h=WL+4-c;tiled(g,[(a,c),(b,c),(b,WL+4),(a,WL+4)],(0,0,1),z,(11.,6.6),52+i,0.,.9,frame=((b-99,WL+4-39.6),(99,0),(0,39.6)),alb='359c98',alb2='1c7484',occ=lambda X,Y:1-.40*sm(WL-10,WL,Y));tiled(g,[(b,c),(b+5,c-5.5),(b+5,WL-1.5),(b,WL+4)],(.92,0,.4),z-.6,(5.,6.6),62+i,0.,.7,frame=((b,WL+4-39.6),(5,-5.5),(0,39.6)),alb='2c868a',alb2='185e70')
+        g.put(quad(g,(a,c),(b-a,0),(5,-5.5)),mixc('ece4d0','cfc8b8',(fbm(*[getattr(quad(g,(a,c),(b-a,0),(5,-5.5)),q) for q in 'XY'],9,3,55+i,2)>.56)*1.),(0,-.93,.36),z-.4,1,line=.6);trim(g,a,c-.8,b+1.2,c+2.4,z+1.4,line=.7);g.put(quad(g,(b+1.2,c-.8),(5,-5.5),(0,3.2)),'b8b49c',(.92,0,.4),z+.4,1,line=.6)
+    pot(g,60,DECK-1,12,20,ZF+4,55);pot(g,247,F+13.4,8.5,14,ZF+8,56,'2f8cac','wave',True,'ffd040')
     for x,w,h,c,p,s_ in ((198,8,19,'e0c090','zig',57),(186,6,13,'3a8cac','wave',58)):pot(g,x,DECK-2,w,h,ZF+(1 if w>7 else 3),s_,c,p,False)
 def under(s):
-    g=s.u;U=dict(alb='4aa8b0',alb2='2c7c98');wf=lambda y:np.clip(.10+(y-WL)/330.,0,1)
+    g=s.u;U=dict(alb='4aa8b0',alb2='2c7c98');wf=lambda y:np.clip(.10+(y-WL)/420.,0,.80)
     f=lambda r:wf(r.Y)
     def stone(p,z,sd,holes=(),k=1.):
         r=g.poly(p,holes);A,nx,ny,q=glaze(r.X+(np.floor(r.Y/11)%2)*9,r.Y,(18.,11.),sd,'3f8c98','2a6680',gr=.9,wear=.05,gloss=.0);m=fbm(r.X,r.Y,6,9,sd+1,3)>.58;A=np.where(m[...,None],C('5a9a70')*(.8+.4*fbm(r.X,r.Y,2,2,sd+2,2))[...,None],A);g.put(r,A,(nx,ny,1),z,(1-q)*k,f(r),line=1.)
-    stone([(-6,WL),(230,WL),(230,WL+20),(-6,WL+20)],4,61);stone([(8,WL+18),(212,WL+18),(212,WL+66),(8,WL+66)],0,62,[[(50,WL+80)]+[(110-60*math.cos(t),WL+78-52*math.sin(t)) for t in np.linspace(0,math.pi,20)]+[(170,WL+80)]]);stone([(10,WL+18),(52,WL+18),(52,1000),(10,1000)],1,63);stone([(168,WL+18),(210,WL+18),(210,1000),(168,1000)],1,64)
-    around(g,[(110-66*math.cos(t),WL+80-58*math.sin(t)) for t in np.linspace(.15,math.pi-.15,20)],9,3,.30,65,'flower',tile=9.)
+    stone([(-10,WL),(306,WL),(306,WL+16),(-10,WL+16)],4,61);A_=106;stone([(-10,WL+14),(286,WL+14),(286,WL+30),(262,WL+30),(262,WL+44),(238,WL+44),(238,WL+58),(212,WL+58),(212,WL+76),(-10,WL+76)],0,62,[[(A_-62,WL+90)]+[(A_-62*math.cos(t),WL+78-52*math.sin(t)) for t in np.linspace(0,math.pi,20)]+[(A_+62,WL+90)]])
+    for i,(a,b,q) in enumerate(((-10,44,1250),(168,212,1250))):
+        stone([(a,WL+72),(b,WL+72),(b,q),(a,q)],1,63+i);trim(g,a-3,WL+68,b+3,WL+76,6,.32,'c8d4c0',line=.8);stone([(a-6,1222),(b+6,1222),(b+6,1258),(a-6,1258)],3,163+i);trim(g,a-8,1219,b+8,1225,5,.62,'a8c0c0',line=.7)
+    around(g,[(A_-68*math.cos(t),WL+78-58*math.sin(t)) for t in np.linspace(0,math.pi,24)],9,3,.30,65,'flower',tile=9.,cut=lambda X,Y:Y<WL+70)
     y0=1252;r=g.box(-1,y0,541,H);q=1/(1+(r.Y-y0)*.012);x=(r.X-270)*q;y=(r.Y-y0)*1.6;A,nx,ny,k=glaze(x+400,y,(20.,17.),66,'4ab0b0','2c88a0',None,gr=.7,wear=.06,gloss=.2);d=np.hypot(r.X-280,(r.Y-1300)*2.6);A=np.where(((d<92)&(d>78))[...,None],C('ecd8ac'),A);A=np.where((d<70)[...,None],np.where((np.abs(np.cos(np.arctan2((r.Y-1300)*2.6,r.X-280)*6))*52+14>d)[...,None],C('f0e2bc'),C('e8763c')),A);g.put(r,A,(nx*.3,-.8,.6),0,1-k,.12+.40*sm(40,0,r.Y-y0));trim(g,-1,y0-2,541,y0+3,1,.42,line=.4)
     for i,(w,yy) in enumerate(((60,1190),(96,1212),(132,1234))):tiled(g,[(-6,yy),(w,yy),(w,y0+4),(-6,y0+4)],(0,0,1),4+i*2,(14.,9.),67+i,.34,.8,**U);trim(g,-6,yy-2,w+3,yy+3.4,6+i*2,.32,line=.7)
     for x,yy,sd in ((484,1108,70),(528,1062,71)):pillar(g,x,yy,y0+6,15,4,sd,'flute',.40,1.,b='b8ccc8',cap='c8d0c0')

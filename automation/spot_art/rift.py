@@ -17,9 +17,9 @@ def crystal(g,x,y,w,h,z,lean=0.,pal='c',seed=0,fog=0.,glow=.0,line=.7):
         t=tube(g,[p+(max(.36,w*.030),),q+(max(.36,w*.026),)],1)
         if t:g.put(t[0],wh*.55+hi*.45,(.1,-.35,.9),z+.6,1,fog,emis=wh*(glow*.55) if glow else None)
 def cluster(g,x,y,s,z,seed,n=6,fog=0.,glow=0.,pal='cpv',spread=1.):
-    R=np.random.default_rng(seed);q=sorted([(R.normal(0,.55)*s*spread,R.uniform(.35,1.)) for _ in range(n)],key=lambda a:a[1],reverse=True)
+    R=np.random.default_rng(seed);q=sorted([(float(np.clip(R.normal(0,.55),-.90,.90))*s*spread,R.uniform(.35,1.)) for _ in range(n)],key=lambda a:a[1],reverse=True)
     for i,(dx,k) in enumerate(q):h=s*(1.55*k+.25)*(1-.35*min(1,abs(dx)/s));crystal(g,x+dx,y+R.uniform(0,2),max(3.,s*.30*(.5+.6*k)),h,z+i*.8,dx/s*.42+R.uniform(-.06,.06),pal[int(R.integers(len(pal)))],int(R.integers(1e6)),fog,glow)
-    for i in range(int(n*.9)):dx=R.normal(0,.7)*s*spread;crystal(g,x+dx,y+1.5,max(2.,s*.10),s*R.uniform(.18,.38),z+6+i*.1,dx/s*.6,pal[int(R.integers(len(pal)))],int(R.integers(1e6)),fog,glow)
+    for i in range(int(n*.9)):dx=float(np.clip(R.normal(0,.7),-.95,.95))*s*spread;crystal(g,x+dx,y+1.5,max(2.,s*.10),s*R.uniform(.18,.38),z+6+i*.1,dx/s*.6,pal[int(R.integers(len(pal)))],int(R.integers(1e6)),fog,glow)
 def flipped_mountain(g,x,y,w,h,z,fog,on):
     """거꾸로 뜬 산: 산을 그려 위아래를 뒤집는다"""
     t=G(int(w+40),int(h+34));X,Z=np.meshgrid(np.arange(0,t.W,.5),np.arange(0,w*.7,.5));wx,wz=(fbm(X,Z,26,26,61,3)-.5)*24,(fbm(X,Z,26,26,62,3)-.5)*24;e=np.zeros(X.shape,np.float32)
@@ -47,7 +47,7 @@ def far(g,on=None):
     for px,pz,ph,pr in ((50,60,74,56),(96,50,58,44),(150,70,46,40),(196,50,40,34),(20,50,60,50),(420,60,54,46),(470,70,76,60),(530,60,84,62),(370,60,30,30),(300,70,20,26)):q=np.hypot((X+wx-px)/pr,(Z-pz)/pr);h=np.maximum(h,ph*np.clip(1-q,0,1)**.94)
     h=h+ridged(X,Z,17,(30,15,8),.34)*np.clip(h/26,0,1)-4;h=cv2.GaussianBlur(erode(h,50000,7,ero=.22),(0,0),.8);L=Land(g,h,1.,0,HZ,7,-3000);r,D,V,N=L.region();r.m&=V>-1;f=fbm(r.X,V,10,6,31,3);g.put(r,mixc('8a78c0','5a4a9c',f),(N[...,0]+(f-.5)*.4,N[...,1],N[...,2]),-3000-D,1,.42+.16*sm(0,110,D))
     gl=.62 if on else .18
-    flipped_mountain(g,470,206,150,88,-300,.12,on)
+    flipped_mountain(g,440,206,150,88,-300,.12,on)
     # 등대 섬
     Rr=np.random.default_rng(5)
     for i,(x,rx,ry,zz) in enumerate(((452,58,30,-30),(410,34,19,-24),(500,42,24,-22),(380,20,11,-16),(536,30,22,-14),(436,26,16,-12),(476,30,15,-10),(520,20,11,-6),(362,10,6,-8),(404,16,9,-4),(456,18,8,-2))):rock(g,x,HZ-ry*.26,rx,ry,60+i,zz,fog=.06,line=.7,floor=HZ,wet=HZ-2,moss=.12,mossc=('5a48a8','a880e0'),**{k:v for k,v in RK.items() if k!='stain'})
@@ -59,10 +59,16 @@ def bone(g,pts,z,seed,fog,alb='e8e4f8',dark='8a84c0'):
     t=tube(g,pts)
     if t is None:return
     r,L,Q,tx,ty,ra=t;a=np.arcsin(np.clip(Q,-1,1))*ra;A=mixc(alb,dark,np.clip((fbm(L,a,14,3,seed,3)-.36)*1.5,0,1));k=(fbm(L,a,24,1.4,seed+1,2)>.70);g.put(r,A,round_n(Q,tx,ty),z+np.sqrt(np.clip(1-Q*Q,0,1))*ra*.8,1-.4*k,fog,line=1.)
+def walls(g,on):
+    """양쪽 물속 벽. 돌려주는 값: 빛나는 틈이 있는 자리"""
+    v=np.zeros(g.Z.shape,bool);f=lambda r:np.clip(.10+(1300-r.Y)/560.*.55,0,.92)
+    for p,sd,z in (([(-10,930),(14,940),(26,990),(18,1050),(40,1100),(34,1150),(58,1190),(54,1230),(78,1270),(80,1330),(-10,1330)],5,-10),([(550,900),(530,930),(520,980),(530,1040),(508,1086),(514,1130),(490,1190),(496,1240),(470,1290),(466,1330),(550,1330)],6,-12)):
+        r=g.poly(p);wobble(r,sd,5.);A,n,k,h,th=stone_tex(r.X,r.Y,sd+20,(30.,24.),moss=.20,mossc=('5a48a8','b088e8'),**RK);g.put(r,A,n,z+h,1-.8*k,f(r),line=1.,thin=th);v[r.y0:r.y1,r.x0:r.x1]|=glow_crack(g,r,k,sd+20,on,'a4d8ff',(46.,34.),.50)>.35
+    return v
 def under(s,on):
     g=s.u;K={k:v for k,v in RK.items() if k!='stain'};gl=.50 if on else .22
     f=lambda r,a=.10,b=560.:np.clip(a+(1300-r.Y)/b*.55,0,.92)
-    for p,sd,z in (([(-10,930),(14,940),(26,990),(18,1050),(40,1100),(34,1150),(58,1190),(54,1230),(78,1270),(80,1330),(-10,1330)],5,-10),([(550,900),(530,930),(520,980),(530,1040),(508,1086),(514,1130),(490,1190),(496,1240),(470,1290),(466,1330),(550,1330)],6,-12)):r=g.poly(p);wobble(r,sd,5.);A,n,k,h,th=stone_tex(r.X,r.Y,sd+20,(30.,24.),moss=.20,mossc=('5a48a8','b088e8'),**RK);g.put(r,A,n,z+h,1-.8*k,f(r),line=1.,thin=th)
+    vein_=walls(g,.55 if on else .40);Z0=g.Z.copy()
     r=g.box(-1,1200,541,H);t=1246-10*(fbm(r.X,r.X*0,60,1,95,3)-.5)*2-22*sm(150,-10,r.X)-26*sm(400,550,r.X);d=r.Y-t;N=((fbm(r.X,r.Y,34,8,96,3)-.5)*1.7,-.78-(fbm(r.X,r.Y,12,3.,97,2)-.5)*1.4,.62);A=mixc('9a88d0','5a4a98',np.floor(np.clip(fbm(r.X,r.Y,24,7,98,3)*1.4-.2,0,.99)*4)/3);g.put(r.sub(d>0),A,N,0,1,.10+.44*sm(40,0,d))
     # 거대한 뼈
     fo=.26;R=np.random.default_rng(4)
@@ -76,15 +82,16 @@ def under(s,on):
     bone(g,[(130,1306,5),(170,1312,6),(208,1302,6),(238,1278,5)],15,252,fo-.02);[g.put(g.poly([(142+i*8,1306+i*.2),(147+i*8,1306+i*.2),(145+i*8,1296)]),'f4f0ff',(.2,-.1,.9),16,1,fo-.06,line=1.) for i in range(8)]
     for x,y,s_,sd,n,z,fo_ in ((44,1184,30,301,6,4,.24),(16,1096,24,302,5,2,.40),(70,1262,40,303,8,20,.10),(500,1196,34,304,6,4,.24),(526,1086,24,305,5,2,.42),(486,1272,46,306,8,20,.10),(104,1290,20,307,6,24,.10),(440,1292,22,308,6,24,.10),(262,1300,14,309,5,26,.12),(20,992,16,310,4,1,.60),(528,984,16,311,4,1,.62)):cluster(g,x,y,s_,z,sd,n,fo_,gl,spread=.5 if y<1150 else 1.)
     for x,y,s_,sd,fo_ in ((40,1184,30,1,.24),(12,1096,24,2,.40),(508,1196,36,3,.24),(532,1086,25,4,.42),(16,992,17,5,.60),(532,984,17,6,.62)):rock(g,x,y+s_*.34,s_*1.15,s_*.46,400+sd,24,fog=fo_,line=1.,**K)   # 벽에 붙은 수정이 딛고 선 턱
+    s.vein=vein_&(g.Z==Z0)
 def boat(on=None):
-    """등불 돛단배 256x236칸(반 칸 단위). 갑판 152, 물선 214"""
-    g=G(256,236);dk=152;x=g.X;y=g.Y
-    top=lambda a:dk+4-52*np.clip((a-172)/74,0,1)**1.9;bot=lambda a:np.where(a<140,240.,240-132*np.clip((a-140)/107,0,1)**1.7)
-    r=g.box(-1,96,256,236);T,Bt=top(r.X),bot(r.X);v=(r.Y-T)/np.maximum(3,Bt-T);m=(v>0)&(v<1)&(r.X<247);n=8;k=v*n+.12*np.sin(r.X*.05);ki=np.floor(k);kf=k-ki;pl=np.floor((r.X+ki*37)/62);A=np.where((ki==1)[...,None],C('4a78b0'),np.where((ki==2)[...,None],C('ece4f0'),np.where((ki>=6)[...,None],C('7a3048'),C('a8683c'))))*(.84+.26*h01(ki*3.1+pl*7.7,1))[...,None];t=grain(r.X+ki*91,k*9,5);A=A*(1-.30*sm(.58,.64,t)-.16*sm(.44,.48,t)*(t<.58))[...,None];ch=((ki==1)|(ki==2)|(ki>=6))&(fbm(r.X,r.Y,7,3.2,6,3)>.60);A=np.where(ch[...,None],C('8a5a3c')*(.8+.3*fbm(r.X,r.Y,3,2,7,2))[...,None],A);wet=sm(204,214,r.Y+(fbm(r.X,r.Y,6,3,8,2)-.5)*7);A=A*(1-.40*wet)[...,None]+C('4a6a78')*(wet*.16)[...,None];se=(kf<.10)|(((r.X+ki*37)%62)<.8);bw=sm(150,246,r.X);g.put(r.sub(m),A,(.10+.80*bw,(v-.45)*.9+(kf>.86)*.4-(kf<.22)*.3,.80),20+(1-v)*6,1-.62*se,0,line=1.)
+    """등불 돛단배 256x242칸(반 칸 단위). 갑판 152, 물선 214, 배 밑 234"""
+    g=G(256,242);dk=152;x=g.X;y=g.Y
+    top=lambda a:dk+4-52*np.clip((a-172)/74,0,1)**1.9;bot=lambda a:233.-126*np.clip((a-128)/119,0,1)**1.75-3*np.clip((30-a)/40,0,1)
+    r=g.box(-1,96,256,242);T,Bt=top(r.X),bot(r.X);v=(r.Y-T)/np.maximum(3,Bt-T);m=(v>0)&(v<1)&(r.X<247);n=8;k=v*n+.12*np.sin(r.X*.05);ki=np.floor(k);kf=k-ki;pl=np.floor((r.X+ki*37)/62);A=np.where((ki==1)[...,None],C('4a78b0'),np.where((ki==2)[...,None],C('ece4f0'),np.where((ki>=5)[...,None],C('8a3a44'),C('a8683c'))))*(.84+.26*h01(ki*3.1+pl*7.7,1))[...,None];t=grain(r.X+ki*91,k*9,5);A=A*(1-.30*sm(.58,.64,t)-.16*sm(.44,.48,t)*(t<.58))[...,None];ch=((ki==1)|(ki==2)|(ki>=5))&(fbm(r.X,r.Y,7,3.2,6,3)>.60);A=np.where(ch[...,None],C('8a5a3c')*(.8+.3*fbm(r.X,r.Y,3,2,7,2))[...,None],A);wet=sm(204,214,r.Y+(fbm(r.X,r.Y,6,3,8,2)-.5)*7);A=A*(1-.40*wet)[...,None]+C('4a6a78')*(wet*.16)[...,None];se=(kf<.10)|(((r.X+ki*37)%62)<.8);bw=sm(150,246,r.X);g.put(r.sub(m),A,(.10+.80*bw,(v-.45)*.9+(kf>.86)*.4-(kf<.22)*.3,.80),20+(1-v)*6,1-.62*se,0,line=1.)
     for i,a in enumerate(range(14,196,26)):yy=float(top(a)+6);nail(g,a,yy,26,0,1.5);nail(g,a+13,float(top(a)+(bot(a)-top(a))*.55),23.5,0,.8)
     for i in range(20):a=-4+i*10;plank(g,(a,dk+4),(8,-10),(9.6,0),(0,-.93,.36),18,'c08a58',400+i,line=.7,wear=.1,dark=.2)
     p=[(a,float(top(a)),3.6) for a in np.linspace(-6,244,26)];t=tube(g,p,3);g.put(t[0],C('d09a5c')*(.82+.26*(grain(t[1],t[2]*3.6,9)<.55))[...,None],round_n(t[2],t[3],t[4]),30+(1-t[2]**2)*3,1,0,line=1.)
-    p=[(a+.5,float(bot(a)),q_) for a,q_ in ((247,4.2),(243,4.6),(236,5.),(226,5.2),(213,5.2),(197,5.2),(180,5.2),(166,5.2))];t=tube(g,p,5);g.put(t[0],C('8a5434')*(.8+.3*(grain(t[1],t[2]*5,10)<.55))[...,None],round_n(t[2],t[3],t[4]),32,1,0,line=1.)
+    p=[(a+.5,float(bot(a)),q_) for a,q_ in ((247.5,3.4),(243,3.7),(236,3.9),(226,4.),(213,4.),(197,4.),(180,3.9),(160,3.7),(138,3.5),(110,3.3),(70,3.2),(30,3.1),(-8,3.))];t=tube(g,p,5);g.put(t[0],C('8f5a38')*(.8+.3*(grain(t[1],t[2]*4,10)<.55))[...,None],round_n(t[2],t[3],t[4]),23,1,0,line=.9)
     # 뱃머리: 휘어 오른 쇠고리와 작은 등
     t=tube(g,[(246,106,3.),(252,92,2.4),(247,80,1.9),(236,77,1.5),(230,82,1.2)],6);g.put(t[0],'c89a48',round_n(t[2],t[3],t[4]),33,1,0,line=1.);rope(g,[(230,82),(230,88)],.5,33,'4a3a44');lantern(g,230,88,8.5,34,on=on)
     # 돛대와 돛
@@ -101,11 +108,12 @@ def boat(on=None):
     q=masses([(28,dk-5,13,9,0)],33,(4,6));D=np.random.default_rng(34);r=g.box(12,dk-18,46,dk+3);u,v=(r.X-28)/15,(r.Y-dk-1)/15;m=(u*u+v*v<1)&(v<0);nt=((r.X+r.Y)%3.2<.7)|((r.X-r.Y)%3.2<.7);g.put(r.sub(m),np.where(nt[...,None],C('8ad0c0'),C('2c5a68')),(u,v-.2,.7),26+(1-u*u-v*v)*4,1-.3*(~nt),0,line=1.);[g.put((lambda b:b.sub(np.hypot(b.X-a,b.Y-c_)<2.4))(g.box(a-3,c_-3,a+3,c_+3)),'f08a4a',(.2,-.4,.8),31,1,0,line=.8) for a,c_ in ((20,dk-7),(32,dk-11),(39,dk-4))]
     return g
 BT=[dict(L=(-.62,-.46,.60),k=('f8b0a0','8a80d8','706890')),dict(),dict(),dict()]
-def floating(i,on):
-    n,s=((64,3),(42,4),(54,6),(36,9))[i];g=G(n,n);K={k:v for k,v in RK.items() if k!='stain'};rock(g,n*.5,n*.62,n*.40,n*.30,s,0,line=1.,**K);rock(g,n*.42,n*.80,n*.18,n*.16,s+20,2,line=1.,**K);cluster(g,n*.46,n*.44,n*.30,3,s+30,6,0.,.60 if on else .25,('cv','p','cp','c')[i])
-    p=[(n*.24,n*.60),(n*.38,n*.66),(n*.50,n*.60),(n*.64,n*.70),(n*.78,n*.64)];t=tube(g,[a+(.9,) for a in p],1);g.put(t[0],'60f0ff',(0,0,1),40,1,0,emis=C('60e8ff')*(1. if on else .6));return g
+def float_rock(g,x,y,w,d,z,seed,on,pal='cpv',flip=1,fog=0.,glow=(.80,1.1),bright=(.25,.60)):
+    """뜬 바위와 그 위에 돋은 수정"""
+    islet(g,x,y,w,d,z,seed,flip,fog,('4a2c98','8a64d8','d0a8ff'),glow[bool(on)],**{k:v for k,v in RK.items() if k!='stain'});cluster(g,x-flip*w*.06,y+.5,w*.24,z+12,seed+30,6,fog,bright[bool(on)],pal,.75);cluster(g,x+flip*w*.28,y+1,w*.13,z+11,seed+33,4,fog,bright[bool(on)],pal,.6)
+def floating(i,on):w,d,s,k=((60,40,3,1),(40,26,4,-1),(52,35,6,-1),(34,22,9,1))[i];g=G(w+16,int(d+w*.62));float_rock(g,(w+16)/2,w*.52,w,d,0,s,on,('cv','p','cp','c')[i],k);return g
 def bank(i):
-    w,h,s,n=((330,104,21,80),(284,92,22,70),(276,86,23,66),(300,94,24,72))[i];g=G(w+34,int(h*1.42));cumulus(g,(w+34)/2,h*1.16,w,h,s,0,n,soft=5.,warp=(18.,5.));return common.solid(common.crop(common.tone(g,common.CLB,8,1.)),200)
+    w,h,s,n=((330,104,21,80),(284,92,22,70),(276,86,23,66),(300,94,24,72))[i];g=G(w+34,int(h*1.42));cumulus(g,(w+34)/2,h*1.16,w,h,s,0,n,soft=5.,warp=(18.,5.),ragged=.55);return common.solid(common.crop(common.tone(g,common.CLB,8,1.)),200)
 def build(s,on=None):far(s.g,on);under(s,on)
 def make():
     o=[]
@@ -115,8 +123,11 @@ def weed(g):
     """양쪽 벽에 붙어 자라는 보랏빛 풀(흔들리는 겹)"""
     R=np.random.default_rng(25)
     for x0,x1,n in ((22,62,34),(486,524,34)):xs=R.uniform(x0,x1,n);grass(g,xs,1188+R.uniform(-3,4,n),np.full(n,40.),R.integers(999),(14,62),('3c2288','d08cff'),2.4,.16,.4,.6)
+def vein(g):
+    """앞에 놓인 바위와 수정에 가려지지 않은, 빛나는 틈만"""
+    s=type('Under',(),{})();s.u=g;under(s,True);g.E[s.vein]*=2.2;g.Z[~s.vein]=-1e6
 def sprites(out,lands=None):
-    import sys;common.sway(sys.modules[__name__],3,out,'weed',(0,1113,540,1194),weed)
+    import sys;common.sway(sys.modules[__name__],3,out,'weed',(0,1113,540,1194),weed);common.sway(sys.modules[__name__],3,out,'vein',(0,897,540,1320),vein)
     for t in range(4):
         on='ffc860' if t>=2 else None;e=TIMES[t]['env'];k=(0,0,.55,1.)[t];g=boat(on);im=shade(g,e,lights=[(72,56,40,C('ffb050')*2.2*k,150),(230,100,46,C('ffb050')*1.3*k,60)] if on else ());o=finish(im,(g.Z>-9e5).astype(np.float32),110);w=C(TIMES[t]['deep'][0][1])*255;o[142:,:,:3]=(o[142:,:,:3]*.42+w*.58).astype(np.uint8);o[141,:,:3]=(o[141,:,:3]*.5+C(TIMES[t]['line'])*127).astype(np.uint8);common.png(o,'%s/3_boat_%d.png'%(out,t))   # 물에 잠긴 밑동(142줄부터)은 물빛이 덮는다
     e=TIMES[1]['env']

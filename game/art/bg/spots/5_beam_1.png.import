@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b55powek6hyah"
-path="res://.godot/imported/5_plat_0.png-f083b712346cb5e1e4723ba4a0e363a7.ctex"
+uid="uid://42cue7kj2j55"
+path="res://.godot/imported/5_beam_1.png-d6cb78bf40f71665a8388c4cf63a3ec7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/bg/spots/5_plat_0.png"
-dest_files=["res://.godot/imported/5_plat_0.png-f083b712346cb5e1e4723ba4a0e363a7.ctex"]
+source_file="res://art/bg/spots/5_beam_1.png"
+dest_files=["res://.godot/imported/5_beam_1.png-d6cb78bf40f71665a8388c4cf63a3ec7.ctex"]
 
 [params]
 

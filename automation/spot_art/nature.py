@@ -81,8 +81,8 @@ def _march(H,Hx,Hz,gs,gx0,w,h,S,y0,se,ce,ymax):
     nz,nx=H.shape;W=np.full((h,w),-1.,np.float32);V=np.zeros((h,w),np.float32);A=np.zeros((h,w,3),np.float32)
     for i in prange(w):
         x=((i+.5)/S-gx0)/gs
-        if x<0 or x>=nx-1:continue
-        ix=int(x);u=x-ix;top=int(ymax*S);pz=0.
+        if x<0 or x>=nx+1:continue
+        x=min(x,nx-1.001);ix=int(x);u=x-ix;top=int(ymax*S);pz=0.
         for k in range(nz):
             hh=H[k,ix]*(1-u)+H[k,ix+1]*u;y=(y0-k*gs*se-hh*ce)*S;j1=int(math.ceil(y-.5))
             if j1<top:

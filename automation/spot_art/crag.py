@@ -15,12 +15,15 @@ def stone_tex(X,Y,seed,big,tilt=.75,warm=None,alb='8a94b4',dark='3c4668',moss=0.
     th=0.
     if moss:m=(-v*.85+(fbm(X,Y,4.5,3.6,seed+9,3)-.5)*1.7+(fbm(X,Y,30,24,seed+10,2)-.5)*1.1)>(.92-moss);A=np.where(m[...,None],mixc(mossc[0],mossc[1],np.clip(.55-v*.6+(fbm(X,Y,2.1,1.8,seed+11,2)-.5)*1.,0,1)),A);k=k*np.where(m,.35,1);th=m*.35
     return A,n,k,(1-np.clip(f1,0,1))*min(a,b)*.22,th
-def cliff(g,p,z,seed,big=(30.,38.),fog=0.,line=1.,rough=3.,shade_=None,**kw):
+def glow_crack(g,r,k,seed,on,col='58e4ff',size=(30.,22.),cut=.47):
+    """바위 틈 가운데 몇 줄기만 속에서 빛난다. k=stone_tex가 준 틈. 바위 밖으로 나가지 않는다"""
+    b=(slice(r.y0,r.y1),slice(r.x0,r.x1));q=np.clip((k-.45)/.35,0,1)*sm(cut,cut+.05,fbm(r.X,r.Y,*size,seed+70,2))*(r.m&(g.O[b]<.9)&(g.O[b]>0));m=q>.02;q=q[...,None];g.A[b]=g.A[b]*(1-q)+C(col)*.6*q;g.E[b]+=C(col)*q*on;g.O[b][m]=np.maximum(g.O[b][m],q[...,0][m]);return q[...,0]
+def cliff(g,p,z,seed,big=(30.,38.),fog=0.,line=1.,rough=3.,shade_=None,glow=None,**kw):
     r=g.poly(p)
     if r is None:return
     wobble(r,seed+90,rough);A,n,k,h,th=stone_tex(r.X,r.Y,seed,big,**kw);oc=1-.80*k
     if shade_ is not None:oc=oc*shade_(r.X,r.Y)
-    g.put(r,A,n,z+h,oc,fog,line=line,thin=th)
+    g.put(r,A,n,z+h,oc,fog,line=line,thin=th);glow is None or glow_crack(g,r,k,seed,glow)
 def drape(g,pts,z,seed,R=(3.5,7.),drip=.55,cols=('1f5a34','4c8a2c','a4c040'),leaf=(2.2,1.45),fog=0.,line=.45,long=1.,step=.75):
     """바위 턱에 얹혀 아래로 늘어진 이끼와 풀"""
     r=np.random.default_rng(seed);p=np.array(pts,float);l=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];cl=[];s=0.
@@ -60,16 +63,19 @@ def karst(g,x,y1,w,h,z,fog,seed,alb='a8b0b8',dark='5a6a88',warm='e0c8a8',lean=0.
         if e is None:continue
         a=e-s*R.uniform(0,w*.30);b=R.uniform(.05,.10)*w+1.8;drape(g,[(a-b*1.5,yy),(a+b*1.5,yy)],z+w*.15,int(R.integers(1e6)),(b*.7,b*1.15),.5,cols,(1.5,1.),fog,.2,.8)
         if R.random()<.4:H=b*R.uniform(2.4,4.);conifer(g,a,yy+1,H,H*.55,int(R.integers(1e6)),z+w*.16,cols,fog=fog)
-def isle(g,x,y,w,d,z,fog,seed,cols=('1f5a3a','4c8a30','a8c444'),alb='9aa0b0',dark='424c70',warm='d8b898',vines=1.):
+def isle(g,x,y,w,d,z,fog,seed,cols=('1f5a3a','4c8a30','a8c444'),alb='9aa0b0',dark='424c70',warm='d8b898',vines=1.,glow=None):
     """하늘에 뜬 섬. y=윗면, d=밑으로 늘어진 깊이. 돌려주는 값: 밑면 깊이 함수"""
     R=np.random.default_rng(seed);r=g.box(x-w*.56,y-4,x+w*.56,y+d*1.5+4)
     if r is None:return
     pf=lambda X:y+d*np.clip(1-np.abs((X-x)/(w*.5))**1.7,0,1)**.8*(.72+.55*fbm(np.asarray(X,np.float32),np.asarray(X,np.float32)*0,w*.10,1,seed+1,2))+d*.42*np.clip(fbm(np.asarray(X,np.float32),np.asarray(X,np.float32)*0,max(3.,w*.035),1,seed+2,2)-.50,0,1)*2*np.clip(1-np.abs((X-x)/(w*.5))**2,0,1)
-    b=pf(r.X);u=(r.X-x)/(w*.5);v=np.clip((r.Y-y)/np.maximum(4,b-y),0,1);m=(r.Y>y-1+(fbm(r.X,r.X*0,9,1,seed+3,2)-.5)*3)&(r.Y<b)&(np.abs(u)<1);bg=max(6.,w*.105);A,n,k,h,th=stone_tex(r.X,r.Y,seed+5,(bg,bg*1.5),.7,warm,alb,dark,.22,(cols[0],cols[1]),.25);g.put(r.sub(m),A,(n[0]*.8+u*.75,n[1]*.8+v*.75-.15,n[2]),z+h+np.sqrt(np.clip(1-u*u,0,1))*6,(1-.78*k)*(1-.38*v),fog,line=.8*(1-fog))
+    b=pf(r.X);u=(r.X-x)/(w*.5);v=np.clip((r.Y-y)/np.maximum(4,b-y),0,1);m=(r.Y>y-1+(fbm(r.X,r.X*0,9,1,seed+3,2)-.5)*3)&(r.Y<b)&(np.abs(u)<1);bg=max(6.,w*.105);A,n,k,h,th=stone_tex(r.X,r.Y,seed+5,(bg,bg*1.5),.7,warm,alb,dark,.22,(cols[0],cols[1]),.25);g.put(r.sub(m),A,(n[0]*.8+u*.75,n[1]*.8+v*.75-.15,n[2]),z+h+np.sqrt(np.clip(1-u*u,0,1))*6,(1-.78*k)*(1-.38*v),fog,line=.8*(1-fog));glow is None or glow_crack(g,r.sub(m),k,seed,glow,size=(w*.22,w*.18),cut=.46)
     xs=np.linspace(x-w*.47,x+w*.47,int(w/5)+3);q=min(1.,.30+w/90.);drape(g,[(a,y+1+abs(a-x)/w*4) for a in xs],z+8,seed+7,(q*3.+.4,q*5.4+.4),.50*q,cols,(1.9*max(.62,q),1.25*max(.62,q)),fog,.4,1.1*q)
     n=int(w*2.2);a=R.uniform(x-w*.47,x+w*.47,n);grass(g,a,y+R.uniform(-1,2,n),z+9+R.uniform(0,3,n),seed+8,(1.+q,1.+4*q),(cols[0],cols[2]),1.1,fog)
     for i in range(int(w/11*vines)):a=x+R.uniform(-.44,.44)*w;vine(g,a,y+4,int(R.uniform(.25,.75)*d/2.6)+2,z+9,int(R.integers(1e6)),cols,fog)
     return pf
+def islet(g,x,y,w,d,z,seed,flip=1,fog=0.,cols=('1f5a3a','4c8a30','a8c444'),glow=None,moss=(1.4,2.5),**stone):
+    """밑이 뾰족한 작은 뜬 바위. 큰 면 몇 개로 깎고 윗면에만 이끼를 얹는다"""
+    k=flip;cliff(g,[(x+k*a*w,y+b*d) for a,b in ((-.50,.02),(-.30,-.06),(0,-.02),(.28,-.07),(.50,.03),(.46,.26),(.32,.44),(.20,.60),(.10,.98),(-.02,.70),(-.14,.80),(-.26,.48),(-.42,.30))],z,seed*7,(w*.27,d*.52),fog,1.,1.4,glow=glow,tilt=1.0,sub=.62,**stone);drape(g,[(x-w*.47,y+.5),(x,y-1),(x+w*.47,y+.5)],z+7,seed+7,moss,.30,cols,(1.5,1.),fog,.4,.8)
 def pads(g,ps,seed,z,cols=('123f3c','2a6a40','84aa4c'),leaf=(2.7,.8),fog=0.,line=.5):
     """소나무 잎: 납작한 구름 모양 솔잎 뭉치"""
     r=np.random.default_rng(seed);c0,c1,c2=map(C,cols)

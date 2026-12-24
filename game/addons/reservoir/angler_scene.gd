@@ -243,7 +243,7 @@ func draw(m) -> Vector2:
 		var curve:=PackedVector2Array()
 		for j in 41:curve.append(rod_point(near,angle,bend,j/40.0))
 		rod_aura.back(m,curve,rod_xf,m.forge_lv,m.clock,kind,held)
-		for style in [[skin[0],3.6],[skin[1],2.0],[skin[2],.8]]:
+		for style in [[skin[0],4.8],[skin[1],2.4],[skin[2],1.0]]:
 			var pts:=PackedVector2Array([near-direction*12])
 			for j in 41:pts.append(rod_point(near,angle,bend,j/40.0))
 			m.draw_polyline(pts,Color(style[0])*tint,float(style[1]),false)
