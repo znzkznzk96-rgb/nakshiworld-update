@@ -125,4 +125,4 @@ def main(out):
     big(base).crop((0,0,804,1960)).save(out+'/rooms_base.png');big(dark.crop(DOOR)).save(out+'/rooms_door_shut.png')
     lamp(True).save(out+'/rooms_lamp_on.png');lamp(False).save(out+'/rooms_lamp_off.png');print(base.size)
 DOOR=(108,140,154,186)   # 문과 물에 비친 문이 들어가는 칸(도트 단위)
-main(sys.argv[1])
+if __name__=="__main__":main(sys.argv[1])

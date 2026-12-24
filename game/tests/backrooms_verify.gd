@@ -50,6 +50,13 @@ func run() -> void:
 	check(int(r.shown().floor) == 1, "넘어가기 전에는 방금 층을 보여 준다")
 	finish_trans(m);check(int(r.shown().floor) == 2, "도착하면 새 층")
 	check(m.gold == gold0 and m.pearl == pearl0 and m.bag.size() == bag0, "비늘·진주·보관통은 그대로")
+	# 5층마다 다른 방
+	var env = m.environment.rooms;var seen := []
+	for n in [1, 5, 6, 11, 16, 21, 26, 31]:
+		r.floor_now = n;r.held = {};m.environment.update(0.1);seen.append(env.theme)
+		check(env.plate.texture != null and env.shut.texture != null and env.sign_label.text == "%d층" % n, "%d층 그림과 번호" % n)
+	check(seen == [0, 0, 1, 2, 3, 4, 5, 0], "5층마다 방이 바뀌고 31층부터 다시 %s" % str(seen))
+	r.floor_now = 2
 	# 불
 	fight_result(m, true, 1);fight_result(m, false);check(r.lights == 2 and r.gauge == 18.0, "싸우다 놓치면 불 하나")
 	m.S = {"phase": "wait", "sp": 1, "star": 0, "grade": 0};m.fail("시험", "early");check(r.lights == 2, "챔질 실패는 불을 끄지 않는다");m.S = {"phase": "idle"};r.proceed(m)

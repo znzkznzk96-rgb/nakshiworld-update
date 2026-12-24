@@ -108,7 +108,7 @@ func draw(m, h: float) -> void :
 		if not is_open(m,i): m._ui_texture(chains, image_pos + Vector2(0, image_height*0.35))
 		var name: String = m._ui_wrap("노란 문" if i==DOOR else NAMES[i], 12, 204, 2)
 		m._text(name, Vector2(cx, r.position.y + image_height+28), 12, Color("fff0d1"), true, 204)
-		m._text(m._ui_wrap("물에 잠긴 채 아래로 이어지는 백룸" if i==DOOR else CONCEPT[i], 8, 204, 1), Vector2(cx, r.position.y + image_height+47), 8, Color("d5c8b2"), true, 204)
+		m._text(m._ui_wrap("층마다 다른 방으로 이어지는 백룸" if i==DOOR else CONCEPT[i], 8, 204, 1), Vector2(cx, r.position.y + image_height+47), 8, Color("d5c8b2"), true, 204)
 		var button: = Rect2(r.position + Vector2(12, card_height-42), Vector2(200, 29))
 		m._ui_style_box(m.sb_primary if is_open(m,i) else m.sb_btn, button)
 		m._text("입장하기" if is_open(m,i) else "준비 중" if i not in m.progression.available_regions else "이전 낚시터 해금 필요" if not m.region_shop.is_unlocked(i-1) else "자격증 필요" if not m.progression.licensed(i) else "해금 · %s 비늘" % price_text(PRICES[i]), button.get_center() + Vector2(0, 5), 11, Color("fff0d1") if is_open(m,i) else Color("62584b"), true, 188)
