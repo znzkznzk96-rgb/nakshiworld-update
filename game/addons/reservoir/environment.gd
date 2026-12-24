@@ -136,8 +136,8 @@ func night_strength() -> float:
 
 func actor_tint() -> Color:
 	if active_region==ROOMS:return rooms.tint()   # 방 안이라 낮밤이 없다
-	if active_region==1:return Color.WHITE.lerp(Color(0.62,0.74,0.95),night_strength())
-	if active_region==2:return Color.WHITE.lerp(Color(0.68,0.80,0.96),night_strength())
+	if active_region==1:return Times.pick(hour(),[Color(0.92,0.82,0.90),Color.WHITE,Color(1.0,0.88,0.80),Color(0.62,0.74,0.95)])
+	if active_region==2:return Times.pick(hour(),[Color(0.94,0.85,0.90),Color.WHITE,Color(1.0,0.88,0.80),Color(0.68,0.80,0.96)])
 	# The nearby lantern illuminates the rig and cat, not only the plate behind them.
 	return scenery_tint().lerp(Color(1.0,0.84,0.60),night_strength()*0.86)
 
