@@ -85,9 +85,6 @@ def main(out):
     B=boat();bt=[('7078b8','ffd8c8',.96,.88),('f4f0ff','ffffff',1.04,1.04),('7a4a98','ffb070',1.04,1.),('4c50aa','a098ec',.74,.85)]
     for t in range(4):
         f=tone(B.rgb,*bt[t]);wm=tone(B.rgb,'b8743c','ffe2a0',1.08,1.05);d=np.hypot((B.X-36)/56,(B.Y-30)/50);d2=np.hypot((B.X-50)/60,(B.Y-76)/20)+.3;k=np.floor(np.clip((1.1-np.minimum(d,d2))*3,0,3)+B.bay*.8)/3*(.5,0,.75,1.)[t];save(mix(f,wm,np.clip(k,0,1)[...,None]),B.on,f'{out}/3_boat_{t}.png')
-    c=Image.open(ART+'rift/cloud_bank.png').convert('RGBA');ca=np.asarray(c).astype(float);cl=ca[...,:3]@LW;am=ca[...,3]>110;lo,hi=np.percentile(cl[am],[6,97])   # 구름층: 밝기 단계만 찍고 색은 게임에서 입힌다
-    for i,w in enumerate((182,155,150,162)):
-        h=round(w*c.height/c.width);sm=np.asarray(Image.fromarray(np.clip((cl-lo)/(hi-lo)*255,0,255).astype('uint8')).resize((w,h),Image.BOX)).astype(float)/255;v=np.floor(np.clip(sm,0,.999)*5+bayer(h,w)*.35)/5;save(np.repeat(np.clip(v,0,1)[...,None]*255,3,2),cover(am,w,h),f'{out}/3_bank_{i}.png')
     for i,(n,s_) in enumerate(((32,3),(21,4),(27,6),(18,9))):   # 떠다니는 수정 바위
         K=Layer(n,n,s_);K.boulder(n/2,n*.56,n*.38,n*.34,ROCK,s_);K.crystal(n*.42,n*.42,n*.24,n*.38,-.1,(CR,CP)[i%2]);K.crystal(n*.64,n*.46,n*.18,n*.26,.2,(CP,CR)[i%2]);save(K.rgb,K.on,f'{out}/3_rock_{i}.png')
     return compose(S,out)

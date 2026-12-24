@@ -1,6 +1,5 @@
 extends RefCounted
 const NAMES: = ["동네 저수지", "거꾸로 폭포 계곡", "타일 바다", "균열 해역", "심해 사무실", "우주 바다"]
-const ART: = ["reservoir", "valley", "tile_sea", "rift", "deep", "space"]
 const PRICES: = [0, 19800, 936000, 23175000, 120600000, 1200000000]
 const CONCEPT: = ["물에 비친 달이 조금 더 큰 저수지", "위로 솟아오르는 폭포를 찾아서", "타일 바닥이 끝없이 이어지는 바다", "빛나는 하늘 균열 아래의 선상 낚시", "끝없는 심연 위에 떠 있는 백룸 사무실", "별과 행성 사이에 떠 있는 바다"]
 var images: = []
@@ -16,7 +15,7 @@ var unlock_fx = preload("res://addons/reservoir/spot_unlock.gd").new()
 var notice: = ""
 var notice_until: = 0.0
 func setup() -> void :
-	for n in ART: images.append(load("res://art/refresh53/%s.png" % ("reservoir_clean" if n == "reservoir" else n)))
+	for i in NAMES.size(): images.append(load("res://art/bg/spots/card_%d.png" % i))   # 새 배경에서 떠 온 그림
 	images.append(load("res://art/bg/rooms_base.png"))
 	chains = load("res://art/refresh53/chains.png")
 # 6번 낚시터 주인을 잡은 뒤에만 보이는 마지막 카드(백룸)

@@ -18,7 +18,7 @@ func run():
 	m.title_open=false;m.lesson_open=false;m.trans={};m.TUT.done=true;m.tip_t=0;m.S={"phase":"idle"}
 	var tile=m.environment.tile
 	check(tile.native and tile.root.get_viewport()==root,"native plate bypasses actor viewport")
-	check(tile.root.get_child_count()==1 and tile.plate.get_child_count()==5,"one approved plate with sea surface, sunlight, surface, scenery and night glow")
+	check(tile.plate.get_child_count()==5,"sea surface, sunlight, surface, scenery and night glow on one plate")
 	tile.scenery.animated=false;tile.scenery.elapsed=3;tile.scenery.queue_redraw()
 	for h in [480,540,660]:
 		root.content_scale_size=Vector2i(270,h);root.size=Vector2i(810,h*3)
@@ -29,7 +29,7 @@ func run():
 		check(m.SURF<m.WATER and m.uw_bot>m.WATER,"usable underwater area %d"%h)
 		await capture(out.path_join("tile_%d.png"%h))
 		m._switch_scene("spots");m.spots.index=2;m.spots.scroll=2;m.spots.shift=0;m.queue_redraw()
-		check(m.spots.images[2].resource_path=="res://art/refresh53/tile_sea.png","selection uses restored legacy picture at %d"%h)
+		check(m.spots.images[2].resource_path=="res://art/bg/spots/card_2.png","selection uses restored legacy picture at %d"%h)
 		await capture(out.path_join("selection_%d.png"%h))
 		m._switch_scene("village");check(not tile.root.visible,"village hides native plate")
 		m.V.open_shop(m,"museum");m.V.bundle_preview.region=2

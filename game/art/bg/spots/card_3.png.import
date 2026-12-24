@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d35apd7lrlraa"
-path="res://.godot/imported/space_moon.png-0fcf1dc023ce20b63716d1ec1eda57a0.ctex"
+uid="uid://fe52hu3pn7xm"
+path="res://.godot/imported/card_3.png-b8dabd013e17d9c337db159fe64b860c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/bg/space_moon.png"
-dest_files=["res://.godot/imported/space_moon.png-0fcf1dc023ce20b63716d1ec1eda57a0.ctex"]
+source_file="res://art/bg/spots/card_3.png"
+dest_files=["res://.godot/imported/card_3.png-b8dabd013e17d9c337db159fe64b860c.ctex"]
 
 [params]
 

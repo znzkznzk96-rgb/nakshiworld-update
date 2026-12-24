@@ -14,8 +14,8 @@ var layers: Array = []
 func setup(source: Vector2, horizon: float) -> void:
 	var add := CanvasItemMaterial.new();add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD;material = add
 	name = "SpaceSky";tex = load("res://art/fx_pvfx/star.png");texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for L in [["nebula", Vector2(235, 480), 1.0, 0.5, 5.0, 40.0], ["moon", Vector2(196, 716), 1.0, 0.75, 1.5, 18.0]]:
-		layers.append({"tex": load("res://art/bg/space_%s.png" % L[0]), "p": L[1], "k": L[2], "a": L[3], "amp": L[4], "per": L[5], "flip": L[0] == "nebula"})
+	for L in [["nebula", Vector2(235, 480), 1.0, 0.5, 5.0, 40.0, "res://art/bg/space_nebula.png"], ["moon", Vector2(196, 716), 1.0, 0.75, 1.5, 18.0, "res://art/bg/spots/5_moon_1.png"]]:
+		layers.append({"tex": load(L[6]), "p": L[1], "k": L[2], "a": L[3], "amp": L[4], "per": L[5], "flip": L[0] == "nebula"})
 	var rng := RandomNumberGenerator.new();rng.seed = 6006
 	while stars.size() < COUNT:
 		var p := Vector2(rng.randf_range(60.0, source.x - 60.0), rng.randf_range(420.0, horizon - 40.0))

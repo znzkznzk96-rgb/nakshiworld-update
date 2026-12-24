@@ -86,5 +86,8 @@ def main(out):
                 xs=int(x+2*np.sin(y*.8))
                 if sea[y,x] and 0<=xs<W and N.on[src,xs] and (y%3!=0):rgb[y,x]=mix(rgb[y,x],tone(N.rgb[src,xs][None],*TN[t])[0],.30*(1-u))
     S['on_sea']=on_sea
+    K=Layer(19,19,8);K.blob(K.disc(9,9,8.6),['6a72b8','8f98d8','b8c2f0','dbe2ff','f4f6ff','ffffff'],line=None,mx=20)   # 작은 달
+    for x,y,q in((6,7,2.2),(12,6,1.5),(11,12,2.4),(6,13,1.4)):e=K.disc(x,y,q);K.rgb[e]=K.rgb[e]*.80
+    for t in range(4):save(tone(K.rgb,*(('b0b0e0','ffe8e8',1,.8),('d8e8ff','ffffff',1.05,.8),('d090b0','ffe0b0',1,.9),('ffffff','ffffff',1,1))[t]),K.on,f'{out}/5_moon_{t}.png')
     return compose(S,out)
 if __name__=='__main__':sheet(main(sys.argv[1]),sys.argv[1]+'/5.png')

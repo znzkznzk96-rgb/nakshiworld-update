@@ -51,7 +51,7 @@ func update(dt:float,hour:float)->void:
  if is_instance_valid(root) and root.visible:clouds.update(dt,hour)
 func update_atmosphere(night:float,h:float)->void:
  Times.apply(sky,h);Times.apply(land,h)
- night_glow.set_strength(night*0.3)   # 밤 그림이 따로 있어 빛 번짐은 옅게만 얹는다
+ night_glow.set_strength(night)
  var tint:=Times.pick(h,[Color(0.90,0.82,0.96),Color.WHITE,Color(1.0,0.84,0.78),Color(0.52,0.70,0.92)])
  scenery.modulate=tint
  for i in surface_water.layers.size():

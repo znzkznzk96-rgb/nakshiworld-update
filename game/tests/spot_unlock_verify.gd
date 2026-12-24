@@ -29,6 +29,6 @@ func run():
    s.unlock_fx.elapsed=i/10.0
    check(s.unlock_fx.scale_at()>=0.991 and s.unlock_fx.scale_at()<=1.061,"bounded hero zoom")
  s.unlock_fx.reset()
- check(s.images[3].resource_path=="res://art/refresh53/rift.png","original rift selector art preserved")
+ check(s.images[3].resource_path=="res://art/bg/spots/card_3.png","original rift selector art preserved")
  m.audio_feedback.dispose();m.queue_free();await process_frame
  print("SPOT_UNLOCK_VERIFY failures=",failures);quit(0 if failures.is_empty() else 1)

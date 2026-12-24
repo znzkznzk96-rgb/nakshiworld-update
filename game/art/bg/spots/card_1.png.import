@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dibpdbcq5iq4f"
-path="res://.godot/imported/space_platform.png-a196d1e91548285b7f980bfeaf9c7f48.ctex"
+uid="uid://byflli7s1a788"
+path="res://.godot/imported/card_1.png-57f25d5ac2cfed44c6a9f4af9127f728.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/bg/space_platform.png"
-dest_files=["res://.godot/imported/space_platform.png-a196d1e91548285b7f980bfeaf9c7f48.ctex"]
+source_file="res://art/bg/spots/card_1.png"
+dest_files=["res://.godot/imported/card_1.png-57f25d5ac2cfed44c6a9f4af9127f728.ctex"]
 
 [params]
 

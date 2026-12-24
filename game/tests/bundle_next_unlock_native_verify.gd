@@ -22,8 +22,8 @@ func run():
   if not before:check(m.V.bundle_preview.reward_preview_amount(m,item[0],item[1])==item[3],"exact displayed payout "+item[2])
  m.V.shop="";m._switch_scene("spots");m.spots.index=2;m.spots.scroll=2;m.spots.shift=0;m.queue_redraw()
  await capture(out.path_join("selection.png"))
- if not before:check(m.spots.images[2].resource_path=="res://art/refresh53/tile_sea.png","legacy selection")
+ if not before:check(m.spots.images[2].resource_path=="res://art/bg/spots/card_2.png","legacy selection")
  m.active_region=2;m._layout();m._switch_scene("fish");m.queue_redraw();await process_frame
- check(m.environment.tile.plate.texture.resource_path=="res://art/bg/tile_sea_approved_20261107.png","fishing background retained")
+ check(m.environment.tile.land.texture.resource_path=="res://art/bg/spots/2_land_1.png","fishing background retained")
  m.audio_feedback.dispose();app.queue_free();await process_frame
  print("BUNDLE_NEXT_UNLOCK_NATIVE_VERIFY failures=",failures);quit(0 if failures.is_empty() else 1)

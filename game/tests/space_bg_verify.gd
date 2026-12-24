@@ -13,7 +13,7 @@ func run() -> void:
 	check(sp.SOURCE == Vector2(802, 1961), "원본 크기")
 	check(absf(float(m.WATER) - 660.0 * 0.51) <= 2.0, "물 경계가 화면의 51퍼센트 (다른 낚시터와 같은 높이) got %d" % m.WATER)
 	check(m.SURF >= 245 and m.SURF <= 270, "낚시꾼 앉는 높이가 5번 낚시터와 같은 범위 got %d" % m.SURF)
-	check(sp.root.visible and sp.plate.texture != null, "6번 배경이 보임")
+	check(sp.root.visible and sp.land.texture != null, "6번 배경이 보임")
 	check(sp.sky.stars.size() == 16, "별 16개")
 	for s in sp.sky.stars:
 		var p: Vector2 = s.p

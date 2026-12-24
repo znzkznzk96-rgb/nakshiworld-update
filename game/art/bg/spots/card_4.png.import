@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cruqvy3ytqkl8"
-path="res://.godot/imported/office_abyss_base.png-014aace0d8e0cefb36987afe0be00f59.ctex"
+uid="uid://cw54xqsj3gec"
+path="res://.godot/imported/card_4.png-d27d45cb872db5322ec68c8e2aa67572.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/bg/office_abyss_base.png"
-dest_files=["res://.godot/imported/office_abyss_base.png-014aace0d8e0cefb36987afe0be00f59.ctex"]
+source_file="res://art/bg/spots/card_4.png"
+dest_files=["res://.godot/imported/card_4.png-d27d45cb872db5322ec68c8e2aa67572.ctex"]
 
 [params]
 

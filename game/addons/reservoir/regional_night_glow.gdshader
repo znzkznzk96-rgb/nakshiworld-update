@@ -33,7 +33,7 @@ void fragment(){
  float quiet=1.0-fighting*soft_pool(UV,fight_uv,vec2(0.20,0.10))*0.6;
  float ambient=water*(profile==0?0.30:0.25)*night_strength;
  float biological=(soft_pool(UV,vec2(0.23,0.84),vec2(0.20,0.12))*0.10+soft_pool(UV,vec2(0.77,0.72),vec2(0.17,0.14))*0.09)*night_strength*quiet;
- float cool=min(light*night_strength*0.38,0.38)+ambient+biological;
+ float cool=(min(light*night_strength*0.38,0.38)+ambient+biological)*0.3; // 밤 그림이 따로 있어 빛 번짐은 옅게만 얹는다
  float warm_halo=soft_pool(UV,lantern_uv,lantern_span)*0.45;
  float warm_core=soft_pool(UV,lantern_uv,lantern_span*0.10)*0.85;
  float warm=0.0; // Helmet illumination is composited over the actor, not behind it.

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dm8c10ki6mhw4"
-path="res://.godot/imported/valley_new_781x2014.png-ec13b0842f192dfcd884cc4c9aac239f.ctex"
+uid="uid://dsu02bv6sosdd"
+path="res://.godot/imported/card_2.png-48fa2c215a815a69f37a3f81dda07189.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/bg/valley_new_781x2014.png"
-dest_files=["res://.godot/imported/valley_new_781x2014.png-ec13b0842f192dfcd884cc4c9aac239f.ctex"]
+source_file="res://art/bg/spots/card_2.png"
+dest_files=["res://.godot/imported/card_2.png-48fa2c215a815a69f37a3f81dda07189.ctex"]
 
 [params]
 

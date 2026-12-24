@@ -69,7 +69,7 @@ func update(dt: float) -> void:
 		if kind != "plate": layers[kind].queue_redraw()
 func update_atmosphere(night:float,h:float) -> void:
 	hour=h;Times.apply(sky,h);Times.apply(land,h)
-	night_glow.set_strength(night*0.3);sea_surface.set_night(night)   # 밤 그림이 따로 있어 달빛 번짐은 옅게만 얹는다
+	night_glow.set_strength(night);sea_surface.set_night(night)
 	layers.life.modulate=Times.pick(h,[Color(0.86,0.80,0.95),Color.WHITE,Color(1.0,0.84,0.76),Color(0.50,0.64,0.92)])
 func set_visible(value: bool) -> void:
 	if is_instance_valid(root): root.visible=value

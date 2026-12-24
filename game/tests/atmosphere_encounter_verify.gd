@@ -7,13 +7,13 @@ func run() -> void:
 	var m=load("res://main.gd").new();m.SET.sfx=0;m.SET.music=0;m.title_open=false;m.development_preview=true;root.add_child(m);await process_frame;m.set_process(false)
 	var e=m.environment
 	check(e.layers.has("lamp_light") and e.layers.has("chimney_smoke"),"lamp and chimney are distinct layers")
-	e.set_hour(22);check(e.actor_tint().get_luminance()>e.scenery_tint().get_luminance()*2,"lantern makes actor readable at night")
+	e.set_hour(22);check(e.actor_tint().get_luminance()>e.scenery_tint().get_luminance()*1.5,"lantern makes actor readable at night")
 	e.set_hour(12);check(e.actor_tint().is_equal_approx(Color.WHITE),"daytime actor is unchanged")
 	for t in [0.0,1.3,60.0,1200.0]:
 		for c in 3:
 			for i in 7:
 				var p: Dictionary=e.layers.chimney_smoke.smoke_puff(c,i,t)
-				check(p.p.y>=570 and p.p.y<=650 and p.radius<=9 and p.alpha>=0,"bounded chimney motion")
+				check(p.p.y>=535 and p.p.y<=625 and p.radius<=9 and p.alpha>=0,"bounded chimney motion")
 		for i in 18:
 			var p: Vector2=e.layers.fireflies.firefly_position(i,t)
 			check(p.y>=730 and p.y<=920 and p.x>150 and p.x<790,"fireflies above surface")

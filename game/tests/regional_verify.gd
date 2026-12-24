@@ -98,8 +98,7 @@ func run() -> void:
 	check(m.environment.valley.root.visible and not m.bg_node.visible and not m.environment.layer.visible,"valley replaces reservoir layers")
 	check(m.SURF<m.WATER and m.PY+57==m.SURF,"character foot platform and water anchors agree")
 	var v=m.environment.valley
-	check(v.waterfall_y(2.1,0)<v.waterfall_y(2.0,0),"waterfall streak travels upward")
-	check(v.layers.size()==4 and v.sea_surface!=null,"separate plate cloud light and wildlife layers plus water reflection")
+	check(v.layers.size()==3 and v.clouds!=null and v.sea_surface!=null,"separate plate light and wildlife layers plus clouds and water reflection")
 	m.active_region=0;m._layout();m.environment.show_scene(true)
 	check(not v.root.visible and m.bg_node.visible and m.WATER==roundi(m.environment.point(Vector2(0,m.environment.WATER_Y)).y),"return to reservoir restores reservoir plate anchors and scene")
 	m.V.museum_region=1

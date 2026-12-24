@@ -118,3 +118,4 @@ village_life131_verify
 village_reward_notice_verify
 visual_verify
 backrooms_verify
+spot_times_verify
