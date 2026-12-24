@@ -72,7 +72,11 @@ func _choose() -> String:
 	var list: Array = EVENTS[spot].keys().filter(func(k): return k != last and (k != "meteors" or Times.weight(hour, 3) > 0.9))
 	return list[rng.randi() % list.size()]
 func _sound(step: int, at: float, key: String, vol: float, pitch: float) -> void:   # 한 번씩만 울린다
-	if played <= step and t >= at: played = step + 1;game.play(key, vol, pitch)
+	if played > step or t < at: return
+	played = step + 1
+	# 찌를 보고 있을 때는 입질·장력 소리로 착각하지 않게 비슷한 소리를 내지 않는다
+	if str(game.S.get("phase", "")) == "wait" and key in ["splash_s", "creak"]: return
+	game.play(key, vol, pitch)
 
 # ── 그리기 도구 ──
 func sheet(key: String) -> Texture2D:
@@ -216,7 +220,7 @@ func _figure(c: Canvas) -> void:   # 불이 깜박일 때마다 문밖에 있던
 		if fposmod(t, 1.7) > 0.12: dot(c, 122.0, 258.0, 2.0, 2.0, Color("fff6d8"));dot(c, 128.0, 258.0, 2.0, 2.0, Color("fff6d8"))
 	elif t > 3.35 and t < 5.2: stamp(c, "figure_2", 0, Vector2(110, 270))
 	elif t > 5.6 and t < 6.9: stamp(c, "figure_2", 0, Vector2(206, 262), Color.WHITE, false, 327.0)
-	if _flicker(c, spans, Rect2(0, 0, 310, 431)) and played < 1: played = 1;game.play("creak", -10.0, 0.7)
+	if _flicker(c, spans, Rect2(0, 0, 310, 431)): _sound(0, 0.0, "creak", -10.0, 0.7)
 func _window_whale(c: Canvas) -> void:   # 창밖으로 고래가 지나가며 안을 들여다본다
 	var k := t / 20.0;var x := (-60.0 + 400.0 * k) if not flip else (340.0 - 400.0 * k)
 	through_window(c, "whale_swim", int(t * 4.0), Vector2(x, 216.0 + sin(t * 0.6) * 4.0), Color(Times.pick(hour, DEEP_TINT), 0.88), flip)
@@ -243,7 +247,7 @@ func _ufo(c: Canvas) -> void:   # 물고기 한 마리를 끌어올려 데려간
 func _door_figure(c: Canvas) -> void:   # 문 앞을 가로막고 선 것
 	var spans := [[0.0, 0.1], [0.28, 0.6], [3.4, 3.6], [3.75, 3.85], [5.6, 6.1]]
 	if t > 0.6 and t < 5.6: stamp(c, "figure_1", 0, Vector2(120.0, 135.0) + Vector2(0.0, 0.0 if t < 3.5 else 2.0))
-	if _flicker(c, spans, Rect2(0, 0, 201, 279)) and played < 1: played = 1;game.play("creak", -10.0, 0.7)
+	if _flicker(c, spans, Rect2(0, 0, 201, 279)): _sound(0, 0.0, "creak", -10.0, 0.7)
 func _room(c: Canvas) -> void:
 	var on := edge(9.0, 0.8)
 	match room:
@@ -255,7 +259,7 @@ func _room(c: Canvas) -> void:
 				for r in 5: c.draw_circle(Vector2(x + i * 17.0, 166.0).round(), 9.0 - r * 1.8, Color(1.0, 0.95, 0.72, 0.16 * lit), true, -1.0, false)
 				dot(c, x + i * 17.0 - 2.0, 165.0, 4.0, 3.0, Color(1.0, 0.99, 0.9, lit))
 				for y in 46: dot(c, x + i * 17.0 - 2.0 - y * 0.7, 178.0 + y, 5.0 + y * 0.35 + 2.0 * noise(y + floorf(t * 5.0)), 1.0, Color(1.0, 0.93, 0.66, lit * (0.42 - y * 0.008) * (1.0 if y % 3 else 0.4)))
-			if lit > 0.0 and played < 1: played = 1;game.play("creak", -12.0, 0.5)
+			if lit > 0.0: _sound(0, 0.0, "creak", -12.0, 0.5)
 		1:   # 수영장: 이렇게 큰 게 들어올 수가 없다
 			var k := t / 9.0;stamp(c, "whale_swim", int(t * 4.0), Vector2(-176.0 + 380.0 * k if not flip else 204.0 - 380.0 * k, 316.0 + sin(t) * 5.0), Color(0.62, 0.86, 0.92, 0.80 * edge(9.0, 1.2) * calm), flip)
 		2:   # 창고: 상자 틈마다 눈

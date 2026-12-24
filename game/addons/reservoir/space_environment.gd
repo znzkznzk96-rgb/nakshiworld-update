@@ -15,6 +15,7 @@ var deep:Node2D
 var sky:Node2D
 var native_canvas:CanvasLayer
 var active:=false
+var mirrors:={}   # 물에 비친 그림
 var shown:=-1
 var map_rect:=Rect2()
 func setup(m)->void:
@@ -30,6 +31,9 @@ func setup(m)->void:
 	land=Times.sprite(5,"land");root.add_child(land)
 	plate=Node2D.new();root.add_child(plate)
 	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,HORIZON_Y,SOURCE.x,WATER_Y-HORIZON_Y),0.55,Color(0.78,0.7,1.0),0.0);plate.add_child(sea_surface)
+	for spec in [["PlatformMirror","plat",Vector2(0,403)],["HorizonMirror","refl",Vector2(120,321)]]:   # 잔교와 수평선이 물에 일렁이며 비친다
+		var mirror:=Sprite2D.new();mirror.name=spec[0];mirror.centered=false;mirror.flip_v=true;mirror.scale=Vector2.ONE*SOURCE.x/land.texture.get_width();mirror.position=(spec[2] as Vector2)*mirror.scale
+		var mm:=ShaderMaterial.new();mm.shader=load("res://addons/reservoir/space_mirror.gdshader");mirror.material=mm;plate.add_child(mirror);mirrors[spec[1]]=mirror
 	var edge:=ColorRect.new();edge.name="WaterEdge";edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;edge.color=Color.WHITE;edge.position=Vector2(0,WATER_Y);edge.size=Vector2(SOURCE.x,SOURCE.y-WATER_Y)
 	var em:=ShaderMaterial.new();em.shader=load("res://addons/reservoir/space_water_edge.gdshader");em.set_shader_parameter("edge_x",-100.0);edge.material=em;plate.add_child(edge)
 	sea_surface.material.set_shader_parameter("reflect_scale",1.9);sea_surface.material.set_shader_parameter("reflect_amount",0.0) # 먼 물체가 어색하게 비치지 않게 반사는 끄고 물결만 남긴다
@@ -54,6 +58,7 @@ func update_atmosphere(h:float)->void:
 	var p:=Times.phase(h);var now:int=p.to if p.amount>0.5 else p.from
 	if now==shown:return
 	shown=now;sky.show_phase(now)
+	for key in mirrors:mirrors[key].texture=load("res://art/bg/spots/5_%s_%d.png"%[key,now])
 func set_visible(value:bool)->void:
 	active=value
 	if is_instance_valid(root):root.visible=value

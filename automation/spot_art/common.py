@@ -13,7 +13,7 @@ def cloud_sprite(w,h,seed):
     b[by:by+2]|=(np.abs(X-w*.46)<w*.40)[by:by+2];v[by-1:by+1][b[by-1:by+1]]=.30;v[by+1:][b[by+1:]]=.08
     return v,b
 def bank(w,h,seed):
-    """균열 해협의 두꺼운 구름층: 작은 뭉치를 겹쳐 쌓고 밝기 다섯 단계만 쓴다"""
+    """균열 해역의 두꺼운 구름층: 작은 뭉치를 겹쳐 쌓고 밝기 다섯 단계만 쓴다"""
     r=np.random.default_rng(seed);Y,X=np.mgrid[0:h,0:w];v=np.zeros((h,w));b=np.zeros((h,w),bool);by=h-6;L=[]
     for n,lo,hi,up in((6,.24,.36,.40),(8,.20,.28,.20),(9,.14,.22,.04)):
         for i in range(n):

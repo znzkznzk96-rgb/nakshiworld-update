@@ -50,10 +50,9 @@ def main(out):
     f=N.rect(cx-2,DECK-36,cx+3,DECK-2);N.put(f,hx('f27a3c'));N.put(N.rect(cx+1,DECK-36,cx+3,DECK-2),hx('a0301a'));N.outline(f);nz=N.poly([(cx-8,DECK-11),(cx+9,DECK-11),(cx+11,DECK-4),(cx-10,DECK-4)]);N.put(nz,hx('58667e'));N.put(nz&(N.X<cx-2),hx('8896aa'));N.outline(nz);N.line_(cx,DECK-110,cx,DECK-118,hx('b8c4d0'),1);N.dots([(cx,DECK-119)],'ff5a4a',1,2)
     for i in range(6):q=N.rect(48+i,DECK-6-i*6,0,0)
     cr=N.rect(-2,DECK-13,9,DECK);N.put(cr,hx('4a9a8a'));N.put(cr&(N.Y<DECK-11),hx('9ae0c8'));N.put(N.rect(-2,DECK-7,9,DECK-5),hx('ffd23a'));N.outline(cr)
-    # 물속: 거의 비어 있고 바닥 끝에 수정과 운석
-    G=Layer(W,H,5);wl=G.poly([(-2,590),(20,596),(28,622),(22,650),(36,672),(30,700),(48,752),(-2,752)]);wr=G.poly([(310,560),(292,572),(286,600),(294,630),(276,652),(280,690),(262,752),(310,752)]);G.stones(wl|wr,ROCK,(15,12),7)
-    for x,y,h,w,l,r_ in((26,614,26,9,.2,CR),(22,598,18,7,.05,CP),(36,676,30,10,.22,CP),(290,594,26,9,-.24,CP),(280,656,34,11,-.18,CR),(296,566,18,7,-.1,CR)):G.crystal(x,y,w,h,l,r_)
-    for x,y,a,b_ in((78,748,30,16),(150,752,26,14),(220,748,28,16)):G.boulder(x,y,a,b_,ROCK,x)
+    # 물속: 깊어서 바닥이 보이지 않는다. 맨 아래 귀퉁이에 수정 몇 개만
+    G=Layer(W,H,5)
+    for x,y,h,w,l,r_ in((22,752,26,9,.12,CR),(34,752,16,7,.25,CP),(286,752,30,10,-.12,CP),(274,752,18,7,-.25,CR)):G.crystal(x,y,w,h,l,r_)
     R_=np.arange(H)[:,None]*np.ones((1,W));C=np.ones((H,1))*np.arange(W)[None];land=(P.on|M.on|F.on|N.on)&(R_<HZ);sky=(R_<HZ)&~land;sea=(R_>=HZ)&(R_<WL)&~N.on
     rel=np.zeros((H,W));r=np.random.default_rng(3)
     for _ in range(210):y=int(r.integers(HZ+2,WL));w=int(r.integers(5,24));x=int(r.integers(-6,W));rel[y,max(0,x):x+w]=r.choice([-.14,.20,.12])
@@ -79,13 +78,10 @@ def main(out):
     S['on_sky']=on_sky
     def on_sea(t,rgb,c):
         glitter(rgb,sea,196,HZ,WL,('ffe8e4','ecffff','ffd090','b080ff')[t],160+t,2,(18,22),.5)
-        # 잔교와 로켓이 물에 비친 모습
-        for y in range(DECK+50,WL):
-            u=(y-DECK-50)/(WL-DECK-50);src=int(DECK+48-(y-DECK-50)*1.1)
-            for x in range(0,126):
-                xs=int(x+2*np.sin(y*.8))
-                if sea[y,x] and 0<=xs<W and N.on[src,xs] and (y%3!=0):rgb[y,x]=mix(rgb[y,x],tone(N.rgb[src,xs][None],*TN[t])[0],.30*(1-u))
     S['on_sea']=on_sea
+    # 물에 비칠 그림: 게임이 뒤집어 물결치게 그린다(잔교 바위 밑동, 수평선의 수정과 기지 아랫부분)
+    for t in range(4):
+        save(tone(N.rgb[DECK+30:DECK+56,:130],*TN[t]),N.on[DECK+30:DECK+56,:130],f'{out}/5_plat_{t}.png');q=(M.on|F.on)[HZ-34:HZ,120:];c=np.where(M.on[...,None],M.rgb,F.rgb)[HZ-34:HZ,120:];save(tone(c,*TN[t]),q,f'{out}/5_refl_{t}.png')
     K=Layer(19,19,8);K.blob(K.disc(9,9,8.6),['6a72b8','8f98d8','b8c2f0','dbe2ff','f4f6ff','ffffff'],line=None,mx=20)   # 작은 달
     for x,y,q in((6,7,2.2),(12,6,1.5),(11,12,2.4),(6,13,1.4)):e=K.disc(x,y,q);K.rgb[e]=K.rgb[e]*.80
     for t in range(4):save(tone(K.rgb,*(('b0b0e0','ffe8e8',1,.8),('d8e8ff','ffffff',1.05,.8),('d090b0','ffe0b0',1,.9),('ffffff','ffffff',1,1))[t]),K.on,f'{out}/5_moon_{t}.png')
