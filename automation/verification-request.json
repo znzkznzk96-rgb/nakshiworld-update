@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "49422846d4db6df81ebd95cc21668aad59d26aa9",
-  "reason": "2.32 백룸 1차 + 방 여섯 종 + 장력 펫 수정 공개 전 검증",
-  "requested_at": "2026-12-24T17:01:15.077127+00:00"
+  "source_before_request": "3368a087fc2df693e48de52978448ba94c1f5b4d",
+  "reason": "낚시터 여섯 곳 새 배경과 이스터에그를 2.32에 합침",
+  "requested_at": "2026-12-24T19:41:55.457064+00:00"
 }
