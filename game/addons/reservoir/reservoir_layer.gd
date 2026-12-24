@@ -6,7 +6,7 @@ var environment: RefCounted
 var game: Node2D
 var kind := ""
 var enabled := true
-const POST_ANCHORS := [Vector2(155,984),Vector2(268,984),Vector2(354,984),Vector2(110,957),Vector2(223,957),Vector2(324,957)]
+const POST_ANCHORS := [Vector2(155,984),Vector2(268,984),Vector2(354,984),Vector2(110,957),Vector2(223,957),Vector2(324,957),Vector2(375,957)]
 const LANTERNS := [Vector2(275,430),Vector2(354,780)]   # 느티나무 가지에 매단 등, 데크 끝 말뚝 등
 const WINDOWS := [Vector2(132,596),Vector2(198,643),Vector2(173,641),Vector2(339,675),Vector2(392,673),Vector2(122,624),Vector2(366,620),Vector2(581,621),Vector2(618,621),Vector2(656,621),Vector2(694,621),Vector2(769,621),Vector2(732,562),Vector2(737,590),Vector2(732,619),Vector2(523,653)]   # 불 켜지는 창
 

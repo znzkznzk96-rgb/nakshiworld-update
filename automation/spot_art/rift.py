@@ -4,6 +4,7 @@ from scene import *
 import common
 W,H,HZ,WL,DECK=540,1320,546,658,598
 ZF=1000.
+HIDE=((150,216,600,658,1.),)   # 뱃머리 뒤에 작은 균열의 비침이 삐져나오지 않게
 RK=dict(alb='8078b8',dark='38306e',warm='b888b8',stain=.25)
 def crystal(g,x,y,w,h,z,lean=0.,pal='c',seed=0,fog=0.,glow=.0,line=.7):
     """육각 수정 기둥: 면마다 밝기가 다르고 속이 비친다"""
@@ -98,9 +99,9 @@ def boat(on=None):
     log(g,46,8,46,dk+2,4.8,8,11,'8a5a3c',cap=True,bands=(120,60));t=tube(g,[(-6,112,2.7),(52,106,2.7)],1);g.put(t[0],C('9a6a44')*(.8+.3*(grain(t[1],t[2]*3,12)<.55))[...,None],round_n(t[2],t[3],t[4]),13,1,0,line=1.);t=tube(g,[(-6,30,2.2),(50,16,2.2)],1);g.put(t[0],C('9a6a44')*(.8+.3*(grain(t[1],t[2]*3,13)<.55))[...,None],round_n(t[2],t[3],t[4]),13,1,0,line=1.)
     r=cloth(g,[(-6,32),(42,20),(43,104),(-6,110)],(.10,-.05,.95),10,'a84cc0',14,(.05,1),scale=9.,amp=1.0,alb2=None,line=1.,thin=.35);b=(slice(r.y0,r.y1),slice(r.x0,r.x1));w=((r.Y+r.X*.24)%17)<5.5;g.tint(r.sub(w),'e8a0f0',.55);d=np.hypot(r.X-20,r.Y-64);moon=(d<13)&(np.hypot(r.X-25,r.Y-60)>11);g.tint(r.sub(moon),'ffe08a',.95);[g.tint(r.sub((np.abs(r.X-a)+np.abs(r.Y-c_)<q)),'ffe08a',.95) for a,c_,q in ((29,56,3.),(34,72,2.),(8,46,2.2),(30,42,1.8))];g.tint(r.sub((np.abs(r.X-31)<6)&(np.abs(r.Y-90)<6)),'6a3a9a',.8);g.tint(r.sub((np.abs(np.abs(r.X-31)-6)<.5)&(np.abs(r.Y-90)<6.5)&((r.Y%2)<1)|(np.abs(np.abs(r.Y-90)-6)<.5)&(np.abs(r.X-31)<6.5)&((r.X%2)<1)),'f0e0ff',.9)
     for q in np.linspace(24,100,8):rope(g,[(41,q),(46,q-1.4),(51,q)],.7,18,'e0c898',line=.6)
-    r=cloth(g,[(48,9),(78,13),(66,17.5),(79,23),(48,24)],(.1,-.1,.9),9,'f06a5a',15,(1,.2),scale=4.,amp=1.,line=1.);rope(g,[(47,12),(243,102)],.6,6,'8a7a68',sag=5,line=.4);rope(g,[(45,14),(-6,96)],.6,6,'8a7a68',line=.4)
+    r=cloth(g,[(48,9),(78,13),(66,17.5),(79,23),(48,24)],(.1,-.1,.9),9,'f06a5a',15,(1,.2),scale=4.,amp=1.,line=1.);rope(g,[(47,12),(248,101)],.95,6,'8a7a68',sag=5,line=.4);rope(g,[(45,14),(-6,96)],.95,6,'8a7a68',line=.4)
     for i,q in enumerate(np.linspace(.14,.93,9)):   # 줄에 단 작은 등
-        a=47+196*q;c_=12+90*q+20*q*(1-q);r=g.box(a-4,c_-1,a+4,c_+8);d=np.hypot(r.X-a,(r.Y-c_-3.4)*.9);col=C(('ffd070','ff9ad0','8ad8ff')[i%3]);g.put(r.sub(d<2.7),col,((r.X-a)/3,(r.Y-c_-3.4)/3-.2,.7),7,1,0,emis=None if on is None else col*np.clip(1.25-d/3.2,0,1)[...,None],line=.8);on is None or g.lit.append((a,c_+3,14,col*.7,16))
+        a=47+201*q;c_=12+89*q+20*q*(1-q);g.put(g.box(a-.8,c_,a+.8,c_+2.4),'4a3a44',(0,0,1),8,1,0);r=g.box(a-4,c_-1,a+4,c_+8);d=np.hypot(r.X-a,(r.Y-c_-3.4)*.9);col=C(('ffd070','ff9ad0','8ad8ff')[i%3]);g.put(r.sub(d<2.7),col,((r.X-a)/3,(r.Y-c_-3.4)/3-.2,.7),7,1,0,emis=None if on is None else col*np.clip(1.25-d/3.2,0,1)[...,None],line=.8);on is None or g.lit.append((a,c_+3,14,col*.7,16))
     # 가로대에 매단 큰 등
     t=tube(g,[(48,31,2.2),(74,27,1.9)],1);g.put(t[0],C('9a6a44')*(.8+.3*(grain(t[1],t[2]*3,16)<.55))[...,None],round_n(t[2],t[3],t[4]),14,1,0,line=1.);rope(g,[(72,28),(72,36)],.6,14,'4a3a44');lantern(g,72,36,17,16,on=on)
     # 갑판 물건
@@ -113,7 +114,7 @@ def float_rock(g,x,y,w,d,z,seed,on,pal='cpv',flip=1,fog=0.,glow=(.80,1.1),bright
     islet(g,x,y,w,d,z,seed,flip,fog,('4a2c98','8a64d8','d0a8ff'),glow[bool(on)],**{k:v for k,v in RK.items() if k!='stain'});cluster(g,x-flip*w*.06,y+.5,w*.24,z+12,seed+30,6,fog,bright[bool(on)],pal,.75);cluster(g,x+flip*w*.28,y+1,w*.13,z+11,seed+33,4,fog,bright[bool(on)],pal,.6)
 def floating(i,on):w,d,s,k=((60,40,3,1),(40,26,4,-1),(52,35,6,-1),(34,22,9,1))[i];g=G(w+16,int(d+w*.62));float_rock(g,(w+16)/2,w*.52,w,d,0,s,on,('cv','p','cp','c')[i],k);return g
 def bank(i):
-    w,h,s,n=((330,104,21,80),(284,92,22,70),(276,86,23,66),(300,94,24,72))[i];g=G(w+34,int(h*1.42));cumulus(g,(w+34)/2,h*1.16,w,h,s,0,n,soft=5.,warp=(18.,5.),ragged=.55);return common.solid(common.crop(common.tone(g,common.CLB,8,1.)),200)
+    w,h,s,n=((330,104,21,80),(284,92,22,70),(276,86,23,66),(300,94,24,72))[i];e=(80,34,34,34)[i];g=G(w+e,int(h*1.42));cumulus(g,(w+e)/2,h*1.16,w,h,s,0,n,soft=5.,warp=(18.,5.),ragged=.55);return common.solid(common.crop(common.tone(g,common.CLB,8,1.)),200)
 def build(s,on=None):far(s.g,on);under(s,on)
 def make():
     o=[]
@@ -125,7 +126,7 @@ def weed(g):
     for x0,x1,n in ((22,62,34),(486,524,34)):xs=R.uniform(x0,x1,n);grass(g,xs,1188+R.uniform(-3,4,n),np.full(n,40.),R.integers(999),(14,62),('3c2288','d08cff'),2.4,.16,.4,.6)
 def vein(g):
     """앞에 놓인 바위와 수정에 가려지지 않은, 빛나는 틈만"""
-    s=type('Under',(),{})();s.u=g;under(s,True);g.E[s.vein]*=2.2;g.Z[~s.vein]=-1e6
+    s=type('Under',(),{})();s.u=g;under(s,True);g.E[s.vein]*=1.2;g.Z[~s.vein]=-1e6
 def sprites(out,lands=None):
     import sys;common.sway(sys.modules[__name__],3,out,'weed',(0,1113,540,1194),weed);common.sway(sys.modules[__name__],3,out,'vein',(0,897,540,1320),vein)
     for t in range(4):

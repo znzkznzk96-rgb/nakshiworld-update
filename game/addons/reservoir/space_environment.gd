@@ -32,7 +32,7 @@ func setup(m)->void:
 	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,HORIZON_Y,SOURCE.x,WATER_Y-HORIZON_Y),0.55,Color(0.78,0.7,1.0));plate.add_child(sea_surface)
 	var edge:=ColorRect.new();edge.name="WaterEdge";edge.mouse_filter=Control.MOUSE_FILTER_IGNORE;edge.color=Color.WHITE;edge.position=Vector2(0,WATER_Y);edge.size=Vector2(SOURCE.x,SOURCE.y-WATER_Y)
 	var em:=ShaderMaterial.new();em.shader=load("res://addons/reservoir/space_water_edge.gdshader");em.set_shader_parameter("edge_x",-100.0);edge.material=em;plate.add_child(edge)
-	sea_surface.material.set_shader_parameter("reflect_amount",0.30)   # 그림에 비친 행성을 물결 따라 일렁이게 한다
+	sea_surface.material.set_shader_parameter("reflect_amount",0.12)   # 그림에 비친 행성을 물결 따라 옅게 일렁이게 한다(세면 매끈한 테두리가 겹쳐 보인다)
 	deep=load("res://addons/reservoir/space_deep.gd").new();deep.setup();root.add_child(deep)
 	root.hide()
 # 찌가 떨어지는 물 경계를 다른 낚시터와 같은 높이(화면의 약 51%)로 맞춘다(5번과 같은 방식)

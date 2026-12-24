@@ -32,15 +32,14 @@ func _draw()->void:
 			for strand in 4:   # 물결 따라 휘는 다리
 				for j in range(1,8+strand%2*3):cells.append([roundi((strand-1.5)*wide*.5+sin(t*.9+j*.5+strand)*j*.22),j])
 			environment.Times.dots(self,p,environment.dot,cells,Color(.70,.48,.96,.34));environment.Times.dots(self,p,environment.dot,rim,Color(.92,.76,1,.50))
-func draw_schools(t:float)->void:
-	var art=environment.game.rift_art
+func draw_schools(t:float)->void:   # 멀리 지나가는 물고기 떼. 물고기 그림을 줄여 쓰면 군데군데 끊겨 보여 도트로 찍는다
 	for school in 3:
 		var origin:=Vector2([240,440,86][school]+sin(t*.055+school)*24,[740,916,1107][school]+sin(t*.13+school)*5)
+		var way:int=1 if cos(t*.055+school)>0 else -1;var a:float=.56 if school==0 else .44
 		for i in [10,7,6][school]:
-			var p:=safe_position(origin+Vector2((i%5-2)*14,(i/5)*16+sin(i*2.8+t*.8)*4))
-			var sp:int=[60,61,63][school];var src:Rect2=art.source_rect(sp,t+i*.13)
-			var length:float=12+(i%3)*3;var size:Vector2=src.size*length/src.size.x
-			var direction:float=1 if cos(t*.055+school)>0 else -1
-			draw_set_transform(p.round()*2,0,Vector2(-direction*2,2))
-			draw_texture_rect_region(art.texture(sp),Rect2(-size/2,size),src,Color(.90,.76,1,.48 if school==0 else .38))
-			draw_set_transform(Vector2.ZERO,0,Vector2.ONE*2)
+			var p:=safe_position(origin+Vector2((i%5-2)*17,(i/5)*16+sin(i*2.8+t*.8)*4))
+			var long:int=2+i%3;var flick:int=int(sin(t*5.0+i*1.9)>.4);var back:=[];var belly:=[]
+			for x in range(-long,long+2):belly.append([x*way,0])
+			for x in range(1-long,long):back.append([x*way,-1]);belly.append([x*way,1])
+			for k in range(1,3 if school==0 else 2):back.append([-(long+k)*way,-k+flick]);belly.append([-(long+k)*way,k+flick-1 if flick and k==1 else k])
+			environment.Times.dots(self,p,environment.dot,back,Color(.46,.62,1,a));environment.Times.dots(self,p,environment.dot,belly,Color(.90,.74,1,a))
