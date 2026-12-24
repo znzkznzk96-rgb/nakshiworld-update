@@ -41,5 +41,5 @@ func draw_schools(t:float)->void:   # 멀리 지나가는 물고기 떼. 물고�
 			var long:int=2+i%3;var flick:int=int(sin(t*5.0+i*1.9)>.4);var back:=[];var belly:=[]
 			for x in range(-long,long+2):belly.append([x*way,0])
 			for x in range(1-long,long):back.append([x*way,-1]);belly.append([x*way,1])
-			for k in range(1,3 if school==0 else 2):back.append([-(long+k)*way,-k+flick]);belly.append([-(long+k)*way,k+flick-1 if flick and k==1 else k])
+			for k in range(1,3 if school==0 else 2):back.append([-(long+k)*way,-k+flick]);belly.append([-(long+k)*way,k])
 			environment.Times.dots(self,p,environment.dot,back,Color(.46,.62,1,a));environment.Times.dots(self,p,environment.dot,belly,Color(.90,.74,1,a))
