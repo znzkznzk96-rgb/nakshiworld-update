@@ -129,7 +129,7 @@ func dispose() -> void:
 
 func update_place(m,dt: float) -> void:
 	var active: bool=m.scene=="fish" and not m.title_open and not m.title_screen.leaving
-	var area: int=clampi(int(m.active_region),0,5)
+	var area: int=4 if m.rooms.active else clampi(int(m.active_region),0,5)   # 백룸은 심해 사무실의 형광등 울림을 같이 쓴다
 	var fighting: bool=m.S.get("phase","") in ["hook","fight"]
 	# 줄다리기 때는 입질·장력 소리가 잘 들리게 줄인다. 다른 낚시터로 바뀌면 줄였다가 새 소리로 켠다
 	var target: float=0.0 if not active or area!=place_area else 0.55 if fighting or m.settings_open or m.lesson_open else 1.0

@@ -20,6 +20,7 @@ static func handle(m)->bool:
 static func close_top(m)->bool:
  if m.lab.active and not m.settings_open:
   m.lab.close(m);return true
+ if m.rooms.opened:m.rooms.close();return true
  if m.capture_robot.opened:
   m.capture_robot.opened=false;m.capture_robot.pointer=-1;m.capture_robot.dragging=false;return true
  var e=m.expedition

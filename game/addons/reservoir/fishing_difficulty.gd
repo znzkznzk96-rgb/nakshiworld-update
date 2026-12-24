@@ -18,6 +18,7 @@ static func configure(m) -> void:
  m.S.progress_loss_factor=1.0;m.S.progress_bonus_factor=1.0
  var area:int=int(m.active_region)
  if m.S.get("tutFish",false):return
+ if m.rooms.active:m.rooms.configure(m,m.FISHING_DIFFICULTY);return
  if area==0:
   # 저수지: 기존 규칙 위에 격차 보정만 얹는다
   var r0:float=pow(maxf(.5,float(m.FISH_LEN[m.S.sp])/float(m.FISH_LEN[0])),.04)*pow(float(m.S.lf),.45)*(STAR_FACTOR[clampi(int(m.S.star),0,4)]+.04*int(m.S.grade))

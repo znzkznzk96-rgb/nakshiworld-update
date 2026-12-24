@@ -16,6 +16,8 @@ var tile = preload("res://addons/reservoir/tile_environment.gd").new()
 var rift = preload("res://addons/reservoir/rift_environment.gd").new()
 var office = preload("res://addons/reservoir/office_environment.gd").new()
 var space = preload("res://addons/reservoir/space_environment.gd").new()
+var rooms = preload("res://addons/reservoir/backrooms_environment.gd").new()
+const ROOMS := 6   # 백룸은 낚시터 번호 뒤의 7번째 배경
 var active_region := 0
 var scene_visible := true
 var backplate: Sprite2D
@@ -86,11 +88,12 @@ func setup(m) -> void:
 	if coop: await m.get_tree().process_frame
 	office.setup(m)
 	space.setup(m)
+	rooms.setup(m)
 
 func layout(m) -> void:
-	active_region=m.active_region;bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
-	valley.layout(m);tile.layout(m);rift.layout(m);office.layout(m);space.layout(m)
-	if m.get_viewport() is SubViewport: m.get_viewport().transparent_bg=active_region in [1,2,3,4,5]
+	active_region=ROOMS if m.rooms.active else m.active_region;bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
+	valley.layout(m);tile.layout(m);rift.layout(m);office.layout(m);space.layout(m);rooms.layout(m)
+	if m.get_viewport() is SubViewport: m.get_viewport().transparent_bg=active_region in [1,2,3,4,5,ROOMS]
 	var view: Vector2=m.get_viewport_rect().size
 	# Uniform cover; never independent X/Y stretching.
 	var scale: float=maxf(view.x/SOURCE.x,view.y/SOURCE.y)
@@ -112,6 +115,7 @@ func night_strength() -> float:
 	return smoothstep(17.0,20.0,h) if h>=12.0 else 1.0-smoothstep(5.0,8.0,h)
 
 func actor_tint() -> Color:
+	if active_region==ROOMS:return Color(0.90,1.0,0.98)   # 형광등 아래라 낮밤이 없다
 	if active_region==1:return Color.WHITE.lerp(Color(0.62,0.74,0.95),night_strength())
 	if active_region==2:return Color.WHITE.lerp(Color(0.86,0.73,1.0),night_strength())
 	# The nearby lantern illuminates the rig and cat, not only the plate behind them.
@@ -123,7 +127,7 @@ func scenery_tint() -> Color:
 	return tint.lerp(Color(1.02,0.72,0.64),dusk*0.25)
 
 func update(dt: float) -> void:
-	valley.update(dt);rift.update(dt);office.update(dt);space.update(dt);elapsed+=dt;day_seconds+=dt
+	valley.update(dt);rift.update(dt);office.update(dt);space.update(dt);rooms.update(dt);elapsed+=dt;day_seconds+=dt
 	var h:float=hour()
 	valley.update_atmosphere(night_strength())
 	for ss in [sea_surface,tile.sea_surface,rift.sea_surface]:
@@ -149,7 +153,7 @@ func update(dt: float) -> void:
 	for kind in layers: layers[kind].queue_redraw()
 
 func show_scene(is_fishing: bool) -> void:
-	rift.set_visible(is_fishing and active_region==3);office.set_visible(is_fishing and active_region==4);space.set_visible(is_fishing and active_region==5)
+	rift.set_visible(is_fishing and active_region==3);office.set_visible(is_fishing and active_region==4);space.set_visible(is_fishing and active_region==5);rooms.set_visible(is_fishing and active_region==ROOMS)
 	scene_visible=is_fishing;valley.set_visible(is_fishing and active_region==1);tile.set_visible(is_fishing and active_region==2)
 	var show: bool=is_fishing and active_region==0
 	if is_instance_valid(backplate):backplate.visible=show

@@ -24,7 +24,7 @@ func load_frames() -> void:
 		var backing:=AtlasTexture.new();backing.atlas=make_backing(source);backing.region=atlas.region
 		display_backings.append(backing)
 func visible(m) -> bool:
-	return m.scene == "fish" and not m.title_open and m.TUT.done and m.active_region >= 0 and m.active_region < 6 and m.progression.all_parts(m,m.active_region)
+	return m.scene == "fish" and not m.title_open and m.TUT.done and not m.rooms.active and m.active_region >= 0 and m.active_region < 6 and m.progression.all_parts(m,m.active_region)
 func clear_bounds() -> void:
 	bounds=Rect2();image_bounds=Rect2();fill_bounds=Rect2();track_bounds=Rect2();label_bounds=Rect2();warning_bounds=Rect2()
 func draw(m) -> void:
