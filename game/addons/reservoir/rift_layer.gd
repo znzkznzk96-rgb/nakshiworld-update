@@ -1,31 +1,23 @@
 extends Node2D
 var environment:RefCounted
 var kind:=""
-var clouds:Array[Texture2D]=[]
 var rocks:Array[Texture2D]=[]
 func _draw()->void:
 	if environment==null:return
 	var t:float=environment.elapsed
-	if kind=="clouds":
-		if clouds.is_empty():
-			for n in ["cloud_wisp","cloud_cumulus","cloud_far"]:clouds.append(load("res://art/atmosphere/%s.png"%n))
-		for i in 4:
-			var w:float=[350,280,410,240][i]
-			var tex:Texture2D=clouds[i%3];var h:float=w*tex.get_height()/tex.get_width()
-			var x:float=fposmod(i*311+t*(3.0+i),1500)-400
-			draw_texture_rect(tex,Rect2(x,560+i*96,w,h),false,Color(.75,.43,.95,.48))
-	elif kind=="rocks":
+	if kind=="rocks":
 		if rocks.is_empty():
-			for i in 3:rocks.append(load("res://art/rift/rock_%d.png"%i))
+			for i in 4:rocks.append(load("res://art/bg/spots/3_rock_%d.png"%i))
 		for i in 4:
 			var center:=Vector2([180,760,950,520][i],[680,870,570,780][i]+sin(t*.75+i)*9)
-			var size:Vector2=Vector2.ONE*128.0*[1.0,.65,.85,.55][i]
-			draw_texture_rect(rocks[i%3],Rect2(center-size/2,size),false)
+			var size:Vector2=rocks[i].get_size()*4.0
+			draw_texture_rect(rocks[i],Rect2(((center-size/2)/2.0).round()*2.0,size),false,environment.tint())
 	elif kind=="surface":
+		var line:Color=environment.Times.pick(environment.hour,[Color(1,.82,.92),Color(.90,.86,1),Color(1,.62,.52),Color(.66,.44,1)])
 		for band in 6:
 			var pts:=PackedVector2Array()
 			for x in range(0,1097,16):pts.append(Vector2(x,environment.WATER_Y+band*9+roundf(sin(x*.018+t*1.8+band)*3+cos(x*.031-t*.9)*2)))
-			draw_polyline(pts,Color(.72,.45,.96,.44 if band==0 else .12),2,false)
+			draw_polyline(pts,Color(line,.44 if band==0 else .12),2,false)
 	elif kind=="foam":
 		var x:float=environment.map_rect.size.x/environment.SOURCE.x
 		var b:float=environment.bob_offset()/maxf(.001,x)

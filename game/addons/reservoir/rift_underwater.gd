@@ -53,7 +53,7 @@ func draw_schools(t:float)->void:
 func draw_plants(t:float)->void:
 	var anchors:Array=[Vector2(14,810),Vector2(28,1000),Vector2(520,891),Vector2(527,1118),Vector2(60,1242),Vector2(470,1244)]
 	for n in anchors.size():
-		var anchor:Vector2=anchors[n]
+		var anchor:Vector2=anchors[n]+Vector2(0,environment.FLOOR_DROP/2 if n<4 else 52.0)   # 절벽과 모래를 내린 만큼
 		for branch in 4:
 			var height:float=18+fposmod(n*17+branch*13,32)
 			var pts:=PackedVector2Array()

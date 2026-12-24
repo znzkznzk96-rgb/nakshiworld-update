@@ -14,7 +14,7 @@ var layers: Array = []
 func setup(source: Vector2, horizon: float) -> void:
 	var add := CanvasItemMaterial.new();add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD;material = add
 	name = "SpaceSky";tex = load("res://art/fx_pvfx/star.png");texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for L in [["nebula", Vector2(150, 520), 1.0, 0.5, 7.0, 40.0], ["moon", Vector2(700, 480), 0.3, 0.55, 1.5, 18.0]]:
+	for L in [["nebula", Vector2(150, 520), 1.0, 0.5, 7.0, 40.0], ["moon", Vector2(700, 480), 1.0, 0.75, 1.5, 18.0]]:
 		layers.append({"tex": load("res://art/bg/space_%s.png" % L[0]), "p": L[1], "k": L[2], "a": L[3], "amp": L[4], "per": L[5]})
 	var rng := RandomNumberGenerator.new();rng.seed = 6006
 	while stars.size() < COUNT:
@@ -24,6 +24,8 @@ func setup(source: Vector2, horizon: float) -> void:
 		for s in stars:
 			if (s.p as Vector2).distance_to(p) < 60.0: ok = false
 		if ok: stars.append({"p": p, "period": rng.randf_range(2.6, 6.0), "phase": rng.randf_range(0.0, 6.0), "big": rng.randf() < 0.3})
+func show_phase(now: int) -> void:   # 낮에는 은하수가 옅어진다
+	layers[0].a = [0.36, 0.16, 0.42, 0.62][now];layers[1].tex = load("res://art/bg/spots/5_moon_%d.png" % now)
 func layout(top_left: Vector2, scale: float) -> void:
 	origin = top_left;scale_px = scale;queue_redraw()
 func update(dt: float) -> void:

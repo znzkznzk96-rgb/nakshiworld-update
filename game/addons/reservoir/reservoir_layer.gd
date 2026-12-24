@@ -34,9 +34,9 @@ func _draw() -> void:
 			if night>0.001:
 				_glow(Vector2(615,325),Vector2(550,550),Color(0.65,0.77,1.0,night*0.72))
 		"clouds":
-			for i in 3:
-				var size:=Vector2(215 if i!=1 else 280,43 if i!=1 else 65)
-				draw_texture_rect(environment.clouds[i],Rect2(Vector2(cloud_x(i,t),160+i*78),size),false,Color(tint.r,tint.g,tint.b,0.6))
+			for i in 3:   # 도트 한 칸 단위로 흘러간다
+				var p: Vector2=(environment.point(Vector2(cloud_x(i,t),168+i*78))*2.0).round()*0.5
+				draw_set_transform(p,0.0,environment.front.scale);draw_texture(environment.clouds[i],Vector2.ZERO,Color(1,1,1,0.92))
 		"birds":
 			for i in 2:
 				var x: float=fposmod(t*(18.0-i*3.0)+i*195.0,1120.0)-180.0
@@ -155,7 +155,7 @@ func _sand(t: float,night: float) -> void:
 	var texture: Texture2D=game.fish_s3[3]
 	var width:=61.0
 	var h: float=width*texture.get_height()/texture.get_width()
-	var p:=Vector2(470+sin(t*0.055)*45,1713)
+	var p:=Vector2(470+sin(t*0.055)*45,1700+environment.FLOOR_DROP)
 	var visible_h: float=h*(1.0-bury)
 	if visible_h>0.2:
 		# A clipped top fraction sinks below the fixed sand plane, never just fades.
@@ -172,7 +172,7 @@ func _plants(t: float,tint: Color) -> void:
 	var roots: Array=[Vector2(117,1640),Vector2(690,1660),Vector2(261,1786),Vector2(738,1800)]
 	for i in roots.size():
 		for blade in 3:
-			var anchor: Vector2=roots[i]+Vector2((blade-1)*6,0)
+			var anchor: Vector2=roots[i]+Vector2((blade-1)*6,environment.FLOOR_DROP)
 			var height: float=45+float((i*7+blade*13)%39)
 			var points:=PackedVector2Array()
 			for step in 9:

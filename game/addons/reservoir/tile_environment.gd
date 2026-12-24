@@ -1,12 +1,15 @@
 extends RefCounted
-# Approved plate and independent animated scenery layers.
+# 시간대 그림 두 겹(하늘·땅) 위에 움직이는 풍경을 얹는다. plate는 효과들이 붙는 원래 그림 좌표계다.
+const Times = preload("res://addons/reservoir/spot_time.gd")
 const SOURCE := Vector2(801,1962)
-const PLATE_PATH := "res://art/bg/tile_sea_approved_20261107.png"
 const DECK_Y := 887.0
 const WATER_Y := 977.0
 const SAND_Y := 1790.0
 var root: Node2D
-var plate: Sprite2D
+var plate: Node2D
+var sky: Sprite2D
+var land: Sprite2D
+var clouds: Node2D
 var native := false
 var native_canvas: CanvasLayer
 var map_rect := Rect2()
@@ -24,9 +27,11 @@ func setup(m) -> void:
   m.text_layer.get_viewport().add_child(native_canvas);native_canvas.add_child(root)
   m.tree_exiting.connect(dispose,CONNECT_ONE_SHOT)
  else: m.add_child(root)
- plate=Sprite2D.new();plate.centered=false;plate.texture=load(PLATE_PATH)
- root.add_child(plate)
- var tone=ShaderMaterial.new();tone.shader=load("res://addons/reservoir/tile_dream_tone.gdshader");plate.material=tone
+ sky=Times.sprite(2,"sky");root.add_child(sky)
+ clouds=load("res://addons/reservoir/spot_clouds.gd").new();root.add_child(clouds)
+ clouds.setup([[1,120,96,1.2],[2,214,134,-0.8],[0,40,160,1.7],[3,190,78,-0.6]],[Color("fff2e6"),Color("ffffff"),Color("ffe6a4"),Color("86c2d8")],[Color("b49ccc"),Color("a6e4ea"),Color("c05c8c"),Color("275a8c")])
+ land=Times.sprite(2,"land");root.add_child(land)
+ plate=Node2D.new();root.add_child(plate)
  sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(330,835,471,142),0.6,Color(1.0,0.97,0.85),0.55);plate.add_child(sea_surface)
  light=load("res://addons/reservoir/vertical_water_light.gd").new();light.name="TileVerticalWaterLight"
  plate.add_child(light)
@@ -41,10 +46,13 @@ func layout(m) -> void:
  var scale: float=maxf(view.x/SOURCE.x,view.y/SOURCE.y)
  map_rect=Rect2((view-SOURCE*scale)/2.0,SOURCE*scale)
  plate.position=map_rect.position;plate.scale=Vector2.ONE*scale
-func update_atmosphere(night:float)->void:
- plate.material.set_shader_parameter("night_strength",night)
- night_glow.set_strength(night)
- var tint:=Color.WHITE.lerp(Color(0.76,0.61,0.94),night)
+ Times.place(sky,map_rect,view);Times.place(land,map_rect,view);clouds.follow(land)
+func update(dt:float,hour:float)->void:
+ if is_instance_valid(root) and root.visible:clouds.update(dt,hour)
+func update_atmosphere(night:float,h:float)->void:
+ Times.apply(sky,h);Times.apply(land,h)
+ night_glow.set_strength(night*0.3)   # 밤 그림이 따로 있어 빛 번짐은 옅게만 얹는다
+ var tint:=Times.pick(h,[Color(0.90,0.82,0.96),Color.WHITE,Color(1.0,0.84,0.78),Color(0.52,0.70,0.92)])
  scenery.modulate=tint
  for i in surface_water.layers.size():
   var base:=Color(.35,.85,.82) if i==0 else Color(.66,.98,.90)

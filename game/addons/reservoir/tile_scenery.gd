@@ -1,7 +1,6 @@
 extends Node2D
 # Approved tile scenery; imported resources, local motion RNG, no save/gameplay state.
 var elapsed:float=0
-var clouds:Array[Sprite2D]=[]
 var mist_node:Sprite2D
 var support_node:Sprite2D
 var assets:Dictionary={}
@@ -9,8 +8,7 @@ var bounds:Dictionary={}
 var tile_fish:Array[Texture2D]=[]
 var fish_bounds:Array[Rect2]=[]
 var bird_frames:Array=[]
-var cloud_motion:Array=[]
-var cloud_textures:Array[Texture2D]=[]
+const DROP=125.0   # 새 그림에서 물속 유적을 내린 만큼(원래 그림 좌표)
 const BIRD_NATIVE_SIZES=[Vector2i(18,20),Vector2i(26,28),Vector2i(34,36)]
 var animated:bool=true
 var redraw_clock:float=0
@@ -26,10 +24,9 @@ func _process(dt:float)->void:
  if redraw_clock<1.0/30.0:return
  redraw_clock=0;queue_redraw()
 func _ready():
- add_clouds()
  add_mist()
  add_support()
- for key in ["cloud","mist","arch-vine","ledge-grass","floor-ribbon","floor-broad","wall-ribbon","bubble-cluster","water-specks","gull"]:
+ for key in ["mist","arch-vine","ledge-grass","floor-ribbon","floor-broad","wall-ribbon","bubble-cluster","water-specks","gull"]:
   var path:String="res://art/atmosphere/tile/"+key+".png"
   if ResourceLoader.exists(path):
    var image:Image=read_image(path);assets[key]=ImageTexture.create_from_image(image);bounds[key]=Rect2(image.get_used_rect())
@@ -54,18 +51,6 @@ func add_mist():
  if not ResourceLoader.exists(path):return
  mist_node=Sprite2D.new();mist_node.texture=ImageTexture.create_from_image(read_image(path));mist_node.scale=Vector2(2.8,1.4);mist_node.modulate=Color(1,1,1,.26)
  var mat=ShaderMaterial.new();mat.shader=load("res://addons/reservoir/tile_mist_soft.gdshader");mist_node.material=mat;add_child(mist_node)
-func add_clouds():
- var rng=RandomNumberGenerator.new();rng.seed=202611130
- for i in 4:
-  var path:String="res://art/atmosphere/tile/cloud-%02d.png"%i
-  if not ResourceLoader.exists(path):continue
-  var tex:Texture2D=ImageTexture.create_from_image(read_image(path))
-  cloud_textures.append(tex)
-  var cloud=Sprite2D.new();cloud.texture=tex;cloud.show_behind_parent=true
-  var mat=ShaderMaterial.new();mat.shader=load("res://addons/reservoir/tile_cloud_family.gdshader");mat.set_shader_parameter("plate",load("res://art/bg/tile_sea_approved_20261107.png"));cloud.material=mat
-  var width:float=rng.randf_range(185,250)
-  cloud.scale=Vector2(width/192.0,[1.25,0.65,0.85,0.8][i]);cloud.modulate=Color(1,1,1,rng.randf_range(.52,.70));add_child(cloud);clouds.append(cloud)
-  cloud_motion.append({"start":[440.0,680.0,310.0,610.0][i]+rng.randf_range(-30,30),"y":310+i*83+rng.randf_range(-12,12),"speed":rng.randf_range(5,11)*(1 if i%2==0 else -1),"width":width,"variant":i,"cycle":0})
 func add_support():
  var path:String="res://art/atmosphere/tile/support.png"
  if not ResourceLoader.exists(path):return
@@ -101,27 +86,13 @@ func draw_fish(index:int,pos:Vector2,width:float,alpha:float,going_right:bool):
  draw_set_transform(pos,0,Vector2(-1 if going_right else 1,1))
  draw_texture_rect_region(tex,Rect2(-width*.5,-h*.5,width,h),used,Color(1,1,1,alpha))
  draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
-func update_clouds():
- for i in clouds.size():
-  var c:Dictionary=cloud_motion[i];var width:float=c.width
-  var distance:float=c.start+elapsed*c.speed+width
-  var cycle:int=floori(distance/(801+width*2))
-  if cycle!=int(c.cycle):
-   var rng=RandomNumberGenerator.new();rng.seed=absi(202611130+i*991+cycle*73471)
-   c.variant=i if cycle==0 else rng.randi_range(0,3);c.cycle=cycle
-   clouds[i].texture=cloud_textures[c.variant];clouds[i].scale.y=[1.25,0.65,0.85,0.8][c.variant]
-  clouds[i].position=Vector2(fposmod(distance,801+width*2)-width,c.y)
-  clouds[i].material.set_shader_parameter("cloud_pos",clouds[i].position)
-  clouds[i].material.set_shader_parameter("cloud_size",Vector2(192,48)*clouds[i].scale)
 func _draw():
- update_clouds()
  if is_instance_valid(mist_node):mist_node.position=Vector2(557+sin(elapsed*.05)*18,826)
- # A broad far bank drifts slowly through the edge; nearer clouds move faster.
  sprite("arch-vine",Vector2(33,480),53)
  sprite("floor-ribbon",Vector2(68,887),22)
- sprite("floor-ribbon",Vector2(31+sin(elapsed*1.1)*2,1630),58)
- sprite("floor-broad",Vector2(728,1597),57)
- sprite("wall-ribbon",Vector2(747,1670),65,Color(.9,.98,1,1),true)
+ sprite("floor-ribbon",Vector2(31+sin(elapsed*1.1)*2,1630+DROP),58)
+ sprite("floor-broad",Vector2(728,1597+DROP),57)
+ sprite("wall-ribbon",Vector2(747,1670+DROP),65,Color(.9,.98,1,1),true)
  for depth in 3:
   for i in 2:
    var phase:float=elapsed*(.10+depth*.025+i*.007)+i*1.7+depth*1.3
