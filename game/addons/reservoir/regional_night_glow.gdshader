@@ -14,10 +14,10 @@ void fragment(){
  float light=0.0;
  vec3 tint;
  if(profile==0){
-  // Soft moonlit water, the reverse waterfall, and the edge of the fishing ledge.
-  light=soft_pool(UV,vec2(0.81,0.39),vec2(0.07,0.21))*0.58;
-  light+=soft_pool(UV,vec2(0.77,0.555),vec2(0.24,0.033))*0.86;
-  light+=soft_pool(UV,vec2(0.24,0.535),vec2(0.16,0.048))*0.50;
+  // 거꾸로 솟는 물기둥과 그 밑 수면, 낚시 발판 언저리의 달빛
+  light=soft_pool(UV,vec2(0.711,0.34),vec2(0.05,0.17))*0.9;
+  light+=soft_pool(UV,vec2(0.711,0.445),vec2(0.16,0.028))*0.86;
+  light+=soft_pool(UV,vec2(0.27,0.395),vec2(0.16,0.040))*0.50;
   light+=soft_pool(UV,vec2(0.63,0.65),vec2(0.25,0.17))*0.18;
   tint=vec3(0.36,0.67,1.0);
  }else{

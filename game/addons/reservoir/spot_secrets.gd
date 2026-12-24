@@ -10,12 +10,13 @@ const EVENTS := {
 	1: {"giant": 9.0, "carp": 9.5, "meteors": 7.0},
 	2: {"whale": 6.0, "whale_shadow": 19.0, "meteors": 7.0},
 	3: {"tear_eye": 10.0, "tentacles": 10.0, "whale": 6.0},
-	4: {"figure": 7.0, "eel": 16.0},
+	4: {"figure": 8.0, "window_whale": 20.0, "eel": 16.0},
 	5: {"space_whale": 30.0, "ufo": 12.0, "whale": 6.0},
 	6: {"room": 9.0, "door_figure": 7.0},
 }
 const FRAMES := {"whale": 10, "whale_swim": 10, "monster": 8, "catfish": 8, "tentacle": 10, "eye": 6, "eye_fire": 6, "eel": 10, "space_whale": 10, "ufo": 3, "carp": 6, "figure_0": 1, "figure_1": 1, "figure_2": 1}
-const BREACH := {2: Vector2(150, 306), 3: Vector2(190, 304), 5: Vector2(196, 384)}   # 고래가 뛰어오르는 자리
+const BREACH := {2: Vector2(196, 308), 3: Vector2(196, 304), 5: Vector2(204, 388)}   # 고래가 뛰어오르는 자리
+const PANES := [Rect2(150, 213, 46, 35), Rect2(200, 213, 47, 35), Rect2(251, 213, 59, 35), Rect2(150, 252, 46, 54), Rect2(200, 252, 47, 54), Rect2(251, 252, 59, 54)]   # 사무실 창유리
 const DEEP_TINT := [Color("9cb4dc"), Color("8cc4e8"), Color("a88cc8"), Color("6c90c8")]
 class Canvas extends Node2D:
 	var secrets: RefCounted
@@ -26,6 +27,7 @@ var spot := 0
 var game
 var back: Canvas
 var front: Canvas
+var over: Canvas      # 어두운 물을 덮는 그늘보다 위(심해 사무실만)
 var rng := RandomNumberGenerator.new()
 var wait := 0.0
 var now := ""
@@ -42,15 +44,18 @@ func setup(m, index: int, back_parent: Node, front_parent: Node) -> void:
 	back = _canvas(back_parent, "SecretsBack", false);front = _canvas(front_parent, "SecretsFront", true)
 func _canvas(parent: Node, label: String, is_front: bool) -> Canvas:
 	var c := Canvas.new();c.name = label;c.secrets = self;c.front = is_front;c.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST;parent.add_child(c);return c
+func canvases() -> Array: return [back, front] if over == null else [back, front, over]
+func add_over(parent: Node, z: int) -> void:
+	over = _canvas(parent, "SecretsOver", false);over.z_index = z
 func follow(land: Sprite2D) -> void:
-	for c in [back, front]: c.position = land.position;c.scale = land.scale
+	for c in canvases(): c.position = land.position;c.scale = land.scale
 func busy() -> bool: return str(game.S.get("phase", "")) in ["hook", "pre", "fight", "catch"]
 func play(which: String) -> void:
 	now = which;last = which;t = 0.0;played = 0;flip = rng.randf() < 0.5;calm = 1.0;_redraw()
 func stop() -> void:
 	now = "";wait = rng.randf_range(REST.x, REST.y);_redraw()
 func _redraw() -> void:
-	back.queue_redraw();front.queue_redraw()
+	for c in canvases(): c.queue_redraw()
 func update(dt: float, h: float, shown: bool) -> void:
 	if not shown or game.scene != "fish":
 		if now != "": stop()
@@ -74,11 +79,18 @@ func sheet(key: String) -> Texture2D:
 	if not sheets.has(key): sheets[key] = load("res://art/bg/spots/fx_%s.png" % key)
 	return sheets[key]
 func stamp(c: Canvas, key: String, index: int, at: Vector2, color := Color.WHITE, mirror := false, below := INF) -> void:
-	# at = 그림 왼쪽 위. below = 이 줄 아래(물에 잠긴 곳)는 그리지 않는다
+	# at = 그림 왼쪽 위(좌우를 뒤집어도 같다). below = 이 줄 아래(물에 잠긴 곳)는 그리지 않는다
 	var tex := sheet(key);var size := Vector2(tex.get_width() / float(FRAMES[key]), tex.get_height())
 	at = at.round();var tall := minf(size.y, below - at.y)
 	if tall <= 0.0: return
-	c.draw_texture_rect_region(tex, Rect2(at.x + (size.x if mirror else 0.0), at.y, -size.x if mirror else size.x, tall), Rect2(size.x * posmod(index, FRAMES[key]), 0, size.x, tall), color)
+	c.draw_texture_rect_region(tex, Rect2(at.x, at.y, -size.x if mirror else size.x, tall), Rect2(size.x * posmod(index, FRAMES[key]), 0, size.x, tall), color)
+func through_window(c: Canvas, key: String, index: int, at: Vector2, color: Color, mirror: bool) -> void:   # 창유리 안쪽만 보인다
+	var tex := sheet(key);var size := Vector2(tex.get_width() / float(FRAMES[key]), tex.get_height());at = at.round()
+	for pane in PANES:
+		var part: Rect2 = Rect2(at, size).intersection(pane)
+		if not part.has_area(): continue
+		var from := part.position.x - at.x if not mirror else size.x - (part.end.x - at.x)
+		c.draw_texture_rect_region(tex, Rect2(part.position.x, part.position.y, -part.size.x if mirror else part.size.x, part.size.y), Rect2(size.x * posmod(index, FRAMES[key]) + from, part.position.y - at.y, part.size.x, part.size.y), color)
 func dot(c: Canvas, x: float, y: float, w: float, h: float, color: Color) -> void:
 	c.draw_rect(Rect2(roundf(x), roundf(y), maxf(1.0, roundf(w)), maxf(1.0, roundf(h))), color)
 func tint() -> Color: return Times.pick(hour, [Color(0.92, 0.84, 0.96), Color.WHITE, Color(1.0, 0.82, 0.76), Color(0.58, 0.68, 0.96)])
@@ -117,18 +129,19 @@ func paint(c: Canvas, is_front: bool) -> void:
 		"tear_eye": if not is_front: _tear_eye(c)
 		"tentacles": if is_front: _tentacles(c)
 		"figure": if is_front: _figure(c)
-		"eel": if is_front: crossing("eel", c, 196.0, 530.0, 10.0, Color(1, 1, 1, 0.92), 8.0)
-		"space_whale": if not is_front: _space_whale(c)
+		"window_whale": if is_front: _window_whale(c)
+		"eel": if c == over: crossing("eel", c, 196.0, 530.0, 10.0, Color(0.85, 1.0, 0.96, 0.62), 8.0)
+		"space_whale": if is_front: _space_whale(c)
 		"ufo": if is_front: _ufo(c)
 		"room": if is_front: _room(c)
 		"door_figure": if is_front: _door_figure(c)
 func _meteors(c: Canvas) -> void:   # 밤하늘에 별똥별이 쏟아진다
-	for i in 9:
-		var s := t - i * 0.62 - noise(i) * 0.4
-		if s < 0.0 or s > 0.75: continue
-		var head := Vector2(70.0 + noise(i + 3.0) * 210.0, 62.0 + noise(i + 9.0) * 60.0) + Vector2(-88.0, 46.0) * s
-		for j in 13: dot(c, head.x + j * 1.7, head.y - j * 0.9, 1.0, 1.0, Color(1.0, 0.98, 0.9, (1.0 - j / 13.0) * clampf((0.75 - s) * 4.0, 0.0, 1.0)))
-		dot(c, head.x - 1.0, head.y, 2.0, 2.0, Color(1, 1, 1, clampf((0.75 - s) * 4.0, 0.0, 1.0)))
+	for i in 16:
+		var s := t - i * 0.36 - noise(i) * 0.3
+		if s < 0.0 or s > 0.85: continue
+		var head := Vector2(150.0 + noise(i + 3.0) * 170.0, 66.0 + noise(i + 9.0) * 44.0) + Vector2(-104.0, 52.0) * s;var fade := clampf((0.85 - s) * 4.0, 0.0, 1.0)
+		for j in 20: dot(c, head.x + j * 1.8, head.y - j * 0.9, 2.0, 1.0, Color(0.86 + 0.14 * (1.0 - j / 20.0), 0.95, 1.0, (1.0 - j / 20.0) * fade))
+		dot(c, head.x - 1.0, head.y - 1.0, 3.0, 3.0, Color(1, 1, 1, fade));dot(c, head.x - 2.0, head.y, 5.0, 1.0, Color(1, 1, 1, fade * 0.7))
 func _monster(c: Canvas) -> void:   # 목 긴 녀석이 먼 물 위로 고개를 내민다
 	var up := smoothstep(0.3, 2.4, t) - smoothstep(8.6, 10.4, t);var row := 274.0;var x := 176.0 - t * 1.6
 	_sound(0, 0.5, "splash_s", -10.0, 0.6);_sound(1, 9.4, "splash_s", -12.0, 0.6)
@@ -151,35 +164,32 @@ func _whale(c: Canvas) -> void:   # 물기둥을 한 번 뿜고 온몸으로 솟
 func _giant(c: Canvas) -> void:   # 이끼 절벽인 줄 알았던 거인이 눈을 뜬다
 	var open := smoothstep(0.6, 1.8, t) - smoothstep(7.2, 8.4, t)
 	if (t > 3.4 and t < 3.6) or (t > 5.8 and t < 6.0): open = 0.12
-	var look := roundf(sin(t * 0.9) * 3.0);var a := clampf(open * 3.0, 0.0, 1.0);var dark := Color(0.05, 0.10, 0.12, 0.78 * a);var tall := roundf(6.0 * open)
+	var look := roundf(sin(t * 0.9) * 3.0);var a := clampf(open * 3.0, 0.0, 1.0);var dark := Color(0.05, 0.10, 0.12, 0.78 * a);var tall := roundf(8.0 * open)
 	for side in 2:
-		var x := 100.0 + side * 25.0;var y := 214.0
-		dot(c, x - 8.0, y - 5.0, 16.0, 2.0, Color(dark, dark.a * 0.7));dot(c, x - 7.0, y - 3.0, 14.0, 7.0, dark)   # 눈두덩
-		if tall < 1.0: continue
-		dot(c, x - 6.0, y - tall * 0.5, 12.0, tall, Color(1.0, 0.86, 0.36, a));dot(c, x - 5.0, y - tall * 0.5 + 1.0, 10.0, tall - 2.0, Color(1.0, 0.97, 0.66, a))
-		dot(c, x - 2.0 + look, y - tall * 0.5, 4.0, tall, Color(0.10, 0.24, 0.12, a));dot(c, x - 1.0 + look, y - tall * 0.5 + 1.0, 1.0, 1.0, Color(1, 1, 1, a))
-	dot(c, 107.0, 222.0, 11.0, 2.0, Color(dark, dark.a * 0.6));dot(c, 96.0, 232.0, 33.0, 2.0, Color(dark, dark.a * 0.8));dot(c, 93.0, 230.0, 4.0, 2.0, Color(dark, dark.a * 0.6));dot(c, 128.0, 230.0, 4.0, 2.0, Color(dark, dark.a * 0.6))
+		var x := 88.0 + side * 21.0;var y := 211.0
+		for r in 13:   # 움푹한 눈두덩
+			var deep := 8.5 * sqrt(maxf(0.0, 1.0 - pow((r - 6.0) / 6.8, 2.0)));dot(c, x - deep, y - 7.0 + r, deep * 2.0, 1.0, Color(dark, dark.a * (0.62 if r > 1 else 0.85)))
+		for r in int(tall):   # 아래위가 좁은 눈, 가운데 둥근 눈동자
+			var v := (r + 0.5) / tall * 2.0 - 1.0;var half := 6.5 * sqrt(maxf(0.0, 1.0 - v * v * 0.86));var row := y - floorf(tall * 0.5) + r
+			dot(c, x - half, row, half * 2.0, 1.0, Color(1.0, 0.80, 0.28, a));dot(c, x - half + 1.0, row, half * 2.0 - 2.0, 1.0, Color(1.0, 0.95, 0.62, a))
+			var iris := 3.0 * sqrt(maxf(0.0, 1.0 - v * v));dot(c, x - iris + look, row, iris * 2.0, 1.0, Color(0.36, 0.58, 0.16, a));dot(c, x - 1.0 + look, row, 2.0, 1.0, Color(0.05, 0.12, 0.06, a))
+		if tall > 3.0: dot(c, x - 3.0 + look, y - 2.0, 1.0, 1.0, Color(1, 1, 1, a))
+	dot(c, 94.0, 222.0, 8.0, 2.0, Color(dark, dark.a * 0.6));dot(c, 86.0, 230.0, 25.0, 2.0, Color(dark, dark.a * 0.8));dot(c, 83.0, 228.0, 4.0, 2.0, Color(dark, dark.a * 0.6));dot(c, 110.0, 228.0, 4.0, 2.0, Color(dark, dark.a * 0.6))
 	for i in 12:   # 눈을 뜰 때 떨어지는 흙과 이끼
 		var s := t - 0.6 - noise(i) * 1.6
-		if s > 0.0 and s < 2.2: dot(c, 88.0 + noise(i + 7.0) * 52.0, 206.0 + s * s * 26.0, 1.0, 2.0, Color(0.55, 0.68, 0.30, 0.9 - s * 0.4))
-func _carp(c: Canvas) -> void:   # 거꾸로 흐르는 물기둥을 황금 잉어가 거슬러 오른다
-	var foot := 336.0;var top := lerpf(foot, 74.0, smoothstep(0.0, 1.4, t));var cut := lerpf(foot, 74.0, smoothstep(7.4, 9.2, t));var x := 213.0
-	_sound(0, 0.1, "splash_s", -8.0, 0.8);_sound(1, 1.5, "splash_s", -8.0, 1.1)
-	if cut - top > 1.0:
-		c.draw_rect(Rect2(x - 6.0, top, 12.0, cut - top), Color(tint() * Color("4cc8e8"), 0.62));c.draw_rect(Rect2(x - 3.0, top, 6.0, cut - top), Color(tint() * Color("a8f4ff"), 0.62))
-		for i in 58:
-			var y := foot - fposmod(t * (70.0 + 40.0 * noise(i)) + noise(i + 5.0) * 262.0, 262.0)
-			if y > top and y < cut: dot(c, x - 6.0 + noise(i + 11.0) * 11.0, y, 1.0, 3.0 + i % 4, Color(foam(), 0.85))
-		for i in 10: dot(c, x - 10.0 + noise(i + floorf(t * 10.0)) * 20.0, top - 2.0 + noise(i + 3.0 + floorf(t * 8.0)) * 7.0, 1.0, 1.0, Color(foam(), 0.9))
-	if t < 7.6: ripples(c, x, foot, 12.0, 1.0)
-	var k := (t - 1.6) / 5.2
+		if s > 0.0 and s < 2.2: dot(c, 78.0 + noise(i + 7.0) * 42.0, 204.0 + s * s * 26.0, 1.0, 2.0, Color(0.55, 0.68, 0.30, 0.9 - s * 0.4))
+func _carp(c: Canvas) -> void:   # 거꾸로 솟는 물기둥을 황금 잉어가 거슬러 오른다
+	var foot := 337.0;var x := 211.0;var k := (t - 0.6) / 6.0
+	_sound(0, 0.5, "splash_s", -8.0, 1.1);splash(c, x, foot, t - 0.5, 0.5)
 	if k > 0.0 and k < 1.0:
-		var at := Vector2(x + sin(t * 3.4) * 4.0, lerpf(foot - 6.0, 92.0, k * k * (3.0 - 2.0 * k)))
+		var at := Vector2(x + sin(t * 3.4) * 4.0, lerpf(foot + 10.0, 180.0, k * k * (3.0 - 2.0 * k)))
 		stamp(c, "carp", int(t * 11.0), at - Vector2(26, 26), Color.WHITE, false, foot)
-		for i in 9: dot(c, at.x - 7.0 + noise(i + floorf(t * 6.0)) * 14.0, at.y + 14.0 + i * 3.0, 1.0, 1.0, Color(1.0, 0.88, 0.4, 0.9 - i * 0.09))
-	elif k >= 1.0 and k < 1.5:   # 꼭대기에서 금빛으로 흩어진다
-		for i in 34:
-			var a := i * 0.618 * TAU;var r := (k - 1.0) * 2.0 * (14.0 + 40.0 * noise(i));dot(c, x + cos(a) * r, 92.0 + sin(a) * r * 0.8, 2.0 if i % 3 == 0 else 1.0, 2.0 if i % 3 == 0 else 1.0, Color(1.0, 0.86 + 0.14 * noise(i), 0.45, 1.5 - (k - 1.0) * 3.0))
+		for i in 12: dot(c, at.x - 7.0 + noise(i + floorf(t * 6.0)) * 14.0, minf(foot, at.y + 14.0 + i * 3.0), 1.0, 1.0, Color(1.0, 0.88, 0.4, 0.9 - i * 0.07))
+	elif k >= 1.0:   # 섬에 닿으면 금빛으로 흩어지며 비늘이 내린다
+		var s := t - 6.6
+		for i in 44:
+			var a := i * 0.618 * TAU;var r := s * (16.0 + 46.0 * noise(i)) * (1.6 - s * 0.3)
+			dot(c, x + cos(a) * r, 176.0 + sin(a) * r * 0.7 + s * s * 9.0, 2.0 if i % 3 == 0 else 1.0, 2.0 if i % 3 == 0 else 1.0, Color(1.0, 0.86 + 0.14 * noise(i), 0.45, clampf(2.4 - s, 0.0, 1.0)))
 func _tear_eye(c: Canvas) -> void:   # 하늘 균열 안쪽에서 누가 내다본다
 	var index := 3
 	if t < 0.9: index = int(t / 0.3)
@@ -192,21 +202,26 @@ func _tentacles(c: Canvas) -> void:
 	var row := 305.0
 	_sound(0, 0.4, "splash_b", -8.0, 0.6);_sound(1, 8.8, "splash_s", -8.0, 0.6)
 	for i in 4:
-		var delay := i * 0.35;var up := smoothstep(0.3 + delay, 1.9 + delay, t) - smoothstep(7.6 + delay * 0.5, 9.4, t);var x: float = [138.0, 176.0, 208.0, 236.0][i];var tall: float = [52.0, 72.0, 62.0, 44.0][i]
+		var delay := i * 0.35;var up := smoothstep(0.3 + delay, 1.9 + delay, t) - smoothstep(7.6 + delay * 0.5, 9.4, t);var x: float = [150.0, 184.0, 214.0, 240.0][i];var tall: float = [52.0, 72.0, 62.0, 44.0][i]
 		if up <= 0.01: continue
-		stamp(c, "tentacle", int(t * 7.0) + i * 3, Vector2(x - 19.0, row - tall * up), tint(), i % 2 == 1, row);ripples(c, x, row, 8.0, up);splash(c, x, row, t - 0.5 - delay, 0.45)
+		stamp(c, "tentacle", int(t * 7.0) + i * 3, Vector2(x - 19.0, row - tall * up), tint().lerp(Color.WHITE, 0.45), i % 2 == 1, row);ripples(c, x, row, 8.0, up);splash(c, x, row, t - 0.5 - delay, 0.45)
 func _flicker(c: Canvas, spans: Array, cover: Rect2) -> bool:   # 불이 나갔는지
 	for s in spans:
 		if t >= s[0] and t < s[1]: c.draw_rect(cover, Color(0.01, 0.015, 0.03, 0.86));return true
 	return false
-func _figure(c: Canvas) -> void:   # 불이 깜박일 때마다 복도 끝의 무언가가 가까워진다
-	var spans := [[0.0, 0.12], [0.3, 0.7], [2.5, 2.8], [4.4, 4.75], [5.7, 6.2], [6.4, 6.5]];var glim := Color(1, 1, 1, 0.96)
-	if t > 0.7 and t < 2.5: stamp(c, "figure_0", 0, Vector2(243, 236), glim)
-	elif t > 2.8 and t < 4.4: stamp(c, "figure_1", 0, Vector2(258, 254), glim)
-	elif t > 4.75 and t < 5.7: stamp(c, "figure_2", 0, Vector2(249, 251), glim)
+func _figure(c: Canvas) -> void:   # 불이 깜박일 때마다 문밖에 있던 것이 안으로 들어와 있다
+	var spans := [[0.0, 0.12], [0.3, 0.7], [3.0, 3.35], [5.2, 5.6], [6.9, 7.4], [7.6, 7.7]]
+	if t > 0.7 and t < 3.0:   # 문 유리에 비친 눈
+		dot(c, 119.0, 251.0, 15.0, 21.0, Color(0.02, 0.03, 0.05, 0.88))
+		if fposmod(t, 1.7) > 0.12: dot(c, 122.0, 258.0, 2.0, 2.0, Color("fff6d8"));dot(c, 128.0, 258.0, 2.0, 2.0, Color("fff6d8"))
+	elif t > 3.35 and t < 5.2: stamp(c, "figure_2", 0, Vector2(110, 270))
+	elif t > 5.6 and t < 6.9: stamp(c, "figure_2", 0, Vector2(206, 262), Color.WHITE, false, 327.0)
 	if _flicker(c, spans, Rect2(0, 0, 310, 431)) and played < 1: played = 1;game.play("creak", -10.0, 0.7)
-func _space_whale(c: Canvas) -> void:   # 행성 뒤로 헤엄쳐 가는 별고래
-	var k := t / 30.0;var x := (-150.0 + 470.0 * k) if not flip else (320.0 - 470.0 * k);var y := 158.0 + sin(t * 0.5) * 7.0 - 12.0 * sin(k * PI)
+func _window_whale(c: Canvas) -> void:   # 창밖으로 고래가 지나가며 안을 들여다본다
+	var k := t / 20.0;var x := (-60.0 + 400.0 * k) if not flip else (340.0 - 400.0 * k)
+	through_window(c, "whale_swim", int(t * 4.0), Vector2(x, 216.0 + sin(t * 0.6) * 4.0), Color(Times.pick(hour, DEEP_TINT), 0.88), flip)
+func _space_whale(c: Canvas) -> void:   # 행성 앞을 가로질러 헤엄쳐 가는 별고래
+	var k := t / 30.0;var x := (-150.0 + 470.0 * k) if not flip else (320.0 - 470.0 * k);var y := 176.0 + sin(t * 0.5) * 7.0 - 12.0 * sin(k * PI)
 	for i in 34:   # 지나간 자리에 남는 별가루
 		var s := fposmod(noise(i) + t * 0.12, 1.0);dot(c, x + (20.0 - 120.0 * s if not flip else 130.0 + 120.0 * s), y + 22.0 + noise(i + 4.0) * 34.0, 1.0, 1.0, Color(0.75, 0.92, 1.0, (1.0 - s) * 0.9))
 	stamp(c, "space_whale", int(t * 5.0), Vector2(x, y), Color(1, 1, 1, 0.94), flip)
@@ -255,7 +270,7 @@ func _room(c: Canvas) -> void:
 			var gap := roundf(20.0 * (smoothstep(0.6, 3.0, t) - smoothstep(7.4, 7.7, t)))
 			if gap >= 1.0:
 				dot(c, 24.0 - gap, 98.0, gap, 78.0, Color(0.02, 0.01, 0.02, 0.97))
-				if t > 3.6 and t < 7.0 and not (t > 5.0 and t < 5.15): dot(c, 11.0, 118.0, 3.0, 2.0, Color("fff4d8"));dot(c, 17.0, 118.0, 3.0, 2.0, Color("fff4d8"));dot(c, 9.0 + sin(t) * 1.5, 128.0, 13.0, 1.0, Color(0.5, 0.06, 0.08, 0.9))
+				if t > 3.6 and t < 7.0 and not (t > 5.0 and t < 5.15): dot(c, 14.0, 118.0, 3.0, 2.0, Color("fff4d8"));dot(c, 19.0, 118.0, 3.0, 2.0, Color("fff4d8"));dot(c, 13.0 + sin(t), 126.0, 10.0, 1.0, Color(0.5, 0.06, 0.08, 0.9))
 			_sound(0, 0.6, "creak", -10.0, 0.6);_sound(1, 7.5, "land", -10.0, 0.7)
 		4:   # 보일러실: 화덕 안에서 눈을 뜬다
 			var index := 3
@@ -273,6 +288,6 @@ func _room(c: Canvas) -> void:
 					dot(c, 29.0 + i * 20.0 + x * 3.0, 106.0 + y * 3.0, 2.0, 2.0, Color(0.9, 1.0, 1.0, on) if not blink and y == 2 and x == 2 + int(roundf(sin(t * 1.4))) else ink)
 			for x in 11: dot(c, 30.0 + x * 3.0, 126.0 + roundf(4.0 * sin(PI * x / 10.0)) + (1.0 if noise(x + floorf(t * 12.0)) > 0.8 else 0.0), 2.0, 2.0, ink)
 func dispose() -> void:
-	for c in [back, front]:
+	for c in canvases():
 		if is_instance_valid(c): c.secrets = null
 	game = null

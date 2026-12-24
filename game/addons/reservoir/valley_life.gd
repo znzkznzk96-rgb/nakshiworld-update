@@ -55,4 +55,24 @@ func _draw():
  for j in 22:
   var x: float=89+rnd(j+250)*181+sin(t*0.3+j)*2
   draw_rect(Rect2(x,620+rnd(j+140)*19,3+rnd(j)*8,0.5),Color(0.55,0.83,0.71,maxf(0,sin(t*0.8+j))*0.13))
+ _reverse_fall(t)
  draw_set_transform(Vector2.ZERO)
+func _reverse_fall(t: float):
+ # 하늘 섬으로 거꾸로 솟는 물기둥. 좌표는 새 배경의 도트 칸이다.
+ var k: float=valley.land.scale.x
+ draw_set_transform(valley.land.position,0,Vector2.ONE*k)
+ for i in 74:
+  var speed: float=58.0+46.0*rnd(i)
+  var y: float=336.0-fposmod(t*speed+rnd(i+9)*166.0,166.0)
+  var x: float=203.0+floorf(rnd(i+31)*16.0)
+  var tall: float=4.0+floorf(rnd(i+51)*9.0)
+  draw_rect(Rect2(x,maxf(171.0,roundf(y)),1,tall),Color(1,1,1,0.34+0.5*rnd(i+3)))
+ for i in 22:   # 솟구치며 흩어지는 물방울
+  var age: float=fposmod(t*(0.35+0.25*rnd(i))+rnd(i+70),1.0)
+  var side: float=-1.0 if i%2 else 1.0
+  draw_rect(Rect2(roundf(211.0+side*(8.0+age*14.0*rnd(i+13))),roundf(330.0-age*(40.0+110.0*rnd(i+40))),1,2),Color(0.9,1.0,1.0,(1.0-age)*0.85))
+ for i in 9:   # 밑동에서 물이 빨려 올라가는 잔물결
+  var phase: float=fposmod(t*0.5+i/9.0,1.0)
+  var half: float=30.0*(1.0-phase)+7.0
+  draw_rect(Rect2(roundf(211.0-half),337.0+float(i%3),4.0,1),Color(0.92,1.0,1.0,phase*0.7))
+  draw_rect(Rect2(roundf(211.0+half-4.0),337.0+float(i%3),4.0,1),Color(0.92,1.0,1.0,phase*0.7))

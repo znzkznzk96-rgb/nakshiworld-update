@@ -9,7 +9,7 @@ func _draw()->void:
 		if rocks.is_empty():
 			for i in 4:rocks.append(load("res://art/bg/spots/3_rock_%d.png"%i))
 		for i in 4:
-			var center:=Vector2([180,760,950,520][i],[680,870,570,780][i]+sin(t*.75+i)*9)
+			var center:=Vector2([150,770,560,430][i],[770,800,940,830][i]+sin(t*.75+i)*9)
 			var size:Vector2=rocks[i].get_size()*4.0
 			draw_texture_rect(rocks[i],Rect2(((center-size/2)/2.0).round()*2.0,size),false,environment.tint())
 	elif kind=="surface":
@@ -21,9 +21,9 @@ func _draw()->void:
 	elif kind=="foam":
 		var x:float=environment.map_rect.size.x/environment.SOURCE.x
 		var b:float=environment.bob_offset()/maxf(.001,x)
-		for i in 9:
+		for i in 10:
 			var p:=Vector2(i*40,environment.WATER_Y+sin(t*2+i*.8)*3)
 			draw_line(p,p+Vector2(19+sin(t+i)*6,0),Color(.88,.74,1,.34),2,false)
 		# Light is attached to the boat, with the same displacement as its deck.
-		var lamp:=Vector2(125,environment.DECK_Y-306+167+b)
+		var lamp:=Vector2(140,environment.DECK_Y-306+112+b)
 		for r in [35.0,22.0,11.0]:draw_circle(lamp,r,Color(1,.65,.30,.025),false,-1,false)

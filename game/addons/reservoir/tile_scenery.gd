@@ -2,13 +2,11 @@ extends Node2D
 # Approved tile scenery; imported resources, local motion RNG, no save/gameplay state.
 var elapsed:float=0
 var mist_node:Sprite2D
-var support_node:Sprite2D
 var assets:Dictionary={}
 var bounds:Dictionary={}
 var tile_fish:Array[Texture2D]=[]
 var fish_bounds:Array[Rect2]=[]
 var bird_frames:Array=[]
-const DROP=125.0   # 새 그림에서 물속 유적을 내린 만큼(원래 그림 좌표)
 const BIRD_NATIVE_SIZES=[Vector2i(18,20),Vector2i(26,28),Vector2i(34,36)]
 var animated:bool=true
 var redraw_clock:float=0
@@ -25,7 +23,6 @@ func _process(dt:float)->void:
  redraw_clock=0;queue_redraw()
 func _ready():
  add_mist()
- add_support()
  for key in ["mist","arch-vine","ledge-grass","floor-ribbon","floor-broad","wall-ribbon","bubble-cluster","water-specks","gull"]:
   var path:String="res://art/atmosphere/tile/"+key+".png"
   if ResourceLoader.exists(path):
@@ -51,14 +48,6 @@ func add_mist():
  if not ResourceLoader.exists(path):return
  mist_node=Sprite2D.new();mist_node.texture=ImageTexture.create_from_image(read_image(path));mist_node.scale=Vector2(2.8,1.4);mist_node.modulate=Color(1,1,1,.26)
  var mat=ShaderMaterial.new();mat.shader=load("res://addons/reservoir/tile_mist_soft.gdshader");mist_node.material=mat;add_child(mist_node)
-func add_support():
- var path:String="res://art/atmosphere/tile/support.png"
- if not ResourceLoader.exists(path):return
- var image:Image=read_image(path);var used:Rect2=Rect2(image.get_used_rect());var tex:Texture2D=ImageTexture.create_from_image(image)
- var atlas=AtlasTexture.new();atlas.atlas=tex;atlas.region=used
- support_node=Sprite2D.new();support_node.texture=atlas;support_node.show_behind_parent=true
- var mat=ShaderMaterial.new();mat.shader=load("res://addons/reservoir/tile_support_depth.gdshader");mat.set_shader_parameter("uv_min",used.position/Vector2(image.get_size()));mat.set_shader_parameter("uv_span",used.size/Vector2(image.get_size()));support_node.material=mat
- var ratio:float=258.0/used.size.x;support_node.scale=Vector2(ratio,ratio);support_node.position=Vector2(129.0,977.0+used.size.y*ratio*.5);add_child(support_node)
 func sprite(key:String,pos:Vector2,width:float,tint:Color=Color.WHITE,flip:bool=false):
  if not assets.has(key):return
  var tex:Texture2D=assets[key];var used:Rect2=bounds[key];var h:float=width*used.size.y/used.size.x
@@ -89,10 +78,9 @@ func draw_fish(index:int,pos:Vector2,width:float,alpha:float,going_right:bool):
 func _draw():
  if is_instance_valid(mist_node):mist_node.position=Vector2(557+sin(elapsed*.05)*18,826)
  sprite("arch-vine",Vector2(33,480),53)
- sprite("floor-ribbon",Vector2(68,887),22)
- sprite("floor-ribbon",Vector2(31+sin(elapsed*1.1)*2,1630+DROP),58)
- sprite("floor-broad",Vector2(728,1597+DROP),57)
- sprite("wall-ribbon",Vector2(747,1670+DROP),65,Color(.9,.98,1,1),true)
+ sprite("floor-ribbon",Vector2(40+sin(elapsed*1.1)*2,1738),50)
+ sprite("floor-broad",Vector2(585,1822),52)
+ sprite("wall-ribbon",Vector2(706,1806),58,Color(.9,.98,1,1),true)
  for depth in 3:
   for i in 2:
    var phase:float=elapsed*(.10+depth*.025+i*.007)+i*1.7+depth*1.3
@@ -108,7 +96,7 @@ func _draw():
  # Phase-offset near/far gulls, never above HUD. Motion frames are PixelLab output.
  for i in 7:
   var direction:float=1 if i%3 else -1
-  var x:float=210+fposmod(i*127+elapsed*(13+i%3*5)*direction,640)
+  var x:float=335+fposmod(i*127+elapsed*(13+i%3*5)*direction,520)   # 정자 기둥 바깥 하늘에서만 난다
   var y:float=305+(i%4)*95+sin(elapsed*.75+i)*8
   var level:int=i%3
   if bird_frames.size()<=level or bird_frames[level].is_empty():continue
@@ -122,5 +110,5 @@ func _draw():
   var native_scale:Vector2=transform.get_scale().abs()
   var size:Vector2=Vector2(tex.get_size())/native_scale
   draw_set_transform(center,0,Vector2(1 if direction>0 else -1,1))
-  draw_texture_rect(tex,Rect2(-size*.5,size),false,Color(1,1,1,.78 if level==0 else .95))
+  draw_texture_rect(tex,Rect2(-size*.5,size),false,Color(1,1,1,(.78 if level==0 else .95)*clampf((x-335)/40,0,1)))
   draw_set_transform(Vector2.ZERO,0,Vector2.ONE)

@@ -1,7 +1,6 @@
 extends RefCounted
 # 시간대 그림 두 겹(하늘·바다)과 배. plate는 효과들이 붙는 원래 그림 좌표계다.
 const Times = preload("res://addons/reservoir/spot_time.gd")
-const FLOOR_DROP:=160.0   # 새 그림에서 물속 절벽과 바닥을 내린 만큼(원래 그림 좌표)
 const SOURCE:=Vector2(1080,2640)
 const DECK_Y:=1194.0
 const WATER_Y:=1314.0

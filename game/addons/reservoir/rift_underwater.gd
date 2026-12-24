@@ -51,9 +51,9 @@ func draw_schools(t:float)->void:
 			draw_texture_rect_region(art.texture(sp),Rect2(-size/2,size),src,Color(.90,.76,1,.48 if school==0 else .38))
 			draw_set_transform(Vector2.ZERO,0,Vector2.ONE*2)
 func draw_plants(t:float)->void:
-	var anchors:Array=[Vector2(14,810),Vector2(28,1000),Vector2(520,891),Vector2(527,1118),Vector2(60,1242),Vector2(470,1244)]
+	var anchors:Array=[Vector2(10,1012),Vector2(26,1112),Vector2(528,1030),Vector2(510,1156),Vector2(88,1264),Vector2(432,1264)]
 	for n in anchors.size():
-		var anchor:Vector2=anchors[n]+Vector2(0,environment.FLOOR_DROP/2 if n<4 else 52.0)   # 절벽과 모래를 내린 만큼
+		var anchor:Vector2=anchors[n]
 		for branch in 4:
 			var height:float=18+fposmod(n*17+branch*13,32)
 			var pts:=PackedVector2Array()

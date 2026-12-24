@@ -92,9 +92,7 @@ def compose(S,out):
         if 'on_sky' in S:S['on_sky'](t,rgb,ctx)
         skyimg=rgb.copy()
         for L in S['land']:   # 뒤에서 앞으로
-            s,l,e,sa=L['tone'][t];c=tone(L['p'],s,l,e,sa)
-            if 'pal' in L:c=L['pal'](t,L['p'],c)
-            f=c[L['q']]
+            s,l,e,sa=L['tone'][t];f=tone(L['rgb'],s,l,e,sa) if 'rgb' in L else tone(L['p'],s,l,e,sa)[L['q']]
             if 'light' in L:f=L['light'](t,f,L,ctx)
             if 'fog' in L:f=fogged(f,L['fogcol'][t],L['fog']*L['fogk'][t])
             rgb[L['m']]=f[L['m']]
@@ -107,8 +105,8 @@ def compose(S,out):
         if 'ghost' in S:   # 물에 잠겨 흐릿한 바위: 물색의 밝기만 단으로 바꾼다
             g=np.clip(w*(1+S['ghost'][...,None]),0,255);g=mix(g,hx(S['ghostcol'][t]),np.clip(S['ghost'],0,1)[...,None]*.55);rgb[under]=g[under]
         if 'floor' in S:
-            F=S['floor'];s,l,e,sa=F['tone'][t];fl=tone(F['p'],s,l,e,sa)[F['q']];d=F['drop'];m=shift(F['m'],d,False)&(R>=WL+3);fs=shift(fl,d)
-            k=np.clip((F['clear']-R)/F['span'],0,1)*F.get('k',.62)+F.get('k0',.10);fs=mix(fs,w,np.clip(np.floor(k*6+bay*.6)/6,0,1)[...,None]*.95);rgb[m]=fs[m]
+            F=S['floor'];s,l,e,sa=F['tone'][t];fl=tone(F['rgb'],s,l,e,sa) if 'rgb' in F else tone(F['p'],s,l,e,sa)[F['q']];d=F['drop'];m=shift(F['m'],d,False)&(R>=WL+3);fs=shift(fl,d)
+            k=np.clip((F["clear"]-R)/F["span"],0,1)*F.get("k",.62)+F.get("k0",.10);k=np.where(S.get("clear_under",False),.22+.5*np.clip((R-WL)/90,0,1),k);fs=mix(fs,w,np.clip(np.floor(k*6+bay*.6)/6,0,1)[...,None]*.95);rgb[m]=fs[m]
         if 'LINE' in S:
             ln=(R==WL)&under;rgb[ln]=hx(S['LINE'][t]);l2=(R==WL+1)&under;rgb[l2]=mix(rgb[l2],hx(S['LINE'][t]),.35)
         if 'post' in S:S['post'](t,rgb,ctx)

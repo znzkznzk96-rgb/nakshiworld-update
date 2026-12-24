@@ -5,8 +5,9 @@ var environment: RefCounted
 var game: Node2D
 var kind := ""
 var enabled := true
-const POST_ANCHORS := [Vector2(41,918),Vector2(107,927),Vector2(239,926),Vector2(283,909),Vector2(347,910)]
-const LIGHT_PANES := [Rect2(152,664,12,23),Rect2(1,656,14,26),Rect2(196,657,3,5),Rect2(204,657,3,5),Rect2(341,668,3,6),Rect2(348,668,3,6),Rect2(363,669,4,6),Rect2(373,669,4,6),Rect2(649,672,3,7),Rect2(656,672,3,7),Rect2(671,672,4,7),Rect2(687,672,4,7)]
+const POST_ANCHORS := [Vector2(166,990),Vector2(242,978),Vector2(320,969)]
+const LANTERN := Vector2(275,386)   # 느티나무 가지에 매단 등
+const LIGHT_PANES := [Rect2(68,650,9,9),Rect2(80,650,9,9),Rect2(133,671,9,9),Rect2(149,671,9,9),Rect2(205,650,9,9),Rect2(217,650,9,9),Rect2(277,683,9,9),Rect2(291,683,9,9),Rect2(619,514,10,10),Rect2(619,538,10,10)]
 
 func night_alpha() -> float:
 	return environment.night_strength()
@@ -61,18 +62,15 @@ func _draw() -> void:
 			if night>0.001:
 				for i in LIGHT_PANES.size():
 					var pane: Rect2=LIGHT_PANES[i]
-					var flicker: float=0.94+0.04*sin(t*(2.5 if i<2 else 0.13)+i)+0.02*sin(t*4.1+i)
+					var flicker: float=0.94+0.04*sin(t*0.13+i)+0.02*sin(t*4.1+i)
 					draw_rect(pane,Color(1,0.73,0.28,night*0.98*flicker))
-					_glow(pane.get_center(),Vector2(72,84) if i<2 else Vector2(40,44),Color(1,0.60,0.18,night*0.68*flicker))
+					_glow(pane.get_center(),Vector2(40,44),Color(1,0.60,0.18,night*0.68*flicker))
 		"lamp_light":
 			if night>0.001:
 				var flicker: float=0.97+0.02*sin(t*3.1)+0.01*sin(t*6.7)
-				_glow(Vector2(158,677),Vector2(230,230),Color(1,.66,.24,night*.48*flicker))
-				_glow(Vector2(158,677),Vector2(76,96),Color(1,.78,.36,night*.86*flicker))
-				# Bright core follows the actual hanging lantern glass, below its cap.
-				draw_rect(Rect2(151,663,13,27),Color(1,.86,.48,night*.92*flicker))
-				draw_rect(Rect2(155,666,5,21),Color(1,.97,.78,night))
-				_glow(Vector2(215,823),Vector2(285,68),Color(1,.66,.27,night*.23))
+				_glow(LANTERN,Vector2(270,270),Color(1,.66,.24,night*.48*flicker))
+				_glow(LANTERN,Vector2(80,96),Color(1,.78,.36,night*.86*flicker))
+				_glow(Vector2(190,838),Vector2(330,76),Color(1,.66,.27,night*.23))
 		"chimney_smoke":
 			for chimney in 3:
 				for i in 7:
@@ -92,7 +90,7 @@ func _draw() -> void:
 					draw_rect(Rect2(p.round(),Vector2(3,3)),Color(1,1,.65,alpha))
 
 func smoke_puff(chimney: int,index: int,t: float) -> Dictionary:
-	var anchors: Array=[Vector2(359,647),Vector2(666,646),Vector2(197,639)]
+	var anchors: Array=[Vector2(91,607),Vector2(161,622),Vector2(226,609)]
 	var age: float=fposmod(t*.105+index/7.0+chimney*.21,1.0)
 	return {"p":anchors[chimney]+Vector2(age*27+sin(age*7+chimney)*age*7,-age*69),"radius":2+age*7,"alpha":sin(PI*age)*.23}
 
@@ -155,7 +153,7 @@ func _sand(t: float,night: float) -> void:
 	var texture: Texture2D=game.fish_s3[3]
 	var width:=61.0
 	var h: float=width*texture.get_height()/texture.get_width()
-	var p:=Vector2(470+sin(t*0.055)*45,1700+environment.FLOOR_DROP)
+	var p:=Vector2(440+sin(t*0.055)*45,1846)
 	var visible_h: float=h*(1.0-bury)
 	if visible_h>0.2:
 		# A clipped top fraction sinks below the fixed sand plane, never just fades.
@@ -169,10 +167,10 @@ func _sand(t: float,night: float) -> void:
 		draw_arc(p,12,PI*1.05,PI*1.95,12,Color(0.55,0.44,0.24,0.22),1.4)
 
 func _plants(t: float,tint: Color) -> void:
-	var roots: Array=[Vector2(117,1640),Vector2(690,1660),Vector2(261,1786),Vector2(738,1800)]
+	var roots: Array=[Vector2(150,1846),Vector2(690,1866),Vector2(330,1872),Vector2(745,1760)]
 	for i in roots.size():
 		for blade in 3:
-			var anchor: Vector2=roots[i]+Vector2((blade-1)*6,environment.FLOOR_DROP)
+			var anchor: Vector2=roots[i]+Vector2((blade-1)*6,0)
 			var height: float=45+float((i*7+blade*13)%39)
 			var points:=PackedVector2Array()
 			for step in 9:

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dne0dedj32rdj"
-path="res://.godot/imported/5_plat_0.png-f083b712346cb5e1e4723ba4a0e363a7.ctex"
+uid="uid://dkq00c8txywtd"
+path="res://.godot/imported/4_glow.png-fa01ab568583d98a68dff2ad4d27a81c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/bg/spots/5_plat_0.png"
-dest_files=["res://.godot/imported/5_plat_0.png-f083b712346cb5e1e4723ba4a0e363a7.ctex"]
+source_file="res://art/bg/spots/4_glow.png"
+dest_files=["res://.godot/imported/4_glow.png-fa01ab568583d98a68dff2ad4d27a81c.ctex"]
 
 [params]
 

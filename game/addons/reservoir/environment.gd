@@ -5,7 +5,6 @@ const SOURCE := Vector2(803,1959)
 const DECK_Y := 846.0
 const WATER_Y := 998.0
 const SAND_Y := 1750.0
-const FLOOR_DROP := 124.0   # 새 그림은 물속 바닥을 이만큼 내렸다(원래 그림 좌표). 바닥에 붙은 효과도 함께 내린다
 const Times = preload("res://addons/reservoir/spot_time.gd")
 const LAYER_ORDER := {
 	"moon_glow":-29,"clouds":-27,"birds":-25,"surface_water":-22,
@@ -97,6 +96,7 @@ func _setup_secrets(m) -> void:
 			one.setup(m,i,rooms.plate,rooms.plate);one.back.scale=Vector2.ONE*4.0;one.front.scale=Vector2.ONE*4.0   # 백룸 그림은 한 칸이 4픽셀이다
 		else:
 			var root: Node=spots[i][1].get_parent();one.setup(m,i,root,root)
+			if i==4:one.add_over(m,3)
 			root.move_child(one.back,spots[i][0].get_index()+1);root.move_child(one.front,spots[i][1].get_index()+1)
 
 func layout(m) -> void:

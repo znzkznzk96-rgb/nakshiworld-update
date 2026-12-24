@@ -29,11 +29,11 @@ func _draw()->void:
 		# Distant sunset and its broken perspective reflection stop at the waterline.
 		var glint:Color=environment.Times.pick(environment.hour,[Color(1,.80,.72),Color(1,.96,1),Color(1,.66,.36),Color(.80,.42,1)])
 		var ripple:Color=environment.Times.pick(environment.hour,[Color(1,.76,.88),Color(.90,.84,1),Color(1,.44,.62),Color(.62,.36,1)])
-		for r in range(18,1,-2):draw_circle(Vector2(315,546),r,Color(glint,.015))
+		for r in range(18,1,-2):draw_circle(Vector2(320,546),r,Color(glint,.015))
 		for i in 62:
 			var y:float=548+i*1.7
 			var width:float=8+i*.82
-			var x:float=315+sin(i*1.83+t*.8)*(3+i*.11)
+			var x:float=320+sin(i*1.83+t*.8)*(3+i*.11)
 			var a:float=(.13+.12*sin(i*2.7+t))*clampf(1.0-i/72.0,0,1)
 			draw_line(Vector2(x-width,y),Vector2(x+width,y),Color(glint,a),1 if i%3 else 2,false)
 		for band in 9:
@@ -43,8 +43,7 @@ func _draw()->void:
 			draw_polyline(points,Color(ripple,.13+band*.009),1,false)
 	elif kind=="cliffs":
 		# Edge-only fissures leave the central fight space clear.
-		var paths:Array=[PackedVector2Array([Vector2(0,838),Vector2(16,844),Vector2(31,835),Vector2(45,838),Vector2(58,828)]),PackedVector2Array([Vector2(0,1005),Vector2(20,1010),Vector2(37,1002),Vector2(51,1006)]),PackedVector2Array([Vector2(512,792),Vector2(522,802),Vector2(533,798),Vector2(540,805)]),PackedVector2Array([Vector2(518,973),Vector2(526,982),Vector2(533,977),Vector2(540,983)]),PackedVector2Array([Vector2(486,1154),Vector2(498,1160),Vector2(515,1154),Vector2(526,1166),Vector2(540,1161)])]
-		draw_set_transform(Vector2(0,environment.FLOOR_DROP),0,Vector2.ONE*2)   # 절벽 그림을 내린 만큼
+		var paths:Array=[PackedVector2Array([Vector2(0,1158),Vector2(14,1164),Vector2(28,1155),Vector2(42,1160)]),PackedVector2Array([Vector2(0,1214),Vector2(18,1220),Vector2(36,1210),Vector2(54,1216)]),PackedVector2Array([Vector2(526,1088),Vector2(534,1094),Vector2(540,1090)]),PackedVector2Array([Vector2(508,1134),Vector2(520,1141),Vector2(530,1135),Vector2(540,1140)]),PackedVector2Array([Vector2(508,1198),Vector2(522,1205),Vector2(532,1198),Vector2(540,1202)])]
 		for i in paths.size():crack(paths[i],t,i+3,.65)
 func crack(points:PackedVector2Array,t:float,index:int,width:float)->void:
 	var strength:float=.65+.12*sin(t*.55+index*1.9)+.06*sin(t*1.1+index)

@@ -1,6 +1,6 @@
 extends Node2D
 ## 5번 낚시터 천장 형광등: 깜박임과 전기 스파크. 배경(plate) 원본 좌표 위에 그린다.
-const LAMPS:=[Rect2(569,272,130,23),Rect2(600,378,80,13),Rect2(619,457,54,8),Rect2(625,498,42,6)]
+const LAMPS:=[Rect2(462,441,135,11),Rect2(685,441,93,11),Rect2(187,441,104,11)]   # 줄에 매단 형광등 셋
 var t:=0.0
 var next_burst:=1.5
 var flick:=[0.0,0.0,0.0,0.0]
@@ -35,7 +35,7 @@ func update(dt:float)->void:
 func _draw()->void:
 	for i in LAMPS.size():
 		var r:Rect2=LAMPS[i]
-		if dim(i)>0.5:draw_rect(r.grow(3.0),Color(0.30,0.23,0.03,0.72))
+		if dim(i)>0.5:draw_rect(r.grow(1.0),Color(0.16,0.14,0.10,0.80))
 		if float(flash[i])>0.0:draw_rect(r,Color(1.0,0.98,0.88,0.22*float(flash[i])))
 	for s in sparks:
 		if s.arc:
