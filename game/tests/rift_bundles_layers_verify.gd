@@ -53,6 +53,6 @@ func run():
 			var pos:Vector2=bubbles.bubble_position(i,seconds)
 			check(pos.y>657 and not bubbles.CLEAR_CENTER.has_point(pos),"bubbles stay underwater and outside fight center")
 	for kind in ["fish","jellies","motes","bubbles"]:check(e.layers.has("underwater_"+kind),"underwater decorative layer "+kind)
-	check(e.weed.texture!=null and e.weed.is_visible_in_tree(),"swaying weeds painted with the plate")
+	check(float(e.weed.material.get_shader_parameter("sway"))!=0.0,"swaying weeds painted with the plate")
 	m.audio_feedback.dispose();m.queue_free();await process_frame
 	print("RIFT_BUNDLES_LAYERS_VERIFY failures=",failures);quit(0 if failures.is_empty() else 1)
