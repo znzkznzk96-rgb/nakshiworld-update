@@ -114,10 +114,11 @@ func sample(m) -> Dictionary:
 	return {}
 
 func word(m) -> String:
-	if str(m.S.get("phase",""))!="fight" or m.S.get("tut",false): return ""
+	if str(m.S.get("phase",""))!="fight": return ""
 	var b: String=str(m.S.get("beh",""))
 	if float(m.S.get("spikeWarn",0))>0 or float(m.S.get("spike",0))>0: return "잠깐 떼!"
 	if float(m.S.get("landUntil",0))>m.clock and not bool(m.S.get("jumpUsed",true)): return "지금 탭!"
+	if b=="swim" and m.S.get("tut",false): return "꾹 감아!"
 	match b:
 		"rest": return "지금 감아!"
 		"sulk": return "톡톡! %d/6"%mini(6,int(m.S.get("pumps",0)))

@@ -774,7 +774,7 @@ func move_judge(tier: int, kind: String) -> void:
 	for i in 6 + tier * 6:
 		var a: = randf() * TAU
 		parts.append({"kind": "burst", "p": c, "v": Vector2(cos(a) * randf_range(30, 70), sin(a) * randf_range(20, 50)), "life": 0.5, "max": 0.5, "col": j[1] if i % 3 else Color.WHITE, "ph": 0.0, "sz": 2})
-	moves.note(self, tier);motion.hit(self, tier)
+	moves.note(self, tier, kind == "resume");motion.hit(self, tier)
 	if j[2] > 0.0 and kind != "react" and not S.tut:
 		S.stunT = j[2]
 		if S.beh in ["swim", "rest"]: S.beh = "rest";S.bt = maxf(S.bt, j[2]);S.fakeRest = false
@@ -825,8 +825,8 @@ func tension_line_color(value: float) -> Color:
 
 const TUT_STEPS: = [
 	{"key": "swim", "ask": "헤엄칠 땐 꾹 눌러 감기", "need": 1}, 
-	{"key": "tell", "ask": "웅크리면 바로 손 떼기", "practice": [["swim", [1.0, 2.0]], ["tell", 0.7], ["run", 1.0]], "need": 2}, 
-	{"key": "rest", "ask": "늘어지면 꾹 감기", "practice": [["swim", [0.8, 1.6]], ["rest", 1.6]], "need": 2}, 
+	{"key": "tell", "ask": "움츠리면 바로 손 떼기", "practice": [["swim", [1.0, 2.0]], ["tell", 1.1], ["run", 1.1]], "need": 2}, 
+	{"key": "rest", "ask": "지치면 꾹 감기", "practice": [["swim", [0.8, 1.6]], ["rest", 1.6]], "need": 2}, 
 ]
 
 func _load_set() -> void :
@@ -980,7 +980,7 @@ func next_seq() -> void :
 	if T.si >= T.seq.size(): seq_end();return
 	var b: String = T.seq[T.si][0]
 	var d = T.seq[T.si][1]
-	S.beh = b;T.sbt = randf_range(d[0], d[1]) if d is Array else float(d)
+	S.beh = b;T.sbt = randf_range(d[0], d[1]) if d is Array else float(d);S.bt = T.sbt;S.warningDuration = T.sbt
 	_practice_card(b)
 	if b == "tell": buzz([25, 45, 25])
 	if b == "run":
@@ -1009,7 +1009,7 @@ func start_practice() -> void :
 ## 연습 중 이번 단계에서 배울 몸짓이 처음 나온 순간에만 그 카드 1장을 띄운다(닫으면 그 자리에서 이어짐)
 func _practice_card(b: String) -> void :
 	var T: Dictionary = S.tutState
-	if b != tut_step().key: return
+	if b != tut_step().key or tour.active(self): return   # 첫 튜토리얼에서는 고양이가 말로 알려 주므로 카드를 띄우지 않는다
 	var shown: Array = T.get("shown", [])
 	if b in shown: return
 	shown.append(b);T.shown = shown
@@ -1039,7 +1039,7 @@ func tut_update(dt: float) -> bool:
 		if T.holdAcc >= 1.5: show_toast("좋아요!");step_done()
 		return true
 	if T.mode == "practice" and S.beh == "rest" and holding: T.holdAcc += dt
-	T.sbt -= dt
+	T.sbt -= dt;S.bt = maxf(0.0, T.sbt)
 	if T.sbt <= 0: next_seq()
 	return T.mode == "practice"
 
@@ -1093,7 +1093,7 @@ func update_fight(dt: float) -> void :
 	if not S.tut and S.bt <= 0:
 		moves.finish(self)
 		var lesson: String = moves.lesson_key(S.beh)
-		if BOOK.DATA.has(lesson) and not (lesson in TUT.seen): first_lesson(lesson)
+		if BOOK.DATA.has(lesson) and not (lesson in TUT.seen) and not S.get("tutFish", false): first_lesson(lesson)
 	fight_telegraph.note_behavior(self)
 	var bm: float = moves.update(self, dt)
 	rhythm.update(self)
@@ -1525,7 +1525,7 @@ const TR_HOLD: = 0.45
 const TR_OPEN: = 0.5
 const TR_TIPS: = ["수족관 물고기는 쉬는 동안에도 돈을 벌어요", "파츠를 달수록 귀한 물고기가 물어요", "손질하면 비늘조각을 얻어요", "미끼가 없으면 큰 물고기는 잘 안 물어요", "보관통이 차면 마을로!"]
 func start_trans(to: String) -> void :
-	if not trans.is_empty() or to == scene: return
+	if not trans.is_empty() or (to == scene and not title_screen.leaving): return   # 타이틀에서는 같은 장면으로도 넘어가야 한다
 	trans = {"t": 0.0, "to": to, "done": false, "tip": TR_TIPS[randi() % TR_TIPS.size()]}
 	menu_open = false;holding = false;play("ui", -5.0)
 
@@ -2561,7 +2561,7 @@ func _draw_ui(t: float, h: float) -> void :
 	if S.phase in ["idle", "result"] and not title_open: _draw_menu(y0)
 	if S.phase == "fight":
 
-		if msg != "" and not lesson_open:   # 몸짓 카드가 떠 있는 동안은 아래 안내 칩을 숨긴다(카드 밑으로 삐져나오지 않게)
+		if msg != "" and not lesson_open and not tour.active(self):   # 몸짓 카드가 떠 있는 동안은 아래 안내 칩을 숨긴다(카드 밑으로 삐져나오지 않게)
 			# 아래 슬롯 쪽에 박아두면 물고기에서 멀어서, 물고기 위 말풍선으로 띄운다
 			var bc: Vector2 = S.get("cueC", Vector2(VW / 2.0, y0 - 80.0))
 			var bw: float = clampf(_text_w(msg, 9) + 18.0, 138.0, VW - 12.0)

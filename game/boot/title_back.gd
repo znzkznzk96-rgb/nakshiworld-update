@@ -175,8 +175,9 @@ func press(m, p: Vector2) -> void :
 	if not button_enabled(elapsed): return
 	if rects.get("start", Rect2()).grow(4).has_point(p):
 		m.title_open = false;m.holding = false;m.play("ui", -6)
-		leaving = m.scene != "village" and not again;again = false      # 설정에서 다시 봤으면 있던 자리로 돌아간다
-		if leaving: m.start_trans("village")
+		var to: String = m.tour.home(m) if m.get("tour") != null else "village"      # 처음 온 사람은 컷신에서 이어 바로 호숫가로
+		leaving = not again;again = false      # 설정에서 다시 봤으면 있던 자리로 돌아간다
+		if leaving: m.start_trans(to)
 		else: root.hide()
 ## 번개가 바다에 꽂힌 자리의 빛과 솟구치는 물방울
 func _hit(n: Node2D) -> void :

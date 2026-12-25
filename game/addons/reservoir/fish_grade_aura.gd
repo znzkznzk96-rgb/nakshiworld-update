@@ -25,6 +25,8 @@ var cue_strength=0.0
 var cue_rect=Rect2()
 var last_visual_clock=-1.0
 var last_seen:=-9.0
+var drawn:=0      # 이번 화면에서 그림자를 찍은 물고기 수. 분신은 셋을 한 그림자에 모아 똑같이 타오르게 한다(진짜만 빛나면 답이 보인다)
+var corner:=Vector2.ZERO
 var idle:=9      # 오라 없이 지나간 화면 수. 몇 장 비었으면 다음에 다시 확 피어오른다
 var power:=1.0
 var surge:=0.0
@@ -33,7 +35,7 @@ class AuraSurface extends Node2D:
 	func _draw():
 		if not packet.is_empty():RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),packet[0],packet[1],packet[2],packet[3],PackedInt32Array(),PackedFloat32Array(),packet[4].get_rid())
 func begin_frame():
-	idle+=1
+	idle+=1;drawn=0
 	if is_instance_valid(surface):surface.packet=[];surface.hide();surface.queue_redraw()
 	if is_instance_valid(flame):flame.hide()
 func _surface(m)->Node2D:
@@ -136,6 +138,7 @@ func _spark(a:Vector2,b:Vector2,seed:int,tint:Color,alpha:float)->void:
 		var u:=float(i)/steps;_emit(a.lerp(b,u)+normal*(_luck(seed,i)-.5)*11.0*sin(PI*u),.5,Color(tint,alpha),4)
 
 func queue(m,quads:Array,texture:Texture2D,grade:int,t:float)->void:
+	var group:bool=str(m.S.get("beh",""))=="clone" and not m.aura_cue_context.is_empty()
 	points.clear();uvs.clear();colors.clear();indices.clear();last_samples.clear()
 	if grade<=0 or quads.is_empty() or m.ui_demo:return
 	var context:Dictionary=m.aura_cue_context;var hud:=Rect2(-999,-999,0,0)
@@ -159,12 +162,15 @@ func queue(m,quads:Array,texture:Texture2D,grade:int,t:float)->void:
 	var dt:=clampf(seconds-last_seen,0.0,.05);last_seen=seconds;power=move_toward(power,1.0,dt*2.4)
 	surge=lerpf(surge,1.0 if str(m.aura.get("behavior",m.S.get("beh",""))) in ["run","charge","turn","thrash"] else 0.0,1.0-exp(-dt*6.0))
 	var flow:=(Vector2(0,-1.0)-forward*(.55+.55*surge)).normalized()
-	_pieces(grade,quads,head,tail,flow,length,half,seconds)
+	if not group:_pieces(grade,quads,head,tail,flow,length,half,seconds)
 	if not is_instance_valid(m.text_layer):return
 	var lift:=Vector2(0,m.oy);var blast:=power*(1.0+.35*sin(PI*power))
 	_stage(m)
 	# 그림자: 지금 몸짓의 물고기를 도트 칸에 맞춰 찍는다
-	var corner:Vector2=((box.get_center()+flow*9.0)/DOT-Vector2(ROOM)*.5).round();var rid:=caster.get_canvas_item();RenderingServer.canvas_item_clear(rid)
+	var rid:=caster.get_canvas_item()
+	if drawn==0 or not group:
+		RenderingServer.canvas_item_clear(rid);corner=(((context.center if group else box.get_center())+flow*9.0)/DOT-Vector2(ROOM)*.5).round()
+	drawn+=1
 	for q in quads:
 		var pts:=PackedVector2Array()
 		for p in q[0]:pts.append(p/DOT-corner)

@@ -17,11 +17,14 @@ func run() -> void:
 	# 새 플레이어로 시작
 	m.TUT.erase("tour");m.TUT.erase("tour_mail");m.intro_new_player = true;m.tour.force = true;m.tour.setup(m)
 	check(m.tour.step(m) == 0 and not m.mailbox.tour_mail, "new player starts at 0")
-	m.tour._go(m, 2);for i in 3: await process_frame
+	check(m.tour.home(m) == "fish", "new player goes straight to the lake")
+	m.TUT.tour = 4;m.TUT.tour_v = 1;m.TUT.tour_caught = true;m.TUT.tour_sold = true;m.tour.setup(m);check(m.tour.step(m) == 3 and m.tour.home(m) == "village", "old progress moves to the new order")
+	m.TUT.tour = 0;m.TUT.tour_v = 1;m.TUT.erase("tour_caught");m.TUT.erase("tour_sold");m.tour.setup(m);check(m.tour.step(m) == 0 and m.TUT.tour_v == 2, "fresh start keeps chapter one")
+	m.tour._go(m, 3);for i in 3: await process_frame
 	# 이어하기: 다시 켜도 같은 단계
 	m.get_parent().remove_child(m);m.free();await process_frame
 	m = await boot();m.tour.force = true;m.tour.setup(m)
-	check(m.tour.step(m) == 2, "resume keeps step 2")
+	check(m.tour.step(m) == 3, "resume keeps step 3")
 	# 건너뛰기 → 아니요 → 그대로, 건너뛰기 → 예 → 완료 + 우편
 	for i in 3: await process_frame
 	var skip: Rect2 = m.tour.rects.get("skip", Rect2())
@@ -42,7 +45,7 @@ func run() -> void:
 	m.TUT.erase("tour");m.TUT.erase("tour_mail");m.intro_new_player = false;m.tour.force = true;m.tour.setup(m)
 	check(not m.tour.active(m) and m.mailbox.tour_mail, "existing player gets mail only")
 	# 중간 안내: 조건이 되면 한 번만, 누르면 닫히고 입력은 막지 않는다
-	m.TUT.hints = [];m.testing_grants.erase("tutorial-reward-163");m.tour.finish_t = -1.0;m.tour.end_t = -1.0;m.tour.hint = ""
+	m.TUT.hints = [];m.testing_grants.erase("tutorial-reward-163");m.tour.finish_t = -1.0;m.tour.end_t = -1.0;m.tour.hint = "";m.quest_panel.quests.claimed = {} if m.quest_panel.quests.get("claimed") is Dictionary else m.quest_panel.quests.get("claimed")
 	for i in 3: await process_frame
 	check(m.tour.hint == "mail", "mail hint shows")
 	check(not m.tour.intercept(m, Vector2(135, 300)) and m.tour.hint == "", "hint closes without blocking")
@@ -59,7 +62,7 @@ func run() -> void:
 	check(m.tour.sub >= 1 and m.tour.explain, "alch walk follows into the alchemy screen")
 	m.tour.gate_frame = -1
 	var nx: Rect2 = m.tour.rects.get("next", Rect2())
-	m.tour.intercept(m, nx.get_center())
+	m.tour.line_t = -9.0;m.tour.intercept(m, nx.get_center())
 	check(m.tour.sub >= 2, "next button advances an explain page")
 	m.expedition.opened = "";m.tour.walk = "";m.tour.sub = -1
 	# 연성·강화 튜토리얼 재료와 강화 부족 안내
@@ -81,10 +84,10 @@ func run() -> void:
 	m.expedition.training_uid = int(fu.uid);xd.souls = [0, 0, 0, 0, 0];m.gold = 0
 	check("부족" in m.expedition.train_lack(m), "train lack message names the shortage")
 	# 상점 안내: 다음으로 넘기고, 미끼 선물은 한 번만
-	m.TUT.tour = 1;m.TUT.erase("tour_bait");m.tour.sub = 6 + m.tour.INTRO;m.bait = 0
+	m.TUT.tour = 3;m.TUT.erase("tour_bait");m.tour.sub = 1;m.bait = 0
 	m.V.open_shop(m, "up");m.V.tab = "bait"
 	for i in 3: await process_frame
-	check(m.bait == 3 and m.tour.sub == 7 + m.tour.INTRO, "shop bait gift given once")
+	check(m.bait == 3 and m.tour.sub == 1 and m.tour.explain, "shop bait gift given once")
 	for i in 3: await process_frame
 	check(m.bait == 3, "shop bait gift not repeated")
 	print("TUTORIAL_TOUR_VERIFY failures=", failures)

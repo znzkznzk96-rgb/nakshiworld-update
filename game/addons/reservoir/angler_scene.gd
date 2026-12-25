@@ -65,7 +65,7 @@ func _stage(m) -> Pen:
 	air.position=Vector2(m.PX+3,m.SURF-34+m.oy);air.modulate=Color(AIR[k])*Color(dusk.r,dusk.g,dusk.b,1.0)
 	actor.material.set_shader_parameter("air",Color(RIM[k])*Color(dusk.r,dusk.g,dusk.b,1.0))
 	return pen
-## 매 그리기의 처음에 비운다. 낚시터가 아닌 화면에서는 빈 채로 남는다(hide/show로 바꾸면 엔진이 뒤늦게 다시 비워 버린다)
+## 매 그리기의 처음에 비운다. 매번 껐다 켜면 엔진이 뒤늦게 다시 비워 버리므로 장면이 바뀔 때만 끈다
 func clear_stage(m) -> void:
 	if not is_instance_valid(actor):
 		air=Sprite2D.new();air.name="ActorAir";air.texture=load("res://art/ui/actor_air.png");air.z_index=-3;air.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;m.add_child(air)
@@ -73,6 +73,7 @@ func clear_stage(m) -> void:
 		actor.material=ShaderMaterial.new();actor.material.shader=load("res://addons/reservoir/actor_outline.gdshader")
 		var body:=Node2D.new();actor.add_child(body);m.add_child(actor);pen=Pen.new();pen.rid=body.get_canvas_item()
 	RenderingServer.canvas_item_clear(pen.rid);air.modulate.a=0.0
+	actor.visible=m.scene=="fish"      # 마을에서는 꺼 둔다: 켜져 있으면 마을 색을 입히는 셰이더가 읽을 화면을 가로채 지도가 검게 된다
 
 func offset_xf(p: Vector2) -> Transform2D: return Transform2D(0,p)
 func scale_xy(x: float,y: float) -> Transform2D: return Transform2D(Vector2(x,0),Vector2(0,y),Vector2.ZERO)

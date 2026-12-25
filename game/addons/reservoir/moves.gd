@@ -158,11 +158,11 @@ func grace(m, dt: float) -> void:
 		if s.graceHand == "rel" and s.beh in ["run", "dive"]: s.tension += m.shock_amount(1.0 if s.beh == "run" else 0.6);m.buzz([80, 30, 220]);m.play("drag", 2.0, 0.6)
 
 ## 맞춘 판정 하나. 기세가 오르고, 가득 차면 다음 빈틈에 물고기가 지친다
-func note(m, tier: int) -> void:
+func note(m, tier: int, again := false) -> void:      # again: 몸짓이 끝난 뒤 다시 감는 판정. 기세는 한 칸만
 	var s: Dictionary = m.S
 	if s.get("tut", false) or not s.has("mo"): return
 	s.hits[tier] += 1;s.moAt = m.clock
-	s.mo = mini(MAX, int(s.mo) + (2 if tier == 2 else 1))
+	s.mo = mini(MAX, int(s.mo) + (2 if tier == 2 and not again else 1))
 ## 틀린 손. 기세가 두 칸 꺾인다
 func slip(m, text := "늦었어!") -> void:
 	var s: Dictionary = m.S
