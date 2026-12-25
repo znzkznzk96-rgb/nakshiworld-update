@@ -2122,7 +2122,10 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 		var rate: = (3.0 + 5.0 * F) if absf(tv) > absf(S.dartV) else (1.6 + 2.4 * F)
 		S.dartV += (tv - S.dartV) * _ease(rate, dtd)
 		S.turnK = 1.0 - clampf(since / maxf(glide, 1.0), 0.0, 1.0) if glide > 0 else 0.0
-		S.dartX = clamp(S.dartX + S.dartV * dtd * 60, - A, A)
+		var wall: float = maxf(1.0, minf(A, 252.0 - S.fx if S.dartV > 0 else S.fx - 33.0))
+		var brake: = smoothstep(0.0, wall * 0.5, wall - S.dartX * signf(S.dartV))   # 끝에 다가가면 벽에 부딪히듯 서지 않고 서서히 멈춘다
+		S.dartX = clamp(S.dartX + S.dartV * brake * dtd * 60, - A, A)
+		S.dartV *= lerpf(1.0, brake, _ease(10.0, dtd))
 	else:
 		S.dartV += ( - S.dartX * 0.02 - S.dartV) * _ease(5.0, dtd)   # 제자리로 한 번에 돌아온다(되튐 없음)
 		S.dartX += S.dartV * dtd * 60;S.dartUntil = 0.0;S.turnK = 0.0
@@ -2173,9 +2176,9 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	if run: face = float(S.dartDir)
 	elif S.beh == "dive": face = float(S.diveDir)
 	elif S.beh == "skim": face = float(S.skimDir)
-	elif S.beh == "circle": face = -1.0 if sin(S.circA) > 0 else 1.0
+	elif S.beh == "circle": face = -1.0 if sin(S.circA) >= 0.0 else 1.0
 	elif not cl and absf(S.headV) > 35.0: face = signf(S.headV)
-	elif S.beh == "turn": face = 1.0
+	elif S.beh == "turn": face = 1.0 if S.bt > 0.3 else -1.0   # 돌아섰다가 나를 향해 몸을 돌리면 곧 돌진한다(몸짓 도감 설명대로)
 	if face != S.head and t - S.headAt > 350.0: S.head = face;S.headAt = t
 	if S.beh == "thrash": dx += sin(t / 90.0) * move_visual();dy += cos(t / 70.0) * 1.5 * move_visual()
 	if S.spike > 0: dx += sin(t / 12.0) * 3;dy += cos(t / 15.0) * 2
