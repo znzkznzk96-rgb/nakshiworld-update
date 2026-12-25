@@ -106,7 +106,7 @@ var resetting := false
 var reset_confirm := false
 var save_warning := false
 var title_open: = true
-var title_screen = preload("res://addons/reservoir/title_screen.gd").new()
+var title_screen = preload("res://addons/reservoir/title_storm.gd").new()   # 켜기 화면이 붙들고 있는 title_screen.gd와 다른 파일이어야 업데이트로 바뀐다
 var market_open: = false
 var ui_rects: = {}
 var tip_txt: = ""
@@ -303,10 +303,11 @@ func start_intro() -> void:
 	if is_instance_valid(intro): return
 	audio_feedback.suspended=true;audio_feedback.stop_all()
 	intro = load("res://addons/reservoir/intro_cutscene.gd").new()   # preload 금지: 부팅 때 main.gd 스레드 로드 의존성을 늘리지 않는다
-	intro.finished.connect(_on_intro_done)
+	intro.gain=maxf(SET.music,SET.sfx);intro.finished.connect(_on_intro_done)
 	get_tree().root.add_child.call_deferred(intro)   # 글자·UI 층(루트)보다 위에 덮어야 하므로 루트에 붙인다
 func _on_intro_done() -> void:
 	intro = null;audio_feedback.suspended=false;_mark_intro_seen()
+	title_screen.arrive(self)   # 컷신의 달밤에서 폭풍 타이틀로 이어진다. 설정에서 다시 봤을 때도 타이틀까지 보여 준다
 func _mark_intro_seen() -> void:
 	var f := FileAccess.open("user://intro_seen", FileAccess.WRITE)
 	if f: f.store_string("1");f.close()
