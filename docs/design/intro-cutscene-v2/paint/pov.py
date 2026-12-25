@@ -26,8 +26,14 @@ def seep(g,w=360,h=640,seed=4,boots=None):
         m=G_&(s<=q)
         if m.any():T=np.minimum(T,q+nd.distance_transform_edt(~m)/(40./.46))
     T+=.05*(fbm(X,Y,6,6,seed+2,2)-.5);return np.clip(T/T.max(),0,1),G_
+def loose_legs(lg):
+    """화면 밖으로 이어지는 왼다리·오른다리 그림(3컷에서 허공에 흔들 때 쓴다). 바깥은 다리 방향으로 끌어 채운다"""
+    for nm,x0,x1,ax in (('l',-90,186,(-.39,.92)),('r',186,460,(.33,.94))):
+        w,h=x1-x0,480;Y,X=np.mgrid[0:h,0:w];X=X+x0;Y=Y+320;k=np.zeros((h,w));dx,dy=ax
+        for _ in range(260):o=(X-k*dx<3)|(X-k*dx>355)|(Y-k*dy>637);k=np.where(o,k+1,k)
+        x=np.clip(np.round(X-k*dx),3,355).astype(int);y=np.clip(np.round(Y-k*dy),0,637).astype(int);im=lg[y,x].copy();im[(x<186)!=(nm=='l')]=0;write(im,'cut3/img/leg_%s.png'%nm)
 if __name__=='__main__':
-    lg,TR,lm=legs();write(lg,'cut2/img/legs.png');write((heights(TR,lm)*255+.5).astype(np.uint8),'cut2/img/legs_h.png');write(arm(),'cut2/img/arm.png');L,gr,e,_=floor_tile();a=lg[...,3]>0;sh=np.kron(a.astype(np.float32),np.ones((S,S),np.float32));sd=np.zeros_like(sh)
+    lg,TR,lm=legs();write(lg,'cut2/img/legs.png');write((heights(TR,lm)*255+.5).astype(np.uint8),'cut2/img/legs_h.png');write(arm(),'cut2/img/arm.png');loose_legs(lg);L,gr,e,_=floor_tile();a=lg[...,3]>0;sh=np.kron(a.astype(np.float32),np.ones((S,S),np.float32));sd=np.zeros_like(sh)
     for dx,dy,k in ((7,9,.5),(14,16,.5)):sd+=k*cv2.warpAffine(sh,np.float32([[1,0,dx*S],[0,1,dy*S]]),(sh.shape[1],sh.shape[0]))
     sd=cv2.GaussianBlur(sd,(0,0),S*1.6);sd=np.where(sd>.62,1,np.where(sd>.22,.6,0));t=dots_(L)*(1-.40*sd);im=tone(TILE,t);d=quant(np.clip(down(im)+B16[:640,:360,None]*.014,0,1),48);write((d*255+.5).astype(np.uint8),'cut2/img/floor.png')
     T,G_=seep(gr);write((T*255+.5).astype(np.uint8),'cut2/img/seep.png');ys,xs=np.nonzero(G_&(T<.24)&~a);R_=np.random.default_rng(3);o=R_.permutation(len(xs));P=[]

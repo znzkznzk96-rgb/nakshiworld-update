@@ -69,6 +69,11 @@ const QUES := ["01110", "10001", "00001", "00010", "00100", "00000", "00100"]
 const DIAL := Vector2(192, 161)     # 팔 레이어 안에서의 시계판 중심
 const Watch := preload("res://art/intro2/watch.gd")
 var dt_now := 0.0
+var flood := {}
+var drops := []       # 튀는 물방울 [자리, 속도, 높이, 솟는 속도, 크기]
+var pops := []        # 물방울이 떨어진 자리의 잔고리 [자리, 지난 시간]
+var jolt := 0.0
+var bursts := []      # 부츠 앞에서 치솟는 물 장막 [자리, 지난 시간, 세기]
 var sec_d := 0.0
 const ARM_POS := Vector2(0, 190)
 # 물이 처음 스며 나오는 줄눈 위치(seep 지도에서 뽑음): 기포가 먼저 뽀글 올라옴
@@ -88,6 +93,7 @@ func _ready() -> void:
 	add_child(view)
 	cap = Control.new(); cap.size = Vector2(1080, 2400); cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cap.draw.connect(_draw_caption); add_child(cap)
+	var back := ColorRect.new(); back.color = Color.BLACK; back.size = Vector2(W, H); sv.add_child(back)      # 화면이 흔들려도 바깥은 검게
 	stage = Node2D.new(); sv.add_child(stage)
 	var black := ColorRect.new(); black.color = Color.BLACK; black.size = Vector2(W, H); stage.add_child(black)
 	_build_shot1(); _build_shot2(); _build_shot3()
@@ -126,7 +132,8 @@ func _build_shot3() -> void:
 	s3 = Node2D.new(); stage.add_child(s3)
 	pov = Sprite2D.new(); pov.texture = load("res://art/intro2/cut2/img/floor.png"); pov.centered = false
 	var m := ShaderMaterial.new(); m.shader = load("res://art/intro2/cut2/pov.gdshader")
-	m.set_shader_parameter("seep", load("res://art/intro2/cut2/img/seep.png")); pov.material = m; s3.add_child(pov)
+	m.set_shader_parameter("seep", load("res://art/intro2/cut2/img/seep.png")); m.set_shader_parameter("wave", load("res://art/intro2/cut2/img/wave.png")); m.set_shader_parameter("foam", load("res://art/intro2/cut2/img/foam.png")); pov.material = m; s3.add_child(pov)
+	flood = JSON.parse_string(FileAccess.get_file_as_string("res://art/intro2/cut2/img/flood.json"))
 	ring = Node2D.new(); ring.draw.connect(_draw_ring); s3.add_child(ring)
 	legs = Sprite2D.new(); legs.texture = load("res://art/intro2/cut2/img/legs.png"); legs.centered = false
 	var ml := ShaderMaterial.new(); ml.shader = load("res://art/intro2/cut2/legs.gdshader"); ml.set_shader_parameter("height", load("res://art/intro2/cut2/img/legs_h.png")); legs.material = ml; s3.add_child(legs)
@@ -334,8 +341,8 @@ const ARM_IN := 7.05
 const TICK_END := 8.45
 const SPIN_END := 10.0
 const ARM_OUT := 0.55
-const WATER_T := 11.0
-const LINE_T := 12.6
+const WATER_T := 10.75    # 줄눈에서 물이 솟기 시작
+const SURGE_T := 11.45    # 물살이 밀려든다
 const ZAP_T := 14.55
 
 func _shot3() -> void:
@@ -358,35 +365,46 @@ func _shot3() -> void:
 		hr_ang += sec_d * 0.02
 		var tk := int(sec_ang / 25.0)
 		if tk != last_tick and t < 9.9: last_tick = tk; _play("res://art/intro/cut2/snd/tik.ogg", -10.0, rng.randf_range(0.9, 1.3))
+	armg.visible = t < SPIN_END + ARM_OUT
 	hands.queue_redraw()
 	# 형광등 깜빡임(박자 어긋남): 불이 점점 불안해진다
 	var br := 1.0
 	if t > 8.5:
-		var h := fposmod(sin(floorf(t * 14.0) * 12.9898) * 43758.5453, 1.0)
-		var lim := 0.78 if t < 13.6 else 0.55
-		if h > lim: br = 0.42
+		var h := fposmod(sin(floorf(t * 10.0) * 12.9898) * 43758.5453, 1.0)
+		var lim := 0.78 if t < WATER_T else (0.90 if t < 13.5 else 0.70)      # 물이 차는 동안은 물이 잘 보이게 덜 깜빡인다
+		if h > lim and (t < SURGE_T - 0.1 or t > SURGE_T + 1.0): br = 0.42 if t < WATER_T else 0.58      # 물살이 덮치는 순간은 환하게
 	br_now = br
 	dust_a = br * (1.0 if t < ZAP_T else 0.0)
 	var mat := pov.material as ShaderMaterial
 	mat.set_shader_parameter("bright", br)
 	mat.set_shader_parameter("tm", t)
-	mat.set_shader_parameter("grow", smoothstep(0.0, 1.0, clampf((t - WATER_T) / 2.3, 0, 1)))
-	# 물 높이: 바닥에 얇게 깔렸다가 종아리까지
-	level = lerpf(0.0, 0.62, smoothstep(0.0, 1.0, clampf((t - LINE_T) / 1.8, 0, 1))) if t >= LINE_T else 0.0
-	mat.set_shader_parameter("deep", clampf(level / 0.62, 0, 1))
+	mat.set_shader_parameter("grow", 0.46 * pow(clampf((t - WATER_T) / (SURGE_T - WATER_T + 0.5), 0, 1), 1.4))
+	mat.set_shader_parameter("wt", t - SURGE_T)
+	# 다리에 닿는 물 높이: 차오르면서 물결 따라 오르내린다
 	var ml := legs.material as ShaderMaterial
-	ml.set_shader_parameter("level", level); ml.set_shader_parameter("bright", br); ml.set_shader_parameter("tm", t)
+	var wl := t - SURGE_T; var fr := clampi(int(wl * 30.0 + 0.5), 0, 109); var lr := Vector2.ZERO
+	if wl > 0.0:
+		var base := 0.10 * smoothstep(0.40, 0.52, wl) + 0.50 * smoothstep(0.55, 2.9, wl)
+		for i in 2:
+			var key: String = ["l", "r"][i]; lr[i] = maxf(0.0, base + (flood[key][fr] - flood[key + "s"][fr]) * 0.22 * smoothstep(0.42, 0.7, wl))
+	level = (lr.x + lr.y) * 0.5
+	ml.set_shader_parameter("level", lr.x); ml.set_shader_parameter("level_r", lr.y); ml.set_shader_parameter("bright", br); ml.set_shader_parameter("tm", t)
+	_splash(fr if wl > 0.0 else -1)
 	armg.modulate = Color(br, br, br); ring.queue_redraw()
-	# 물 스며드는 소리
+	# 물소리: 보글보글 → 쏴아 밀려와 철썩 → 출렁출렁
 	if t >= WATER_T and t < ZAP_T and t >= next_water:
-		var busy := clampf((t - WATER_T) / 3.4, 0.0, 1.0)
-		next_water = t + rng.randf_range(0.30, 0.55) * lerpf(1.3, 0.55, busy)
-		_play("res://art/intro/cut2/snd/slosh%d.ogg" % rng.randi_range(1, 4), lerpf(-11.0, -3.0, busy), rng.randf_range(0.85, 1.15))
-		if rng.randf() < 0.5: _play("res://art/intro/cut2/snd/water.ogg", -12.0, rng.randf_range(0.8, 1.1))
-	# 화면 흔들림: 점점 커진다(정수 픽셀)
+		var busy := clampf((t - WATER_T) / 3.0, 0.0, 1.0)
+		next_water = t + rng.randf_range(0.24, 0.46) * lerpf(1.2, 0.55, busy)
+		_play("res://art/intro/cut2/snd/slosh%d.ogg" % rng.randi_range(1, 4), lerpf(-12.0, -3.0, busy), rng.randf_range(0.85, 1.15))
+	if t >= SURGE_T - 0.25: _once("surge", "res://art/intro/cut3/snd/sweep.ogg", -5.0, 0.8)
+	if t >= SURGE_T + 0.40: _once("hit", "res://art/intro/cut3/snd/splash.ogg", -3.0, 0.92)
+	if t >= SURGE_T + 1.20: _once("hit2", "res://art/intro/cut3/snd/splash.ogg", -8.0, 1.15)
+	if t >= SURGE_T + 2.02: _once("hit3", "res://art/intro/cut3/snd/splash.ogg", -7.0, 0.8)
+	# 화면 흔들림: 점점 커지고, 물살이 부딪히면 크게 덜컥한다(정수 픽셀)
+	jolt = maxf(0.0, jolt - dt_now * 9.0)
 	if t > 8.6 and t < ZAP_T:
-		var amp := 1 if t < 12.0 else 2
-		if int(t * 30.0) % 2 == 0: stage.position = Vector2(rng.randi_range(-amp, amp), rng.randi_range(-amp, amp))
+		var amp := (1 if t < 12.0 else 2) + int(jolt)
+		if int(t * 30.0) % 2 == 0 or jolt > 1.0: stage.position = Vector2(rng.randi_range(-amp, amp), rng.randi_range(-amp, amp))
 	# 마지막: 형광등이 팍 불꽃 튀며 꺼짐
 	if t >= ZAP_T:
 		_once("zap", "res://art/intro/cut2/snd/zap.ogg", 0.0)
@@ -414,12 +432,79 @@ func _line(canvas: CanvasItem, a: Vector2, b: Vector2, th: int, col: Color) -> v
 		if e2 >= dy: err += dy; x0 += sx
 		if e2 <= dx: err += dx; y0 += sy
 
+## 줄눈에서 솟는 물줄기와, 물살이 부츠에 부딪힐 때마다 튀는 물방울
+var done_hit := {}
+func _splash(fr: int) -> void:
+	if t >= WATER_T and t < SURGE_T + 0.35:
+		var k := clampf((t - WATER_T) / 0.6, 0, 1)
+		for i in SEEP.size():
+			if i % 3 != 0 or fposmod(t * 1.7 + i * 0.37, 1.0) > 0.45: continue
+			if rng.randf() < k * dt_now * 34.0:
+				var a := rng.randf() * TAU; drops.append([SEEP[i], Vector2(cos(a), sin(a)) * rng.randf_range(4, 26), 0.0, rng.randf_range(90, 215) * (0.6 + 0.4 * k), rng.randf_range(0.6, 1.9)])
+	for s in 2:
+		var key: String = ["lhit", "rhit"][s]; var toe: Vector2 = [Vector2(110, 346), Vector2(248, 362)][s]
+		for h in flood[key]:
+			if fr < int(h[0]) or fr > int(h[0]) + 3 or done_hit.has(key + str(h[0])): continue
+			done_hit[key + str(h[0])] = true; var pw: float = minf(1.0, float(h[1]) * 1.6 + 0.15); jolt = maxf(jolt, 5.0 * pw)
+			bursts.append([toe, 0.0, pw])
+			for i in int(84 * pw):
+				var a := rng.randf_range(-PI * 1.08, PI * 0.08); var sp := rng.randf_range(20, 150) * (0.5 + 0.6 * pw)
+				drops.append([toe + Vector2(cos(a) * 25.0, sin(a) * 19.0 + 10.0), Vector2(cos(a), sin(a) * 0.8) * sp, 1.0, rng.randf_range(80, 330) * (0.5 + 0.6 * pw), 0.7 + 3.1 * pow(rng.randf(), 2.2)])
+	for d in drops:
+		d[0] += d[1] * dt_now; d[2] += d[3] * dt_now; d[3] -= 620.0 * dt_now
+		if d[2] <= 0.0 and d[3] < 0.0:
+			if t > SURGE_T + 0.2: pops.append([d[0], 0.0])
+			d[4] = 0.0
+	drops = drops.filter(func(d): return d[4] > 0.0)
+	for b in bursts: b[1] += dt_now
+	bursts = bursts.filter(func(b): return b[1] < 0.42)
+	for p in pops: p[1] += dt_now
+	pops = pops.filter(func(p): return p[1] < 0.30)
+
+func _draw_drops() -> void:
+	var dim := 0.45 if br_now < 0.9 else 1.0
+	for p in pops:
+		var r := 1.5 + float(p[1]) * 22.0; var n := int(r * 5.0)
+		for q in n: ring.draw_rect(Rect2((p[0] + Vector2(cos(TAU * q / n) * r, sin(TAU * q / n) * r * 0.7)).floor(), Vector2.ONE), Color(0.88, 1.0, 1.0, (0.8 - float(p[1]) * 2.4) * dim))
+	for d in drops:
+		var z: float = d[2]; var g: Vector2 = d[0]; ring.draw_rect(Rect2((g + Vector2(z * 0.10, z * 0.16)).floor(), Vector2(2, 1)), Color(0.0, 0.12, 0.17, 0.34))
+
+func _draw_air() -> void:
+	var c0 := Color(0.95, 1.0, 1.0) if br_now > 0.9 else Color(0.42, 0.50, 0.52); var c1 := Color(0.47, 0.82, 0.90) if br_now > 0.9 else Color(0.20, 0.36, 0.42)
+	var c2 := Color(0.72, 0.94, 0.98) if br_now > 0.9 else Color(0.32, 0.45, 0.48)
+	for b in bursts:      # 부츠 앞에서 왕관처럼 치솟았다가 찢어져 떨어지는 물
+		var u: float = float(b[1]) / 0.42; var up := sin(PI * pow(u, 0.6)) * float(b[2]); var sd: float = b[0].x * 0.31 + float(b[2]) * 9.0; var n := 128; var top := []
+		for i in n + 1:
+			var a := lerpf(-PI * 1.05, PI * 0.05, float(i) / n); var ln := up * (9.0 + 20.0 * pow(absf(sin(a * 3.1 + sd)), 1.6) + 15.0 * pow(absf(sin(a * 6.7 + sd * 2.1)), 3.0)) * (1.0 - 0.35 * absf(cos(a)))
+			top.append([Vector2(b[0].x + cos(a) * (22.0 + 17.0 * u), b[0].y + 13.0 + sin(a) * (16.0 + 13.0 * u)), Vector2(cos(a) * 0.55, -0.90), ln])
+		for pass_ in 2:
+			for i in n + 1:
+				var e: Array = top[i]; var m := int(e[2]); var at: Vector2 = e[0]; var dir: Vector2 = e[1]
+				if pass_ == 0:
+					var z := at + dir * m; fx.draw_rect(Rect2(floorf(z.x) - 1, floorf(z.y) - 1, 3, 3), c1); continue
+				for q in m:
+					var f := float(q) / maxf(1.0, e[2])
+					if u > 0.42 and f < (u - 0.42) * 1.6 + 0.12 * sin(i * 0.8): continue
+					var p := at + dir * q; var hole := sin(i * 0.52 + sd) * sin(q * 0.55 - u * 9.0 + i * 0.11) > 0.62 - u * 0.5
+					if hole and f < 0.8: continue
+					fx.draw_rect(Rect2(p.floor(), Vector2(2, 1)), c0 if m - q < 4 or (i / 5 + q / 4) % 3 == 0 else c2)
+	for d in drops:      # 높이 솟을수록 눈앞에 가까워 커진다
+		var z: float = d[2]; var p: Vector2 = d[0] - Vector2(0, z * 0.85) + (d[0] - Vector2(180, 380)) * z * 0.0016; var r := float(d[4]) * (1.0 + z * 0.011); var v: Vector2 = Vector2(d[1].x, d[1].y - d[3] * 0.85) * 0.016
+		if r < 1.2: fx.draw_rect(Rect2(p.floor(), Vector2.ONE), c0); fx.draw_rect(Rect2((p - v).floor(), Vector2.ONE), c1); continue
+		var n := int(r)
+		for y in range(-n - 1, n + 1):
+			var hw := int(sqrt(maxf(0.0, (r + 0.4) * (r + 0.4) - (y + 0.5) * (y + 0.5))) + 0.35)
+			if hw > 0: fx.draw_rect(Rect2(floorf(p.x) - hw, floorf(p.y) + y, hw * 2, 1), c1)
+		fx.draw_rect(Rect2(floorf(p.x) - maxf(1.0, n * 0.7), floorf(p.y) - maxf(1.0, n * 0.8), maxf(1.0, n), maxf(1.0, n * 0.8)).abs(), c0)
+		if v.length() > 3.0: fx.draw_rect(Rect2((p - v * 1.2).floor(), Vector2.ONE), c1)
+
 func _draw_hands() -> void:
 	Watch.analog(hands, DIAL, hr_ang + 300.0, min_ang + 40.0, sec_ang, sec_d * 0.22, sec_d)
 
 ## 다리가 수면을 뚫고 나온 자리에서 퍼지는 물결
 const AXIS := [[Vector2(112, 418), Vector2(100, 458), Vector2(78, 508), Vector2(52, 572), Vector2(14, 690)], [Vector2(246, 428), Vector2(258, 466), Vector2(279, 512), Vector2(306, 575), Vector2(342, 690)]]
 func _draw_ring() -> void:
+	_draw_drops()
 	if level <= 0.02: return
 	for ax in AXIS:
 		var total := 0.0
@@ -442,20 +527,7 @@ func _draw_ring() -> void:
 				ring.draw_rect(Rect2(floorf(c.x + cos(a) * r), floorf(c.y + sin(a) * r * 0.80), 1, 1), col)
 
 func _draw_fx() -> void:
-	# 스며듦: 물이 번지기 직전부터 줄눈에서 작은 기포가 뽀글뽀글 올라왔다 터짐
-	if t >= WATER_T - 0.7 and t < WATER_T + 2.6:
-		var fade := 1.0 - clampf((t - (WATER_T + 1.6)) / 1.0, 0, 1)
-		for i in SEEP.size():
-			var ph := fposmod(t * (0.9 + 0.05 * (i % 7)) + i * 0.37, 1.0)
-			if t < WATER_T - 0.7 + (i % 5) * 0.12: continue
-			var p: Vector2 = SEEP[i]
-			var col := Color(0.85, 1.0, 1.0, (0.9 - ph * 0.6) * fade)
-			if ph < 0.75:
-				var r := 1 if ph < 0.4 else 2
-				fx.draw_rect(Rect2(p.x - r / 2, p.y - r / 2 - int(ph * 3.0), r, r), col)
-			else:   # 톡 터짐: 십자 4도트
-				for o in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
-					fx.draw_rect(Rect2(p.x + o.x, p.y + o.y - 2, 1, 1), col)
+	_draw_air()
 	var dt := 1.0 / 30.0
 	for s in sparks:
 		s[1].y += 300.0 * dt
