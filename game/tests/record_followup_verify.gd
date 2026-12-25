@@ -47,6 +47,16 @@ func run():
  title.rects.start=Rect2(49,400,172,34);m.title_open=true;title.elapsed=1.19
  title.press(m,Vector2(130,410));check(m.title_open,"early taps ignored")
  title.elapsed=1.2;title.press(m,Vector2(130,410));check(not m.title_open,"final beat permits start")
+ # 폭풍 타이틀(v2.34): 켜기 화면이 붙들고 있는 옛 파일을 쓰면 업데이트로 바뀌지 않는다
+ check(title.get_script().resource_path.ends_with("title_storm.gd"),"title script separate from boot screen")
+ check(title.bones.size()==17 and title.guardian.mesh.get_surface_count()==1,"giant fish mesh and bones")
+ for t in [-4.5,-1.4,0.0,1.3,5.9,8.0,10.5,13.1,15.0,19.7,24.0,27.5,100.0]:
+  title.elapsed=t;title.update(m,0.0)
+  for b in title.pose:check(is_finite(b.x) and is_finite(b.y) and absf(b.length()) < 9000.0,"giant pose at %.1f"%t)
+ m.scene="village";m.title_open=false;title.arrive(m);check(m.title_open and title.elapsed<0,"title follows the cutscene")
+ title.press(m,Vector2.ZERO);check(title.elapsed==0.0 and m.title_open,"tap skips the calm night")
+ title.elapsed=2.0;title.press(m,Vector2(130,410));check(not m.title_open and not title.leaving and m.scene=="village","replay returns to where it was")
+ check(is_equal_approx(m.audio_feedback.music.stream.loop_offset,9.2) and m.audio_feedback.music.stream.get_length()>82.0,"title music loop")
  check(JSON.stringify(m.personal_dex.serialize())==saved,"records unchanged")
  gallery.photo=null;m.audio_feedback.dispose();m.queue_free();await process_frame
  print("RECORD_FOLLOWUP_VERIFY failures=",failures," intro_seconds=3 title_enable_seconds=1.2")

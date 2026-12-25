@@ -20,7 +20,6 @@ var tension_age := 0.0
 var previous_tension := 0.0
 var previous_land := 0.0
 var previous_spike := 0.0
-var thunder_key := ""
 var lesson_stage := ""
 var click_time := -1000
 var suspended := false
@@ -33,8 +32,13 @@ var place_song: AudioStreamPlayer
 var place_area := -1
 var place_gain := 0.0
 var place_timer := 12.0
+# 타이틀의 천둥·먼 천둥·물고기 울음·밤 물가(만드는 법 docs/design/title-storm/sound.py). 게임으로 넘어가면 함께 잦아든다
+const STORM = ["thunder","rumble","giant","arrive"]
+const TITLE_START = 4.6      # 타이틀 음악 파일에서 타이틀 0초의 자리(앞은 이음 장면 몫)
+var storm: Dictionary = {}
+var storm_key := ""
 func setup(m) -> void:
-	for name in ["water","swim","bubbles","splash","rain","music","click","hook","catch","record","snap","hammer","reel","thunder","tension","cast"]:
+	for name in ["water","swim","bubbles","splash","rain","click","hook","catch","record","snap","hammer","reel","thunder","tension","cast"]:
 		streams[name] = load(ROOT + name + ".ogg")
 	for name in ["unlock_chain_pull","unlock_latch","unlock_chain_release"]: streams[name]=load("res://sfx/unlock/"+name+".wav")
 	for cue in ["light", "medium", "heavy", "success", "failure"]:
@@ -47,13 +51,17 @@ func setup(m) -> void:
 	village_music.stream=streams.village.duplicate();village_music.stream.loop=true
 	for i in 6:
 		var p := AudioStreamPlayer.new();m.add_child(p);pool.append(p)
+	for name in ["music","sea","arrive","thunder1","thunder2","thunder3","rumble1","rumble2","giant1","giant2"]: streams["title_"+name]=load("res://sfx/title/"+name+".ogg")
+	for name in STORM: storm[name]=AudioStreamPlayer.new();m.add_child(storm[name])
 	place = AudioStreamPlayer.new();place_song = AudioStreamPlayer.new();m.add_child(place);m.add_child(place_song)
 	music = AudioStreamPlayer.new();rain = AudioStreamPlayer.new();m.add_child(music);m.add_child(rain)
-	music.stream = streams.music.duplicate();music.stream.loop = true
-	rain.stream = streams.rain.duplicate();rain.stream.loop = true
-	shower = AudioStreamPlayer.new();m.add_child(shower);shower.stream = rain.stream
+	music.stream = streams.title_music.duplicate();music.stream.loop = true;music.stream.loop_offset = 9.2      # 끝의 4.6초는 되돌이 첫머리와 같다(울림까지 이어지게)
+	rain.stream = streams.title_sea.duplicate();rain.stream.loop = true
+	shower = AudioStreamPlayer.new();m.add_child(shower);shower.stream = streams.rain.duplicate();shower.stream.loop = true
 func stop_all() -> void:
 	for p in pool: p.stop()
+	for p in storm.values():
+		if is_instance_valid(p): p.stop()
 	if is_instance_valid(music): music.stop();rain.stop()
 	if is_instance_valid(place): place.stop();place_song.stop()
 	if is_instance_valid(shower): shower.stop()
@@ -82,20 +90,25 @@ func update(m,dt: float) -> void:
 	var title: bool = m.title_open or m.title_screen.leaving
 	title_gain=move_toward(title_gain,1.0 if title else 0.0,dt*1.5)
 	if title_gain>0.001:
-		music.volume_db=-14.0+linear_to_db(maxf(0.0001,m.SET.music*title_gain))
-		rain.volume_db=-19.0+linear_to_db(maxf(0.0001,m.SET.sfx*title_gain))
-		if m.SET.music>0.01 and not music.playing: music.play()
+		var now: float=m.title_screen.elapsed
+		music.volume_db=-5.0+linear_to_db(maxf(0.0001,m.SET.music*title_gain))
+		rain.volume_db=-8.0+linear_to_db(maxf(0.0001,m.SET.sfx*title_gain*m.title_screen.rainy(now)))
+		var spot: float=TITLE_START+(now if now<0 else fposmod(now,73.6))
+		if m.SET.music>0.01:
+			if not music.playing: music.play(spot)
+			elif title and now<3.0 and absf(music.get_playback_position()-spot)>0.35: music.seek(spot)      # 이음 장면을 눌러 건너뛰면 음악도 따라간다
 		if m.SET.sfx>0.01 and not rain.playing: rain.play()
-	else: music.stop();rain.stop()
+		for p in storm.values():
+			if p.playing: p.volume_db=float(p.get_meta("db"))+linear_to_db(maxf(0.0001,m.SET.sfx*title_gain))
+	else:
+		music.stop();rain.stop()
+		for p in storm.values(): p.stop()
 	if m.SET.music<=0.01: music.stop()
 	if m.SET.sfx<=0.01:
 		rain.stop()
-		for p in pool: p.stop()
+		for p in pool+storm.values(): p.stop()
 	if title:
-		var f: Dictionary = m.title_screen.flash_at(m.title_screen.elapsed)
-		var key := "%d:%d" % [f.cycle,f.event]
-		if f.event>=0 and key!=thunder_key and f.age<0.25:
-			thunder_key=key;sound(m,"thunder",-9.0 if f.event==2 else -18.0,0.9 if f.event==2 else 1.1)
+		update_storm(m)
 		state="";return
 	if m.lesson_open:
 		var frame: Dictionary=m.lesson_frame(m.lesson_key,m.ui_clock-m.lesson_clock)
@@ -122,15 +135,39 @@ func update(m,dt: float) -> void:
 		tension_age=0
 	previous_tension=tension
 
+## 타이틀의 번개와 물고기에 맞춰 소리를 낸다. 같은 순간은 한 번만
+func update_storm(m) -> void:
+	var screen=m.title_screen;var now: float=screen.elapsed;var f: Dictionary=screen.flash_at(now);var key := ""
+	if now<0: key="far" if now>=screen.FAR_FLASH+0.45 else "arrive"
+	elif f.event>=0 and f.age<0.25 and f.event!=1: key="%d:%d"%[f.cycle,f.event]
+	else:
+		var story: float=fposmod(now,screen.LOOP)
+		for at in [[1.55,"giant1"],[13.9,"giant2"]]:
+			if story>=at[0] and story<at[0]+0.25: key="%s:%d"%[at[1],floori(now/screen.LOOP)]
+	if storm.arrive.playing and absf(storm.arrive.get_playback_position()-(now+screen.PRELUDE))>0.5:
+		if now<0: storm.arrive.seek(now+screen.PRELUDE)
+		else: storm.arrive.stop()
+	if key=="" or key==storm_key: return
+	storm_key=key
+	if key=="arrive": strike(m,"arrive","arrive",-2.5)
+	elif key=="far": strike(m,"rumble","rumble2",-13.0)
+	elif key.begins_with("giant"): strike(m,"giant",key.get_slice(":",0),-13.0)
+	elif f.event==2: strike(m,"thunder","thunder%d"%(posmod(f.cycle,3)+1),-7.0 if f.cycle==0 else -11.0)
+	else: strike(m,"rumble","rumble%d"%(posmod(f.cycle,2)+1),-16.0)
+func strike(m,who: String,name: String,db: float) -> void:
+	if m.SET.sfx<=0.01: return
+	var p: AudioStreamPlayer=storm[who];p.stream=streams["title_"+name];p.set_meta("db",db);p.volume_db=db+linear_to_db(maxf(0.0001,m.SET.sfx*title_gain));p.play()
 func dispose() -> void:
 	stop_all()
+	for p in storm.values():
+		if is_instance_valid(p): p.stream=null
 	for p in pool:
 		if is_instance_valid(p): p.stream=null
 	if is_instance_valid(place): place.stream=null;place_song.stream=null
 	if is_instance_valid(shower): shower.stream=null
 	if is_instance_valid(music): music.stream=null;rain.stream=null
 	if is_instance_valid(village_music): village_music.stream=null;village_fx.stream=null;village_horn.stream=null
-	pool.clear();streams.clear()
+	pool.clear();storm.clear();streams.clear()
 
 func update_place(m,dt: float) -> void:
 	var active: bool=m.scene=="fish" and not m.title_open and not m.title_screen.leaving

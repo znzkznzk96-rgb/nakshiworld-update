@@ -52,7 +52,7 @@ func run() -> void:
 	m.SET.sfx=1.0
 	for key in m.audio_feedback.PATTERNS:
 		m.audio_feedback.action(m,key);await create_timer(0.06).timeout;m.audio_feedback.stop_all();await process_frame
-	var expected_sounds:Array=["water","swim","bubbles","splash","rain","music","click","hook","catch","record","snap","hammer","reel","thunder","tension","cast","village","gull1","gull2","horn","unlock_chain_pull","unlock_latch","unlock_chain_release"]
+	var expected_sounds:Array=["water","swim","bubbles","splash","rain","click","hook","catch","record","snap","hammer","reel","thunder","tension","cast","village","gull1","gull2","horn","unlock_chain_pull","unlock_latch","unlock_chain_release"]+["music","sea","arrive","thunder1","thunder2","thunder3","rumble1","rumble2","giant1","giant2"].map(func(x):return "title_"+x)
 	expected_sounds.append_array(["forge_light","forge_medium","forge_heavy","forge_success","forge_failure"])
 	expected_sounds.append_array(["spend_coin_1","spend_coin_2","spend_coin_3","spend_done","spend_deny"])
 	check(m.audio_feedback.streams.size()==expected_sounds.size(),"all named sound resources imported")
