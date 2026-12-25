@@ -314,9 +314,9 @@ func _oval(c: Vector2, rx: int, ry: int, col: Color) -> void:
 
 ## 다리 둘레에 퍼지는 물결
 func _draw_ring() -> void:
-	for c in [Vector2(131, 494), Vector2(234, 508)]:
+	for c in [Vector2(98, 463), Vector2(260, 471)]:
 		for k in 4:
-			var ph := fposmod(t * 0.42 + k / 4.0, 1.0); var r := 33.0 + ph * 58.0
+			var ph := fposmod(t * 0.42 + k / 4.0, 1.0); var r := 38.0 + ph * 56.0
 			var col := Color(0.80, 0.92, 1.0, 0.95 * (1.0 - ph)); var n := int(r * 4.6)
 			for q in n:
 				var a := TAU * q / n

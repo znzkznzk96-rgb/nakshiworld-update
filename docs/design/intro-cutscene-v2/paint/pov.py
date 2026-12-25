@@ -1,5 +1,5 @@
 # 2컷 시계 시점: 타일 바닥(마른 바닥), 물이 번지는 순서 지도, 다리 층
-from limbs import *
+from kept import *
 from inner import ramp,tone
 from scipy import ndimage as nd
 HZ=-1100.;TP=78.;TILE=ramp('0c1718 16292a 26413f 3d605d 5a837e 7ea79f a3c9bf c6e4d9 e4f7ec fbfffa')
@@ -27,7 +27,7 @@ def seep(g,w=360,h=640,seed=4,boots=None):
         if m.any():T=np.minimum(T,q+nd.distance_transform_edt(~m)/(40./.46))
     T+=.05*(fbm(X,Y,6,6,seed+2,2)-.5);return np.clip(T/T.max(),0,1),G_
 if __name__=='__main__':
-    k=two_legs();lg=k.done(cast=18);write(lg,'cut2/img/legs.png');write((heights(k,lg[...,3])*255+.5).astype(np.uint8),'cut2/img/legs_h.png');L,gr,e,_=floor_tile();a=lg[...,3]>0;sh=np.kron(a.astype(np.float32),np.ones((S,S),np.float32));sd=np.zeros_like(sh)
+    lg,TR,lm=legs();write(lg,'cut2/img/legs.png');write((heights(TR,lm)*255+.5).astype(np.uint8),'cut2/img/legs_h.png');write(arm(),'cut2/img/arm.png');L,gr,e,_=floor_tile();a=lg[...,3]>0;sh=np.kron(a.astype(np.float32),np.ones((S,S),np.float32));sd=np.zeros_like(sh)
     for dx,dy,k in ((7,9,.5),(14,16,.5)):sd+=k*cv2.warpAffine(sh,np.float32([[1,0,dx*S],[0,1,dy*S]]),(sh.shape[1],sh.shape[0]))
     sd=cv2.GaussianBlur(sd,(0,0),S*1.6);sd=np.where(sd>.62,1,np.where(sd>.22,.6,0));t=dots_(L)*(1-.40*sd);im=tone(TILE,t);d=quant(np.clip(down(im)+B16[:640,:360,None]*.014,0,1),48);write((d*255+.5).astype(np.uint8),'cut2/img/floor.png')
     T,G_=seep(gr);write((T*255+.5).astype(np.uint8),'cut2/img/seep.png');ys,xs=np.nonzero(G_&(T<.24)&~a);R_=np.random.default_rng(3);o=R_.permutation(len(xs));P=[]

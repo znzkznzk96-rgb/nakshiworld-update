@@ -308,7 +308,7 @@ func _move(p: PackedVector2Array, at: Vector2, ang: float, sc_: float) -> Packed
 	return o
 
 ## 다리가 잠기는 자리의 물거품과 올라오는 공기 방울
-const AXIS := [[Vector2(149, 452), Vector2(136, 486), Vector2(114, 528), Vector2(88, 586), Vector2(48, 690)], [Vector2(216, 466), Vector2(229, 500), Vector2(251, 542), Vector2(277, 600), Vector2(317, 704)]]
+const AXIS := [[Vector2(112, 418), Vector2(100, 458), Vector2(78, 508), Vector2(52, 572), Vector2(14, 690)], [Vector2(246, 428), Vector2(258, 466), Vector2(279, 512), Vector2(306, 575), Vector2(342, 690)]]
 func _draw_foam() -> void:
 	if t < 0.9 or t >= T_B: return
 	var lv: float = (legs.material as ShaderMaterial).get_shader_parameter("level")

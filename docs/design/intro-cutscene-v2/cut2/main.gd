@@ -422,7 +422,7 @@ func _draw_hands() -> void:
 	hands.draw_rect(Rect2(c.x - 2, c.y - 2, 4, 4), dark)
 
 ## 다리가 수면을 뚫고 나온 자리에서 퍼지는 물결
-const AXIS := [[Vector2(149, 452), Vector2(136, 486), Vector2(114, 528), Vector2(88, 586), Vector2(48, 690)], [Vector2(216, 466), Vector2(229, 500), Vector2(251, 542), Vector2(277, 600), Vector2(317, 704)]]
+const AXIS := [[Vector2(112, 418), Vector2(100, 458), Vector2(78, 508), Vector2(52, 572), Vector2(14, 690)], [Vector2(246, 428), Vector2(258, 466), Vector2(279, 512), Vector2(306, 575), Vector2(342, 690)]]
 func _draw_ring() -> void:
 	if level <= 0.02: return
 	for ax in AXIS:
