@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "c23a864c5697c92b61c8c28873ccbb7bdf5ae5b7",
-  "reason": "2.33 겨루기 떨림 고침, 물속 기둥 희미해지게 최종 검사",
-  "requested_at": "2026-12-25T06:20:43.861406+00:00"
+  "source_before_request": "be319c5b3eba615a8655f18a1cdb5ca435de49dc",
+  "reason": "2.34 첫 실행 컷신 새 그림·새 소리 최종 검사",
+  "requested_at": "2026-12-25T17:54:24.463471+00:00"
 }
