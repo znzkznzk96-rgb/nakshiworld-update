@@ -1,3 +1,4 @@
+# 예전 컷신용(v2.34부터 쓰지 않는다. 지금 것은 docs/design/intro-cutscene-v2/install_into_game.py)
 # 컷신 시안 5개(cutN/proj)를 게임 game/art/intro/cutN 으로 옮긴다.
 # 경로를 res://art/intro/cutN/ 아래로 바꾸고, wav는 ogg로 줄이며, 창 종료 대신 done 표시를 세운다.
 import os, re, shutil, subprocess, pathlib

@@ -303,7 +303,7 @@ func start_intro() -> void:
 	if is_instance_valid(intro): return
 	audio_feedback.suspended=true;audio_feedback.stop_all()
 	intro = load("res://addons/reservoir/intro_cutscene.gd").new()   # preload 금지: 부팅 때 main.gd 스레드 로드 의존성을 늘리지 않는다
-	intro.finished.connect(_on_intro_done)
+	intro.gain=maxf(SET.music,SET.sfx);intro.finished.connect(_on_intro_done)
 	get_tree().root.add_child.call_deferred(intro)   # 글자·UI 층(루트)보다 위에 덮어야 하므로 루트에 붙인다
 func _on_intro_done() -> void:
 	intro = null;audio_feedback.suspended=false;_mark_intro_seen()

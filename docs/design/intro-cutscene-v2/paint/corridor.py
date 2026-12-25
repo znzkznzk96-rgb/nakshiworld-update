@@ -166,6 +166,6 @@ ANG=(.07,.15,.23,.32,.44,.56)       # 문이 열리는 각도
 BOX=(44,150,176,580)
 if __name__=='__main__':
     import time;t0=time.time();d_,ln,mat,dep=corridor();Q=[corridor(True,a)[0] for a in ANG];x0,y0,x1,y1=BOX;pal=palette(np.concatenate([d_,Q[-1]],1),112);f=lambda c:(finish(c,pal=pal)*255+.5).astype(np.uint8)
-    im=f(d_);write(im,'cut1/img/corridor.png');write(im,'cut2/img/corridor.png');write_lit(ln,'cut1/img/lit_%s.png');ds=[f(q)[y0:y1,x0:x1] for q in Q]
+    im=f(d_);write(im,'cut1/img/corridor.png');write_lit(ln,'cut1/img/lit_%s.png');ds=[f(q)[y0:y1,x0:x1] for q in Q]
     for i,q in enumerate(ds):write(q,'cut2/img/door_%d.png'%i)
     print('%.1f'%(time.time()-t0));al=lambda q:np.dstack([q,np.full(q.shape[:2],255,np.uint8)]);show([al(q) for q in ds[::2]]+[al(ds[-1])],'/tmp/z/door.png',2)

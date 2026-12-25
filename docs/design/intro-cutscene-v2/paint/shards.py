@@ -52,5 +52,5 @@ def splash(k):
     return im
 if __name__=='__main__':
     S_=shards();print(len(S_));(OUT/'cut3/img').mkdir(parents=True,exist_ok=True);json.dump(S_,open(OUT/'cut3/img/shards.json','w'),separators=(',',':'))
-    sp=[splash(k) for k in range(3)];[write(s,'cut3/img/sp%d.png'%i) for i,s in enumerate(sp)];show(sp+[Image.open(HERE.parents[3]/('game/art/intro/cut3/img/sp%d.png'%i)).convert('RGBA') for i in range(3)],'/tmp/z/sp.png',3,bg=(16,40,96))
+    sp=[splash(k) for k in range(3)];[write(s,'cut3/img/sp%d.png'%i) for i,s in enumerate(sp)];show(sp+[Image.open(HERE.parents[1]/('intro-cutscene/cut3/proj/img/sp%d.png'%i)).convert('RGBA') for i in range(3)],'/tmp/z/sp.png',3,bg=(16,40,96))
     f=Image.open(OUT/'cut2/img/floor.png').convert('RGB');from PIL import ImageDraw;d=ImageDraw.Draw(f);[d.polygon([tuple(p) for p in q],outline=(20,60,140)) for q in S_];f.resize((720,1280),0).save('/tmp/z/sh.png')

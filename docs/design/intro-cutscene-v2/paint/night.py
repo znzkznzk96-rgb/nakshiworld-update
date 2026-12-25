@@ -78,4 +78,4 @@ def halo(n=121):
     """등불 둘레에 번지는 빛(점으로 끊은 둥근 빛). 게임에서 더하기로 겹친다"""
     Y,X=np.mgrid[0:n,0:n].astype(np.float32);d=np.hypot(X-n//2,Y-n//2)/(n/2);v=np.clip(1-d,0,1)**2.1;v=np.floor(v*9+bayer(n,n)*.95+.5)/9;return np.dstack([np.full((n,n),255,np.uint8),np.full((n,n),158,np.uint8),np.full((n,n),70,np.uint8),(np.clip(v*.62,0,1)*255).astype(np.uint8)])
 if __name__=='__main__':
-    import time;t=time.time();a,sm_=far_plate(300,(182,90,54),cl=.5);print('%.1f'%(time.time()-t),sm_);f=lambda q:np.dstack([q,np.full(q.shape[:2],255,np.uint8)]);write(a,'cut4/img/far_a.png');write(halo(),'cut4/img/halo.png');show([f(a),Image.open(HERE.parents[3]/'game/art/intro/cut4/img/eye.png').convert('RGBA').crop((0,0,360,300))],'/tmp/z/far.png',2)
+    import time;t=time.time();a,sm_=far_plate(300,(182,90,54),cl=.5);print('%.1f'%(time.time()-t),sm_);f=lambda q:np.dstack([q,np.full(q.shape[:2],255,np.uint8)]);write(a,'cut4/img/far_a.png');write(halo(),'cut4/img/halo.png');show([f(a),Image.open(HERE.parents[1]/'intro-cutscene/cut4/proj/img/eye.png').convert('RGBA').crop((0,0,360,300))],'/tmp/z/far.png',2)

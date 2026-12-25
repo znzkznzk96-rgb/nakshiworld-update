@@ -43,6 +43,6 @@ def note():
     ha=H[...,3]>0;sh[...,3]=np.where(np.roll(ha,(4,4),(0,1))&~ha&(B_[...,3]>0),70,0);im.alpha_composite(Image.fromarray(sh));im.alpha_composite(Image.fromarray(H));return np.asarray(im),b
 def ink_():
     """지금 쓰는 글씨: 손글씨 모양은 그대로, 두 번 그은 굵기로 까맣게"""
-    m=rd(GAME/'cut1/img/ink0.png')[...,3]>0;b=np.zeros((m.shape[0],m.shape[1]+2),bool);b[:,:-2]|=m;b[:,1:-1]|=m;return rgba(np.full(b.shape+(3,),(10,12,24)),b)
+    m=rd(SRC/'cut1/proj/img/ink0.png')[...,3]>0;b=np.zeros((m.shape[0],m.shape[1]+2),bool);b[:,:-2]|=m;b[:,1:-1]|=m;return rgba(np.full(b.shape+(3,),(10,12,24)),b)
 if __name__=='__main__':
     write(ink_(),'cut1/img/ink0.png');write(pen_hand(),'cut1/img/hand.png');im,g=note();write(im,'cut1/img/notebook_bg.png');h=Image.open(OUT/'cut1/img/hand.png');c=Image.fromarray(im).copy();c.alpha_composite(h,(200,316),(0,0,160,340));show([im,c],'/tmp/z/note.png',2)

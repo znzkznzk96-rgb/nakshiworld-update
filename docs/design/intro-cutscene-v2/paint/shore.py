@@ -35,7 +35,7 @@ def meadow(w=360,h=640):
     return rgba(g,110)
 def dry(f):
     """앉은 연구원 그림에서 바닥에 붙은 파란 물웅덩이만 지운다(젖은 땅은 게임이 그린다)"""
-    a=np.array(Image.open(HERE.parents[3]/('game/art/intro/cut4/img/%s.png'%f)).convert('RGBA'));r,gg,b=(a[...,i].astype(int) for i in range(3));Y=np.arange(a.shape[0])[:,None];m=(a[...,3]>0)&(Y>96)&(b>r+14)&(b>90);k,l,st,_=cv2.connectedComponentsWithStats(((a[...,3]>0)&~m).astype(np.uint8),connectivity=8);big=1+int(np.argmax(st[1:,4]));a[l!=big]=0;return a
+    a=np.array(Image.open(HERE.parents[1]/('intro-cutscene/cut4/proj/img/%s.png'%f)).convert('RGBA'));r,gg,b=(a[...,i].astype(int) for i in range(3));Y=np.arange(a.shape[0])[:,None];m=(a[...,3]>0)&(Y>96)&(b>r+14)&(b>90);k,l,st,_=cv2.connectedComponentsWithStats(((a[...,3]>0)&~m).astype(np.uint8),connectivity=8);big=1+int(np.argmax(st[1:,4]));a[l!=big]=0;return a
 if __name__=='__main__':
     for q in ('sit','sit2'):write(dry(q),'cut4/img/%s.png'%q)
     show([Image.open(OUT/'cut4/img/sit.png'),Image.open(OUT/'cut4/img/sit2.png')],'/tmp/z/sit.png',4,bg=(40,70,70))

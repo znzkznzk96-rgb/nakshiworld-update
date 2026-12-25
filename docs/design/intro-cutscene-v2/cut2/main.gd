@@ -100,12 +100,12 @@ func _ready() -> void:
 func _build_shot1() -> void:
 	s1 = Node2D.new(); stage.add_child(s1)
 	wide = Node2D.new(); wide.position = Vector2(-12, -26); s1.add_child(wide)
-	tex_closed = load("res://art/intro2/cut2/img/corridor.png")
+	tex_closed = load("res://art/intro2/cut1/img/corridor.png")
 	for i in 6: doors.append(load("res://art/intro2/cut2/img/door_%d.png" % i))
 	bg1 = Sprite2D.new(); bg1.texture = tex_closed; bg1.centered = false; wide.add_child(bg1)
 	door = Sprite2D.new(); door.centered = false; door.position = Vector2(44, 150); wide.add_child(door)
 	shadow1 = Node2D.new(); shadow1.draw.connect(_draw_shadow); wide.add_child(shadow1)
-	for i in 9: look.append(load("res://art/intro2/cut2/img/look_%d.png" % i))
+	for i in 9: look.append(load("res://art/intro2/cut1/img/look_%d.png" % i))
 	res1 = Sprite2D.new(); res1.texture = look[0]; res1.centered = false; res1.position = Vector2(59, 339)
 	res1.modulate = Color(0.86, 0.84, 0.78); wide.add_child(res1)
 	mark1 = Node2D.new(); mark1.draw.connect(_draw_mark1); wide.add_child(mark1)
@@ -478,11 +478,10 @@ func _draw_ring() -> void:
 
 func _draw_fx() -> void:
 	_draw_air()
-	var dt := 1.0 / 30.0
 	for s in sparks:
-		s[1].y += 300.0 * dt
-		s[0] += s[1] * dt
-		s[2] -= dt
+		s[1].y += 300.0 * dt_now
+		s[0] += s[1] * dt_now
+		s[2] -= dt_now
 		if s[2] <= 0.0: continue
 		var col := Color(1.0, 0.95, 0.7) if s[2] > 0.3 else Color(1.0, 0.6, 0.15)
 		fx.draw_rect(Rect2(floorf(s[0].x), floorf(s[0].y), 2, 2), col)

@@ -129,4 +129,4 @@ def door_leaf():
     A*=1-.25*sm(.75,1,v);img=tone(K.DOOR,A*.92);kd=np.hypot((u-.88)*w/h,v-.505);img[kd<.030]=tone(K.MET,.55+.35*(v[kd<.030]<.50));m=(np.abs(u-.82)<.085)&(np.abs(v-.505)<.0085);img[m]=C('d8d2bb');d=down(img);d[0]*=.4;d[:,0]*=.4;d[:,-1]*=.4;return d
 if __name__=='__main__':
     d_,lit,g_=room();q=quant(np.clip(d_+B16[:H,:W,None]*.018,0,1),110);im=(q*255+.5).astype(np.uint8);write(im,'cut2/img/room.png');write(np.dstack([(np.round(lit*63)/63*255).astype(np.uint8),(np.round(g_*63)/63*255).astype(np.uint8)]),'cut2/img/room_lit.png')
-    l=door_leaf();write((quant(l,24)*255+.5).astype(np.uint8),'cut2/img/leaf.png');show([np.dstack([im,np.full(im.shape[:2],255,np.uint8)]),Image.open(HERE.parents[3]/'game/art/intro/cut2/img/room.png')],'/tmp/z/room.png',2)
+    l=door_leaf();write((quant(l,24)*255+.5).astype(np.uint8),'cut2/img/leaf.png');show([np.dstack([im,np.full(im.shape[:2],255,np.uint8)]),Image.open(HERE.parents[1]/'intro-cutscene/cut2/proj/img/room.png')],'/tmp/z/room.png',2)
