@@ -9,23 +9,29 @@ def closed(p,n=12):
         a,b,c,d=p[(i-1)%m],p[i],p[(i+1)%m],p[(i+2)%m];t=np.linspace(0,1,n,endpoint=False)[:,None];o.append(.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t**3))
     return np.concatenate(o)
 class Cel:
-    def __init__(s,w,h):s.w,s.h=w,h;s.g=G(w,h);s.I=np.zeros((h*S,w*S),np.int16);s.P=[None];s.L=[];s.T=[]
+    def __init__(s,w,h,pad=40):
+        """pad=화면 밖 여백. 화면 밖으로 이어지는 소매나 바지가 가장자리에서 어두워지지 않는다"""
+        s.w,s.h,s.p=w,h,pad;s.g=G(w+2*pad,h+2*pad);s.I=np.zeros(((h+2*pad)*S,(w+2*pad)*S),np.int16);s.P=[None];s.L=[];s.T=[]
+    def _in(s,a):return a[S//2::S,S//2::S][s.p:s.p+s.h,s.p:s.p+s.w]
     def _tag(s,Z0,id_):m=s.g.Z!=Z0;s.I[m]=id_
     def new(s,cols,th=(.34,.93)):s.P.append((np.stack([hx(c) for c in cols]),th));return len(s.P)-1
     def shape(s,id_,pts,z,puff=14.,round_=.9,bump=None,cut=None,smooth=True,deep=.45,blur=2.2):
         """외곽선 모양 하나"""
-        g=s.g;Z0=g.Z.copy();q=closed(pts) if smooth else np.array(pts,float);r=g.poly(q);m=r.m.copy()
+        g=s.g;Z0=g.Z.copy();q=(closed(pts) if smooth else np.array(pts,float))+s.p;r=g.poly(q);m=r.m.copy()
         if min(m.shape)<2:return
-        if cut is not None:m&=cut(r.X,r.Y)
+        if cut is not None:m&=cut(r.X-s.p,r.Y-s.p)
         d=cv2.distanceTransform(np.pad(m.astype(np.uint8),2),cv2.DIST_L2,5)[2:-2,2:-2]/S;t=np.clip(d/puff,0,1);h=puff*np.sqrt(np.clip(1-(1-t)**2,0,1));h=cv2.GaussianBlur(h.astype(np.float32),(0,0),S*blur)
-        if bump is not None:h=h+bump(r.X,r.Y,d)
+        if bump is not None:h=h+bump(r.X-s.p,r.Y-s.p,d)
         gy,gx=np.gradient(h.astype(np.float32));k=round_*S;g.put(r.sub(m),'808080',(-gx*k,-gy*k,np.ones(h.shape,np.float32)),z+h*deep,1.);s._tag(Z0,id_)
     def limb(s,id_,p,z,round_=1.,deep=.45,cut=None,bump=None):
         """마디 없이 매끈하게 휘는 막대. p=[(x,y,굵기,앞뒤)…]"""
+        o=s.p;p=[(q[0]+o,q[1]+o)+tuple(q[2:]) for q in p];cut0,bump0=cut,bump
+        if cut0:cut=lambda X,Y:cut0(X-o,Y-o)
+        if bump0:bump=lambda X,Y,D:bump0(X-o,Y-o,D)
         Z0=s.g.Z.copy();body(s.g,chain(p,14) if len(p)>2 else [tuple(p[0])+(0,)*(4-len(p[0]))+tuple(p[1])+(0,)*(4-len(p[1]))],z,'808080',1.5,bump,flat=round_,deep=deep,soft=1.2,cut=cut);s._tag(Z0,id_)
     def line(s,pts,col,w=1,n=10,over=None):
-        """안쪽 선(손가락 사이, 주름). 점들을 매끈하게 잇는다"""
-        s.L.append((np.array(spline(np.array(pts,float),n)) if len(pts)>2 else np.array(pts,float),col,w))
+        """안쪽 선(손가락 사이, 주름). 점들을 매끈하게 잇는다. over=이 재질 위에만 긋는다"""
+        s.L.append((np.array(spline(np.array(pts,float),n)) if len(pts)>2 else np.array(pts,float),col,w,over))
     def tint(s,fn):s.T.append(fn)
     def fold(s,id_,pts,w,line=.72,lite=True):
         """옷 주름 한 줄: 휘는 선 아래로 초승달 모양 그늘이 지고, 선 위쪽에는 얇게 빛이 든다. w=그늘 폭(음수면 반대쪽)"""
@@ -37,7 +43,7 @@ class Cel:
         s.T.append(f)
     def done(s,light=(-.42,-.62,.66),cast=16,dith=.10,sh=.55):
         g=s.g;L=np.array(light,float);L/=np.linalg.norm(L);l2=math.hypot(L[0],L[1]);vis=_shadow(g.Z,L[0]/l2,L[1]/l2,L[2]/l2*2/S,int(cast*S/2),2.,18.,1.2) if cast else np.ones(g.Z.shape,np.float32)
-        c=S//2;nl=(g.N@L.astype(np.float32));nl=cv2.blur(nl,(S,S))[c::S,c::S];v=cv2.blur(vis,(S,S))[c::S,c::S];I=s.I[c::S,c::S];Z=g.Z[c::S,c::S];h,w=I.shape;b=np.tile(B4,(h//4+1,w//4+1))[:h,:w];t=nl+b*dith;t=np.where(v<.5,np.minimum(t,-1),t);im=np.zeros((h,w,3),np.float32)
+        nl=s._in(cv2.blur(g.N@L.astype(np.float32),(S,S)));v=s._in(cv2.blur(vis,(S,S)));I=s._in(s.I);Z=s._in(g.Z);h,w=I.shape;b=np.tile(B4,(h//4+1,w//4+1))[:h,:w];t=nl+b*dith;t=np.where(v<.5,np.minimum(t,-1),t);im=np.zeros((h,w,3),np.float32)
         for i in range(1,len(s.P)):
             m=I==i;P,th=s.P[i];im=np.where(m[...,None],np.where((t<th[0])[...,None],P[2],np.where((t>th[1])[...,None],P[1],P[0])),im)
         a=I>0
@@ -46,8 +52,8 @@ class Cel:
         for dy,dx in ((0,1),(0,-1),(1,0),(-1,0)):
             n=PI[1+dy:h+1+dy,1+dx:w+1+dx];nz=PZ[1+dy:h+1+dy,1+dx:w+1+dx];e=a&(n!=I)&((n==0)|(nz>Z));ln|=e;lc=np.where(e,np.where(n==0,I,I),lc)
         for i in range(1,len(s.P)):im[ln&(I==i)]=s.P[i][0][3]
-        for p,col,wd in s.L:
-            q=np.zeros((h,w),np.uint8);cv2.polylines(q,[np.floor(p).astype(np.int32).reshape(-1,1,2)],False,1,wd);im[(q>0)&a]=hx(col)
+        for p,col,wd,ov in s.L:
+            q=np.zeros((h,w),np.uint8);cv2.polylines(q,[np.floor(p).astype(np.int32).reshape(-1,1,2)],False,1,wd);im[(q>0)&(a if ov is None else I==ov)]=hx(col)
         return np.dstack([(np.clip(im,0,1)*255+.5).astype(np.uint8),(a*255).astype(np.uint8)])
 def folds3(L):
     """옷 주름 높이. (x0,y0,x1,y1,휨,폭,깊이)"""

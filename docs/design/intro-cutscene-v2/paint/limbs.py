@@ -42,15 +42,15 @@ def pen_hand():
     # 받치는 가운뎃손가락(그늘 속)
     dk=k.new(('d08a6e','dc9a7c','b06a54','5a2a24'));k.limb(dk,[(98,70,11),(76,68,10),(58,72,8.6)],-6)
     # 손등과 손바닥
-    k.shape(sk,[(104,150),(99,134),(92,118),(86,102),(84,84),(90,64),(100,48),(112,42),(125,46),(134,58),(140,74),(143,94),(145,116),(150,146),(127,154)],2,puff=26.,round_=.75)
+    k.shape(sk,[(104,150),(99,134),(92,118),(86,102),(84,84),(90,66),(100,53),(112,47),(125,50),(134,60),(140,74),(143,94),(145,116),(150,146),(127,154)],2,puff=26.,round_=.75)
     # 펜: 손가락 끝에서 엄지와 검지 사이 골로
     a=math.radians(-3.);D=np.array([math.cos(a),math.sin(a)]);px=lambda t:tuple(np.array([23.,64.])+D*t)
     cut=lambda t0,t1:(lambda X,Y:np.abs((X-23)*D[0]+(Y-64)*D[1]-(t0+t1)/2)<(t1-t0)/2+.5)
     for t0,t1,r0,r1,c in ((0,5,.8,1.8,('f4efe4','ffffff','c0bcb8','3a3a48')),(5,16,2.2,4.2,('b8bac6','e4e6ee','83869a','2c2e40')),(15,19,4.8,4.8,('e8c468','fff0b0','b08a3c','4a3414')),(18,116,4.8,5.0,('35506e','5a7ca0','22344c','0e1826')),(115,119,5.4,5.4,('e8c468','fff0b0','b08a3c','4a3414')),(118,127,4.7,3.4,('2a3e58','48648a','1a283c','0e1826'))):k.limb(k.new(c,(.30,.88)),[(*px(t0),r0),(*px(t1),r1)],14,cut=cut(t0,t1))
     # 검지: 위에서 펜을 누른다. 엄지: 아래에서 받친다
-    k.limb(sk,[(112,62,14.5,-8),(97,45,13.4,2),(79,37,11.6,10),(60,42,10.,14),(46,56,7.8,15)],8,round_=.95)
+    k.limb(sk,[(113,66,14.5,-8),(97,51,13.2,2),(79,43.5,11.4,10),(60,46.5,9.8,14),(46,57,7.8,15)],8,round_=.95)
     k.limb(sk,[(104,122,17,-10),(88,106,14.6,0),(70,92,11.8,9),(56,82,10.,14),(48,72,7.8,15)],8,round_=.95)
-    k.line([(56,72),(66,78),(78,84),(88,86)],o);k.line([(84,49),(90,54),(94,61)],o)
+    k.line([(56,72),(66,78),(78,84),(88,86)],o,over=sk);k.line([(86,54),(93,58),(98,66)],o,over=sk)
     for x,y,a_,rx,ry in ((45.6,56,2.25,4.8,3.6),(49.6,74.6,math.pi*1.27,5.4,4.2)):
         def nail(im,I,nl,x=x,y=y,a_=a_,rx=rx,ry=ry):h,w=I.shape;Y,X=np.mgrid[0:h,0:w];ca,sa=math.cos(a_),math.sin(a_);u=((X+.5-x)*ca+(Y+.5-y)*sa)/rx;v=(-(X+.5-x)*sa+(Y+.5-y)*ca)/ry;q=np.abs(u)**2.5+np.abs(v)**2.5;im[(q<1.3)&(I==sk)]=hx('d9907a');im[(q<.78)&(I==sk)]=hx('ffd6ca');return im
         k.tint(nail)
@@ -104,7 +104,7 @@ def two_legs():
 AX=(((149,452),(136,486),(114,528),(88,586),(48,690)),((216,466),(229,500),(251,542),(277,600),(317,704)))
 def heights(k,a,w=360,h=640):
     """다리 높이 지도: 밑창 0 → 부츠 목 .16 → 무릎 위 1"""
-    I=k.I[S//2::S,S//2::S];Y,X=np.mgrid[0:h,0:w].astype(np.float32);X+=.5;Y+=.5;H=np.ones((h,w),np.float32);ds=cv2.distanceTransform(np.pad((a>0).astype(np.uint8),1),cv2.DIST_L2,5)[1:-1,1:-1]
+    I=k._in(k.I);Y,X=np.mgrid[0:h,0:w].astype(np.float32);X+=.5;Y+=.5;H=np.ones((h,w),np.float32);ds=cv2.distanceTransform(np.pad((a>0).astype(np.uint8),1),cv2.DIST_L2,5)[1:-1,1:-1]
     for P,(i0,_,i1),tr,ax in zip(k.F,k.B,k.TR,AX):
         u,v=P.uv(X,Y);m=(I>=i0)&(I<i1);H=np.where(m,np.where(u>14,(.025+.075*np.clip(1-(u-14+.02*v*v)/90,0,1))*np.clip(ds/3.5,.3,1),.100+.055*np.clip((14-u+.018*v*v)/56,0,1)),H);m=I==tr;p=np.array(spline(np.array(ax,float),12));l=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];D=np.full((h,w),1e9,np.float32);Q=np.zeros((h,w),np.float32)
         for (x0,y0),(x1,y1),l0 in zip(p[:-1],p[1:],l):
