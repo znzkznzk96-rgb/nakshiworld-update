@@ -140,7 +140,7 @@ def corridor(opn=False,ang=.55,S=S):
     img=np.zeros(T.shape+(3,),np.float32)
     for i,r in enumerate((WALL,CARP,CEIL,TRIM,DOOR,MET)):o=RP==i;img[o]=tone(r,t[o])
     if opn:
-        o=M==10;dz=(Z-DOORS[0][1])/1.0;fy=(V+.93)/2.95;wv=.5+.5*np.sin(Z*26+V*5+3*fbm(Z,V,.3,.3,61,2));img[o]=mixc('02070d','0b3a4a',np.clip(.18+.55*np.exp(-((dz-.62)/.30)**2)*np.exp(-((fy-.62)/.34)**2)+.18*wv*sm(.35,1,fy),0,1))[o]
+        o=M==10;dz=(Z-DOORS[0][1])/1.0;fy=(V+.93)/2.95;wv=.5+.5*np.sin(Z*26+V*5+3*fbm(Z,V,.3,.3,61,2));img[o]=mixc('02070d','0b3a4a',np.clip(.18+.55*np.exp(-((dz-.62)/.30)**2)*np.exp(-((fy-.62)/.34)**2)+.18*wv*sm(.35,1,fy),0,1))[o];gd=o&(Z<2.42)&((np.abs(((Z*3.1+.3)%1)-.5)>.475)|(np.abs(((V*2.4)%1)-.5)>.475));img[gd]*=.62
     img[M==8]=0;gl=ramp('6d6a3c a9a85c dcdf8d f4f6be fdfde6 ffffff');img[lampm]=tone(gl,add[lampm])
     # 등 둘레에 번지는 빛(천장)
     halo=np.zeros_like(T)
@@ -149,7 +149,7 @@ def corridor(opn=False,ang=.55,S=S):
     img*=(1-.0*far)[...,None]
     # 문 열린 틈으로 바닥·문틀에 새어 나온 푸른빛
     if opn:
-        gb_=np.exp(-((X+1.0)/.42)**2)*np.exp(-((Z-1.98)/.42)**2)*(M==2)+.7*(M==7)+.55*(M==6)*(Z>1.4)*(Z<2.6)*(X<0)*np.exp(-np.clip(V+.9,0,9)*0);img=img*(1-.35*gb_[...,None])+C('1f8f9c')*(gb_*.34)[...,None]
+        gb_=np.exp(-((X+1.0)/.42)**2)*np.exp(-((Z-1.98)/.42)**2)*(M==2)+.7*(M==7)+.55*(M==6)*(Z>1.4)*(Z<2.6)*(X<0)*np.exp(-np.clip(V+.9,0,9)*0);gb_=gb_*min(1,.25+ang/.6);gb_=np.where(M==2,np.floor(gb_*5+bt)/5,gb_);img=img*(1-.35*gb_[...,None])+C('1f8f9c')*(gb_*.34)[...,None]
     ln=np.zeros((9,H,W),np.float32)
     pf=np.zeros((9,)+T.shape,np.float32)
     for i in range(9):pf[i]=np.where(lampm,(pan==i)*1.,frac[i]);ln[i]=down(pf[i])
@@ -162,6 +162,10 @@ def corridor(opn=False,ang=.55,S=S):
 def finish(d_,k=96,pal=None):return quant(np.clip(d_+B16[:H,:W,None]*.020,0,1),k,pal)
 def write_lit(ln,f):
     for a in range(3):q=np.moveaxis(ln[a*3:a*3+3],0,-1);write((np.round(q*63)/63*255).astype(np.uint8),f%'abc'[a])
+ANG=(.07,.15,.23,.32,.44,.56)       # 문이 열리는 각도
+BOX=(44,150,176,580)
 if __name__=='__main__':
-    import time;t0=time.time();d_,ln,mat,dep=corridor();q=finish(d_);im=(q*255+.5).astype(np.uint8);write(im,'cut1/img/corridor.png');write_lit(ln,'cut1/img/lit_%s.png');print('%.1f'%(time.time()-t0))
-    show([np.dstack([im,np.full(im.shape[:2],255,np.uint8)]),Image.open(HERE.parents[3]/'game/art/intro/cut1/img/corridor.png')],'/tmp/z/cor.png',2)
+    import time;t0=time.time();d_,ln,mat,dep=corridor();Q=[corridor(True,a)[0] for a in ANG];x0,y0,x1,y1=BOX;pal=palette(np.concatenate([d_,Q[-1]],1),112);f=lambda c:(finish(c,pal=pal)*255+.5).astype(np.uint8)
+    im=f(d_);write(im,'cut1/img/corridor.png');write(im,'cut2/img/corridor.png');write_lit(ln,'cut1/img/lit_%s.png');ds=[f(q)[y0:y1,x0:x1] for q in Q]
+    for i,q in enumerate(ds):write(q,'cut2/img/door_%d.png'%i)
+    print('%.1f'%(time.time()-t0));al=lambda q:np.dstack([q,np.full(q.shape[:2],255,np.uint8)]);show([al(q) for q in ds[::2]]+[al(ds[-1])],'/tmp/z/door.png',2)
