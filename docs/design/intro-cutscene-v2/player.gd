@@ -16,6 +16,7 @@ var input: Control
 var font: FontFile
 var skip_rect := Rect2()
 var snd: AudioStreamPlayer
+var run := -1.0      # 지금 컷이 시작된 뒤 흐른 시간(2컷은 t가 잠깐 멈추므로 따로 잰다). 음수면 아직 소리를 안 틀었다
 
 func _ready() -> void:
 	layer = 120; process_priority = 1      # 컷이 한 걸음 나아간 뒤에 소리를 맞춘다
@@ -50,21 +51,24 @@ func _fit() -> void:
 func _next(skip := false) -> void:
 	if is_instance_valid(cut): cut.queue_free()
 	if skip and is_instance_valid(snd):      # 건너뛰면 소리도 바로 잦아든다. 그냥 넘어갈 때는 울림이 다음 컷까지 남는다
-		var tw := create_tween(); tw.tween_property(snd, "volume_db", -60.0, 0.15); tw.tween_callback(snd.queue_free)
-	snd = null
+		snd.reparent(get_tree().root); var tw := snd.create_tween(); tw.tween_property(snd, "volume_db", -60.0, 0.15); tw.tween_callback(snd.queue_free)
+	run = -1.0
 	idx += 1
 	if idx >= CUTS.size():
-		finished.emit(); queue_free(); return
+		set_process(false); finished.emit(); queue_free(); return
 	cut = Node2D.new(); cut.set_script(load(CUTS[idx])); holder.add_child(cut)
 
 func _skip_visible() -> bool:
 	if not is_instance_valid(cut): return false
 	return idx < CUTS.size() - 1 or float(cut.get("t")) < SKIP_HIDE_LAST
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	_fit()
-	if snd == null and is_instance_valid(cut) and cut.t > 0.0:      # 컷이 실제로 움직이기 시작한 때부터 그 시각에 맞춰 튼다
-		snd = AudioStreamPlayer.new(); snd.stream = load(SND % (idx + 1)); add_child(snd); snd.finished.connect(snd.queue_free); snd.play(cut.t)
+	if run >= 0.0:
+		run += dt
+		if is_instance_valid(snd) and snd.playing and absf(snd.get_playback_position() - run) > 0.2: snd.seek(run)      # 앱을 내렸다 올려 어긋나면 그림에 다시 맞춘다
+	elif is_instance_valid(cut) and cut.t > 0.0:      # 컷이 실제로 움직이기 시작한 때부터 그 시각에 맞춰 튼다
+		run = cut.t; snd = AudioStreamPlayer.new(); snd.stream = load(SND % (idx + 1)); add_child(snd); snd.finished.connect(snd.queue_free); snd.play(run)
 	if is_instance_valid(cut) and cut.get("done"): _next()
 	input.queue_redraw()
 

@@ -52,7 +52,7 @@ def cut2(m, hits, zap):
     bow(m, 'vn', [Fs5, G5], 1.15, 3.2, [(1.15, -9), (1.5, -20), (2.6, -22), (3.2, -40)], TREM, db=-4); bow(m, 'va', [C5, Cs5], 1.15, 3.2, [(1.15, -10), (1.5, -21), (3.2, -40)], TREM, db=-5); drum(m, 1.15, .45, -6, hall=-5)
     # 캄캄한 타일 방, "?"
     bow(m, 'cb', B1, 3.45, 5.70, [(3.45, -26), (4.2, -14), (5.7, -18)], db=-2, rel=.05, void=-5)
-    q = [(4.00, B4, .2, .50), (4.17, F5, .9, .58)]; lines(m, 46, q, 6, .1, hall=-5, tile=-7); lines(m, 11, q, 0, -.1, post=lambda x: lp(x, 3200), hall=-5, tile=-7); lines(m, 45, [(4.00, B2, .3, .5), (4.17, F4 - 12, .3, .55)], 3, .35, bank=40, tile=-6)
+    q = [(4.00, B4, .2, .50), (4.17, F5, .9, .58)]; lines(m, 46, q, -2, .1, hall=-5, tile=-7); lines(m, 11, q, -6, -.1, post=lambda x: lp(x, 3200), hall=-5, tile=-7); lines(m, 45, [(4.00, B2, .3, .5), (4.17, F4 - 12, .3, .55)], 3, .35, bank=40, tile=-6)
     # 쾅
     drum(m, 5.78, 1., 2, hall=-4, void=-6); lines(m, 0, [(5.78, [23, 24, 30], 3., .95)], -3, 0, tile=-4, void=-6)
     # 시계: 째깍마다 깊은 북
@@ -60,7 +60,7 @@ def cut2(m, hits, zap):
     for t in (7.70 + a, 8.15 + a): drum(m, t, .32, -5, hall=-3, void=-8)
     # 바늘이 미쳐 돈다: 끌어올리는 떨림
     s, e = 8.45 + a, 10.0 + a; up = [(s + (e - s) * k / 24, 14 * (k / 24) ** 1.8) for k in range(25)]
-    for sec, p in (('vn', [B4, C5]), ('v2', [F5, Fs5]), ('va', [Fs4, G4])): bow(m, sec, p, s, e, [(s, -32), (s + .8, -17), (e, -4)], TREM, db=-3, rel=.02, bend=up)
+    for sec, p in (('vn', [B4, C5]), ('v2', [F5, Fs5]), ('va', [Fs4, G4])): bow(m, sec, p, s, e, [(s, -32), (s + .8, -17), (e, -4)], TREM, db=-10, rel=.02, bend=up)
     roll(m, Fs2, s + .4, e, .12, .75, -2); drum(m, e, .8, 0, hall=-4, void=-5); lines(m, 0, [(e, [23, 29], 2., .7)], -6, 0, void=-4)
     bow(m, 'cb', [B1, C2], e + .1, 11.6, [(e + .1, -28), (11.6, -12)], TREM, db=-2)
     # 물이 찬다: 여섯 걸음에 1초씩 조여 온다
@@ -70,7 +70,7 @@ def cut2(m, hits, zap):
         bk, pan = SEC[sec]; x = play(FAST, [(max(0, h(n[0], .004) - 11.4), n[1] + up8, n[2], min(1, n[3])) for n in lo], 4.6, bank=bk); m.add('mus', shape(x, (0, .5), (1., .8), (3.72, 1.25), (3.73, 0.)), 11.4, 1 + d, pan * .8, .7, hall=-8)
     x = play(45, [(max(0, h(n[0], .004) - 11.4), n[1] + 24, .1, min(1, n[3])) for n in lo], 4.6, bank=40); m.add('mus', shape(x, (0, .7), (3.72, 1.2), (3.73, 0.)), 11.4, 3, .3, hall=-8)
     for sec, L in (('vn', [(-6, 0, B4), (0, 4, C5), (4, 8, E5), (8, 12, G5), (12, 16, [As5, E6])]), ('va', [(-6, 0, Fs4), (0, 4, G4), (4, 8, B4), (8, 12, Cs5), (12, 16, E5)])):
-        for a0, b0, p in L: q = lambda k: -26 + 24 * ((k + 6) / 22) ** 1.2; bow(m, sec, p, g(a0), g(b0), [(g(a0), q(a0) - 3), (g(b0), q(b0))], TREM, db=-2, rel=.02 if b0 == 16 else .12)
+        for a0, b0, p in L: q = lambda k: -26 + 24 * ((k + 6) / 22) ** 1.2; bow(m, sec, p, g(a0), g(b0), [(g(a0), q(a0) - 3), (g(b0), q(b0))], TREM, db=-6, rel=.02 if b0 == 16 else .12)
     for t, w in hits: drum(m, t, .55 + .45 * w, -3 + 3 * w, hall=-5)
     roll(m, Fs2, 14.0, zap - .02, .15, .95, -1)
 
