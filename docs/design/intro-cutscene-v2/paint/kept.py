@@ -39,7 +39,25 @@ def arm():
     d=np.hypot(X-191.5,Y-161.5);t=al&(d<16)&(lum<90);c[t]=(75,163,165)                  # 시계판 글자
     bk=al&(c.max(2)<30);P4=np.array([[0,1,0],[1,1,1],[0,1,0]]);far=nd.distance_transform_edt(np.pad(al,2,mode='edge')|np.pad(np.zeros_like(al),2,constant_values=False))[2:-2,2:-2]
     al=al&~(bk&(far<=2.3)&~nd.binary_dilation(al&~bk,P4));l,n=nd.label(al);al=l==np.argmax(np.bincount(l.ravel())[1:])+1      # 두 도트짜리 바깥선을 한 도트로
-    n4=nd.convolve(al.astype(int),P4,mode='nearest')-1;al&=~(bk&(n4<=1));c[al&bk]=(24,14,15);return rgba(c,al)
+    n4=nd.convolve(al.astype(int),P4,mode='nearest')-1;al&=~(bk&(n4<=1));c[al&bk]=(24,14,15);return rgba(*watch(c,al))
+def watch(c,al):
+    """시계 몸통을 반듯한 원으로 새로 그린다. 한가운데 (192,161). 바늘과 경고 화면은 게임(watch.gd)이 그린다"""
+    Y,X=np.mgrid[0:320,0:360];dx,dy=X+.5-192,Y+.5-161;d=np.hypot(dx,dy);A=np.array([.932,.362]);u=dx*A[0]+dy*A[1];v=-dx*A[1]+dy*A[0];K=(24,14,15);P4=np.array([[0,1,0],[1,1,1],[0,1,0]])>0
+    # 옛 시계를 지우고 손목을 메운다
+    teal=al&(c[...,1]>c[...,0]+25);lf=X+.5<236.6-(Y-145.3)*.33;near=(d<np.where(v>0,64,48))&lf&(np.abs(u)<np.where(v>30,24,40));old=near&((c.max(2)<60)|nd.binary_dilation(teal,np.ones((3,3)),2)|((c.max(2)<200)&(d<37)));old|=teal
+    xs=X+.5;yt=np.interp(xs,[150,176,185,220,234],[116,124,127,138.6,143]);yb=np.interp(xs,[134,147,167,196,206,219],[205,199.7,200.7,210.5,213.6,218.6]);arm_=(Y+.5>yt)&(Y+.5<yb)
+    al=np.where(old|(near&(X>163)&~arm_),arm_,al);sk=old&arm_;c[sk]=(232,173,142);c[sk&((Y>yb-15)|((d<37.5)&(dx+dy>8)))]=(193,130,105);c[al&near&(X>163)&(np.abs(Y+.5-yt)<1.)]=K;c[al&(np.abs(u)<44)&(v>20)&(X>148)&(X<200)&(np.abs(Y+.5-yb)<1.)]=K
+    dk=al&(c.max(2)<60);one=dk&(nd.convolve(dk.astype(int),np.ones((3,3),int))<=1)&(d<70)&lf;c[one]=(193,130,105)
+    # 줄
+    st=(np.abs(u)<16.5)&(Y+.5>yt-2.6)&(Y+.5<yb+2.6)&(d>28);al|=st;t=np.where(u<-9,(75,163,165)[0],0);q=np.zeros(c.shape,int);q[:]=(43,123,129);q[(u<-10.5)]=(66,150,154);q[(u>9.5)]=(31,94,101);q[(np.abs(np.abs(u)-12)<.55)]=(24,74,82);q[(v>0)&(np.abs(v-39)<.6)&(np.abs(u)<8)]=(24,74,82);q[st&~nd.binary_erosion(st|(d<=33),P4)]=K;c[st]=q[st]
+    # 용두
+    cr=(u>31)&(u<37.2)&(np.abs(v)<4.2);al|=cr;q[:]=(75,163,165);q[(np.floor(v)%2)==0]=(43,123,129);q[(u>36)|(np.abs(v)>3.2)]=K;c[cr]=q[cr]
+    # 테와 시계판
+    m=d<=33.3;al|=m;l=(-dx*.6-dy*.8)/np.maximum(d,1);b=np.tile(B4,(80,90))*.16;q[:]=(75,163,165);q[l+b>.52]=(124,208,204);q[l+b<-.42]=(43,123,129);q[(d>31.2)&(l+b>.30)]=(196,242,236);q[(d>31.2)&(l+b<-.5)]=(31,94,101);q[d>32.2]=K
+    an=np.arctan2(dy,dx)/(math.pi/6);na=np.abs(an-np.round(an))*(math.pi/6)*d;q[(na<.62)&(d>27.6)&(d<30.2)]=(24,74,82);q[(d<26.4)]=(31,94,101);q[d<=25.6]=K;f=d<=24.6;q[f]=(208,238,224);q[f&(np.hypot(dx+1.6,dy+2.6)>22.6)&(dx+dy*1.3<6)]=(160,206,196)
+    g=(dx+dy)*.7071;q[f&(d<23)&(((g>-11.5)&(g<-6.5))|((g>-4.5)&(g<-3.)))]=(232,250,240)
+    q[f&(na<.62)&(d>20.6)&(d<23.2)]=(70,104,108);am=np.arctan2(dy,dx)/(math.pi/2);nm=np.abs(am-np.round(am))*(math.pi/2)*d;q[f&(nm<1.05)&(d>18.4)&(d<23.2)]=(28,44,56);c[m]=q[m]
+    l_,n=nd.label(al);al=l_==np.argmax(np.bincount(l_.ravel())[1:])+1;return c,al
 # ── 수첩 화면의 손과 몸 ──
 SK=dict(l=(244,196,166),b=(232,173,142),s=(193,130,105),d=(132,84,72),k=(28,16,18));SL=dict(b=(78,60,61),m=(63,47,48),s=(49,34,34),d=(34,22,23),k=(18,11,13))
 CU=dict(b=(52,41,46),s=(36,27,32),k=(18,11,13));VE=dict(b=(208,146,46),m=(178,120,38),s=(140,90,32),d=(82,50,26),k=(30,17,18));PA=dict(b=(66,49,47),s=(47,33,33),k=(18,11,13));PN=dict(l=(196,202,214),b=(74,92,124),m=(52,66,96),s=(34,44,66),k=(14,14,24))

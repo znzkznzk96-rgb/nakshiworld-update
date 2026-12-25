@@ -15,7 +15,8 @@ const CAT_IN := 10.0
 const CAT_STOP := 11.55
 const DROP := 11.65
 const END := 13.2
-const DIAL := Vector2(191, 162)
+const DIAL := Vector2(192, 161)
+const Watch := preload("res://art/intro2/watch.gd")
 const ARM_POS := Vector2(0, 190)
 const BLINK := [[0.0, 0.0], [0.3, 0.0], [0.75, 0.5], [1.0, 0.5], [1.15, 0.0], [1.4, 0.0], [1.9, 0.9], [2.1, 0.9], [2.25, 0.15], [2.45, 0.15], [2.9, 2.4]]
 var t := 0.0
@@ -39,6 +40,7 @@ var halos := []
 var wat3: Sprite2D
 var front: Sprite2D
 var armg: Node2D
+var arm_m: ShaderMaterial
 var hands: Node2D
 var s3: Node2D
 var res: Sprite2D
@@ -86,7 +88,7 @@ func _ready() -> void:
 	for q in [["tint", Vector3(0.80, 0.80, 0.96)], ["wet_mul", Vector3(0.66, 0.78, 0.98)], ["wet_add", Vector3(0.02, 0.05, 0.14)]]: (legs.material as ShaderMaterial).set_shader_parameter(q[0], q[1])
 	passing = _spr(g1, "res://art/intro2/cut4/img/passing.png", "", Vector2.ZERO)
 	armg = Node2D.new(); armg.visible = false; stage.add_child(armg)
-	var arm := Sprite2D.new(); arm.texture = load("res://art/intro2/cut2/img/arm.png"); arm.centered = false; arm.position = ARM_POS; arm.modulate = Color(0.74, 0.80, 1.0)
+	var arm := Sprite2D.new(); arm.texture = load("res://art/intro2/cut2/img/arm.png"); arm.centered = false; arm.position = ARM_POS; arm_m = ShaderMaterial.new(); arm_m.shader = load("res://art/intro2/cut4/arm.gdshader"); arm_m.set_shader_parameter("tint", Vector3(0.74, 0.80, 1.0)); arm.material = arm_m
 	ash = Sprite2D.new(); ash.texture = arm.texture; ash.centered = false; ash.position = ARM_POS + Vector2(14, 30); ash.modulate = Color(0.0, 0.02, 0.08, 0.42); armg.add_child(ash); armg.add_child(arm)
 	hands = Node2D.new(); hands.position = ARM_POS; hands.draw.connect(_draw_dial); armg.add_child(hands)
 	# 물가에 앉은 연구원
@@ -182,8 +184,8 @@ func _scene(delta: float) -> void:
 	var kt := smoothstep(0.0, 1.0, clampf((t - T_TILT) / 1.25, 0, 1))
 	g1.position = Vector2(0, -roundf(TILT * kt))
 	# 팔이 쑥 들어옴
-	var ka := clampf((t - T_ARM) / 0.5, 0, 1)
-	armg.position = Vector2(roundf(330.0 * pow(1.0 - ka, 3.0)), 0)
+	var ka := clampf((t - T_ARM) / 0.6, 0, 1)
+	armg.position = Watch.rise(ka) + Vector2(0, roundf(sin((t - T_ARM) * 2.6) * 1.2) if ka >= 1.0 else 0.0)
 	ash.visible = ka > 0.0
 	# 3샷: 연구원 숨쉬기, 고양이
 	bga.visible = t < T4 or t >= T5; bgb.visible = t >= T4 and t < T5
@@ -262,17 +264,10 @@ func _draw_fx() -> void:
 			fx.draw_rect(Rect2(floorf(x), floorf(y0 + ph * ph * 60.0), 1, 2), Color(0.7, 0.9, 1.0, 1.0 - ph))
 
 func _draw_dial() -> void:
-	if t < T_TXT: return
-	var c := DIAL
-	var dark := Color(0.05, 0.06, 0.07)
-	for y in range(-20, 21):
-		var hw := int(sqrt(maxf(0.0, 400.0 - y * y)))
-		hands.draw_rect(Rect2(c.x - hw, c.y + y, hw * 2, 1), dark)
-	var blink_on := fmod(t - T_TXT, 0.7) < 0.5 or t - T_TXT < 0.2
-	if blink_on:
-		var col := Color(1.0, 0.55, 0.2)
-		hands.draw_string(font, Vector2(c.x - 16, c.y - 4), "위치", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
-		hands.draw_string(font, Vector2(c.x - 16, c.y + 13), "불명", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
+	var g := 0.0
+	if t >= T_TXT: g = Watch.alert(hands, DIAL, font, t - T_TXT)
+	else: Watch.analog(hands, DIAL, 304.0, 47.0, 212.0 + (6.0 if fmod(t, 0.24) < 0.08 else 0.0))      # 멈춘 시계: 초침만 제자리에서 움찔거린다
+	arm_m.set_shader_parameter("glow", g)
 
 ## 굴뚝 연기와 반딧불이
 func _draw_sky() -> void:

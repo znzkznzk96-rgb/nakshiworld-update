@@ -66,7 +66,10 @@ var dust_a := 0.0
 
 const EXCL := ["11", "11", "11", "11", "11", "11", "00", "11", "11"]
 const QUES := ["01110", "10001", "00001", "00010", "00100", "00000", "00100"]
-const DIAL := Vector2(191, 162)     # 팔 레이어 안에서의 시계판 중심
+const DIAL := Vector2(192, 161)     # 팔 레이어 안에서의 시계판 중심
+const Watch := preload("res://art/intro2/watch.gd")
+var dt_now := 0.0
+var sec_d := 0.0
 const ARM_POS := Vector2(0, 190)
 # 물이 처음 스며 나오는 줄눈 위치(seep 지도에서 뽑음): 기포가 먼저 뽀글 올라옴
 const SEEP := [Vector2(56, 70), Vector2(273, 208), Vector2(7, 355), Vector2(33, 33), Vector2(325, 356), Vector2(104, 109), Vector2(225, 605), Vector2(112, 152), Vector2(219, 370), Vector2(300, 109), Vector2(292, 441), Vector2(7, 70), Vector2(332, 205), Vector2(340, 245), Vector2(20, 383), Vector2(180, 486), Vector2(50, 109), Vector2(18, 109), Vector2(155, 385), Vector2(269, 134), Vector2(220, 322), Vector2(286, 386), Vector2(270, 417), Vector2(345, 484), Vector2(209, 196), Vector2(28, 318), Vector2(343, 418), Vector2(61, 11), Vector2(342, 286), Vector2(315, 49), Vector2(147, 355), Vector2(267, 245), Vector2(247, 196), Vector2(284, 70), Vector2(272, 165), Vector2(82, 151), Vector2(158, 114), Vector2(312, 246), Vector2(347, 321), Vector2(94, 69), Vector2(183, 356), Vector2(12, 7), Vector2(301, 196), Vector2(155, 326)]
@@ -154,6 +157,7 @@ func _light(dt: float) -> float:
 	return 1.0
 
 func _process(delta: float) -> void:
+	dt_now = delta
 	# 불이 다 켜진 타일 방을 잠깐 더 보여 준다
 	if t >= 6.84 and hold < 0.55: hold += delta
 	else: t += delta
@@ -335,10 +339,11 @@ const LINE_T := 12.6
 const ZAP_T := 14.55
 
 func _shot3() -> void:
-	var k := clampf((t - ARM_IN) / 0.5, 0, 1)
-	armg.position = Vector2(roundf(160.0 * pow(1.0 - k, 3.0)), 0)
-	if t >= SPIN_END: armg.position = Vector2(roundf(340.0 * pow(clampf((t - SPIN_END) / ARM_OUT, 0, 1), 3.0)), 0)   # 팔을 뒤로 쑥 뺌
+	# 팔을 오른쪽 아래에서 들어 올리고, 보는 동안 숨 쉬듯 한 칸씩 흔들리다가 다시 내린다
+	armg.position = Watch.rise(clampf((t - ARM_IN) / 0.6, 0, 1)) + Vector2(0, roundf(sin((t - ARM_IN) * 2.6) * 1.2) if t > ARM_IN + 0.6 else 0.0)
+	if t >= SPIN_END: armg.position = (Vector2(250, 340) * pow(clampf((t - SPIN_END) / ARM_OUT, 0, 1), 2.0)).round()
 	# 시계 바늘: 처음엔 TIK TIK, 점점 빨라지다 미친 듯이 돈다
+	sec_d = 0.0
 	if t < 7.7: sec_ang = 0.0
 	elif t < TICK_END:
 		var n := int((t - 7.7) / 0.45) + 1
@@ -348,9 +353,9 @@ func _shot3() -> void:
 	else:
 		var u := t - TICK_END
 		var v := 160.0 + u * u * 900.0
-		sec_ang += v / 30.0 + (rng.randf_range(-9.0, 9.0) if t > 9.2 else 0.0)
-		min_ang += v / 30.0 * 0.22
-		hr_ang += v / 30.0 * 0.02
+		sec_d = v * dt_now; sec_ang += sec_d + (rng.randf_range(-9.0, 9.0) if t > 9.2 else 0.0)
+		min_ang += sec_d * 0.22
+		hr_ang += sec_d * 0.02
 		var tk := int(sec_ang / 25.0)
 		if tk != last_tick and t < 9.9: last_tick = tk; _play("res://art/intro/cut2/snd/tik.ogg", -10.0, rng.randf_range(0.9, 1.3))
 	hands.queue_redraw()
@@ -410,16 +415,7 @@ func _line(canvas: CanvasItem, a: Vector2, b: Vector2, th: int, col: Color) -> v
 		if e2 <= dx: err += dx; y0 += sy
 
 func _draw_hands() -> void:
-	if t < ARM_IN + 0.35: return
-	var c := DIAL
-	var dark := Color(0.09, 0.08, 0.07)
-	var p_hr := c + Vector2(sin(deg_to_rad(hr_ang + 300.0)), -cos(deg_to_rad(hr_ang + 300.0))) * 11.0
-	var p_mn := c + Vector2(sin(deg_to_rad(min_ang + 40.0)), -cos(deg_to_rad(min_ang + 40.0))) * 16.0
-	var p_sc := c + Vector2(sin(deg_to_rad(sec_ang)), -cos(deg_to_rad(sec_ang))) * 19.0
-	_line(hands, c - Vector2(1, 1), p_hr - Vector2(1, 1), 2, dark)
-	_line(hands, c - Vector2(1, 1), p_mn - Vector2(1, 1), 2, dark)
-	_line(hands, c, p_sc, 1, Color(1.0, 0.8, 0.25))
-	hands.draw_rect(Rect2(c.x - 2, c.y - 2, 4, 4), dark)
+	Watch.analog(hands, DIAL, hr_ang + 300.0, min_ang + 40.0, sec_ang, sec_d * 0.22, sec_d)
 
 ## 다리가 수면을 뚫고 나온 자리에서 퍼지는 물결
 const AXIS := [[Vector2(112, 418), Vector2(100, 458), Vector2(78, 508), Vector2(52, 572), Vector2(14, 690)], [Vector2(246, 428), Vector2(258, 466), Vector2(279, 512), Vector2(306, 575), Vector2(342, 690)]]

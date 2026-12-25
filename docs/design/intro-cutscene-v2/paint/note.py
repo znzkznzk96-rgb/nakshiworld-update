@@ -25,10 +25,10 @@ def book(g):
     for r,x0,x1 in ((L,54,180),(Rr,180,306)):
         y=r.Y-top(r.X);g.tint(r.sub((((y-31)%12.)<1.)&(y>18)&(y<184)&(np.abs(r.X-sp)>7)),'7f97ae',.75);mx=(x0+16 if x0<100 else x0+22);g.tint(r.sub((np.abs(r.X-mx)<.5)&(y>6)&(y<186)),'c8705f',.7)
     # 왼쪽 장: 지난 조사 기록(글씨 흉내), 복도 약도, 문 그림
-    ink='2c3448';cv=lambda x:top(x)-top(112)
-    for i,(x,q,c,sz) in enumerate(((74,'조사 기록',ink,12),(74,'지하 복도',ink,10),(74,'· 형광등 정상',ink,10),(74,'· 벽지 얼룩 두 곳',ink,10),(74,'· 웅웅 소리 계속',ink,10),(74,'· 문은 전부 잠김',ink,10))):text(g,q,x,(top(112)+6 if i==0 else top(112)+9+12*i),c,.92,sz,cv)
-    stroke(g,[(74,top(74)+19.5),(124,top(124)+19.5)],1.1,'b8503f',0,.85)
-    text(g,'약도',74,top(112)+84,ink,.92,10,cv);text(g,'같은 곳',91,top(112)+108,'b8503f',.95,10,cv);text(g,'세 번째',91,top(112)+120,'b8503f',.95,10,cv);text(g,'다시 확인할 것',91,top(112)+141,ink,.92,10,cv)
+    ink='0e1220';cv=lambda x:top(x)-top(112)
+    for i,(x,q,c,sz) in enumerate(((74,'조사 기록',ink,12),(74,'지하 복도',ink,10),(74,'· 형광등 정상',ink,10),(74,'· 벽지 얼룩 두 곳',ink,10),(74,'· 웅웅 소리 계속',ink,10),(74,'· 문은 전부 잠김',ink,10))):text(g,q,x,(top(112)+6 if i==0 else top(112)+9+12*i),c,1.,sz,cv)
+    stroke(g,[(74,top(74)+19.5),(124,top(124)+19.5)],1.2,'d62a1c',0,1.)
+    text(g,'약도',74,top(112)+84,ink,1.,10,cv);text(g,'같은 곳',91,top(112)+108,'d62a1c',1.,10,cv);text(g,'세 번째',91,top(112)+120,'d62a1c',1.,10,cv);text(g,'다시 확인할 것',91,top(112)+141,ink,1.,10,cv)
     ox,oy=127,302     # 약도: 방과 복도
     for a in ([(0,0),(46,0)],[(46,0),(46,34)],[(46,34),(0,34)],[(0,34),(0,0)],[(16,0),(16,14)],[(16,20),(16,34)],[(16,20),(32,20)],[(32,20),(32,34)],[(30,0),(30,12)]):stroke(g,[(ox+x,oy+y) for x,y in a],1.1,ink,0,.9)
     stroke(g,[(ox+38,oy+27),(ox+38,oy+7),(ox+23,oy+7),(ox+23,oy+14),(ox+7,oy+14)],1.0,'c8503c',0,.9);rr=g.box(ox+4,oy+11,ox+11,oy+18);g.tint(rr.sub(np.hypot(rr.X-ox-7,rr.Y-oy-14)<2.),'c8503c',.95)
@@ -41,5 +41,8 @@ def note():
     g=GO(360,656,0,-16);floor_(g);A=out(shade(g,e,shadow_len=30,jitter=.03),None,90,Z=g.Z);b=GO(360,656,0,-16);book(b);B_=out(shade(b,e,shadow_len=30,jitter=.03),b.Z>-9e5,90,Z=b.Z);im=Image.fromarray(A);im.alpha_composite(Image.fromarray(low(body())))
     a=np.pad(B_[...,3]>0,((40,0),(20,0)))[:656,:360];b2=np.tile(B4,(170,100))[:656,:360]+.5;sh=np.zeros((656,360,4),np.uint8);s_=cv2.blur(np.roll(a,(-12,-8),(0,1)).astype(np.float32),(9,9));sh[...,3]=np.where(s_>b2*.96+.02,120,0);sh[...,:3]=(14,8,16);im.alpha_composite(Image.fromarray(sh));im.alpha_composite(Image.fromarray(B_));H=low(left_hand());H=np.concatenate([np.repeat(H[:,:1],3,1),H[:,:-3]],1);       # 책 가장자리에 손가락이 닿게 세 칸 오른쪽으로
     ha=H[...,3]>0;sh[...,3]=np.where(np.roll(ha,(4,4),(0,1))&~ha&(B_[...,3]>0),70,0);im.alpha_composite(Image.fromarray(sh));im.alpha_composite(Image.fromarray(H));return np.asarray(im),b
+def ink_():
+    """지금 쓰는 글씨: 손글씨 모양은 그대로, 두 번 그은 굵기로 까맣게"""
+    m=rd(GAME/'cut1/img/ink0.png')[...,3]>0;b=np.zeros((m.shape[0],m.shape[1]+2),bool);b[:,:-2]|=m;b[:,1:-1]|=m;return rgba(np.full(b.shape+(3,),(10,12,24)),b)
 if __name__=='__main__':
-    write(pen_hand(),'cut1/img/hand.png');im,g=note();write(im,'cut1/img/notebook_bg.png');h=Image.open(OUT/'cut1/img/hand.png');c=Image.fromarray(im).copy();c.alpha_composite(h,(200,316),(0,0,160,340));show([im,c],'/tmp/z/note.png',2)
+    write(ink_(),'cut1/img/ink0.png');write(pen_hand(),'cut1/img/hand.png');im,g=note();write(im,'cut1/img/notebook_bg.png');h=Image.open(OUT/'cut1/img/hand.png');c=Image.fromarray(im).copy();c.alpha_composite(h,(200,316),(0,0,160,340));show([im,c],'/tmp/z/note.png',2)
