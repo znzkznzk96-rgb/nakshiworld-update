@@ -38,6 +38,42 @@ func load_png_data(n: String) -> Texture2D:
 	assert(error==OK,"Approved PNG data: "+n)
 	return ImageTexture.create_from_image(image)
 
+## 낚시꾼·의자·고양이는 게임 캔버스가 아니라 따로 둔 묶음(actor)에 그린다. 묶음째 테두리를 둘러야 배경에 묻히지 않는다.
+## 그리는 함수들은 그대로 m.draw_*()를 부르고, 값은 원래 게임(host)에서 읽는다.
+class Pen:
+	var host
+	var rid: RID
+	func _get(key: StringName): return host.get(key)
+	func draw_set_transform(p: Vector2, r: float = 0.0, s: Vector2 = Vector2.ONE) -> void: RenderingServer.canvas_item_add_set_transform(rid, Transform2D(r, s, 0.0, p))
+	func draw_set_transform_matrix(x: Transform2D) -> void: RenderingServer.canvas_item_add_set_transform(rid, x)
+	func draw_texture(t: Texture2D, p: Vector2, c: Color = Color.WHITE) -> void: t.draw(rid, p, c)
+	func draw_texture_rect(t: Texture2D, r: Rect2, tile: bool, c: Color = Color.WHITE) -> void: t.draw_rect(rid, r, tile, c)
+	func draw_texture_rect_region(t: Texture2D, r: Rect2, from: Rect2, c: Color = Color.WHITE) -> void: t.draw_rect_region(rid, r, from, c)
+	func draw_rect(r: Rect2, c: Color) -> void: RenderingServer.canvas_item_add_rect(rid, r, c)
+	func draw_line(a: Vector2, b: Vector2, c: Color, w: float = -1.0, soft: bool = false) -> void: RenderingServer.canvas_item_add_line(rid, a, b, c, w, soft)
+	func draw_circle(p: Vector2, r: float, c: Color) -> void: RenderingServer.canvas_item_add_circle(rid, p, r, c)
+	func draw_polygon(p: PackedVector2Array, c: PackedColorArray, uv: PackedVector2Array = PackedVector2Array(), t: Texture2D = null) -> void: RenderingServer.canvas_item_add_polygon(rid, p, c, uv, t.get_rid() if t else RID())
+var pen: Pen
+var actor: CanvasGroup
+var air: Sprite2D
+# 뒤 배경을 살짝 물리는 공기 빛깔과 바깥 테두리 빛깔: 저수지·계곡·타일 바다·균열·심해 사무실·우주·백룸
+const AIR := [Color(.60,.80,.96,.46), Color(.80,.95,.93,.50), Color(.80,.96,.98,.46), Color(.80,.73,1,.46), Color(.12,.07,.04,.62), Color(.60,.70,1,.44), Color(.05,.07,.08,.55)]
+const RIM := [Color(.90,.97,1,.62), Color(.95,1,.96,.62), Color(1,1,.95,.62), Color(.97,.92,1,.62), Color(1,.90,.66,.42), Color(.90,.95,1,.62), Color(.92,.98,.90,.40)]
+func _stage(m) -> Pen:
+	pen.host=m
+	var k: int=6 if m.rooms.active else clampi(int(m.active_region),0,5);var dusk: Color=m.environment.scenery_tint() if k!=4 and k!=6 else Color.WHITE
+	air.position=Vector2(m.PX+3,m.SURF-34+m.oy);air.modulate=Color(AIR[k])*Color(dusk.r,dusk.g,dusk.b,1.0)
+	actor.material.set_shader_parameter("air",Color(RIM[k])*Color(dusk.r,dusk.g,dusk.b,1.0))
+	return pen
+## 매 그리기의 처음에 비운다. 낚시터가 아닌 화면에서는 빈 채로 남는다(hide/show로 바꾸면 엔진이 뒤늦게 다시 비워 버린다)
+func clear_stage(m) -> void:
+	if not is_instance_valid(actor):
+		air=Sprite2D.new();air.name="ActorAir";air.texture=load("res://art/ui/actor_air.png");air.z_index=-3;air.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;m.add_child(air)
+		actor=CanvasGroup.new();actor.name="Actor";actor.z_index=-1;actor.fit_margin=8.0;actor.clear_margin=8.0
+		actor.material=ShaderMaterial.new();actor.material.shader=load("res://addons/reservoir/actor_outline.gdshader")
+		var body:=Node2D.new();actor.add_child(body);m.add_child(actor);pen=Pen.new();pen.rid=body.get_canvas_item()
+	RenderingServer.canvas_item_clear(pen.rid);air.modulate.a=0.0
+
 func offset_xf(p: Vector2) -> Transform2D: return Transform2D(0,p)
 func scale_xy(x: float,y: float) -> Transform2D: return Transform2D(Vector2(x,0),Vector2(0,y),Vector2.ZERO)
 func sm(x: float) -> float:
@@ -166,8 +202,10 @@ func pet(m,k: String,kind: String,local: float,air: float) -> void:
 		var ff: int=frame if kind=="success" else int(m.clock*8.0)%9
 		m.draw_texture_rect_region(fx,Rect2(cx-fs*.5,y-(fs-h)*.5,fs,fs),Rect2(ff*fs,0,fs,fs),Color(1,1,1,1))
 
-func draw(m) -> Vector2:
+func draw(host) -> Vector2:
 	if textures.is_empty(): setup()
+	if not is_instance_valid(actor): clear_stage(host)
+	var m: Pen=_stage(host)
 	light_parts.clear()
 	tint=m.environment.actor_tint()
 	var phase: String=m.S.phase

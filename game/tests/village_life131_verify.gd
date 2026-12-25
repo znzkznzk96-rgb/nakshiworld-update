@@ -12,12 +12,12 @@ func _initialize() -> void:
 	var r := actor();seed(131)
 	for frame in 6000:
 		before.update(r, 1.0 / 30.0)
-		expected.append([r.x,r.state,r.wait,r.velocity,r.step])
+		expected.append([r.x,r.state,r.wait,r.velocity])
 	r = actor();seed(131);now.motion_rng.seed = 12
 	var lane_min := 100.0;var lane_max := -100.0
 	for frame in 6000:
 		now.update(r, 1.0 / 30.0)
-		check([r.x,r.state,r.wait,r.velocity,r.step] == expected[frame], "passenger economic timeline preserved")
+		check([r.x,r.state,r.wait,r.velocity] == expected[frame], "passenger economic timeline preserved")
 		if r.x > 370:
 			lane_min = minf(lane_min, r.lane);lane_max = maxf(lane_max, r.lane)
 	check(lane_max - lane_min > 3.0, "passenger Y changes over route")

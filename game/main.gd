@@ -1725,6 +1725,7 @@ func _draw() -> void :
 	aura = {}
 	aura_cue_context={}
 	fish_grade_aura.begin_frame()
+	angler_scene.clear_stage(self)
 	if is_instance_valid(title_screen.root): title_screen.root.visible = title_open or title_screen.leaving
 	if title_open or title_screen.leaving:
 		title_screen.draw_ui(self, h);_fx_draw(t);_draw_trans(h)
@@ -2345,7 +2346,7 @@ func _fish_quad(qd: Array, color: Color, tex: Texture2D) -> void :
 # Body is drawn last; no colored overlay obscures the fish.
 func _draw_pixel_halo(quads: Array, tex: Texture2D, grade: int, t: float) -> void:
 	if grade <= 0:return
-	fish_grade_aura.queue(self,quads,grade,t)
+	fish_grade_aura.queue(self,quads,tex,grade,t)
 
 func _draw_action_wake(c: Vector2, length: float, hw: float, face: float, beh: String, t: float) -> void:
 	var force: float = _water_force(beh)
