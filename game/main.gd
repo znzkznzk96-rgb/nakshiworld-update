@@ -8,6 +8,7 @@ const BOOK = preload("res://addons/reservoir/move_book.gd")
 const BOOK_KEYS: = BOOK.KEYS
 var book = BOOK.new()   # 몸짓 도감
 var moves = preload("res://addons/reservoir/moves.gd").new()   # 물고기 몸짓의 규칙(전조·동작·빈틈·기세·솜씨)
+var lantern = preload("res://addons/reservoir/lantern.gd").new()   # 저녁부터 비추는 안전모 랜턴 빛
 var motion = preload("res://addons/reservoir/fish_motion.gd").new()   # 겨루는 물고기의 탄력·잔상·물살
 var lesson_telegraph = preload("res://addons/reservoir/fight_telegraph.gd").new()
 var rhythm = preload("res://addons/reservoir/rhythm_moves.gd").new()
@@ -2135,7 +2136,7 @@ func _exit_tree() -> void :
 	environment.valley.dispose();environment.tile.dispose();environment.rift.dispose();environment.office.dispose()
 	environment.dispose()
 	audio_feedback.dispose()
-	title_screen.dispose()
+	title_screen.dispose();lantern.dispose()
 	if environment.layer:
 		environment.layer.environment = null
 		environment.layer.game = null

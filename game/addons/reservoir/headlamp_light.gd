@@ -18,12 +18,12 @@ func _ready()->void:
  shader_material.shader=load("res://addons/reservoir/headlamp_light.gdshader")
  overlay.material=shader_material;add_child(overlay);visible=false
 func _process(_dt:float)->void:
- if owner_game!=null and (not owner_game.night_play.active(owner_game) or owner_game.environment.night_strength()<=.00001 or not enabled):
-  visible=false;mask.render_target_update_mode=SubViewport.UPDATE_DISABLED
+ if owner_game!=null and (owner_game.lantern.strength(owner_game)<=.00001 or not enabled):
+  visible=false;mask.render_target_update_mode=SubViewport.UPDATE_DISABLED;owner_game.lantern.hide()
 func sync(m)->void:
  owner_game=m
- var night:float=m.environment.night_strength()
- visible=enabled and m.night_play.active(m) and night>.00001
+ var night:float=m.lantern.strength(m)      # 여섯 낚시터 모두 저녁부터 켜진다
+ visible=enabled and night>.00001
  if not visible:
   mask.render_target_update_mode=SubViewport.UPDATE_DISABLED;return
  mask.size=Vector2i(m.get_viewport_rect().size)
