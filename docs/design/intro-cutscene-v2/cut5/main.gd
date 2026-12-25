@@ -24,6 +24,7 @@ var fg: Sprite2D
 var far: Sprite2D
 var wat: Sprite2D
 var fish: Node2D
+var halo: Sprite2D
 var leap: Texture2D
 var res: Sprite2D
 var cat: Sprite2D
@@ -60,6 +61,8 @@ func _ready() -> void:
 	fg = _spr("res://art/intro2/cut5/img/pier.png", "")
 	res = _spr("res://art/intro2/cut5/img/res_0.png", "res://art/intro2/cut5/sil.gdshader")
 	cat = _spr("res://art/intro2/cut5/img/cat_0.png", "res://art/intro2/cut5/sil.gdshader")
+	halo = Sprite2D.new(); halo.texture = load("res://art/intro2/cut4/img/halo.png"); halo.position = Vector2(137, 38)
+	var hm := CanvasItemMaterial.new(); hm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; halo.material = hm; fg.add_child(halo)
 	logo = _spr("res://art/intro2/cut5/img/logo.png", ""); logo.modulate.a = 0.0
 	fade = ColorRect.new(); fade.size = Vector2(W, H); fade.color = Color(0, 0, 0, 1); stage.add_child(fade)
 	var w := _play("res://art/intro/cut5/snd/wind.ogg", -10.0)
@@ -96,6 +99,7 @@ func _process(delta: float) -> void:
 	(wat.material as ShaderMaterial).set_shader_parameter("tm", t)
 	(bg.material as ShaderMaterial).set_shader_parameter("boost", clampf((t - TILT_T) / 1.2, 0, 1)); (bg.material as ShaderMaterial).set_shader_parameter("tm", t)
 	fish.position = Vector2(0, my); fish.queue_redraw()
+	halo.modulate.a = 0.86 + 0.10 * sin(t * 5.3) + 0.04 * sin(t * 17.0)
 	if t >= JUMP_T + 0.78: _once("plop", "res://art/intro/cut2/snd/slosh2.ogg", -9.0, 1.25)
 	if t >= JUMP_T: _once("plip", "res://art/intro/cut2/snd/slosh1.ogg", -14.0, 1.4)
 	# 로고: 달 한가운데로 천천히 떠오름

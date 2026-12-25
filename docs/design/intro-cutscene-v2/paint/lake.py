@@ -29,7 +29,15 @@ def moon_tex(x,y,seed=3):
     for a,b,r in ((-.10,.66,.085),(-.30,-.02,.055),(.22,.52,.05),(-.62,-.14,.05),(.30,-.62,.05),(.62,.36,.06),(-.08,-.18,.035)):
         d=np.hypot(x-a,y-b)/r;v=v+.13*np.exp(-((d-1.)/.32)**2)-.12*sm(.9,.3,d);t=np.arctan2(y-b,x-a);v=v+.07*np.exp(-np.clip(d-1,0,99)/2.6)*(np.abs(((t*3.3+seed)%1)-.5)>.34)*(d>1)*(r>.052)
     return v*(1-.10*q*q)
-MR=ramp_=np.stack([hx(q) for q in '10214a 24407c 456aa8 7397c8 a4c0e2 cfe0f4 f0f7ff ffffff'.split()])
+def moon_big(x,y,seed=3):
+    """화면을 채우는 달: 작은 구덩이와 밝은 줄기까지"""
+    q=np.random.default_rng(seed);d0=np.hypot(x,y);x2=x+.075*(fbm(x,y,.085,.085,seed+11,4)-.5);y2=y+.075*(fbm(x,y,.085,.085,seed+12,4)-.5);v=moon_tex(x2,y2,seed);n=fbm(x2,y2,.060,.060,seed+9,4);v=v+.10*(n-.5)-.045*sm(.55,.60,n)+.035*sm(.42,.38,n);v=v-.07*sm(.50,.56,fbm(x2,y2,.17,.13,seed+14,4))*(d0>.45)
+    for i in range(130):
+        a,k=q.uniform(0,6.283),math.sqrt(q.random())*.96;cx,cy=math.cos(a)*k,math.sin(a)*k;r=q.choice([.016,.024,.036,.055],p=[.45,.30,.17,.08])*q.uniform(.8,1.25);sq=math.sqrt(max(.12,1-k*k));u=((x-cx)*math.cos(a)+(y-cy)*math.sin(a))/sq;w=-(x-cx)*math.sin(a)+(y-cy)*math.cos(a);d=np.hypot(u,w)/r;m=d<2.6;lt=(-(x-cx)*.5-(y-cy)*.85)/r;v=v+np.where(m,.052*np.exp(-((d-1)/.30)**2)*(1+.9*np.clip(-lt,-1,1))-.060*sm(1.,.5,d)*(1+.9*np.clip(lt,-1,1)),0)
+    for cx,cy,r,n,L in ((-.12,.68,.060,17,1.1),(-.33,-.02,.042,13,.42),(-.58,-.08,.030,9,.28),(.26,.40,.026,8,.24)):
+        t=np.arctan2(y-cy,x-cx);d=np.hypot(x-cx,y-cy);v=v+.10*np.exp(-d/L*2.2)*(d>r)*(np.abs(((t*n/6.283+fbm(d,t,.2,.5,seed+30,2)*.7)%1)-.5)<.13+.10*np.exp(-d/L*3))+.10*np.exp(-((d/r-1)/.35)**2)
+    return v*(1-.05*d0**3)
+MR=np.stack([hx(q) for q in '10214a 24407c 456aa8 7397c8 a4c0e2 cfe0f4 f0f7ff ffffff'.split()])
 def moon(g,R_=57.,x0=CX,y0=CY):
     """물에 비친 달: 물결에 가장자리가 가로로 흩어진다"""
     q=g.box(x0-R_*2.2,y0-R_*2.2,x0+R_*2.2,y0+R_*2.2);s=(slice(q.y0,q.y1),slice(q.x0,q.x1));X,Y=np.floor(q.X)+.5,np.floor(q.Y)+.5;d=np.hypot(X-x0,Y-y0);wm=g.Z[s]<-8;gl=np.exp(-np.clip(d-R_,0,999)/19.);bt=np.tile(B4,(q.X.shape[0]//(4*S)+2,q.X.shape[1]//(4*S)+2));bt=np.kron(bt,np.ones((S,S)))[:q.X.shape[0],:q.X.shape[1]]+.5;st=np.floor(gl*7+bt)/7;g.E[s]+=C('2b5cb4')*.62*(st*wm)[...,None]

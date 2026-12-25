@@ -3,7 +3,7 @@ from base import *
 from crag import *
 from house import *
 import reservoir as RV
-from lake import moon_tex,MR
+from lake import moon_tex,moon_big,MR
 NI=Env((.16,-.86,.48),(.40,.52,.88),(.17,.24,.54),(.11,.14,.28),'122a66',rim='b0d0ff',rim_a=.36)
 WARM=C('ff9a40')
 def bayer(h,w):return np.tile(B4,(h//4+1,w//4+1))[:h,:w]
@@ -22,7 +22,7 @@ def sky(w,h,hz,moon,seed=5,ox=0.,cl=1.,stars_=150):
             for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)):
                 if 0<=x+dx<w and 0<=y+dy<h:c[y+dy,x+dx]=np.maximum(c[y+dy,x+dx],C('8fb0f0')*.62)
     # 달
-    x,y=(X-mx)/mr,(Y-my)/mr;m=x*x+y*y<1;v=np.clip((moon_tex(x,y)-.44)*1.45+.18,0,1);i=np.clip(np.floor(v*(len(MR)-1)+.5+b*.55),2,len(MR)-1).astype(int);c[m]=MR[i][m]
+    x,y=(X-mx)/mr,(Y-my)/mr;m=x*x+y*y<1;v=np.clip((moon_big(x,y)-.46)*1.50+.20,0,1);i=np.clip(np.floor(v*(len(MR)-1)+.5+b*.55),2,len(MR)-1).astype(int);c[m]=MR[i][m]
     # 구름: 옆으로 길게 찢어진 띠. 달 가까운 쪽 가장자리가 밝다
     if cl>0:
         wx=X+30*(fbm(X,Y,90,40,seed+20,3)-.5)*2;wy=Y+12*(fbm(X,Y,70,30,seed+21,3)-.5)*2+.10*(X-mx)*np.sign(X-mx)*0;f=fbm(wx,wy,120,17,seed+22,5,.55);band=sm(.0,.25,t)*sm(1.02,.55,t);H=f+.10*band-.02;D=H-(.60-.05*cl);D-=.16*sm(mr*1.25,mr*.7,d)

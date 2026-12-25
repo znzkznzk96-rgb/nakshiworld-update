@@ -5,8 +5,8 @@ uniform float level = 0.;
 uniform float bright = 1.;
 uniform float tm = 0.;
 uniform vec3 tint = vec3(1.);        // 장면 빛
-uniform vec3 wet_mul = vec3(.40, .82, .90);
-uniform vec3 wet_add = vec3(.02, .15, .19);
+uniform vec3 wet_mul = vec3(.56, .80, .86);
+uniform vec3 wet_add = vec3(.0, .10, .15);
 void fragment(){
 	vec2 size = vec2(360., 640.); vec2 px = floor(UV * size); float q = floor(tm * 12.) / 12.;
 	vec4 c = texture(TEXTURE, UV);

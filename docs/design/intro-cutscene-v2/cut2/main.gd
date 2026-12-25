@@ -10,6 +10,7 @@ const T2 := 7.0        # 2샷(타일 방) 끝
 const END := 15.0
 const CAP := "이상현상인가?"
 var t := 0.0
+var hold := 0.0
 var rng := RandomNumberGenerator.new()
 var sv: SubViewport
 var stage: Node2D
@@ -153,7 +154,9 @@ func _light(dt: float) -> float:
 	return 1.0
 
 func _process(delta: float) -> void:
-	t += delta
+	# 불이 다 켜진 타일 방을 잠깐 더 보여 준다
+	if t >= 6.84 and hold < 0.55: hold += delta
+	else: t += delta
 	s1.visible = t < T1
 	s2.visible = t >= T1 and t < T2
 	s3.visible = t >= T2
@@ -419,13 +422,13 @@ func _draw_hands() -> void:
 	hands.draw_rect(Rect2(c.x - 2, c.y - 2, 4, 4), dark)
 
 ## 다리가 수면을 뚫고 나온 자리에서 퍼지는 물결
-const AXIS := [[Vector2(150, 426), Vector2(139, 450), Vector2(116, 494), Vector2(74, 566), Vector2(26, 668)], [Vector2(214, 440), Vector2(225, 464), Vector2(247, 506), Vector2(289, 574), Vector2(338, 672)]]
+const AXIS := [[Vector2(149, 452), Vector2(136, 486), Vector2(114, 528), Vector2(88, 586), Vector2(48, 690)], [Vector2(216, 466), Vector2(229, 500), Vector2(251, 542), Vector2(277, 600), Vector2(317, 704)]]
 func _draw_ring() -> void:
 	if level <= 0.02: return
 	for ax in AXIS:
 		var total := 0.0
 		for i in 4: total += ax[i].distance_to(ax[i + 1])
-		var want := clampf((level - 0.16) / 0.84, 0.0, 1.0) * total
+		var want := clampf((level - 0.165) / 0.835, 0.0, 1.0) * total
 		var c: Vector2 = ax[0]
 		for i in 4:
 			var l: float = ax[i].distance_to(ax[i + 1])

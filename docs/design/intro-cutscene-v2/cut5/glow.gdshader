@@ -7,7 +7,7 @@ const float B[16] = float[](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5
 void fragment(){
 	vec2 size = vec2(textureSize(TEXTURE, 0)); vec2 p = floor(UV * size); vec3 c = texture(TEXTURE, UV).rgb; float dz = B[(int(p.y) & 3) * 4 + (int(p.x) & 3)] / 16.;
 	float d = distance(p + .5, moon.xy);
-	if (d < moon.z) c = min(c * (1. + .26 * boost) + .05 * boost, vec3(1.));
+	if (d < moon.z) c = min(c * (1. + .20 * boost) + .04 * boost, vec3(1.));
 	float g = exp(-max(d - moon.z, 0.) / 46.) * step(moon.z, d); g = floor(g * 7. + dz) / 7.; c += vec3(.42, .60, 1.) * g * (.05 + .20 * boost + .02 * sin(tm * 1.4));
 	COLOR = vec4(c, 1.);
 }

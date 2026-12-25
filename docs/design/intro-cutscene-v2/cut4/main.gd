@@ -83,7 +83,7 @@ func _ready() -> void:
 	ring = Node2D.new(); ring.position = Vector2(0, TILT); ring.draw.connect(_draw_ring); g1.add_child(ring)
 	legs = _spr(g1, "res://art/intro2/cut2/img/legs.png", "res://art/intro2/cut2/legs.gdshader", Vector2(0, TILT))
 	(legs.material as ShaderMaterial).set_shader_parameter("height", load("res://art/intro2/cut2/img/legs_h.png")); (legs.material as ShaderMaterial).set_shader_parameter("level", 0.30)
-	for q in [["tint", Vector3(0.74, 0.76, 0.94)], ["wet_mul", Vector3(0.42, 0.62, 0.92)], ["wet_add", Vector3(0.02, 0.06, 0.17)]]: (legs.material as ShaderMaterial).set_shader_parameter(q[0], q[1])
+	for q in [["tint", Vector3(0.80, 0.80, 0.96)], ["wet_mul", Vector3(0.66, 0.78, 0.98)], ["wet_add", Vector3(0.02, 0.05, 0.14)]]: (legs.material as ShaderMaterial).set_shader_parameter(q[0], q[1])
 	passing = _spr(g1, "res://art/intro2/cut4/img/passing.png", "", Vector2.ZERO)
 	armg = Node2D.new(); armg.visible = false; stage.add_child(armg)
 	var arm := Sprite2D.new(); arm.texture = load("res://art/intro2/cut2/img/arm.png"); arm.centered = false; arm.position = ARM_POS; arm.modulate = Color(0.74, 0.80, 1.0)
@@ -301,11 +301,11 @@ func _blob(cv: CanvasItem, p: Vector2, z: int, col: Color) -> void:
 func _draw_shadow() -> void:
 	var dark := Color(0, 0.02, 0.06, 0.4)
 	if res.visible:      # 젖은 몸에서 흐른 물로 어두워진 풀밭
-		_oval(Vector2(160, 574), 52, 7, Color(0.02, 0.07, 0.14, 0.42)); _oval(Vector2(150, 577), 38, 6, Color(0.02, 0.07, 0.14, 0.34)); _oval(Vector2(163, 572), 42, 4, dark)
+		_oval(Vector2(160, 568), 52, 8, Color(0.02, 0.07, 0.14, 0.42)); _oval(Vector2(150, 571), 38, 6, Color(0.02, 0.07, 0.14, 0.34)); _oval(Vector2(160, 566), 42, 5, dark)
 		for i in 7:
-			var gx := 118 + i * 13 + (i * 7) % 5; var gy := 575 + (i * 5) % 6
+			var gx := 118 + i * 13 + (i * 7) % 5; var gy := 571 + (i * 5) % 6
 			if fmod(t * 1.3 + i * 0.37, 1.0) < 0.55: shadow.draw_rect(Rect2(gx, gy, 3 + i % 3, 1), Color(0.55, 0.72, 0.98, 0.55))
-	if cat.visible: _oval(cat.position + Vector2(44, 77), 25, 4, dark)
+	if cat.visible: _oval(cat.position + Vector2(44, 74), 25, 4, dark)
 
 func _oval(c: Vector2, rx: int, ry: int, col: Color) -> void:
 	for y in range(-ry, ry + 1):
@@ -314,9 +314,9 @@ func _oval(c: Vector2, rx: int, ry: int, col: Color) -> void:
 
 ## 다리 둘레에 퍼지는 물결
 func _draw_ring() -> void:
-	for c in [Vector2(134, 458), Vector2(231, 474)]:
+	for c in [Vector2(131, 494), Vector2(234, 508)]:
 		for k in 4:
-			var ph := fposmod(t * 0.42 + k / 4.0, 1.0); var r := 30.0 + ph * 58.0
+			var ph := fposmod(t * 0.42 + k / 4.0, 1.0); var r := 33.0 + ph * 58.0
 			var col := Color(0.80, 0.92, 1.0, 0.95 * (1.0 - ph)); var n := int(r * 4.6)
 			for q in n:
 				var a := TAU * q / n

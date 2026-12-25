@@ -14,6 +14,7 @@ var wide: Node2D
 var close: Node2D
 var bg: Sprite2D
 var researcher: Sprite2D
+var figure: Node2D
 var hand: Sprite2D
 var hand_sh: Sprite2D
 var fade: ColorRect
@@ -50,6 +51,7 @@ func _ready() -> void:
 	researcher = Sprite2D.new(); researcher.texture = load("res://art/intro2/cut1/img/look_0.png"); researcher.centered = false
 	researcher.position = Vector2(59, 339)
 	shadow = Node2D.new(); shadow.draw.connect(_draw_shadow); wide.add_child(shadow)
+	figure = Node2D.new(); figure.draw.connect(_draw_figure); wide.add_child(figure)
 	wide.add_child(researcher)
 	for i in 9: look.append(load("res://art/intro2/cut1/img/look_%d.png" % i))
 	dust = Node2D.new(); dust.draw.connect(_draw_dust); stage.add_child(dust)
@@ -92,6 +94,10 @@ func _process(delta: float) -> void:
 	for i in LIGHT_T.size():
 		on.append(_light(t - LIGHT_T[i]))
 		if t >= LIGHT_T[i]: _once("l%d" % i, "res://art/intro/cut1/snd/light_on.ogg", -2.0 - i * 2.6, 1.0 + i * 0.03)
+	# 복도 끝에 누가 서 있다가, 먼 등이 깜빡하는 사이 사라진다(연구원은 못 본다)
+	if t > 2.62 and t < 2.70: on[6] = 0.35; on[7] = 0.12; on[8] = 0.05
+	if t > 3.30 and t < 3.44: on[5] = 0.5; on[6] = 0.1; on[7] = 0.04; on[8] = 0.02
+	figure.visible = t >= 2.70 and t < 3.36; figure.queue_redraw()
 	bg.material.set_shader_parameter("on", on)
 	# 카메라: 정수 픽셀로 아주 천천히 위로 흘림(확대 없음)
 	wide.position = Vector2(-12, -roundf(lerpf(44.0, 26.0, clampf(t / 4.0, 0, 1))))
@@ -119,7 +125,7 @@ func _process(delta: float) -> void:
 	ink.queue_redraw()
 	# 수첩에 비친 형광등 빛이 숨 쉬듯 아주 조금 출렁임
 	var br := 1.0 + floorf(sin(t * 2.2) * 3.0) / 100.0
-	close.modulate = Color(br, br, br)
+	for n in [hand, close.get_child(0)]: (n.material as ShaderMaterial).set_shader_parameter("gain", br)
 	if t > 7.0: done = true
 
 ## 발밑 그림자: 머리 위 형광등 빛이라 발 바로 아래 납작하게, 불이 켜진 만큼 진해진다
@@ -133,6 +139,13 @@ func _draw_shadow() -> void:
 		for dy in range(-int(ry), int(ry) + 1):
 			var hw := roundf(rx * sqrt(1.0 - pow(dy / (ry + 0.5), 2)))
 			shadow.draw_rect(Rect2(c.x - hw, c.y + dy, hw * 2, 1), Color(0.06, 0.045, 0.02, layer[2] * on0))
+
+## 복도 끝의 그림자
+func _draw_figure() -> void:
+	var c := Color(0.035, 0.03, 0.02)
+	for r in [Rect2(189, 306, 6, 6), Rect2(191, 312, 2, 1), Rect2(187, 313, 10, 3), Rect2(188, 316, 8, 9), Rect2(186, 314, 1, 13), Rect2(197, 314, 1, 13), Rect2(188, 325, 3, 13), Rect2(193, 325, 3, 13)]: figure.draw_rect(r, c)
+	if t < 2.92 or t > 3.04:      # 눈을 한 번 깜빡인다
+		for x in [190, 193]: figure.draw_rect(Rect2(x, 309, 1, 1), Color(0.95, 0.93, 0.70))
 
 const HAND_HOME := Vector2(200, 300)
 const PEN_TIP := Vector2(223, 364)

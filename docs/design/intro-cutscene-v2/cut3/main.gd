@@ -23,6 +23,7 @@ var floor_n: Node2D
 var floor_tex: Texture2D
 var shards := []
 var legs: Sprite2D
+var veil: Sprite2D
 var foam: Node2D
 var sb: Node2D
 var vort: Sprite2D
@@ -70,6 +71,7 @@ func _ready() -> void:
 		var far := c.distance_to(Vector2(182, 420))
 		shards.append({"c": c, "p": loc, "uv": uv, "t": 0.36 + far / 430.0 * 1.15 + rng.randf() * 0.28, "spin": rng.randf_range(-2.4, 2.4), "v": rng.randf_range(0.8, 1.25)})
 	shards.sort_custom(func(x, y): return x.t > y.t)
+	veil = _shaded("veil"); a1.add_child(veil)
 	legs = Sprite2D.new(); legs.texture = load("res://art/intro2/cut2/img/legs.png"); legs.centered = false
 	var ml := ShaderMaterial.new(); ml.shader = load("res://art/intro2/cut2/legs.gdshader"); ml.set_shader_parameter("height", load("res://art/intro2/cut2/img/legs_h.png")); legs.material = ml; a1.add_child(legs)
 	foam = Node2D.new(); foam.draw.connect(_draw_foam); a1.add_child(foam)
@@ -135,7 +137,9 @@ func _scene() -> void:
 	if t < T_B:
 		# 처음엔 부츠 둘레만 빛나는 물, 뒤로 갈수록 깊고 어두운 차원
 		_sh(abyss, "tm", t); _sh(abyss, "deep", smoothstep(T_A2 - 0.5, T_A2 + 0.5, t))
-		var lv := 0.32 * smoothstep(0.5, T_A2, t) + 0.52 * smoothstep(T_A2, T_B, t)
+		var gone := smoothstep(0.34, 0.95, t)      # 바닥이 깨지며 고여 있던 물이 빠져나간다
+		veil.visible = gone < 1.0; _sh(veil, "tm", t); _sh(veil, "fade", 1.0 - gone)
+		var lv := 0.62 * (1.0 - smoothstep(0.36, 0.86, t)) + 0.32 * smoothstep(0.86, T_A2, t) + 0.52 * smoothstep(T_A2, T_B, t)
 		_sh(legs, "level", lv); _sh(legs, "tm", t)
 		legs.position.y = roundf(16.0 * smoothstep(T_A2, T_B, t))
 		glitch = maxf(clampf((t - 1.4) / 0.5, 0, 1) * 0.16 * float(t < T_A2), clampf((t - (T_B - 0.7)) / 0.6, 0, 1) * 0.2)
@@ -282,7 +286,7 @@ func _draw_floor() -> void:
 		var dt: float = t - s.t
 		var c: Vector2 = s.c
 		if dt < 0.0:
-			floor_n.draw_polygon(_move(s.p, c, 0.0, 1.0), [Color(0.70, 0.90, 0.94)], s.uv, floor_tex)
+			floor_n.draw_polygon(_move(s.p, c, 0.0, 1.0), [Color(0.27, 0.64, 0.76).lerp(Color(0.72, 0.91, 0.95), smoothstep(0.34, 1.0, t))], s.uv, floor_tex)
 			# 떨어지기 직전, 금 사이로 빛이 샌다
 			if dt > -0.45 and t > 0.33:
 				var pl := _move(s.p, c, 0.0, 1.0); pl.append(pl[0]); floor_n.draw_polyline(pl, Color(0.35, 0.95, 1.0, 0.95) if dt > -0.2 else Color(0.10, 0.28, 0.42, 0.9), 1.0)
@@ -296,7 +300,7 @@ func _draw_floor() -> void:
 		for q in body: side.append(q + Vector2(0, th))
 		var f := clampf(k * 0.75, 0, 1)
 		floor_n.draw_colored_polygon(side, Color(0.17, 0.33, 0.42).lerp(Color(0.10, 0.12, 0.38), f))
-		floor_n.draw_polygon(body, [Color(0.86, 1.0, 1.0).lerp(Color(0.20, 0.32, 0.72), f)], s.uv, floor_tex)
+		floor_n.draw_polygon(body, [Color(0.55, 0.88, 0.96).lerp(Color(0.88, 1.0, 1.0), smoothstep(0.34, 0.9, t)).lerp(Color(0.20, 0.32, 0.72), f)], s.uv, floor_tex)
 
 func _move(p: PackedVector2Array, at: Vector2, ang: float, sc_: float) -> PackedVector2Array:
 	var o := PackedVector2Array(); var ca := cos(ang) * sc_; var sa := sin(ang) * sc_
@@ -304,7 +308,7 @@ func _move(p: PackedVector2Array, at: Vector2, ang: float, sc_: float) -> Packed
 	return o
 
 ## 다리가 잠기는 자리의 물거품과 올라오는 공기 방울
-const AXIS := [[Vector2(150, 426), Vector2(139, 450), Vector2(116, 494), Vector2(74, 566), Vector2(26, 668)], [Vector2(214, 440), Vector2(225, 464), Vector2(247, 506), Vector2(289, 574), Vector2(338, 672)]]
+const AXIS := [[Vector2(149, 452), Vector2(136, 486), Vector2(114, 528), Vector2(88, 586), Vector2(48, 690)], [Vector2(216, 466), Vector2(229, 500), Vector2(251, 542), Vector2(277, 600), Vector2(317, 704)]]
 func _draw_foam() -> void:
 	if t < 0.9 or t >= T_B: return
 	var lv: float = (legs.material as ShaderMaterial).get_shader_parameter("level")
@@ -312,14 +316,14 @@ func _draw_foam() -> void:
 	for s in 2:
 		var ax: Array = AXIS[s]; var total := 0.0
 		for i in 4: total += ax[i].distance_to(ax[i + 1])
-		var want := clampf((lv - 0.16) / 0.84, 0, 1) * total; var c: Vector2 = ax[0]; var dir := Vector2.DOWN
+		var want := clampf((lv - 0.165) / 0.835, 0, 1) * total; var c: Vector2 = ax[0]; var dir := Vector2.DOWN
 		for i in 4:
 			var l: float = ax[i].distance_to(ax[i + 1])
 			dir = (ax[i + 1] - ax[i]) / l
 			if want <= l: c = ax[i].lerp(ax[i + 1], want / l); break
 			want -= l
 		c += legs.position
-		var rad := 27.0 + 25.0 * lv; var n := 46
+		var rad := 30.0 + 20.0 * lv; var n := 46
 		for pass_ in 2:      # 먼저 그늘, 그 위에 흰 거품
 			for i in n:
 				r.seed = 40 + i + s * 100
