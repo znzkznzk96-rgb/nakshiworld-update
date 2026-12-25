@@ -1319,6 +1319,7 @@ func press(pos: = Vector2.ZERO) -> void :
 		"wait":
 			if clock >= S.biteAt and clock <= S.realUntil:
 				start_hook(clock <= S.biteAt + QUICK_HOOK_WINDOW)
+			elif clock < S.biteAt and tour.active(self) and tour.step(self) == 0: holding = false   # 첫 낚시에서는 일찍 눌러도 봐준다
 			else: holding = false;fail("너무 일찍 챘어요. 물고기가 도망갔어요" if clock < S.biteAt else "", "early")
 		"hook":
 			hook_tap()
