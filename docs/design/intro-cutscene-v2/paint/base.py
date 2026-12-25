@@ -7,7 +7,7 @@ from common import *
 from props import *
 from PIL import Image
 S=gb.S
-B16=np.tile(B4,(200,120))
+B16=np.tile(B4,(300,180))
 @njit(parallel=True,fastmath=True,cache=True)
 def _form(X,Y,P,k):
     """막대들을 살처럼 이어 붙인다. P 한 줄 = x0 y0 r0 z0 x1 y1 r1 z1 묶음. 같은 묶음(이어진 막대)끼리는 마디 없이 잇는다. 돌려주는 값: 앞뒤 높이, 둥근 정도"""
@@ -35,13 +35,15 @@ class GO(G):
     def poly(s,p,holes=()):
         p=np.asarray(p,float);r=s.box(p[:,0].min()-1,p[:,1].min()-1,p[:,0].max()+1,p[:,1].max()+1);m=np.zeros(r.m.shape,np.uint8);f=lambda q:np.round(((np.asarray(q,float)-[s.ox,s.oy])*S-[r.x0+.5,r.y0+.5])*256).astype(np.int32)
         cv2.fillPoly(m,[f(p)],1,cv2.LINE_8,8);[cv2.fillPoly(m,[f(q)],0,cv2.LINE_8,8) for q in holes];r.m=r.m&(m>0);return r
-def text(g,s,x,y,c,a=1.,size=9,dy=None):
+def text(g,s,x,y,c,a=1.,size=9,dy=None,lit=0.):
     """도트 글씨(Galmuri). (x,y)=왼쪽 위, dy(x)=줄이 휘는 만큼"""
     from PIL import ImageFont,ImageDraw
     f=ImageFont.truetype(str(OUT/'font'/('Galmuri%d.ttf'%{8:7,10:9,12:11}[size])),size);w=int(f.getlength(s))+2;im=Image.new('L',(w,size+4));d=ImageDraw.Draw(im);d.fontmode='1';d.text((0,0),s,255,font=f);m=np.asarray(im)>127
     for i in range(w):
         yy=int(round(y+(dy(x+i) if dy else 0)))
-        for j in np.flatnonzero(m[:,i]):g.tint(g.box(x+i,yy+j,x+i+1,yy+j+1),c,a)
+        for j in np.flatnonzero(m[:,i]):
+            r=g.box(x+i,yy+j,x+i+1,yy+j+1);g.tint(r,c,a)
+            if lit:g.E[r.y0:r.y1,r.x0:r.x1]=C(c)*lit
     return w
 GID=[0]
 def chain(p,n=5):

@@ -4,6 +4,9 @@ uniform sampler2D height : filter_nearest;
 uniform float level = 0.;
 uniform float bright = 1.;
 uniform float tm = 0.;
+uniform vec3 tint = vec3(1.);        // 장면 빛
+uniform vec3 wet_mul = vec3(.40, .82, .90);
+uniform vec3 wet_add = vec3(.02, .15, .19);
 void fragment(){
 	vec2 size = vec2(360., 640.); vec2 px = floor(UV * size); float q = floor(tm * 12.) / 12.;
 	vec4 c = texture(TEXTURE, UV);
@@ -12,7 +15,7 @@ void fragment(){
 		vec4 s = texture(TEXTURE, (vec2(clamp(px.x + floor(sin(px.y * .17 + q * 3.2) * 1.5 + .5), 0., 359.), px.y) + .5) / size);
 		if (s.a > .5) c.rgb = s.rgb;
 		float k = clamp((lv - h) * 5., .35, 1.);
-		c.rgb = mix(c.rgb, c.rgb * vec3(.40, .82, .90) + vec3(.02, .15, .19), k);
+		c.rgb = mix(c.rgb, c.rgb * wet_mul + wet_add, k);
 	}
 	// 수면이 닿는 선: 바로 옆 도트는 아직 물 밖일 때
 	if (level > .01 && h < lv) {
@@ -23,5 +26,5 @@ void fragment(){
 		}
 		if (hn >= lv) c.rgb = vec3(.82, .98, .96);
 	}
-	COLOR = vec4(c.rgb * bright, c.a);
+	COLOR = vec4(c.rgb * bright * tint, c.a);
 }
