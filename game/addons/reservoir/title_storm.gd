@@ -32,7 +32,7 @@ func setup(m) -> void :
 	var over: bool = is_instance_valid(m.text_layer);var home: Node = m.text_layer.get_parent() if over else m
 	root = Node2D.new();root.name = "StormTitle";root.z_index = 0 if over else 100;root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	view = SubViewport.new();view.disable_3d = true;view.size = Vector2i(W, 880);view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST;root.add_child(view)
-	screen = Sprite2D.new();screen.centered = false;screen.scale = Vector2.ONE * (270.0 / W);screen.texture = view.get_texture();root.add_child(screen)
+	screen = Sprite2D.new();screen.centered = false;screen.region_enabled = true;screen.scale = Vector2.ONE * (270.0 / W);screen.texture = view.get_texture();root.add_child(screen)
 	var one: = Image.create(1, 1, false, Image.FORMAT_RGBA8);one.fill(Color.WHITE);dot = ImageTexture.create_from_image(one)
 	_add("sky", dot, "sky");_add("moon", _art("moon"));_cloud("cloud1", 176)
 	for i in [0, 1, 3]: _bolt(i)
@@ -138,7 +138,8 @@ func update(m, dt: float) -> void :
 		parts[name].position.y = roundf(lerpf(-190.0, 0.0, down));_tune(name, {"shift": elapsed * [5.0, 10.0][k], "flash": f.glow * [1.0, .8][k] + f.pulse * .35, "bolt": bx, "calm": calm * .8, "origin": parts[name].position})
 	for i in 4:
 		var bolt: Sprite2D = parts["bolt%d" % i];var age: float = fposmod(elapsed, CYCLE) - (STRIKES[i] if i < 3 else STRIKES[2] + .13)
-		bolt.visible = elapsed >= 0 and age >= 0 and age < 1.0
+		if drawn <= 4: age = 9.0      # 첫 번개에서 멈칫하지 않게 셰이더를 미리 한 번 그려 둔다(이때는 아무것도 안 보인다)
+		bolt.visible = (elapsed >= 0 and age >= 0 and age < 1.0) or drawn <= 4
 		if not bolt.visible: continue
 		var c: int = f.cycle;bolt.flip_h = _luck(c, 20 + i) > .5;bolt.scale.y = maxf(1.0, (water - 6.0) / 303.0) if i == 2 else 1.0;bolt.position = Vector2(bolt_x(c, i) - 150, roundf(water - 6.0 - 303.0 * bolt.scale.y) if i == 2 else water - 300.0);_tune(bolt.name, {"cell": float(int(_luck(c, 30 + i) * 4) if i == 2 else 4 + int(_luck(c, 30 + i) * 2)), "age": age, "power": [.55, .7, 1.0, .8][i]})
 	parts.far.position.y = water - 224;_tune("far", {"flash": f.glow, "bolt": bx, "calm": calm, "origin": parts.far.position})
@@ -151,7 +152,7 @@ func update(m, dt: float) -> void :
 	for name in ["sea_back", "sea_front"]: parts[name].position.y = water - 80;parts[name].scale = Vector2(W, 160);_tune(name, {"time": elapsed, "rough": rough, "flash": f.glow, "bolt": hit_x(f.cycle) if f.event == 2 else bx.x, "calm": calm, "lamp": lamp, "glim": lamp_light()})
 	parts.rain.scale = Vector2(W, water + 14);_tune("rain", {"size": parts.rain.scale, "time": elapsed, "amount": rainy(elapsed), "flash": f.glow, "lamp": lamp, "lamp_y": boat.position.y - 12})
 	var kick: float = maxf(0.0, 1.0 - f.age / .38) if f.event == 2 else 0.0      # 큰 번개에 화면이 흔들린다
-	view.canvas_transform = Transform2D(0, Vector2(roundf(sin(f.age * 95.0) * 2.4 * kick), roundf(cos(f.age * 71.0) * 1.8 * kick)))
+	screen.region_rect = Rect2(-roundf(sin(f.age * 95.0) * 2.4 * kick), -roundf(cos(f.age * 71.0) * 1.8 * kick), W, tall)      # 화면째 밀면 가장자리가 빈다. 읽는 자리만 옮기면 끝 칸이 이어져 보인다
 	var land: = logo_pose(elapsed)
 	logo.scale = Vector2.ONE * (.25 * land.x);logo.position = Vector2(135, maxf(m.top_y + 66, h * 0.155));logo.rotation = land.y
 	logo.modulate = Color(1, 1, 1, smoothstep(0, 0.4, elapsed))
