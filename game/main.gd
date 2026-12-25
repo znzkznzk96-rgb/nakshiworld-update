@@ -1748,6 +1748,7 @@ func _draw() -> void :
 	angler_scene.headlamp_world.y+=rift_actor_bob
 	draw_set_transform(Vector2(0,oy))
 	night_play.draw(self)
+	environment.draw_near(self)
 	_draw_reaction(t)
 	var fr: int = anim_frame()
 	match S.phase:

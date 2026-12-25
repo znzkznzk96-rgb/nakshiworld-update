@@ -28,6 +28,7 @@ var title_gain := 0.0
 # 낚시터 1~6번 환경음(32초 반복, 효과음 크기를 따름)과 음악(배경음 크기를 따름)
 const PLACES = ["reservoir","valley","tile","rift","office","space"]
 var place: AudioStreamPlayer
+var shower: AudioStreamPlayer
 var place_song: AudioStreamPlayer
 var place_area := -1
 var place_gain := 0.0
@@ -50,10 +51,12 @@ func setup(m) -> void:
 	music = AudioStreamPlayer.new();rain = AudioStreamPlayer.new();m.add_child(music);m.add_child(rain)
 	music.stream = streams.music.duplicate();music.stream.loop = true
 	rain.stream = streams.rain.duplicate();rain.stream.loop = true
+	shower = AudioStreamPlayer.new();m.add_child(shower);shower.stream = rain.stream
 func stop_all() -> void:
 	for p in pool: p.stop()
 	if is_instance_valid(music): music.stop();rain.stop()
 	if is_instance_valid(place): place.stop();place_song.stop()
+	if is_instance_valid(shower): shower.stop()
 	if is_instance_valid(village_music): village_music.stop();village_fx.stop();village_horn.stop()
 func sound(m, name: String, db: float = -8.0, pitch: float = 1.0) -> void:
 	if suspended or m.SET.sfx <= 0.01 or not streams.has(name): return
@@ -75,6 +78,7 @@ func update(m,dt: float) -> void:
 	event_age+=dt;tension_age+=dt
 	update_village(m,dt)
 	update_place(m,dt)
+	update_shower(m)
 	var title: bool = m.title_open or m.title_screen.leaving
 	title_gain=move_toward(title_gain,1.0 if title else 0.0,dt*1.5)
 	if title_gain>0.001:
@@ -123,6 +127,7 @@ func dispose() -> void:
 	for p in pool:
 		if is_instance_valid(p): p.stream=null
 	if is_instance_valid(place): place.stream=null;place_song.stream=null
+	if is_instance_valid(shower): shower.stream=null
 	if is_instance_valid(music): music.stream=null;rain.stream=null
 	if is_instance_valid(village_music): village_music.stream=null;village_fx.stream=null;village_horn.stream=null
 	pool.clear();streams.clear()
@@ -145,11 +150,15 @@ func update_place(m,dt: float) -> void:
 		if part[1]<=0.01: part[0].stop();continue
 		part[0].volume_db=part[2]+linear_to_db(maxf(0.0001,part[1]*place_gain))
 		if not part[0].playing: part[0].play()
-	if not active or area not in [2,3]: return
+	if not active or area!=2: return
 	place_timer-=dt
-	if place_timer<=0:   # 타일 바다는 갈매기, 균열 해역은 먼 천둥
-		if area==2: sound(m,"gull1" if randf()<0.5 else "gull2",-24.0,randf_range(0.94,1.06));place_timer=randf_range(16,34)
-		else: sound(m,"thunder",-25.0,randf_range(0.75,0.95));place_timer=randf_range(26,55)
+	if place_timer<=0:   # 타일 바다의 갈매기. 균열 해역의 천둥은 번개가 칠 때 spot_show.gd가 울린다
+		sound(m,"gull1" if randf()<0.5 else "gull2",-24.0,randf_range(0.94,1.06));place_timer=randf_range(16,34)
+func update_shower(m) -> void:   # 저수지에 여우비가 내리는 동안의 빗소리
+	var wet: float=m.environment.shows[0].shower_level() if m.scene=="fish" and not m.environment.shows.is_empty() else 0.0
+	if wet<=0.01 or m.SET.sfx<=0.01: shower.stop();return
+	shower.volume_db=-20.0+linear_to_db(m.SET.sfx*wet)
+	if not shower.playing: shower.play()
 func update_village(m,dt: float) -> void:
 	var active: bool=m.scene=="village" and not m.title_open and not m.title_screen.leaving
 	if active and not village_active:

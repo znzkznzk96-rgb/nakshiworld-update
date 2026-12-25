@@ -54,6 +54,31 @@ func run() -> void:
 		one.update(0.1, 12.0, false);check(one.now == "", "낚시터를 떠나면 사라짐")
 		check(one._choose() in events, "나올 수 있는 일만 고름")
 		if one.spot == 6: m.rooms.active = false
+	# 늘 움직이는 연출과 짧은 연출: 제 낚시터에서만 보이고 난수와 낚시 상태를 건드리지 않는다
+	check(e.shows.size() == 6, "연출 여섯 곳")
+	for one in e.shows:
+		m.active_region = one.spot;m._layout();m._switch_scene("fish");m.trans = {};m.S = {"phase": "idle"};e.show_scene(true)
+		for other in e.shows:
+			for c in other.canvases(): check(c.is_visible_in_tree() == (other == one), "%d번 연출은 제자리에서만(%d번)" % [other.spot + 1, one.spot + 1])
+		var moments: Dictionary = one.MOMENTS[one.spot]
+		for h in [12.0, 23.0]:
+			e.set_hour(h);one.now = "";one.wait = INF;var gold: int = m.gold;var state: String = JSON.stringify(m.S);seed(78);var expected := randf();seed(78)
+			for step in 30:
+				one.update_show(0.1, h, true, false)
+				if step % 6 == 0: await process_frame
+			for which in moments:
+				one.play(which);var steps := 0
+				while one.now != "" and steps < 500:
+					one.update_show(0.1, h, true, false);one.wait = INF if one.now == "" else one.wait;steps += 1
+					if steps % 7 == 0: await process_frame
+				check(one.now == "" and absf(steps * 0.1 - float(moments[which][0])) < 0.3, "%d번 %s 끝남" % [one.spot + 1, which])
+			check(randf() == expected, "%d번 연출 난수에 영향 없음" % (one.spot + 1));check(m.gold == gold and JSON.stringify(m.S) == state, "%d번 연출 낚시 상태 그대로" % (one.spot + 1))
+		one.wait = 0.05;m.S = {"phase": "fight"};one.update_show(0.2, 12.0, true, false);check(one.now == "", "겨루는 동안 새 연출 없음");m.S = {"phase": "idle"}
+		one.wait = 0.05;one.update_show(0.2, 12.0, true, true);check(one.now == "", "이스터에그와 겹치지 않음")
+		one.update_show(0.2, 12.0, true, false);check(one.now in moments, "쉬고 나면 나옴")
+		one.update_show(0.1, 12.0, false, false);check(one.now == "" and one.wait < 20.0, "떠나면 사라지고 다시 오면 곧 나옴")
+		one.hour = 12.0
+		for n in 20: check(one._choose() != "fireworks", "낮에는 불꽃놀이 없음")
 	for key in load("res://addons/reservoir/spot_secrets.gd").FRAMES:
 		var tex: Texture2D = load("res://art/bg/spots/fx_%s.png" % key);check(tex != null and tex.get_width() % int(load("res://addons/reservoir/spot_secrets.gd").FRAMES[key]) == 0, "그림 칸 수 " + key)
 	print("SPOT_TIMES_VERIFY failures=", failures)

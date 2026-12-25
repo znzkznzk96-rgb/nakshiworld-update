@@ -1,0 +1,230 @@
+extends "res://addons/reservoir/spot_secrets.gd"
+# 낚시터마다 늘 움직이는 연출과 자주 짧게 지나가는 연출. 드물게 나오는 고래·괴물(spot_secrets.gd)과 따로 돈다.
+# 보기만 하는 연출이라 낚시·보상·확률·저장은 건드리지 않고 난수도 따로 쓴다. 그림은 automation/spot_art/moments.py가 만든다.
+# [길이, 들어와서 처음 나올 때까지, 쉬는 시간 최소, 최대(초)]. 밤에만·낮에만 나오는 것은 _choose()에서 고른다
+const MOMENTS := {
+	0: {"shower": [38.0, 9.0, 70.0, 130.0]},
+	1: {"gust": [6.5, 6.0, 16.0, 30.0]},
+	2: {"dolphins": [8.5, 7.0, 24.0, 44.0], "fireworks": [17.0, 5.0, 20.0, 36.0]},
+	3: {"bolt": [0.9, 6.0, 12.0, 26.0]},
+	4: {"school": [13.0, 4.0, 10.0, 24.0]},
+	5: {"meteor": [2.2, 4.0, 6.0, 14.0]},
+}
+var mid: Canvas       # 땅 그림 바로 위(물낯 반짝임보다 아래라 물에 함께 비친다)
+var clock := 0.0
+var redraw_clock := 0.0
+var lit: Sprite2D     # 타일 바다: 물빛이 일렁이는 벽과 기둥
+var floats: Array = []   # 심해 사무실: 물에 떠다니는 것들 [그림, 비친 그림, 자리]
+func stage(m, index: int, back_parent: Node, mid_parent: Node, front_parent: Node) -> void:
+	setup(m, index, back_parent, front_parent);mid = _canvas(mid_parent, "ShowMid", false);back.name = "ShowBack";front.name = "ShowFront"
+	front.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED;wait = _first()
+	if spot == 2: _add_lit()
+	elif spot == 4: _add_floats()
+func canvases() -> Array: return [back, mid, front]
+func _first() -> float: return MOMENTS[spot].values()[0][1]
+func stop() -> void:
+	var rest: Array = MOMENTS[spot][now];now = "";wait = rng.randf_range(rest[2], rest[3])
+func _choose() -> String:
+	var night := Times.weight(hour, 3) > 0.9
+	var list: Array = MOMENTS[spot].keys().filter(func(k): return k != "fireworks" or night)
+	if night and spot == 2 and last != "fireworks": return "fireworks"   # 밤에는 불꽃놀이부터, 그다음 번갈아
+	return list[rng.randi() % list.size()]
+func update_show(dt: float, h: float, shown: bool, quiet: bool) -> void:
+	if not shown or game.scene != "fish":
+		now = "";wait = _first();return
+	hour = h;clock += dt;calm = move_toward(calm, 0.0 if busy() else 1.0, dt * 1.6)
+	if now != "":
+		t += dt
+		if t >= float(MOMENTS[spot][now][0]): stop()
+	elif not quiet and not busy():
+		wait -= dt
+		if wait <= 0.0: play(_choose())
+	redraw_clock += dt
+	if dt > 0.0 and redraw_clock < 1.0 / 30.0: return
+	redraw_clock = 0.0;_redraw()
+func speck(c: Canvas, x: float, y: float, w: float, h: float, color: Color) -> void:   # 배경 도트 칸에 맞춘 점
+	c.draw_rect(Rect2(roundf(x / 0.75) * 0.75, roundf(y / 0.75) * 0.75, maxf(1.0, roundf(w)) * 0.75, maxf(1.0, roundf(h)) * 0.75), color)
+func ramp(from: float, till: float, up: float, down: float) -> float: return clampf((t - from) / up, 0.0, 1.0) * clampf((till - t) / down, 0.0, 1.0)
+func bobber_x() -> float: return (front.get_global_transform().affine_inverse() * (game.get_global_transform() * Vector2(float(game.LX), 0.0))).x if game.get_viewport() == front.get_viewport() else (front.get_global_transform().affine_inverse() * Vector2(float(game.LX) + game.ox, 0.0)).x
+
+func draw_on(c: Canvas) -> void:
+	match spot:
+		0: _reservoir(c)
+		1: _valley(c)
+		2: _tile(c)
+		3: _rift(c)
+		4: if c == front: _office(c)
+		5: _space(c)
+# 낚시꾼 앞을 스치는 것. 게임 화면 칸(270칸)에 그린다
+func near(m) -> void:
+	if shower_level() > 0.45: _rain_tiles(m, 250.0, Color(tint(), 1.0))
+	if now == "gust":   # 바람에 실려 바로 앞을 지나는 잎
+		var tex := sheet("leaf")
+		for i in 13:
+			var p := _leaf(i + 70, 175.0) + Vector2(-m.ox, 30.0);m.draw_texture_rect_region(tex, Rect2(p.round(), Vector2(10, 10)), Rect2(((int(t * 11.0) + i) % 6 + (i % 3) * 6) * 10, 0, 10, 10), tint())
+
+# ── 저수지: 댐 물, 여우비와 무지개
+const BAYS := [208.0, 233.33, 246.0]   # 물이 쏟아지는 수문 가운데
+func shower_level() -> float: return ramp(0.0, 23.0, 2.5, 4.0) * calm if now == "shower" else 0.0
+func _reservoir(c: Canvas) -> void:
+	if c == mid:
+		for i in BAYS.size(): stamp(c, "spill", int(clock * 12.0) + i * 3, Vector2(BAYS[i] - 12.0, 217.0), tint())
+	elif c == back:
+		if now == "shower": stamp(c, "rainbow", 0, Vector2(44.0, 75.0), Color(1, 1, 1, ramp(15.0, 38.0, 5.0, 6.0)))
+	elif shower_level() > 0.0:
+		var power := shower_level();var tex := sheet("rain")
+		for layer in [[130.0, 0.45, 31.0], [185.0, 0.75, 0.0]]:
+			var off := Vector2(roundf(clock * layer[0] * 0.24) + layer[2], -roundf(clock * layer[0]))
+			c.draw_texture_rect_region(tex, Rect2(0, 0, 270, 335.25), Rect2(off, Vector2(360, 447)), Color(foam(), layer[1] * power))
+		var bobber := bobber_x()
+		for i in int(54.0 * power):
+			var beat := clock / (0.42 + 0.16 * noise(i)) + noise(i + 5.0);var k := floorf(beat);var p := Vector2(noise(i * 3.1 + k) * 268.0, lerpf(244.0, 333.0, sqrt(noise(i * 1.7 + k * 0.61))))
+			if p.x < 131.0 and p.y > 256.0:   # 데크에 튀는 빗방울
+				if i % 3 == 0 and beat - k < 0.4: stamp(c, "ring", int((beat - k) * 5.0), Vector2(p.x - 5.25, 280.5 + noise(k + i) * 6.0), Color(foam(), 0.8 * power))
+			elif absf(p.x - bobber) > 24.0 or p.y < 312.0: stamp(c, "ring", mini(int((beat - k) * 6.0), 5 if p.y > 285.0 else 2), p - Vector2(5.25, 4.5), Color(foam(), 0.62 * power))
+func _rain_tiles(m, speed: float, color: Color) -> void:
+	var tex := sheet("rain_near");var off := Vector2(fposmod(-roundf(clock * speed * 0.24), 96.0), fposmod(roundf(clock * speed), 96.0))
+	for x in range(-1, int(ceilf(m.get_viewport_rect().size.x / 96.0))):
+		for y in range(-1, 5):
+			var at := Vector2(x, y) * 96.0 + off - Vector2(m.ox, m.oy);var tall := minf(96.0, float(m.WATER) - at.y)
+			if tall > 0.0: m.draw_texture_rect_region(tex, Rect2(at, Vector2(96, tall)), Rect2(0, 0, 96, tall), color)
+
+# ── 계곡: 하늘로 떠오르는 물방울, 바람, 밤 풍등
+const LANTERNS := [[52.0, 0], [150.0, 0], [88.0, 0], [196.0, 0], [226.0, 0], [154.0, 0], [74.0, 0], [186.0, 0], [250.0, 0], [118.0, 0], [240.0, 0], [100.0, 0], [184.0, 1], [252.0, 1], [197.0, 1], [236.0, 1], [226.0, 1], [268.0, 1]]   # [풍등이 떠오르는 가로 자리, 가까운지]
+func _leaf(i: int, speed: float) -> Vector2:   # 세 줄기 바람을 타고 화면 왼쪽 밖에서 오른쪽 밖까지, 맴돌며 날아간다
+	var s := t - noise(i) * 2.6;var x := -20.0 + s * speed * (0.82 + 0.36 * noise(i + 9.0));var lane := i % 3
+	return Vector2(x + cos(s * 4.6 + i) * 7.0, [104.0, 186.0, 262.0][lane] + sin(x * 0.026 + lane * 2.1) * 24.0 + (noise(i + 3.0) - 0.5) * 52.0 + sin(s * 4.6 + i) * 7.0)
+func _valley(c: Canvas) -> void:
+	var dark := Times.weight(hour, 3)
+	if c != front and dark > 0.02:   # 밤: 먼 풍등은 절벽 뒤에서, 가까운 풍등은 물안개 속에서 떠오른다
+		for i in LANTERNS.size():
+			var near_one: bool = LANTERNS[i][1] == 1
+			if near_one != (c == mid): continue
+			var life := fposmod(clock / (46.0 if near_one else 60.0) + noise(i * 2.3), 1.0);var half := Vector2(6.75, 9.0) if near_one else Vector2(3.75, 5.25)
+			var p := Vector2(LANTERNS[i][0] + sin(clock * 0.31 + i * 1.9) * 7.0 + life * 14.0, lerpf(334.0, -24.0, life));var seen := dark * (clampf((330.0 - p.y) / 34.0, 0.0, 1.0) if near_one else 1.0)
+			c.draw_texture_rect(game.environment.glow, Rect2(p - half * 4.0, half * 8.0), false, Color(1.0, 0.62, 0.24, 0.26 * seen))
+			stamp(c, "lantern" if near_one else "lantern_far", int(clock * 5.0) + i, p - half, Color(1, 1, 1, seen))
+	if c == front:
+		var bobber := bobber_x()
+		for i in 38:   # 물기둥 둘레의 물이 방울져 떠오른다
+			var beat := clock * (0.085 + 0.075 * noise(i)) + noise(i + 4.0);var k := floorf(beat);var life := beat - k;var side := -1.0 if i % 2 else 1.0
+			var reach := 15.0 + 66.0 * pow(noise(i * 1.3 + k), 1.5);var x := 211.0 + side * lerpf(reach, 11.0 + reach * 0.30, life) + sin(clock * 1.7 + i) * 2.0;var size := int(noise(i * 2.1 + k * 0.7) * 3.99)
+			if life < 0.07 and absf(x - bobber) > 13.0: stamp(c, "ring", 5 - int(life / 0.07 * 4.0), Vector2(x - 5.25, 333.0), Color(foam(), 0.7))
+			stamp(c, "drop", size, Vector2(x - 4.5, 332.0 - 172.0 * pow(life, 1.5)), Color(tint(), clampf(minf(life * 16.0, (1.0 - life) * 5.0), 0.0, 0.92)), false, 337.0)
+		if now == "gust":
+			for i in 66: stamp(c, "leaf", (int(t * 10.0) + i) % 6 + (i / 3 % 3) * 6, _leaf(i, 122.0), tint())
+
+# ── 타일 바다: 물빛, 돌고래, 밤 불꽃놀이
+func _add_lit() -> void:
+	lit = Sprite2D.new();lit.name = "WaterLight";lit.centered = false;lit.texture = load("res://art/bg/spots/2_lit.png");lit.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST;lit.position = Vector2(0, 60);lit.scale = Vector2.ONE * 0.75
+	var mat := ShaderMaterial.new();mat.shader = load("res://addons/reservoir/spot_caustic.gdshader");mat.set_shader_parameter("sheet", sheet("caustic"));lit.material = mat;mid.add_child(lit)
+func _tile(c: Canvas) -> void:
+	if c == mid:
+		(lit.material as ShaderMaterial).set_shader_parameter("clock", clock);(lit.material as ShaderMaterial).set_shader_parameter("glow", Times.pick(hour, [Color(1.0, 0.84, 0.76, 0.44), Color(0.86, 1.0, 0.94, 0.62), Color(1.0, 0.76, 0.52, 0.52), Color(0.50, 0.76, 1.0, 0.34)]))
+	elif now == "fireworks": _fireworks(c)
+	elif now == "dolphins" and c == front:
+		var dir := -1.0 if flip else 1.0
+		for i in 3:
+			var row := 296.0 + i * 5.0;var beat := (t - 0.3 - i * 0.55) / 1.75;var k := floorf(beat);var u := beat - k
+			if beat < 0.0 or k > 3.0: continue
+			var x := (165.0 if not flip else 268.0) + dir * (beat * 30.0 - i * 8.0);var up := 23.0 * 4.0 * (u / 0.62) * (1.0 - u / 0.62)
+			if x < 150.0 or x > 282.0: continue
+			if u < 0.62: stamp(c, "dolphin", int(u / 0.62 * 8.0), Vector2(x - 18.75, row - up - 13.0), Color(tint(), 1.0), flip, row)
+			for q in [[k, 0.03], [k, 0.60], [k - 1.0, 0.60]]:   # 솟을 때와 들어갈 때의 물보라
+				var since: float = (beat - q[0] - q[1]) * 1.75
+				if q[0] >= 0.0 and since > 0.0 and since < 1.1: splash(c, x - dir * since * 17.0, row, since, 0.30)
+const SHOTS := [[0.6, 226.0, 142.0, 0], [2.3, 190.0, 122.0, 1], [3.9, 244.0, 168.0, 2], [5.5, 206.0, 150.0, 0], [6.2, 168.0, 172.0, 1], [8.4, 232.0, 124.0, 2], [10.0, 186.0, 158.0, 0], [11.4, 248.0, 138.0, 1], [12.2, 210.0, 170.0, 2], [12.8, 176.0, 130.0, 0]]   # [쏘는 때, 가로, 터지는 높이, 색]
+const SPARK := [Color("ffd45a"), Color("ff9484"), Color("86f2c8")]
+func _fireworks(c: Canvas) -> void:   # 마을 뒤에서 쏘아 올린다. 하늘 그림 바로 앞이라 건물과 기둥에 가려진다
+	for shot in SHOTS:
+		var s: float = t - shot[0];var at := Vector2(shot[1], shot[2]);var ink: Color = SPARK[shot[3]]
+		if s < 0.0 or s > 2.6: continue
+		if s < 0.9:   # 꼬리를 끌며 오르는 불씨
+			var k := 1.0 - pow(1.0 - s / 0.9, 2.0)
+			if c == back:
+				for q in 9: speck(c, at.x + sin((k - q * 0.02) * 9.0) * 1.4, lerpf(262.0, at.y, k) + q * 2.2, 1.0, 2.0, Color(ink.lerp(Color.WHITE, 0.5), (1.0 - q / 9.0) * 0.9))
+			continue
+		var frame := int((s - 0.9) / 0.11)
+		if c == back and frame < 14: stamp(c, "burst_%d" % shot[3], frame, at - Vector2(49.5, 45.0))
+		elif c == front:   # 바다에 비친 빛
+			for q in 12:
+				var bright := clampf(1.4 - (s - 0.9), 0.0, 1.0) * (1.0 - q / 12.0) * 0.55;var half := 3.0 + 9.0 * noise(q + floorf(clock * 9.0) + shot[0])
+				if at.x - half > 150.0: speck(c, at.x - half, 281.0 + q * 3.6, half * 2.67, 1.0, Color(ink, bright))
+
+# ── 균열 해역: 빨려 드는 빛 조각, 번개
+const STREAMS := [[Vector2(26, 272), Vector2(8, 214), Vector2(48, 214), Vector2(76, 171)], [Vector2(92, 268), Vector2(132, 232), Vector2(74, 212), Vector2(106, 152)], [Vector2(154, 274), Vector2(108, 240), Vector2(176, 206), Vector2(134, 136)], [Vector2(212, 262), Vector2(248, 224), Vector2(168, 196), Vector2(158, 122)], [Vector2(262, 258), Vector2(226, 216), Vector2(214, 158), Vector2(176, 112)]]   # 수정밭에서 하늘 균열로 이어지는 빛의 물길(굽은 길의 네 점)
+const STRIKES := [Vector2(101, 158), Vector2(165, 128), Vector2(149, 141)]   # 번개가 나오는 자리(그림의 뿌리)
+func _rift(c: Canvas) -> void:
+	if c != mid: return
+	for lane in STREAMS.size():
+		var way: Array = STREAMS[lane]
+		for i in 24:
+			var life := fposmod(clock * 0.085 + i / 24.0 + 0.03 * noise(i + lane * 31.0), 1.0);var u := life * life * (3.0 - 2.0 * life) * 0.6 + life * 0.4;var spin := clock * 1.6 + u * 13.0 + i * 2.4
+			var p: Vector2 = (way[0] as Vector2).bezier_interpolate(way[1], way[2], way[3], u) + Vector2(cos(spin), sin(spin) * 0.6) * (1.0 - u) * (3.0 + 9.0 * noise(i * 1.7 + lane))
+			var seen := Color(1, 1, 1, clampf(minf(life * 8.0, (1.0 - life) * 10.0), 0.0, 1.0));var ink := (i + lane) % 2
+			if i % 4 == 0: stamp(c, "shard", posmod(int(clock * 7.0) + i, 6) + ink * 6, p - Vector2(3.0, 3.75), seen)
+			else: stamp(c, "mote", [1, 2, 0, 1, 1, 2, 1][i % 7] + ink * 4, p - Vector2(3.375, 3.375), seen)
+	if now == "bolt":
+		var which := int(played_shape);var stage := 0 if t < 0.10 or (t > 0.20 and t < 0.30) else 1 if t < 0.45 else 2
+		stamp(c, "bolt", which * 3 + stage, STRIKES[which] - Vector2(33.75, 3.0), Color(1, 1, 1, calm * clampf((0.9 - t) * 3.0, 0.0, 1.0)))
+		if t > 0.7 and t - 1.0 / 30.0 <= 0.7: game.audio_feedback.sound(game, "thunder", -25.0, rng.randf_range(0.75, 0.95))   # 번쩍인 뒤에 멀리서 울린다
+var played_shape := 0
+
+# ── 심해 사무실: 출렁이는 오리와 상자, 천장 물방울
+const AFLOAT := [Rect2(33, 2, 26, 10), Rect2(73, 20, 17, 8), Rect2(109, 5, 21, 9), Rect2(5, 39, 22, 9), Rect2(131, 64, 19, 8), Rect2(132, 9, 32, 21), Rect2(84, 42, 37, 18), Rect2(25, 68, 24, 10)]   # 떠다니는 그림 안의 자리(도트): 종이 다섯, 오리, 상자, 튜브
+const DRIPS := [Vector2(150, 398), Vector2(212, 377), Vector2(246, 418), Vector2(268, 392), Vector2(190, 424)]
+func _add_floats() -> void:
+	for i in AFLOAT.size():
+		var one := [];var tall := i >= 5
+		for flipped in ([true, false] if tall else [false]):   # 물에 비친 모습을 먼저 깐다
+			var node := Times.sprite(4, "float");node.region_enabled = true;node.region_rect = AFLOAT[i];node.scale = Vector2(0.75, -0.75 if flipped else 0.75);front.add_child(node);one.append(node)
+			if flipped: node.modulate = Color(0.55, 0.80, 0.80, 0.34)
+		floats.append(one)
+func _office(c: Canvas) -> void:
+	if now == "school":   # 창밖을 지나는 물고기 떼. 앞의 큰 물고기를 작은 물고기들이 따라간다
+		var water: Color = Times.pick(hour, [Color(0.86, 0.90, 1.0), Color.WHITE, Color(1.0, 0.88, 0.80), Color(0.52, 0.66, 0.92)])
+		for i in 30:
+			var lead := i < 5;var back_by := i * 11.0 if lead else 16.0 + 92.0 * noise(i * 1.3);var way := t * 26.0 - back_by - 14.0
+			var x := 138.0 + way if flip else 312.0 - way;var y := 264.0 + sin(way * 0.028 + 0.6) * 12.0 + (noise(i * 2.7) - 0.5) * (18.0 if lead else 46.0) + sin(clock * 1.9 + i) * 1.5   # 블라인드 줄보다 아래로만
+			through_window(c, "minnow", int(clock * (7.0 if lead else 10.0) + i) % 4 + (8 if lead else (i % 3 % 2) * 4), Vector2(x, y), water, flip)
+	for i in floats.size():
+		var rect: Rect2 = AFLOAT[i];var bob := roundf(sin(clock * (2.1 + 0.35 * (i % 3)) + i * 1.7) * (1.0 if i >= 5 else 0.6));var drift := roundf(sin(clock * (0.19 + 0.03 * i) + i * 2.0) * [5.0, 4.0, 5.0, 6.0, 5.0, 9.0, 4.0, 6.0][i % 8])
+		var at := Vector2(138.0, 366.0) + (rect.position + Vector2(drift, bob)) * 0.75;var nodes: Array = floats[i];nodes[-1].position = at
+		if nodes.size() > 1: nodes[0].position = at + Vector2(0.0, (rect.size.y * 2.0 - 3.0 - bob * 2.0) * 0.75)
+		for n in nodes: Times.apply(n, hour)
+	for i in DRIPS.size():   # 천장에서 떨어져 고리를 그리는 물방울
+		var period := 3.1 + 1.3 * noise(i);var s := fposmod(clock + noise(i + 3.0) * period, period);var to: Vector2 = DRIPS[i];var y := 88.0 + 520.0 * s * s
+		if y < to.y: speck(c, to.x, y, 1.0, 2.0 + minf(3.0, s * 4.0), Color(foam(), 0.9))
+		else:
+			var after := s - sqrt((to.y - 88.0) / 520.0)
+			for wave in 2:
+				var frame := int((after - wave * 0.22) / 0.09)
+				if frame >= 0 and frame < 6: stamp(c, "ring", frame, to - Vector2(5.25, 4.5), Color(foam(), 0.85 - wave * 0.35))
+
+# ── 우주 바다: 행성 고리를 도는 빛 알갱이, 별똥별
+const RING_AT := Vector2(196, 214)
+func _space(c: Canvas) -> void:
+	if c == back:
+		if now == "meteor":   # 큰 것 하나와 뒤따르는 작은 것 둘
+			for i in 3:
+				var since: float = t - [0.0, 0.32, 0.62][i]
+				if since > 0.0 and since < 1.5: stamp(c, "meteor", (0 if flip else 1) + (2 if i > 0 else 0), start_at + [Vector2.ZERO, Vector2(34, 30), Vector2(-16, -6)][i] + Vector2(-0.894, 0.447) * (150.0 - i * 12.0) * since - Vector2(6.75, 40.5), Color(1, 1, 1, clampf(minf(since * 6.0, (1.5 - since) * 2.2), 0.0, 1.0)))
+	elif c == mid:
+		for i in 70: _orbit(c, lerpf(1.26, 1.84, noise(i * 1.7)), noise(i) * TAU, [1, 2, 0, 1][i % 4] + (i % 3) * 4, 0.60 + 0.40 * sin(clock * (1.6 + noise(i)) + i * 2.4))
+		for i in 6:   # 꼬리를 끌며 도는 큰 알갱이
+			for q in range(64, -1, -1): _orbit(c, 1.32 + 0.092 * i, i * 1.13 - q * 0.010, 3 + (i % 3) * 4, 1.0 - q / 64.0)
+const TRAIL := [Color("28a4ff"), Color("ff3f92"), Color("ffa414")]
+func _orbit(c: Canvas, far: float, from: float, index: int, seen: float) -> void:   # 안쪽일수록 빨리 돌고, 행성 뒤로 돌아가면 가려진다
+	var a := from + clock * 0.42 / pow(far, 1.5);var u := Vector2(cos(a) * far, sin(a) * far * 0.20);var p := Vector2(u.x * 0.9638 + u.y * 0.2667, -u.x * 0.2667 + u.y * 0.9638)
+	if u.y < 0.0 and p.length() < 1.02: return
+	var at := RING_AT + p * 78.0
+	if posmod(index, 4) == 3 and seen < 1.0:   # 꼬리: 밝은 고리 위에서도 보이게 짙은 색을 두른다
+		var ink: Color = TRAIL[index / 4]
+		if seen > 0.35: speck(c, at.x, at.y - 0.75, 1.0, 3.0, Color(ink.darkened(0.25), seen * 0.7))
+		speck(c, at.x, at.y, 1.0, 1.0, Color(ink.lightened(seen * 0.5), seen))
+	else: stamp(c, "mote", index, at - Vector2(3.375, 3.375), Color(1, 1, 1, seen))
+var start_at := Vector2.ZERO
+func play(which: String) -> void:
+	super(which)
+	if which == "bolt": played_shape = rng.randi() % 3
+	elif which == "meteor": start_at = Vector2(rng.randf_range(140.0, 185.0), rng.randf_range(118.0, 142.0))   # 위쪽 창에 가리지 않는 높이

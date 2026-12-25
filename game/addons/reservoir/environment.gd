@@ -21,6 +21,7 @@ var space = preload("res://addons/reservoir/space_environment.gd").new()
 var rooms = preload("res://addons/reservoir/backrooms_environment.gd").new()
 const ROOMS := 6   # 백룸은 낚시터 번호 뒤의 7번째 배경
 var secrets: Array = []   # 낚시터마다 가끔 나타나는 고래와 괴물(spot_secrets.gd)
+var shows: Array = []     # 낚시터 여섯 곳에서 늘 움직이는 연출과 짧은 연출(spot_show.gd)
 var active_region := 0
 var scene_visible := true
 var backplate: Sprite2D
@@ -111,6 +112,20 @@ func _setup_secrets(m) -> void:
 			one.back.get_parent().move_child(one.back,spots[i][0].get_index()+1)
 			one.front.get_parent().move_child(one.front,spots[i][1].get_index()+1)
 
+	# 연출: [하늘 그림, 땅 그림, 이 층 바로 앞(물 위 연출)]
+	var stages: Array=[[null,null,null],[valley.clouds,valley.land,valley.land],[tile.clouds,tile.land,tile.sea_surface],[rift.back,rift.land,rift.layers.scenery_reflection],[office.land,office.land,office.plate.get_node("LampGlow")],[space.sky,space.land,space.sea_surface]]
+	for i in stages.size():
+		var one=load("res://addons/reservoir/spot_show.gd").new();shows.append(one)
+		if i==0:
+			one.stage(m,0,root,root,root);one.back.z_index=-28;one.mid.z_index=-26;one.front.z_index=-20
+		else:
+			one.stage(m,i,stages[i][0].get_parent(),stages[i][1].get_parent(),stages[i][2].get_parent())
+			for q in [[one.front,2],[one.mid,1],[one.back,0]]:q[0].get_parent().move_child(q[0],stages[i][q[1]].get_index()+1)
+
+# 낚시꾼과 게임 화면 사이. main.gd가 낚시꾼을 그린 바로 다음에 부른다
+func draw_near(m) -> void:
+	if scene_visible and active_region<shows.size():shows[active_region].near(m)
+
 func layout(m) -> void:
 	active_region=ROOMS if m.rooms.active else m.active_region;bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
 	valley.layout(m);tile.layout(m);rift.layout(m);office.layout(m);space.layout(m);rooms.layout(m)
@@ -123,7 +138,7 @@ func layout(m) -> void:
 	if is_instance_valid(sea_surface): sea_surface.position=point(Vector2(0,HORIZON_Y));sea_surface.scale=Vector2.ONE*scale;sea_surface.fit(front,0)
 	moon.position=point(Vector2(615,325)).round()+Vector2.ONE*0.5;moon.scale=front.scale
 	var lands: Array=[front,valley.land,tile.land,rift.land,office.land,space.land]
-	for i in lands.size():secrets[i].follow(lands[i])
+	for i in lands.size():secrets[i].follow(lands[i]);shows[i].follow(lands[i])
 	show_scene(scene_visible);update(0.0)
 
 func point(source: Vector2) -> Vector2:
@@ -165,6 +180,7 @@ func update(dt: float) -> void:
 		ground.night_glow.update_play(game,ground.map_rect)
 	secrets[ROOMS].room=maxi(rooms.theme,0)
 	for i in secrets.size():secrets[i].update(dt,h,scene_visible and i==active_region)
+	for i in shows.size():shows[i].update_show(dt,h,scene_visible and i==active_region,secrets[i].now!="")
 	valley.layers.underwater_light.update_light(elapsed,h)
 	tile.light.update_light(elapsed,h)
 	if not scene_visible or active_region!=0: return
@@ -189,6 +205,8 @@ func show_scene(is_fishing: bool) -> void:
 	front.visible=show;moon.visible=show;weed.visible=show
 	for kind in layers:layers[kind].visible=show
 	if not secrets.is_empty():secrets[0].back.visible=show;secrets[0].front.visible=show
+	if not shows.is_empty():
+		for c in shows[0].canvases():c.visible=show
 	if is_instance_valid(sea_surface): sea_surface.visible=show
 
 func hour() -> float:
@@ -202,8 +220,8 @@ func set_hour(h: float) -> void:
 	day_seconds=fposmod(h-8.0,24.0)/24.0*DAY_LENGTH;update(0.0)
 
 func dispose() -> void:
-	for one in secrets:one.dispose()
-	secrets.clear()
+	for one in secrets+shows:one.dispose()
+	secrets.clear();shows.clear()
 	for kind in layers:
 		layers[kind].environment=null;layers[kind].game=null
 	layers.clear();game=null
