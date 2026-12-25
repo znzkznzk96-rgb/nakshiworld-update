@@ -17,7 +17,7 @@ var headlamp_transform:=Transform2D.IDENTITY
 var tip := Vector2.ZERO
 var crank := 0.0
 var last_clock := -1.0
-var lean := 0.0   # 몸 기울기(도). 음수면 뒤로 버틴다. 누를 때마다 툭 튀지 않게 따라간다
+var lean := 0.0   # 몸 기울기(도). 음수면 뒤로 버틴다
 var effort := 0.0   # 감고 있는 정도 0~1(부드럽게 변함)
 var debug := {}
 var light_parts:Array=[]
@@ -187,11 +187,9 @@ func draw(m) -> Vector2:
 	var dt: float=0.0 if last_clock<0 else clampf(m.clock-last_clock,0,.1)
 	last_clock=m.clock
 	if kind=="fight" and held:crank+=dt*11
-	effort=lerpf(effort,1.0 if kind=="fight" and held else 0.0,1.0-exp(-dt*10.0))
-	# 감을 때는 뒤로 젖혀 버티고, 놓았을 때 물고기가 세게 끌면 앞으로 끌려간다
-	var lean_to: float=0.0
-	if kind=="fight":lean_to=-(6.0+13.0*tension) if held else (4.0+5.0*tension if m.S.get("beh","") in ["run","thrash","dive","jump"] else -3.0)
-	lean=lerpf(lean,lean_to,1.0-exp(-dt*8.0))
+	effort=lerpf(effort,1.0 if kind=="fight" and held else 0.0,1.0-exp(-dt*5.0))
+	# 감을수록 천천히 뒤로 젖혀 버틴다. 눌렀다 뗄 때마다 몸이 앞뒤로 까딱이지 않게 느리게 따라간다
+	lean=lerpf(lean,(-4.0-6.0*tension if held else -3.0) if kind=="fight" else 0.0,1.0-exp(-dt*(1.5 if kind=="fight" else 8.0)))
 	var zoom: float=m.angler_zoom
 	var pivot: Vector2=Vector2(m.PX,m.SURF+m.oy)
 	root=Transform2D(Vector2(.5*zoom,0),Vector2(0,.5*zoom),pivot+(Vector2(m.PX-33,m.SURF-93+m.oy)-pivot)*zoom)
@@ -223,8 +221,7 @@ func draw(m) -> Vector2:
 		body_angle=lerpf(BODY[i][1],BODY[i+1][1],sm((u-float(BODY[i][0]))/(float(BODY[i+1][0])-float(BODY[i][0]))))
 	elif kind=="fight":
 		bend=lerpf(9,56,tension);angle-=5.0*effort
-		body_angle=lean+sin(local*3.1)*(.7+1.6*tension)+sin(crank)*1.1*effort+(sin(local*41.0)*.9*smoothstep(.7,.9,tension))
-		body_y=sin(local*3.1)*.4*tension+absf(sin(crank*.5))*.7*effort
+		body_angle=lean
 	elif kind=="capture":angle-=sm(local/1.8)*10;near.y-=sm(local/1.8)*2;bend=5
 	elif kind=="success":body_angle=-8*sin(PI*clampf(local/1.2,0,1))
 	elif kind=="failure":body_angle=6*sm(local/.5)*(1-sm((local-1.05)/.65));body_y=1.1*sm(local/.5)*(1-sm((local-1.05)/.65))

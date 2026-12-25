@@ -713,7 +713,7 @@ func start_fight() -> void :
 	S.merge({"phase": "fight", "dist": 0.0, "tension": 30.0, "slack": 0.0, "beh": "swim", "bt": 1.0, "jumpT": 0.0, 
 		"jumpUsed": false, "landUntil": 0.0, "fx": 230.0, "fy": WATER + 200.0, "spike": 0.0, "spikeWarn":0.0, "noise": 1.0,
 		"chain": false, "fakeRest": false, "fakeTell": false, "pose": {}, "swimPh": 0.0, "dartV": 0.0, "dartX": 0.0, 
-		"dartUntil": 0.0, "dartDir": 1, "dartSp": 1.0, "faceS": 1.0, "dispY": -1.0, "diveOff": 0.0, "diveDX": 0.0, 
+		"dartUntil": 0.0, "dartDir": 1, "dartSp": 1.0, "faceS": -1.0, "head": -1.0, "headAt": -1000.0, "headV": 0.0, "lastX": 230.0, "coil": 0.0, "circA": 0.0, "orbit": 0.0, "dispY": -1.0, "diveOff": 0.0, "diveDX": 0.0, 
 		"chargeX": 0.0, "cloneT": 0.0, "cloneSub": "run", "cloneSw": 0.0, "cloneReal": 1, "diveDir": 1}, true)
 	S.rod = rod_lv;S.line = 0;S.locMul = 1.0
 	S.hypno = 0.0
@@ -2094,23 +2094,23 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	var dtd: float = 0.0 if _last_draw_t < 0 else clampf((t - _last_draw_t) / 1000.0, 0.0, 0.05)
 	_last_draw_t = t
 	var run: bool = S.beh == "run"
-	var wig: = sin(t / (60.0 if run else 180.0)) * (6.0 if run else 3.0)
 	var F: float = S.F
-	var tx: float = 190.0 - S.dist * 1.0 + wig
+	var tx: float = 190.0 - S.dist * 1.0
 	var ty: float = WATER + (125.0 - S.dist * 1.05) * 1.3
 	var near: = smoothstep(70.0, 100.0, S.dist)
 	tx = lerpf(tx, 108.0, near);ty = lerpf(ty, WATER + 14.0, near)
-	S.fx += (tx - S.fx) * (0.08 + 0.1 * near);S.fy += (ty - S.fy) * (0.08 + 0.1 * near)
+	S.fx += (tx - S.fx) * _ease(5.0 + 7.0 * near, dtd);S.fy += (ty - S.fy) * _ease(5.0 + 7.0 * near, dtd)
 	if run:
 		var heavy: float = S.star / 4.0
 		var A: float = (18 + 45 * F + 15 * heavy) * S.pRange * 1.5 * move_visual()
 
 
 		if S.dartUntil == 0.0 or t > S.dartUntil:
-			S.dartDir = -1 if S.dartDir > 0 else 1
-			S.dartUntil = t + randf_range(350, 750) * (1 - 0.45 * F) * (1 + 0.35 * heavy) * S.pTurn
+			S.dartDir = 1 if S.dartUntil == 0.0 or S.dartDir < 0 else -1   # 첫 질주는 예고 화살표대로 오른쪽
 			S.dartSp = (1.5 + 2.4 * F) * (1 - 0.25 * heavy) * S.pSpeed * randf_range(0.85, 1.15) * 1.5 * move_visual()
 			S.dartStart = t;S.glide = (220.0 - 150.0 * F) * (1 + 0.4 * heavy)
+			# 속도가 다 붙기 전에 돌아서면 제자리에서 앞뒤로 떠는 것처럼 보인다
+			S.dartUntil = t + S.glide + (520.0 - 330.0 * F) * (1 + 0.3 * heavy) + randf_range(350, 750) * S.pTurn
 		var since: float = t - S.get("dartStart", t)
 		var glide: float = S.get("glide", 0.0)
 		var tv: = 0.0
@@ -2122,9 +2122,12 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 		var rate: = (3.0 + 5.0 * F) if absf(tv) > absf(S.dartV) else (1.6 + 2.4 * F)
 		S.dartV += (tv - S.dartV) * _ease(rate, dtd)
 		S.turnK = 1.0 - clampf(since / maxf(glide, 1.0), 0.0, 1.0) if glide > 0 else 0.0
-		S.dartX = clamp(S.dartX + S.dartV * dtd * 60, - A, A)
+		var wall: float = maxf(1.0, minf(A, 252.0 - S.fx if S.dartV > 0 else S.fx - 33.0))
+		var brake: = smoothstep(0.0, wall * 0.5, wall - S.dartX * signf(S.dartV))   # 끝에 다가가면 벽에 부딪히듯 서지 않고 서서히 멈춘다
+		S.dartX = clamp(S.dartX + S.dartV * brake * dtd * 60, - A, A)
+		S.dartV *= lerpf(1.0, brake, _ease(10.0, dtd))
 	else:
-		S.dartV += ( - S.dartX * 0.05 - S.dartV) * _ease(2.5, dtd)
+		S.dartV += ( - S.dartX * 0.02 - S.dartV) * _ease(5.0, dtd)   # 제자리로 한 번에 돌아온다(되튐 없음)
 		S.dartX += S.dartV * dtd * 60;S.dartUntil = 0.0;S.turnK = 0.0
 	S.dartX = clamp(S.dartX, 33 - S.fx, 252 - S.fx)
 	S.chargeX = max(-100.0 * move_visual(), S.chargeX - 105.0 * move_visual() * dtd) if S.beh == "charge" else S.chargeX * exp(-3.0 * dtd)
@@ -2141,11 +2144,12 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 		_ripple(S.fx + S.dartX, 4 + 14 * k, 0.25 + 0.5 * k)
 		for i in 4: draw_rect(Rect2(int(S.fx + S.dartX - 6 + i * 4), int(fy - 10 - fmod(t / 30 + i * 7, 16)), 2, 2), Color(0.8, 0.92, 1, 0.8))
 	S.diveOff += (((27 + 42 * F) * move_visual() if S.beh == "dive" else (6.0 if S.beh == "nose" else (60.0 if S.beh == "sulk" else 0.0))) - S.diveOff) * _ease(3 + 4 * F if S.beh == "dive" else 2.5, dtd)
-	S.diveDX += (((S.diveDir) * (15 + 22 * F) * move_visual() if S.beh == "dive" else 0.0) - S.diveDX) * _ease(2.5 + 3 * F, dtd)
+	S.diveDX += (((S.diveDir) * (15 + 22 * F) * move_visual() if S.beh == "dive" else 0.0) - S.diveDX) * _ease(2.5 + 3 * F if S.beh == "dive" else 1.2, dtd)
 	fx = clamp(fx + S.diveDX, 33, 252);fy = min(uw_bot - 10, fy + S.diveOff)
 	if S.beh == "jump": fy = WATER - sin(min(1.0, S.jumpT / float(S.get("jumpDuration", 1.2))) * PI) * (24 + 15 * S.star / 4.0 + 36 * F) * minf(move_visual(), 1.4)
-	if S.beh == "circle":
-		var R: = (30.0 + 30.0 * F) * move_visual()
+	S.orbit = lerpf(S.orbit, 1.0 if S.beh == "circle" else 0.0, _ease(4.0, dtd))
+	if S.orbit > 0.01:   # 맴돌기 시작과 끝에 순간이동하지 않게 반지름이 서서히 커졌다 줄어든다
+		var R: float = (30.0 + 30.0 * F) * move_visual() * S.orbit
 		fx = clamp(fx + cos(S.circA) * R, 33, 252);fy += sin(S.circA) * R * 0.45
 	if S.beh == "skim":
 		S.dartX = clamp(S.dartX + S.skimDir * (2.2 + 2.0 * F) * move_visual() * dtd * 60, 33 - S.fx, 252 - S.fx)
@@ -2164,8 +2168,19 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 
 	var dx: = fx
 	var dy: = fy
-	if S.beh == "tell": dx += sin(t / 25.0) * 1.5
-	if S.beh == "thrash": dx += sin(t / 28.0) * 2.5 * move_visual();dy += cos(t / 37.0) * 1.5 * move_visual()
+	S.coil = lerpf(S.coil, -6.0 if S.beh == "tell" else 0.0, _ease(3.0 if S.beh == "tell" else 9.0, dtd))   # 질주 예고: 몸을 뒤로 당겼다가 튀어 나간다
+	dx += S.coil;dy += sin(t / 560.0) * 1.2
+	# 헤엄칠 때는 가는 쪽으로 머리를 두고, 가만히 있을 때는 줄이 당기는 왼쪽을 본다
+	S.headV = lerpf(S.headV, (dx - S.lastX) / maxf(dtd, 0.001), _ease(16.0, dtd));S.lastX = dx
+	var face: float = -1.0
+	if run: face = float(S.dartDir)
+	elif S.beh == "dive": face = float(S.diveDir)
+	elif S.beh == "skim": face = float(S.skimDir)
+	elif S.beh == "circle": face = -1.0 if sin(S.circA) >= 0.0 else 1.0
+	elif not cl and absf(S.headV) > 35.0: face = signf(S.headV)
+	elif S.beh == "turn": face = 1.0 if S.bt > 0.3 else -1.0   # 돌아섰다가 나를 향해 몸을 돌리면 곧 돌진한다(몸짓 도감 설명대로)
+	if face != S.head and t - S.headAt > 350.0: S.head = face;S.headAt = t
+	if S.beh == "thrash": dx += sin(t / 90.0) * move_visual();dy += cos(t / 70.0) * 1.5 * move_visual()
 	if S.spike > 0: dx += sin(t / 12.0) * 3;dy += cos(t / 15.0) * 2
 	var scale: float = _fight_fish_scale(S.lf)
 	var body_length: float = _fight_body_length(int(S.sp), float(S.lf), int(S.star))
@@ -2176,12 +2191,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 			if k != S.cloneReal:
 				_shadow_fish(Vector2(dx + (CX[k] - CX[S.cloneReal]) * spread, dy + (CY[k] - CY[S.cloneReal]) * spread + sin(t / 300.0 + k) * 3), 
 					S.star, S.grade, t + k * 137, "rest" if S.cloneSub == "run" else "run", false, scale, {}, t / 1000.0 * TAU * 2, S.sp, 1.0, 1.0, body_length)
-	var face: float = float(S.dartDir) if run else (float(S.diveDir) if S.beh == "dive" else (-1.0 if S.beh in ["turn", "charge"] else 1.0))
-	if S.beh == "circle": face = -1.0 if sin(S.circA) > 0 else 1.0
-	if S.beh == "skim": face = float(S.skimDir)
-
-	face = - face
-	S.faceS += (face - S.faceS) * _ease(7 + 12 * F, dtd)
+	S.faceS += (S.head - S.faceS) * _ease(7 + 12 * F, dtd)
 	var fs: float = -1.0 if S.faceS < 0 else 1.0
 	var tgt: = pose_for(S.cloneSub if cl else S.beh, S.star, F)
 	if run:

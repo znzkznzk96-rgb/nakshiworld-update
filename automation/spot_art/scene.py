@@ -1,4 +1,5 @@
 # 장면 합치기: 하늘, 멀고 가까운 땅, 물비침, 물속, 도트로 찍기
+import copy
 from props import *
 def grad_y(h,stops):
     """[(y, 색)...] 세로 색 번짐"""
@@ -35,6 +36,14 @@ class Scene:
         im[d<1.]=im[d<1.]*.25+C(edge)*.75;im[(d>=1.)&(d<2.)]=im[(d>=1.)&(d<2.)]*.72+C(edge)*.28;return im,n1,n2
     def under_bg(s,stops,seed=80,beams=0.):
         g=s.u;im=np.repeat(grad_y(g.h,stops)[:,None],g.w,1);n=fbm(g.X,g.Y,90,40,seed,3)-.5;return im*(1+n*.10)[...,None]
+    def sink(s,paint,y0,y1):
+        """물속으로 내려가며 희미해지다 사라지는 것(다리 기둥, 물가 벼랑). paint(판)으로 따로 그려 두고, y0부터 옅어져 y1에서 없어진다. 물속의 나머지를 다 그린 뒤에 부른다"""
+        if not hasattr(s,'legs'):s.legs=copy.deepcopy(s.u);s.K=np.zeros(s.u.Z.shape,np.float32)
+        g=s.legs;Z=g.Z.copy();paint(g);m=g.Z!=Z;s.K[m]=(sm(y1,y0,g.Y+(fbm(g.X,g.Y,34,60,83,3)-.5)*60)**1.2)[m]
+    def under(s,ue,bg):
+        """물속 그림: 깊어질수록 기둥과 벼랑이 물빛에 녹아든다"""
+        p=lambda g:np.where((g.Z>-9e5)[...,None],shade(g,ue,fogmap=bg,ka=.75,shadow_len=7),bg);ui=p(s.u)
+        return ui+(p(s.legs)-ui)*s.K[...,None] if hasattr(s,'legs') else ui
 def shrink(rgb,a,cut=.5):
     A=down(a.astype(np.float32));c=down((rgb*a[...,None]).astype(np.float32))/np.maximum(A,1e-3)[...,None];m=A>cut;c=crisp(c,m);h,w=A.shape;return c+(np.tile(B4,(h//4+1,w//4+1))[:h,:w]*.020)[...,None],m
 def finish(rgb,a,k=150,cut=.5):
@@ -58,7 +67,7 @@ def render(s,f,t):
     img=shade(s.g,e,fogmap=fog,lights=ls);far=shade(f.g,e,fogmap=fog);fm=(f.g.Z>-9e5);ab=np.where(fm[...,None],far,sky);j=HZ*S
     wt,_,_=s.water(ab,None,**t['water']);m=s.g.Z>-9e5;top=np.where(m[...,None],img,sky);wm=(~m)&(s.g.Y>=HZ);top[j:][wm[j:]]=wt[wm[j:]]
     if 'stand' in t:top=stand(top,m,s.g.Z,t['stand'],WL)
-    bg=s.under_bg(t['deep']);ue=t['uenv'];ui=shade(s.u,ue,fogmap=bg,ka=.75,shadow_len=7);um=s.u.Z>-9e5;ui=np.where(um[...,None],ui,bg);k=WL*S;full=ui;full[:k]=top[:k];cov=np.ones(full.shape[:2],np.float32);cov[:j]=m[:j]
+    k=WL*S;full=s.under(t['uenv'],s.under_bg(t['deep']));full[:k]=top[:k];cov=np.ones(full.shape[:2],np.float32);cov[:j]=m[:j]
     w=np.abs(s.u.Y-WL-.5);full[w<1.]=full[w<1.]*.15+C(t['line'])*.85;w2=(s.u.Y>WL+1)&(s.u.Y<WL+3.2);full[w2]=full[w2]*.55+C(t['line'])*.45;s.g.F,f.g.F=F0;return sky,full,cov
 
 def stars(h,w,seed,n=150,top=330):
@@ -79,7 +88,9 @@ def water_mask(s,hide=()):
     u=s.u
     if s.HZ==s.WL:w=(u.Z<-9e5)&(u.Y>s.WL+3)
     else:w=np.zeros(u.Z.shape,bool);j=s.WL*S;w[:j]=((s.g.Z<-9e5)&(s.g.Y>s.HZ+1.5))[:j]
-    a=(down(w.astype(np.float32))>.5).astype(np.float32);yy,xx=np.mgrid[0:a.shape[0],0:a.shape[1]]*DOT/S
+    a=(down(w.astype(np.float32))>.5).astype(np.float32)
+    if s.HZ==s.WL and hasattr(s,'legs'):a*=1-down(s.K)
+    yy,xx=np.mgrid[0:a.shape[0],0:a.shape[1]]*DOT/S
     n=(fbm(xx,yy,26,2.2,88,2)-.5)*44
     for x0,x1,y0,y1,k in hide:a*=1-k*sm(x1+26,x1-22,xx+n)*(xx>x0)*(yy>y0)*(yy<y1)
     return (a*255+.5).astype(np.uint8)
@@ -104,6 +115,6 @@ def render_mirror(s,t):
     WL=s.WL;sky,top,m=above(s,t)
     j=WL*S;bg=s.under_bg(t['deep']);h=min(s.u.h-j,int(t.get('reach',330)*S));YY,XX=np.mgrid[0:h,0:s.u.w].astype(np.float32);d=YY/S;x=XX/S;a=.4+d*.030;n1=fbm(x,d/(1+d*.004),26,3.2,71,2)-.5;n2=fbm(x,d,60,9,72,2)-.5;src=cv2.GaussianBlur(top[:j],(0,0),1.1,sigmaY=1.8).astype(np.float32);R=cv2.remap(src,XX+(n1*5+n2*7)*a*S,np.clip(j-1-(d*1.02+(n1*4+n2*9)*a*.5)*S,0,j-1),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
     k=(t.get('refl',.62)*np.clip(1-d/t.get('reach',330),0,1)**1.35)*(1-.35*sm(.60,.66,fbm(x,d,30,2.4,73,2)));bg[j:j+h]=bg[j:j+h]*(1-k[...,None])+(R*.62+bg[j:j+h]*R*.75)*k[...,None]
-    ui=shade(s.u,t['uenv'],fogmap=bg,ka=.75,shadow_len=7);um=s.u.Z>-9e5;ui=np.where(um[...,None],ui,bg);ui[:j]=top[:j];cov=np.ones(ui.shape[:2],np.float32);cov[:j]=m[:j]
+    ui=s.under(t['uenv'],bg);ui[:j]=top[:j];cov=np.ones(ui.shape[:2],np.float32);cov[:j]=m[:j]
     if 'cover' in t:cov[:j]=np.maximum(cov[:j],t['cover'](s)[:j])
     w=np.abs(s.u.Y-WL-.5);ui[w<1.]=ui[w<1.]*.15+C(t['line'])*.85;w2=(s.u.Y>WL+1)&(s.u.Y<WL+3.2);ui[w2]=ui[w2]*.55+C(t['line'])*.45;return sky,ui,cov

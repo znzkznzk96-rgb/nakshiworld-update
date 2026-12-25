@@ -169,20 +169,25 @@ def near_right(g):
 def build(s,on=None):
     g=s.g;far(g,on);bank(g);bigtree(g);deck(g);tent(g,on);camp(g,on);lantern(g,238,513,12.5,ZF+12,on=on);rope(g,[(185,259),(185,270)],.6,ZF-40,'4a3a44');lantern(g,185,271,19,ZF-39,on=on);near_right(g)
 
+UW=dict(alb='6f8fc0',dark='3a5a92',warm=None)
+def piles(g):
+    """데크 말뚝"""
+    for i,(x,rad,z,b) in enumerate(((74,5.6,-24,1),(150,5.6,-24,1),(218,5.6,-24,1),(252,5.2,-24,1),(104,6.8,4,0),(180,6.8,4,0),(238,7.4,4,0))):
+        t=tube(g,[(x,WL-6,rad),(x,WL+390,rad)],1);r_,L,Q,tx,ty,ra=t;A=C('9a6a48')*(1-.35*(grain(L,Q*rad,50+i)>.6))[...,None];m=(fbm(r_.X,r_.Y,4,7,60+i,3)>.50);A=np.where(m[...,None],C('5a8a58')*(.8+.4*fbm(r_.X,r_.Y,2,2,61,2))[...,None],A);g.put(r_,A,round_n(Q,tx,ty),z+2,1,np.clip((.50 if b else .20)+(r_.Y-WL)/360*(.46 if b else .62),0,.90 if b else .80),line=1.)
+def cliff(g):
+    """왼쪽 물가 벼랑"""
+    R=np.random.default_rng(15);WD=UW
+    p=[(-10,WL),(88,WL),(66,706),(50,760),(38,830),(30,910),(22,990),(26,1070),(16,1130),(30,1180),(44,1216),(-10,1230)];r=g.poly(p);wobble(r,99,5.);A,n_,k_,h_,th=stone_tex(r.X,r.Y,98,(26.,30.),alb='6f8fc0',dark='3a5a92',warm=None,moss=.24);g.put(r,A,n_,-14+h_*.3,1-.8*k_,np.clip(.16+(r.Y-WL)/620.,0,.80),line=1.,thin=th)
+    for i in range(20):   # 왼쪽 물가 비탈
+        t=i/19;y=WL-2+t*300;x=30-62*t**.7+R.uniform(-14,14);rx=R.uniform(18,34)*(1.1-.3*t);rock(g,x,y,rx,rx*R.uniform(.75,1.05),100+i,-10+t*8+R.uniform(0,3),fog=min(.80,.14+t*.60),moss=.34*(1-t),line=1.,**WD)
 def under(s):
-    """물속: 말뚝, 물가 바위, 낮은 모랫바닥, 물풀"""
-    g=s.u;WD=dict(alb='6f8fc0',dark='3a5a92',warm=None);wf=lambda y,a=.34:np.clip(a+.00052*(y-WL),0,.95)
+    """물속: 낮은 모랫바닥, 물풀. 말뚝과 물가 벼랑은 아래로 갈수록 희미해지다 사라진다"""
+    g=s.u;WD=UW;wf=lambda y,a=.34:np.clip(a+.00052*(y-WL),0,.95)
     for k,(y0,am,f,z) in enumerate(((1070,46,.90,-60),(1108,34,.82,-50),(1140,24,.72,-40))):   # 멀리 비치는 물속 언덕
         r=g.box(-1,y0-am*2,541,1321);t=y0-am*(fbm(r.X,r.X*0,120,1,90+k,3)-.5)*2-am*.7*sm(150,0,r.X)-am*.7*sm(390,540,r.X);d=r.Y-t;g.put(r.sub(d>0),'4a6a9a',(0,-.6,.8),z,1,f)
         R=np.random.default_rng(k+30);n=90;xs=R.uniform(0,540,n);tt=y0-am*(fbm(xs[None].astype(np.float32),xs[None].astype(np.float32)*0,120,1,90+k,3)[0]-.5)*2-am*.7*sm(150,0,xs)-am*.7*sm(390,540,xs);grass(g,xs,tt+4,np.full(n,z+1.),R.integers(999),(10,34),('2f6a5a','5a9a6a'),2.,f-.05,.2,.8)
     r=g.box(-1,1130,541,1321);t=1206-22*sm(190,-20,r.X)-28*sm(380,560,r.X)-9*(fbm(r.X,r.X*0,60,1,95,3)-.5)*2;d=r.Y-t;N=((fbm(r.X,r.Y,40,9,96,3)-.5)*1.6,-.78-(fbm(r.X,r.Y,14,3.2,97,2)-.5)*1.3,.62);a=mixc('f2c078','c88c50',np.floor(np.clip(fbm(r.X,r.Y,26,7,98,3)*1.3-.1,0,.99)*4)/3);f1,ed,_,_,_,_,_=wor(r.X+(fbm(r.X,r.Y,20,9,99,2)-.5)*16,(r.Y+(fbm(r.X,r.Y,20,9,100,2)-.5)*8)*1.,26,8.5,101);ca=(1-sm(.02,.09,ed))*sm(4,30,d)*sm(.40,.56,fbm(r.X,r.Y,60,20,103,2));a=a*(1-ca[...,None]*.42)+C('fff2c0')*1.2*ca[...,None]*.42;g.put(r.sub(d>0),a,N,0,1,.10+.42*sm(46,0,d))
-    for i,(x,rad,z,b) in enumerate(((74,5.6,-24,1),(150,5.6,-24,1),(218,5.6,-24,1),(252,5.2,-24,1),(104,6.8,4,0),(180,6.8,4,0),(238,7.4,4,0))):
-        by=1206 if b else 1216;t=tube(g,[(x,WL-6,rad),(x,by,rad)],1);r_,L,Q,tx,ty,ra=t;A=C('9a6a48')*(1-.35*(grain(L,Q*rad,50+i)>.6))[...,None];m=(fbm(r_.X,r_.Y,4,7,60+i,3)>.50);A=np.where(m[...,None],C('5a8a58')*(.8+.4*fbm(r_.X,r_.Y,2,2,61,2))[...,None],A);g.put(r_,A,round_n(Q,tx,ty),z+2,1,np.clip((.50 if b else .20)+(r_.Y-WL)/360*(.46 if b else .62),0,.90 if b else .80),line=1.)
-        b or [rock(g,x+dx,by+dy,rx,rx*.62,400+i*3+j,7+j*.2,fog=.34,moss=.2,line=1.,**WD) for j,(dx,dy,rx) in enumerate(((-7,1,8),(6,2,9),(0,5,6)))]   # 말뚝 밑을 누른 돌
-    R=np.random.default_rng(15)
-    p=[(-10,WL),(88,WL),(66,706),(50,760),(38,830),(30,910),(22,990),(26,1070),(16,1130),(30,1180),(44,1216),(-10,1230)];r=g.poly(p);wobble(r,99,5.);A,n_,k_,h_,th=stone_tex(r.X,r.Y,98,(26.,30.),alb='6f8fc0',dark='3a5a92',warm=None,moss=.24);g.put(r,A,n_,-14+h_*.3,1-.8*k_,np.clip(.16+(r.Y-WL)/620.,0,.80),line=1.,thin=th)
-    for i in range(20):   # 왼쪽 물가 비탈
-        t=i/19;y=WL-2+t*300;x=30-62*t**.7+R.uniform(-14,14);rx=R.uniform(18,34)*(1.1-.3*t);rock(g,x,y,rx,rx*R.uniform(.75,1.05),100+i,-10+t*8+R.uniform(0,3),fog=min(.80,.14+t*.60),moss=.34*(1-t),line=1.,**WD)
+    R=np.random.default_rng(15);R.random(80)
     for i,(x,y,rx,ry) in enumerate(((12,1218,42,30),(64,1234,24,16),(-8,1180,26,26),(100,1244,15,9),(530,1216,40,32),(482,1236,26,16),(550,1176,24,26),(444,1246,15,9),(330,1250,13,8),(206,1256,11,7),(300,1286,20,10),(150,1282,18,9),(420,1290,22,11))):rock(g,x,y,rx,ry,130+i,6+i*.3,fog=.30,moss=.24,line=1.,**WD)
     for x0,x1,y,n,h in ((250,286,1230,16,(14,36)),(360,392,1234,16,(14,40))):
         xs=R.uniform(x0,x1,n);grass(g,xs,np.full(n,float(y))+R.uniform(-3,6,n),np.full(n,12.),R.integers(999),h,('1f6a4c','8ac04a'),2.6,.24,.4,.6)
@@ -190,6 +195,7 @@ def under(s):
     x,y=402,1250;r=g.box(x-16,y-30,x+16,y+4);v=(r.Y-(y-26))/28;hw=np.interp(v,[0,.08,.16,.45,1.],[6.5,7.,6,12.5,6.5]);u=(r.X-x-(v-.5)*5)/hw;ln=(np.abs(v-.36)<.02)|(np.abs(v-.42)<.015);g.put(r.sub((np.abs(u)<1)&(v>0)&(v<1)),np.where(ln[...,None],C('c89a6a'),C('8a5a40')*(.85+.3*fbm(r.X,r.Y,5,4,7,2))[...,None]),(u,.1,np.sqrt(np.clip(1-u*u,0,1))+.1),14,np.where(v<.05,.4,1),.28,line=1.)
     bark(g,[(250,1262,7),(290,1249,6),(326,1240,4.6)],9,17,fog=.30,moss=.3);bark(g,[(292,1249,3),(304,1229,2.2),(300,1217,1.2)],10,18,fog=.30)
     for i in range(26):x=R.uniform(120,470);dabs(g,[[x,R.uniform(1232,1312),R.uniform(1.4,3.4),R.uniform(1.,1.8),0,0,-.5,.8,*(C('d8b890')*R.uniform(.7,1.1)),1.,1,.2,.3,0,.6]])
+    s.sink(piles,WL+30,WL+330);s.sink(cliff,WL+120,WL+470)
 
 def weed(g):
     """양쪽 바위 앞 물풀(흔들리는 겹)"""

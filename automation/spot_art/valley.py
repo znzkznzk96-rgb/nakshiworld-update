@@ -66,13 +66,15 @@ def left(g,on):
     drape(g,[(150,FR+14),(172,FR+17),(204,FR+12)],ZF+2,71,(4,7),.8,long=1.6);drape(g,[(10,FR+16),(34,FR+18)],ZF+2,72,(4,8),.8,long=1.6);drape(g,[(96,FR+17),(112,FR+17)],ZF+2,73,(3,5),.8)
     stone_lantern(g,74,DECK-8,1.75,ZF-12,5,on);n=170;xs=R.uniform(-4,108,n);grass(g,xs,DECK-13+R.uniform(-2,5,n)+np.abs(xs-50)*.02,np.full(n,ZF-4.),8,(4,12),('2f6a2a','9cc03c'),1.6,bend=1.1);xs=R.uniform(176,226,60);grass(g,xs,DECK-10+R.uniform(-1,3,60),np.full(60,ZF-1.5),9,(3,8),('2f6a2a','9cc03c'),1.5)
     for x,y in ((22,DECK-20),(33,DECK-16),(12,DECK-15),(200,DECK-15),(210,DECK-12),(218,DECK-16),(14,204),(26,200),(130,118),(142,114),(8,390),(18,384),(112,214),(-2,508),(8,504)):daisy(g,x,y-2,ZF+3,1.25,int(x+y))
+def wall(g,p,sd,z):
+    r=g.poly(p);wobble(r,sd,5.);A,n,k,h,th=stone_tex(r.X,r.Y,sd+20,(32.,40.),moss=.34,alb='7a90b4',dark='34507c',warm=None,mossc=('2f6a48','6fa04c'));g.put(r,A,n,z+h,1-.8*k,np.clip(.22+(r.Y-WL)/620.,0,.86),line=.8,thin=th)
+def legs(g):
+    """잔교 기둥"""
+    for i,(x,rad) in enumerate([(q+14,4.8) for q in PX]+[(q,5.7) for q in PX]):
+        t=tube(g,[(x,WL-6,rad),(x,WL+420,rad)],1);r_,L,Q,tx,ty,ra=t;A=C('a07450')*(1-.35*(grain(L,Q*rad,50+i)>.6))[...,None];m=fbm(r_.X,r_.Y,4,7,60+i,3)>.52;A=np.where(m[...,None],C('5a8a58')*(.8+.4*fbm(r_.X,r_.Y,2,2,61,2))[...,None],A);g.put(r_,A,round_n(Q,tx,ty),(2 if i>1 else -4),1,np.clip((.18 if i>1 else .36)+(r_.Y-WL)/340*.72,0,.88 if i>1 else .92),line=1.)
 def under(s):
-    g=s.u;CL=dict(alb='7a90b4',dark='34507c',warm=None,mossc=('2f6a48','6fa04c'))
-    f=lambda r:np.clip(.22+(r.Y-WL)/620.,0,.86)
-    for p,sd,z in (([(-10,WL),(ROCK,WL),(188,694),(164,722),(150,764),(118,796),(106,856),(84,906),(82,980),(60,1044),(66,1120),(44,1190),(56,1262),(84,1312),(-10,1340)],5,-10),([(606,880),(590,920),(566,968),(572,1040),(552,1110),(558,1180),(532,1240),(520,1312),(606,1340)],6,-12)):
-        r=g.poly(p);wobble(r,sd,5.);A,n,k,h,th=stone_tex(r.X,r.Y,sd+20,(32.,40.),moss=.34,**CL);g.put(r,A,n,z+h,1-.8*k,f(r),line=.8,thin=th)
-    for i,(x,rad) in enumerate([(q+14,4.8) for q in PX]+[(q,5.7) for q in PX]):   # 잔교 기둥이 깊은 물빛 속으로 내려간다
-        t=tube(g,[(x,WL-6,rad),(x,1310,rad)],1);r_,L,Q,tx,ty,ra=t;A=C('a07450')*(1-.35*(grain(L,Q*rad,50+i)>.6))[...,None];m=fbm(r_.X,r_.Y,4,7,60+i,3)>.52;A=np.where(m[...,None],C('5a8a58')*(.8+.4*fbm(r_.X,r_.Y,2,2,61,2))[...,None],A);g.put(r_,A,round_n(Q,tx,ty),(2 if i>1 else -4),1,np.clip((.18 if i>1 else .36)+(r_.Y-WL)/340*.72,0,.88 if i>1 else .92),line=1.)
+    """물속. 잔교 기둥과 왼쪽 벼랑은 아래로 갈수록 희미해지다 사라진다"""
+    g=s.u;wall(g,[(606,880),(590,920),(566,968),(572,1040),(552,1110),(558,1180),(532,1240),(520,1312),(606,1340)],6,-12)
     r=g.box(-1,1200,W+1,1320);t=1288-34*np.exp(-((r.X-462)/92)**2)-12*(fbm(r.X,r.X*0,60,1,93,3)-.5)*2;g.put(r.sub(r.Y>t),'7a90b0',(0,-.6,.8),-30,1,.86)   # 석탑이 선 먼 언덕
     # 물에 잠긴 석탑(멀리)
     for i,(w,y) in enumerate(((78,1256),(64,1222),(52,1190),(41,1160),(31,1132))):
@@ -82,6 +84,7 @@ def under(s):
     R=np.random.default_rng(15)
     for i,(x,y,rx,ry) in enumerate(((60,1290,56,40),(128,1312,34,24),(18,1240,34,34),(560,1284,50,42),(500,1310,34,24),(420,1330,40,20),(210,1330,40,20),(320,1340,60,22))):rock(g,x,y,rx,ry,130+i,8+i*.3,'7a90b4','34507c',None,fog=.52,moss=.34)
     for x0,x1,y,n,h in ((36,120,1300,46,(24,74)),(486,560,1290,50,(26,90)),(250,300,1326,16,(14,36))):xs=R.uniform(x0,x1,n);grass(g,xs,np.full(n,float(y))+R.uniform(-3,6,n),np.full(n,14.),R.integers(999),h,('1f6a4c','7ab84a'),2.6,.46,.4,.6)
+    s.sink(lambda g:wall(g,[(-10,WL),(ROCK,WL),(188,694),(164,722),(150,764),(118,796),(106,856),(84,906),(82,980),(60,1044),(66,1120),(44,1190),(56,1262),(84,1312),(-10,1340)],5,-10),WL+150,WL+520);s.sink(legs,WL+40,WL+370)
 GX,GY=203,424   # 왼쪽 돌기둥에 숨은 거인 얼굴(두 눈 사이)
 def giant(g,op=0.,look=0.,k=.62):
     """돌결에 새겨진 얼굴. 평소에는 눈을 감고 있어 바위처럼 보인다. op=눈 뜬 정도, look=보는 쪽, k=얼굴이 드러난 정도"""
