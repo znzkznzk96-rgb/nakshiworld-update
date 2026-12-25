@@ -1,5 +1,5 @@
 extends Node2D
-# 비교용 새 그림 판. 순서·시간·소리·자막은 원래 2컷과 같고 그림과 빛·물만 새로 만들었다.
+# 비교용 새 그림 판. 순서·시간·자막은 원래 2컷과 같고 그림·빛·물·소리를 새로 만들었다(소리는 player.gd가 snd/mix.ogg를 튼다).
 var done := false
 # 컷신 2컷: 문이 끼익 열림 → 타일 방 입장·문 닫힘 → 형광등 → 시계 시점(바늘 폭주·팔 사라짐·물 차오름) → 마지막 불꽃.
 # 360x640 도트 화면을 3배(1080x1920)로 키워 그리고 위아래는 검은 영화 띠. 확대 없이 정수 픽셀 이동만 한다.
@@ -15,8 +15,6 @@ var rng := RandomNumberGenerator.new()
 var sv: SubViewport
 var stage: Node2D
 var font: FontFile
-var hum: AudioStreamPlayer
-var played := {}
 var cap: Control
 var fade: ColorRect
 var flash: ColorRect
@@ -57,10 +55,8 @@ var fx: Node2D
 var sec_ang := 0.0
 var min_ang := 0.0
 var hr_ang := 0.0
-var last_tick := -1
 var sparks := []
 var spark_made := false
-var next_water := 0.0
 var dust: Node2D
 var dust_a := 0.0
 
@@ -100,7 +96,6 @@ func _ready() -> void:
 	dust = Node2D.new(); dust.draw.connect(_draw_dust); stage.add_child(dust)
 	flash = ColorRect.new(); flash.size = Vector2(W, H); flash.color = Color(1, 1, 1, 0); stage.add_child(flash)
 	fade = ColorRect.new(); fade.size = Vector2(W, H); fade.color = Color(0, 0, 0, 1); stage.add_child(fade)
-	hum = _player("res://art/intro/cut2/snd/hum.ogg", -60.0); hum.stream.loop = true; hum.play()
 
 func _build_shot1() -> void:
 	s1 = Node2D.new(); stage.add_child(s1)
@@ -143,17 +138,6 @@ func _build_shot3() -> void:
 	hands = Node2D.new(); hands.position = ARM_POS; hands.draw.connect(_draw_hands); armg.add_child(hands)
 	fx = Node2D.new(); fx.draw.connect(_draw_fx); s3.add_child(fx)
 
-func _player(path: String, db: float) -> AudioStreamPlayer:
-	var p := AudioStreamPlayer.new(); p.stream = load(path); p.volume_db = db; add_child(p); return p
-
-func _once(key: String, path: String, db: float, pitch := 1.0) -> void:
-	if played.has(key): return
-	played[key] = true
-	_play(path, db, pitch)
-
-func _play(path: String, db: float, pitch := 1.0) -> void:
-	var p := _player(path, db); p.pitch_scale = pitch; p.play(); p.finished.connect(p.queue_free)
-
 ## 형광등 하나의 점등 곡선(1컷과 같음): 탕 켜짐 → 한 번 깜빡 → 안정
 func _light(dt: float) -> float:
 	if dt < 0.0: return 0.0
@@ -177,43 +161,27 @@ func _process(delta: float) -> void:
 	if t < T1: _shot1()
 	elif t < T2: _shot2()
 	else: _shot3()
-	_hum()
 	cap.queue_redraw()
 	dust.queue_redraw()
 	if t > END: done = true
 
-func _hum() -> void:
-	var v := -16.0
-	if t < 0.6: v = lerpf(-60.0, -16.0, t / 0.6)
-	if t >= SPIN_END: v = lerpf(-16.0, -24.0, clampf((t - SPIN_END) / 1.0, 0, 1))   # 웅웅을 줄여 철썩 소리가 들리게
-	if t >= 14.55: v = -80.0
-	hum.volume_db = v
-	var p := 1.0
-	if t > 8.45: p = lerpf(1.0, 0.45, clampf((t - 8.45) / 3.0, 0, 1))
-	hum.pitch_scale = p
-
 # ───────── 1샷: 복도 ─────────
-const DOOR_OPEN := 1.1
 const ALERT := 1.15
 const DOOR_T := [0.36, 0.56, 0.74, 0.92, 1.1, 1.16]
 
 func _shot1() -> void:
 	dust_a = 1.0
-	if t >= 0.3: _once("creak", "res://art/intro/cut2/snd/creak.ogg", -3.0)
-	var open := t >= DOOR_OPEN
 	# 끼익 소리에 맞춰 문이 조금씩 열리다가 철컥 하고 활짝
 	var di := -1
 	for i in DOOR_T.size():
 		if t >= DOOR_T[i]: di = i
 	door.visible = di >= 0
 	if di >= 0: door.texture = doors[di]
-	if open: _once("open", "res://art/intro/cut2/snd/lamp_click.ogg", -4.0, 0.55)
 	# 연구원: 숨 쉬듯 1픽셀 → 놀람(움찔·!) → 문 쪽(왼쪽)을 돌아봄
 	var yoff := 1 if fmod(t, 2.4) < 1.2 else 0
 	var tex: Texture2D = look[0]
 	var flip := false
 	if t >= ALERT:
-		_once("alert", "res://art/intro/cut2/snd/alert.ogg", -6.0)
 		if t < ALERT + 0.1: yoff = -3
 		tex = look[1] if t < 1.45 else look[4]
 		flip = true
@@ -268,7 +236,6 @@ func _shot2() -> void:
 	var on := PackedFloat32Array()
 	for i in LIGHT_T.size():
 		on.append(_light(t - LIGHT_T[i])); amb = maxf(amb, on[i])
-		if t >= LIGHT_T[i]: _once("L%d" % i, "res://art/intro/cut2/snd/light_on.ogg", -3.0 - i * 2.0, 1.0 + i * 0.06)
 	var glow := clampf((t - S2_GLOW) / 0.3, 0, 1)
 	if t >= SLAM_T + 0.08: glow = 0.0
 	var mat := bg2.material as ShaderMaterial
@@ -294,8 +261,6 @@ func _shot2() -> void:
 	long_sh.texture = tex; long_sh.visible = res2.visible; long_sh.modulate.a = 0.62 * glow * (1.0 - clampf(amb, 0, 1))
 	long_sh.position = Vector2(FEET_X - 64 * 1.18, feet_y - 1 - 10 * 0.62); foot_sh.queue_redraw()
 	res2.modulate = Color(0.13, 0.12, 0.10).lerp(Color(0.95, 0.95, 0.92), clampf(amb, 0, 1))
-	if t >= TILT_T + 0.15: _once("hmm", "res://art/intro/cut2/snd/hmm.ogg", -6.0)
-	if t >= SLAM_T + 0.08: _once("slam", "res://art/intro/cut2/snd/slam.ogg", -1.0)
 	# 문 닫힘 직후 흔들림
 	if t >= SLAM_T + 0.08 and t < SLAM_T + 0.4:
 		var kk := int((t - SLAM_T - 0.08) / 0.033)
@@ -353,18 +318,13 @@ func _shot3() -> void:
 	sec_d = 0.0
 	if t < 7.7: sec_ang = 0.0
 	elif t < TICK_END:
-		var n := int((t - 7.7) / 0.45) + 1
-		sec_ang = 6.0 * n
-		if n != last_tick:
-			last_tick = n; _play("res://art/intro/cut2/snd/tik.ogg", -8.0)
+		sec_ang = 6.0 * (int((t - 7.7) / 0.45) + 1)
 	else:
 		var u := t - TICK_END
 		var v := 160.0 + u * u * 900.0
 		sec_d = v * dt_now; sec_ang += sec_d + (rng.randf_range(-9.0, 9.0) if t > 9.2 else 0.0)
 		min_ang += sec_d * 0.22
 		hr_ang += sec_d * 0.02
-		var tk := int(sec_ang / 25.0)
-		if tk != last_tick and t < 9.9: last_tick = tk; _play("res://art/intro/cut2/snd/tik.ogg", -10.0, rng.randf_range(0.9, 1.3))
 	armg.visible = t < SPIN_END + ARM_OUT
 	hands.queue_redraw()
 	# 형광등 깜빡임(박자 어긋남): 불이 점점 불안해진다
@@ -391,15 +351,6 @@ func _shot3() -> void:
 	ml.set_shader_parameter("level", lr.x); ml.set_shader_parameter("level_r", lr.y); ml.set_shader_parameter("bright", br); ml.set_shader_parameter("tm", t)
 	_splash(fr if wl > 0.0 else -1)
 	armg.modulate = Color(br, br, br); ring.queue_redraw()
-	# 물소리: 보글보글 → 쏴아 밀려와 철썩 → 출렁출렁
-	if t >= WATER_T and t < ZAP_T and t >= next_water:
-		var busy := clampf((t - WATER_T) / 3.0, 0.0, 1.0)
-		next_water = t + rng.randf_range(0.24, 0.46) * lerpf(1.2, 0.55, busy)
-		_play("res://art/intro/cut2/snd/slosh%d.ogg" % rng.randi_range(1, 4), lerpf(-12.0, -3.0, busy), rng.randf_range(0.85, 1.15))
-	if t >= SURGE_T - 0.25: _once("surge", "res://art/intro/cut3/snd/sweep.ogg", -5.0, 0.8)
-	if t >= SURGE_T + 0.40: _once("hit", "res://art/intro/cut3/snd/splash.ogg", -3.0, 0.92)
-	if t >= SURGE_T + 1.20: _once("hit2", "res://art/intro/cut3/snd/splash.ogg", -8.0, 1.15)
-	if t >= SURGE_T + 2.02: _once("hit3", "res://art/intro/cut3/snd/splash.ogg", -7.0, 0.8)
 	# 화면 흔들림: 점점 커지고, 물살이 부딪히면 크게 덜컥한다(정수 픽셀)
 	jolt = maxf(0.0, jolt - dt_now * 9.0)
 	if t > 8.6 and t < ZAP_T:
@@ -407,7 +358,6 @@ func _shot3() -> void:
 		if int(t * 30.0) % 2 == 0 or jolt > 1.0: stage.position = Vector2(rng.randi_range(-amp, amp), rng.randi_range(-amp, amp))
 	# 마지막: 형광등이 팍 불꽃 튀며 꺼짐
 	if t >= ZAP_T:
-		_once("zap", "res://art/intro/cut2/snd/zap.ogg", 0.0)
 		if not spark_made:
 			spark_made = true
 			for i in 46:
@@ -541,9 +491,6 @@ func _draw_fx() -> void:
 func _draw_caption() -> void:
 	if t < 1.7 or t >= T1 - 0.05: return
 	var n := mini(int((t - 1.7) / 0.09) + 1, CAP.length())
-	if n > 0 and not played.has("b%d" % n):
-		played["b%d" % n] = true
-		_play("res://art/intro/cut2/snd/blip.ogg", -10.0)
 	var s := CAP.substr(0, n)
 	var full := font.get_string_size(CAP, HORIZONTAL_ALIGNMENT_LEFT, -1, 48)
 	cap.draw_string(font, Vector2(roundf((1080.0 - full.x) / 2.0), 2290.0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 48, Color(1.0, 0.98, 0.88))

@@ -1,0 +1,17 @@
+비교용 컷신(v2)의 소리 출처 (2026-12-26)
+
+음악: 이 프로젝트를 위해 새로 작곡했다(score.py). 연주한 악기 소리는 MuseScore_General 사운드폰트.
+  MIT, S. Christian Collins 외(FluidR3 Frank Wen·Michael Cowgill 포함) https://musescore.org/en/handbook/soundfonts-and-sfz-files
+
+효과음: BigSoundBank(Joseph SARDIN, https://bigsoundbank.com, CC0) 녹음을 자르고 겹치고 울림을 입혔다(fx.py). 녹음 번호:
+  0007 Clock / 0040 Dreamcatcher / 0098 Small mewing of a cat / 0148 Glass Burst / 0164 Turned Page / 0175 Fill bathtub
+  0192 Swirl in the water / 0202 Water that burns / 0218 Heart Beat / 0387 A Mirror Explodes / 0507 Small Cascade
+  0538 Wooden barn door / 0540 Old switch / 0595 Wind (foley) / 0605 Gnashing / 0606 Step, Shoe on Stone Staircase
+  0616 Creaking metallic door / 0690 Shoes in the Water / 0698 Sea Waves / 0771 Broken glass / 0819 One frog
+  0854 Steps in the short grass / 0871 Small dam / 0908 Wind in Tall Grass / 0952 Short welds / 1020 Field cricket
+  1022 Fall of Stone / 1046 Small Waves Facing the Ocean / 1104 Synthetic Coat Rubbed / 1382 Drops, metal pan
+  1426 Felt coloring / 1435 Fishing reel, fast / 1567 Grandfather clock, ticking / 1588 Gavel, 1 blow
+  1591 Broken Glass of Champagne / 3430 Underwater
+
+계산으로 만든 것(fx.py·dsp.c): 형광등 웅웅, 낮은 울림, 물방울 무리, 흩어지는 조각, 떨어지는 바람과 층을 스치는 소리, 소용돌이,
+  복도 끝의 숨소리, 자막 글자 소리, 시계 알림, 방마다의 울림

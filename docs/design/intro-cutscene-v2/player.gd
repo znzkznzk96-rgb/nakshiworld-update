@@ -4,6 +4,7 @@ extends CanvasLayer
 signal finished
 
 const CUTS := ["res://art/intro2/cut1/main.gd", "res://art/intro2/cut2/main.gd", "res://art/intro2/cut3/main.gd", "res://art/intro2/cut4/main.gd", "res://art/intro2/cut5/main.gd"]
+const SND := "res://art/intro2/cut%d/snd/mix.ogg"      # 컷마다 음악·효과음을 한 줄로 섞어 둔 소리(sound/에서 만든다)
 const SIZE := Vector2(1080, 2400)
 const SKIP_HIDE_LAST := 4.5   # 마지막 컷은 달이 밝아지면 건너뛰기 버튼을 숨긴다
 
@@ -14,9 +15,10 @@ var bg: ColorRect
 var input: Control
 var font: FontFile
 var skip_rect := Rect2()
+var snd: AudioStreamPlayer
 
 func _ready() -> void:
-	layer = 120
+	layer = 120; process_priority = 1      # 컷이 한 걸음 나아간 뒤에 소리를 맞춘다
 	font = load("res://font/neodgm.ttf").duplicate(true)
 	font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	font.hinting = TextServer.HINTING_NONE
@@ -45,8 +47,11 @@ func _fit() -> void:
 	var area_end := holder.position + SIZE * s
 	skip_rect = Rect2(area_end.x - w - 6.0, area_end.y - h - 8.0, w, h)
 
-func _next() -> void:
+func _next(skip := false) -> void:
 	if is_instance_valid(cut): cut.queue_free()
+	if skip and is_instance_valid(snd):      # 건너뛰면 소리도 바로 잦아든다. 그냥 넘어갈 때는 울림이 다음 컷까지 남는다
+		var tw := create_tween(); tw.tween_property(snd, "volume_db", -60.0, 0.15); tw.tween_callback(snd.queue_free)
+	snd = null
 	idx += 1
 	if idx >= CUTS.size():
 		finished.emit(); queue_free(); return
@@ -58,12 +63,14 @@ func _skip_visible() -> bool:
 
 func _process(_dt: float) -> void:
 	_fit()
+	if snd == null and is_instance_valid(cut) and cut.t > 0.0:      # 컷이 실제로 움직이기 시작한 때부터 그 시각에 맞춰 튼다
+		snd = AudioStreamPlayer.new(); snd.stream = load(SND % (idx + 1)); add_child(snd); snd.finished.connect(snd.queue_free); snd.play(cut.t)
 	if is_instance_valid(cut) and cut.get("done"): _next()
 	input.queue_redraw()
 
 func _on_input(e: InputEvent) -> void:
 	var pressed: bool = (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed)
-	if pressed and _skip_visible() and skip_rect.grow(6).has_point(e.position): _next()
+	if pressed and _skip_visible() and skip_rect.grow(6).has_point(e.position): _next(true)
 	input.accept_event()
 
 func _draw_skip() -> void:

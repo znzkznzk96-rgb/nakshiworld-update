@@ -24,7 +24,6 @@ var rng := RandomNumberGenerator.new()
 var sv: SubViewport
 var stage: Node2D
 var font: FontFile
-var played := {}
 var g1: Node2D
 var far1: Sprite2D
 var wat1: Sprite2D
@@ -59,7 +58,6 @@ var fade: ColorRect
 var snap: Sprite2D
 var blur: ColorRect
 var snap_t := -1.0
-var next_slosh := 3.5
 var stick_y := 0.0
 var stick_vy := 0.0
 var stick_state := 0   # 0 입에 물림, 1 떨어지는 중, 2 바닥
@@ -112,8 +110,6 @@ func _ready() -> void:
 	snap = Sprite2D.new(); snap.centered = false; snap.visible = false
 	var dm := ShaderMaterial.new(); dm.shader = load("res://art/intro2/cut4/dither.gdshader"); snap.material = dm; stage.add_child(snap)
 	fade = ColorRect.new(); fade.size = Vector2(W, H); fade.color = Color(0, 0, 0, 1); stage.add_child(fade)
-	var a := _play("res://art/intro/cut4/snd/water.ogg", -17.0); a.stream.loop = true
-	var nt := _play("res://art/intro/cut4/snd/night.ogg", -13.0); nt.stream.loop = true   # 귀뚜라미·개구리 밤 물가
 
 const TILT := 360.0
 const LAMPS := [29.0, 229.0, 317.0, 493.0]
@@ -140,16 +136,6 @@ func _spr(par: Node, path: String, shader: String, pos: Vector2) -> Sprite2D:
 		var m := ShaderMaterial.new(); m.shader = load(shader); s.material = m
 	par.add_child(s); return s
 
-func _play(path: String, db: float, pitch := 1.0) -> AudioStreamPlayer:
-	var p := AudioStreamPlayer.new(); p.stream = load(path); p.volume_db = db; p.pitch_scale = pitch; add_child(p); p.play()
-	p.finished.connect(p.queue_free)
-	return p
-
-func _once(key: String, path: String, db: float, pitch := 1.0) -> void:
-	if played.has(key): return
-	played[key] = true
-	_play(path, db, pitch)
-
 func _openness() -> float:
 	for i in BLINK.size() - 1:
 		var a: Array = BLINK[i]; var b: Array = BLINK[i + 1]
@@ -166,7 +152,6 @@ func _process(delta: float) -> void:
 	snap.visible = snap_t > 0.0 and t - snap_t < 0.45
 	if snap.visible: (snap.material as ShaderMaterial).set_shader_parameter("k", (t - snap_t) / 0.4)
 	_scene(delta)
-	_audio()
 	fx.queue_redraw(); hands.queue_redraw(); sky.queue_redraw(); shadow.queue_redraw()
 	for s in [wat1, wat2, wat3, legs]: (s.material as ShaderMaterial).set_shader_parameter("tm", t)
 	ring.queue_redraw()
@@ -232,14 +217,6 @@ func _scene(delta: float) -> void:
 	if t >= END - 0.5: fa = clampf((t - (END - 0.5)) / 0.5, 0, 1)
 	var navy := Color(0.03, 0.05, 0.12)
 	fade.color = Color(0.02, 0.08, 0.18, fa) if t < 0.3 else Color(navy.r, navy.g, navy.b, fa)   # 검정 대신 어두운 색조
-
-func _audio() -> void:
-	for tt in [0.55, 1.65, 2.5]: if t >= tt: _once("h%f" % tt, "res://art/intro/cut4/snd/heart.ogg", -8.0)
-	if t >= T_TILT and t < T_FADE and t >= next_slosh:
-		next_slosh = t + rng.randf_range(0.45, 0.8)
-		_play("res://art/intro/cut4/snd/slosh%d.ogg" % rng.randi_range(1, 4), -15.0, rng.randf_range(0.9, 1.15))
-	if t >= T_TXT: _once("alert", "res://art/intro/cut4/snd/alert.ogg", -8.0)
-	if t >= DROP: _once("drop", "res://art/intro/cut4/snd/drop.ogg", -4.0)
 
 func _px(c: Vector2, col: Color) -> void:
 	fx.draw_rect(Rect2(floorf(c.x), floorf(c.y), 1, 1), col)

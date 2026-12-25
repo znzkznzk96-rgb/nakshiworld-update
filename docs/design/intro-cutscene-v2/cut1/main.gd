@@ -1,5 +1,5 @@
 extends Node2D
-# 비교용 새 그림 판. 순서·시간·소리는 원래 1컷과 같고 그림과 빛만 새로 그렸다.
+# 비교용 새 그림 판. 순서·시간은 원래 1컷과 같고 그림·빛·소리를 새로 만들었다(소리는 player.gd가 snd/mix.ogg를 튼다).
 var done := false
 # 컷신 1컷: 형광등 점등 → 헤드램프 → 수첩 손글씨. 360x640 도트 화면을 3배로 키워 1080x1920에 그리고 위아래는 검은 영화 띠.
 const W := 360
@@ -24,8 +24,6 @@ const LOOK_START := 1.15
 const LOOK_FRAME := 0.2
 var ink: Node2D
 var font: FontFile
-var hum: AudioStreamPlayer
-var played := {}
 var dust: Node2D
 var dust_a := 0.0
 
@@ -65,16 +63,6 @@ func _ready() -> void:
 	hand = Sprite2D.new(); hand.texture = load("res://art/intro2/cut1/img/hand.png"); hand.centered = false
 	hand.position = HAND_HOME; hand.material = lamp; close.add_child(hand)
 	fade = ColorRect.new(); fade.size = Vector2(W, H); fade.color = Color(0, 0, 0, 0); stage.add_child(fade)
-	hum = _player("res://art/intro/cut1/snd/hum.ogg", -60.0); hum.stream.loop = true; hum.play()
-
-func _player(path: String, db: float) -> AudioStreamPlayer:
-	var p := AudioStreamPlayer.new(); p.stream = load(path); p.volume_db = db; add_child(p); return p
-
-func _once(key: String, path: String, db: float, pitch := 1.0) -> void:
-	if played.has(key): return
-	played[key] = true
-	var p := _player(path, db); p.pitch_scale = pitch; p.play()
-	p.finished.connect(p.queue_free)
 
 ## 등 하나의 점등 곡선: 탕 켜짐 → 한 번 깜빡 → 안정
 func _light(dt: float) -> float:
@@ -87,13 +75,8 @@ func _light(dt: float) -> float:
 
 func _process(delta: float) -> void:
 	t += delta
-	# 웅웅 소리: 첫 등과 함께 커지고 끝에서 아주 미세하게 흔들림
-	hum.volume_db = lerpf(-60.0, -16.0, clampf((t - 0.2) / 0.8, 0, 1)) if t < 1.2 else -16.0
-	hum.pitch_scale = 1.0 - (0.03 * sin((t - 7.0) * 18.0) if t > 7.0 else 0.0)
 	var on := PackedFloat32Array()
-	for i in LIGHT_T.size():
-		on.append(_light(t - LIGHT_T[i]))
-		if t >= LIGHT_T[i]: _once("l%d" % i, "res://art/intro/cut1/snd/light_on.ogg", -2.0 - i * 2.6, 1.0 + i * 0.03)
+	for i in LIGHT_T.size(): on.append(_light(t - LIGHT_T[i]))
 	# 복도 끝에 누가 서 있다가, 먼 등이 깜빡하는 사이 사라진다(연구원은 못 본다)
 	if t > 2.62 and t < 2.70: on[6] = 0.35; on[7] = 0.12; on[8] = 0.05
 	if t > 3.30 and t < 3.44: on[5] = 0.5; on[6] = 0.1; on[7] = 0.04; on[8] = 0.02
@@ -120,8 +103,6 @@ func _process(delta: float) -> void:
 	var head := _write_head()
 	hand.position = _hand_pos(head)
 	hand_sh.position = hand.position + Vector2(9, 11)
-	if head.x >= 0.0 and head.x < _total_glyphs() and head.y < 1.0:
-		_once("s%d" % int(head.x), "res://art/intro/cut1/snd/scribble.ogg", -8.0, randf_range(0.95, 1.12))
 	ink.queue_redraw()
 	# 수첩에 비친 형광등 빛이 숨 쉬듯 아주 조금 출렁임
 	var br := 1.0 + floorf(sin(t * 2.2) * 3.0) / 100.0
@@ -197,9 +178,6 @@ func _write_head() -> Vector2:
 	var i := floorf(k)
 	var f := clampf((k - i) * (GLYPH_T + GLYPH_PAUSE) / GLYPH_T, 0, 1)
 	return Vector2(i, f)
-
-func _total_glyphs() -> int:
-	return _glyphs().size()
 
 func _draw_ink() -> void:
 	var head := _write_head()

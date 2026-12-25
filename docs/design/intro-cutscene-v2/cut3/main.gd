@@ -1,5 +1,5 @@
 extends Node2D
-# 비교용 새 그림 판. 순서·시간·소리는 원래 3컷과 같고, 바닥이 실제로 조각나 떨어지고 물·소용돌이는 셰이더로 움직인다.
+# 비교용 새 그림 판. 순서·시간은 원래 3컷과 같고, 바닥이 실제로 조각나 떨어지고 물·소용돌이는 셰이더로 움직인다. 소리는 player.gd가 snd/mix.ogg를 튼다.
 var done := false
 # 컷신 3컷: 바닥이 깨져 수면이 되고(차원이 열림) → 소용돌이 속으로 → 낚시월드 저수지 위로 떨어져 첨벙, 암전.
 # 360x640 도트 화면을 3배(1080x1920)로 키워 그리고 위아래는 검은 영화 띠. 확대 없이 정수 픽셀 이동만 한다.
@@ -19,7 +19,6 @@ var t := 0.0
 var rng := RandomNumberGenerator.new()
 var sv: SubViewport
 var stage: Node2D
-var played := {}
 var a1: Node2D          # 깨지는 바닥 + 빛나는 물 + 다리(1·2번째 장면이 같이 쓴다)
 var below: Sprite2D
 var limb: Node2D
@@ -54,7 +53,6 @@ const FALL_SZ := [112, 96, 82, 70, 58, 48, 40, 34]
 var fx: Node2D
 var flash: ColorRect
 var fade: ColorRect
-var next_slosh := 0.2
 var ring_t := -1.0
 
 func _ready() -> void:
@@ -121,7 +119,6 @@ func _ready() -> void:
 	stage.add_child(warp); stage.add_child(limb)      # 화면이 비틀려도 다리는 끊기지 않게 그 위에
 	flash = ColorRect.new(); flash.size = Vector2(W, H); flash.color = Color(1, 1, 1, 0); stage.add_child(flash)
 	fade = ColorRect.new(); fade.size = Vector2(W, H); fade.color = Color(0, 0, 0, 1); stage.add_child(fade)
-	var h := _play("res://art/intro/cut3/snd/hum.ogg", -26.0, 1.0); h.stream.loop = true
 
 func _shaded(name_: String) -> Sprite2D:
 	var im := Image.create(1, 1, false, Image.FORMAT_RGBA8); im.fill(Color.WHITE)
@@ -137,20 +134,9 @@ func _roll() -> float: return 0.17 * pow(maxf(0.0, t - FALL_T), 1.6)
 ## tau에 떨어지기 시작한 것이 지금 눈에서 얼마나 아래에 있나(1=처음 바닥까지 거리)
 func _below(tau: float) -> float: return 1.0 + 0.5 * GRAV * pow(maxf(0.0, t - tau), 2.0) - _fell()
 
-func _play(path: String, db: float, pitch := 1.0) -> AudioStreamPlayer:
-	var p := AudioStreamPlayer.new(); p.stream = load(path); p.volume_db = db; p.pitch_scale = pitch; add_child(p); p.play()
-	p.finished.connect(p.queue_free)
-	return p
-
-func _once(key: String, path: String, db: float, pitch := 1.0) -> void:
-	if played.has(key): return
-	played[key] = true
-	_play(path, db, pitch)
-
 func _process(delta: float) -> void:
 	t += delta
 	_scene()
-	_audio()
 	fx.queue_redraw(); wsh.queue_redraw()
 	if t >= END + 0.2: done = true
 
@@ -227,19 +213,6 @@ func _scene() -> void:
 	var fa := 1.0 - clampf(t / 0.4, 0, 1)
 	if t > T_SPLASH + 0.2: fa = clampf((t - T_SPLASH - 0.2) / 0.6, 0, 1)
 	fade.color = Color(0.02, 0.08, 0.18, fa) if t > 1.0 else Color(0, 0, 0, fa)   # 끝은 짙은 물빛 파랑으로
-
-func _audio() -> void:
-	if t >= 0.35: _once("crack", "res://art/intro/cut3/snd/crack.ogg", -6.0)
-	if t >= FALL_T - 0.02: _once("drop", "res://art/intro/cut3/snd/rush.ogg", -3.0, 0.85)
-	for i in LEVELS.size():      # 층을 스칠 때마다 휙
-		var at := FALL_T + sqrt(2.0 * LEVELS[i] / GRAV)
-		if t >= at - 0.10: _once("pass%d" % i, "res://art/intro/cut3/snd/sweep.ogg", -9.0 + i, 1.25 + 0.13 * i)
-	if t >= T_B: _once("vortex", "res://art/intro/cut3/snd/vortex.ogg", -4.0)
-	if t >= T_C: _once("rush", "res://art/intro/cut3/snd/rush.ogg", -4.0)
-	if t >= T_SPLASH: _once("splash", "res://art/intro/cut3/snd/splash.ogg", 0.0)
-	if t >= 0.2 and t < FALL_T and t >= next_slosh:
-		next_slosh = t + rng.randf_range(0.16, 0.3)
-		_play("res://art/intro/cut3/snd/slosh%d.ogg" % rng.randi_range(1, 4), -9.0, rng.randf_range(0.9, 1.15))
 
 func _px(c: Vector2, col: Color) -> void:
 	fx.draw_rect(Rect2(floorf(c.x), floorf(c.y), 1, 1), col)

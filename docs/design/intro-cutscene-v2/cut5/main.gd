@@ -18,7 +18,6 @@ var t := 0.0
 var sv: SubViewport
 var stage: Node2D
 var font: FontFile
-var played := {}
 var bg: Sprite2D
 var fg: Sprite2D
 var far: Sprite2D
@@ -65,25 +64,12 @@ func _ready() -> void:
 	var hm := CanvasItemMaterial.new(); hm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; halo.material = hm; fg.add_child(halo)
 	logo = _spr("res://art/intro2/cut5/img/logo.png", ""); logo.modulate.a = 0.0
 	fade = ColorRect.new(); fade.size = Vector2(W, H); fade.color = Color(0, 0, 0, 1); stage.add_child(fade)
-	var w := _play("res://art/intro/cut5/snd/wind.ogg", -10.0)
-	var a := _play("res://art/intro/cut5/snd/water.ogg", -24.0); a.stream.loop = true
-	var nt := _play("res://art/intro/cut5/snd/night.ogg", -15.0); nt.stream.loop = true   # 귀뚜라미·개구리 밤 물가
 
 func _spr(path: String, shader: String) -> Sprite2D:
 	var s := Sprite2D.new(); s.texture = load(path); s.centered = false
 	if shader != "":
 		var m := ShaderMaterial.new(); m.shader = load(shader); s.material = m
 	stage.add_child(s); return s
-
-func _play(path: String, db: float, pitch := 1.0) -> AudioStreamPlayer:
-	var p := AudioStreamPlayer.new(); p.stream = load(path); p.volume_db = db; p.pitch_scale = pitch; add_child(p); p.play()
-	p.finished.connect(p.queue_free)
-	return p
-
-func _once(key: String, path: String, db: float, pitch := 1.0) -> void:
-	if played.has(key): return
-	played[key] = true
-	_play(path, db, pitch)
 
 func _process(delta: float) -> void:
 	t += delta
@@ -100,13 +86,10 @@ func _process(delta: float) -> void:
 	(bg.material as ShaderMaterial).set_shader_parameter("boost", clampf((t - TILT_T) / 1.2, 0, 1)); (bg.material as ShaderMaterial).set_shader_parameter("tm", t)
 	fish.position = Vector2(0, my); fish.queue_redraw()
 	halo.modulate.a = 0.86 + 0.10 * sin(t * 5.3) + 0.04 * sin(t * 17.0)
-	if t >= JUMP_T + 0.78: _once("plop", "res://art/intro/cut2/snd/slosh2.ogg", -9.0, 1.25)
-	if t >= JUMP_T: _once("plip", "res://art/intro/cut2/snd/slosh1.ogg", -14.0, 1.4)
 	# 로고: 달 한가운데로 천천히 떠오름
 	var la := clampf((t - LOGO_T) / 0.6, 0, 1)
 	logo.modulate.a = la
 	logo.position = Vector2(70, roundf(246.0 - 8.0 * la))
-	if t >= LOGO_T: _once("chime", "res://art/intro/cut5/snd/chime.ogg", -6.0)
 	var fa := 1.0 - clampf(t / 0.6, 0, 1)
 	if t >= FADE_T: fa = clampf((t - FADE_T) / 0.6, 0, 1)
 	fade.color = Color(0.03, 0.05, 0.12, fa) if t < 1.0 else Color(0, 0, 0, fa)   # 4컷 끝 남색에서 이어 받음
@@ -117,9 +100,6 @@ func _process(delta: float) -> void:
 func _draw_caption() -> void:
 	if t < CAP_T or t >= TILT_T + 0.6: return
 	var n := mini(int((t - CAP_T) / 0.1) + 1, CAP.length())
-	if not played.has("b%d" % n):
-		played["b%d" % n] = true
-		if CAP[n - 1] != " " and CAP[n - 1] != "…": _play("res://art/intro/cut5/snd/blip.ogg", -12.0)
 	var full := font.get_string_size(CAP, HORIZONTAL_ALIGNMENT_LEFT, -1, 48)
 	var a := 1.0 - clampf((t - TILT_T) / 0.6, 0, 1)
 	cap.draw_string(font, Vector2(roundf((1080.0 - full.x) / 2.0), 2290.0), CAP.substr(0, n), HORIZONTAL_ALIGNMENT_LEFT, -1, 48, Color(1.0, 0.98, 0.88, a))
