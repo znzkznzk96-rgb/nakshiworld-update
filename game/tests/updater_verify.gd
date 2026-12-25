@@ -15,7 +15,7 @@ func _dl(m)->void:
  m.http.request_completed.connect(m._on_download)
  await m._on_download(0,200,PackedStringArray(),PackedByteArray())
 func _clean(m)->void:
- for p in [m.CUR,m.CUR_VER,m.NEXT,m.NEXT_VER,m.PART,m.NEXT_VER+".tmp"]:
+ for p in [m.CUR,m.CUR_VER,m.NEXT,m.NEXT_VER,m.PART,m.MORE,m.PART_TAG,m.NEXT_VER+".tmp"]:
   if FileAccess.file_exists(p):DirAccess.remove_absolute(p)
 func _initialize()->void:call_deferred("run")
 func run()->void:
@@ -28,15 +28,8 @@ func run()->void:
  check(m.transfer_snapshot(500,-1,-1).progress<0,"unknown total never fabricates percent")
  check(m.transfer_snapshot(200,100).progress==1,"progress caps at100")
  m.update_phase="checking";m.progress=1;check(not m.transfer_detail().contains("%"),"manifest request cannot show download completion")
- var points:Array[Vector2]=m.chase_positions(0,Vector2.ZERO);var later:Array[Vector2]=m.chase_positions(1,Vector2.ZERO);var cycle:Array[Vector2]=m.chase_positions(TAU/1.55,Vector2.ZERO)
- check(points!=later and points[0].distance_to(cycle[0])<.001,"cat follows closed orbit")
- check(points[0].distance_to(points[1])>20,"fish leads cat without overlap")
- for i in 40:
-  var time:float=i*.1;var motion:Vector2=m.logo_motion(time)
-  check(absf(motion.x)<=deg_to_rad(1.5)+.00001 and absf(motion.y)<=1.201,"logo motion remains small and readable")
-  var pair:Array[Vector2]=m.chase_positions(time,Vector2.ZERO)
-  check(pair[0].distance_to(pair[1])>58,"large cat and fish retain gap through orbit")
- check(m.logo_motion(0)!=m.logo_motion(.9),"logo sways over time")
+ var copy:=FileAccess.get_file_as_string("res://boot/title_back.gd");var from:=FileAccess.get_file_as_string("res://addons/reservoir/title_storm.gd")
+ check(copy.ends_with(from) and copy.length()-from.length()<500,"boot backdrop stays identical to the game title")
  DirAccess.make_dir_recursive_absolute(m.UPD_DIR)
  var good:=PackedByteArray([71,68,80,67,1,2,3,4])
  # 1) 지난번에 받아 둔 새 버전은 켤 때 적용된다 / 더 낮은 버전은 버려진다
@@ -60,6 +53,12 @@ func run()->void:
  check(FileAccess.get_file_as_bytes(m.CUR)==cur_before and FileAccess.get_file_as_bytes(m.NEXT)==good2 and FileAccess.get_file_as_string(m.NEXT_VER)=="1001|10.01","late download waits for next launch")
  m.started=false;m._apply_pending()
  check(FileAccess.get_file_as_bytes(m.CUR)==good2 and m._local_code()==1001,"next launch applies it")
+ # 앱을 끄면 받던 조각이 남고, 다음에 그 뒤부터 이어 받는다. 다른 버전의 조각은 버린다
+ _clean(m);m.expected_hash="a".repeat(64);m.expected_size=8;_put_text(m.PART_TAG,m.expected_hash);_put(m.PART,PackedByteArray([71,68,80]));_put(m.MORE,PackedByteArray([67,1]))
+ check(m._resume_offset()==5 and FileAccess.get_file_as_bytes(m.PART)==PackedByteArray([71,68,80,67,1]) and not FileAccess.file_exists(m.MORE),"partial pieces are joined in order")
+ m.expected_hash="b".repeat(64);check(m._resume_offset()==0 and not FileAccess.file_exists(m.PART),"pieces of another version are dropped")
+ _clean(m);m.want_code=1002;m.want_name="10.02";m.expected_size=8;_put(m.PART,PackedByteArray([71,68,80,67]));_put(m.MORE,PackedByteArray([1,2,3,4]));_put("user://upd/whole.tmp",good);m.expected_hash=FileAccess.get_sha256("user://upd/whole.tmp");m.started=true
+ await m._on_download(0,206,PackedStringArray(),PackedByteArray());check(FileAccess.get_file_as_bytes(m.NEXT)==good,"resumed download is verified as one file");m.started=false
  # 4) 예전 방식 파일 정리
  _put("user://patch.pck",good);_put_text("user://patch_ver.txt","50|0.50");m._drop_legacy()
  check(not FileAccess.file_exists("user://patch.pck") and not FileAccess.file_exists("user://patch_ver.txt"),"legacy full patch removed")

@@ -87,7 +87,7 @@ func update(m,dt: float) -> void:
 	update_village(m,dt)
 	update_place(m,dt)
 	update_shower(m)
-	var title: bool = m.title_open or m.title_screen.leaving
+	var title: bool = (m.title_open or m.title_screen.leaving) and not (m.title_screen.hurry and m.title_screen.elapsed < -0.3)      # 켜기 화면이 걷히기 전에는 조용히
 	title_gain=move_toward(title_gain,1.0 if title else 0.0,dt*1.5)
 	if title_gain>0.001:
 		var now: float=m.title_screen.elapsed;var quiet: float=m.title_screen.quiet
