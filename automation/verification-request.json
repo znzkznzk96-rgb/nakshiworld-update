@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "52350fc7c2916cef427756e3ad216219bd91e22a",
-  "reason": "2.32 새 배경과 연출, 백룸 낚시 최종 검사",
-  "requested_at": "2026-12-25T01:42:12.027958+00:00"
+  "source_before_request": "c23a864c5697c92b61c8c28873ccbb7bdf5ae5b7",
+  "reason": "2.33 겨루기 떨림 고침, 물속 기둥 희미해지게 최종 검사",
+  "requested_at": "2026-12-25T06:20:43.861406+00:00"
 }
