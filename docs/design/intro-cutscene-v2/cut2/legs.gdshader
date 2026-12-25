@@ -10,7 +10,7 @@ uniform vec3 wet_mul = vec3(.56, .80, .86);
 uniform vec3 wet_add = vec3(.0, .10, .15);
 void vertex(){ VERTEX = UV * vec2(384., 664.) - 12.; }      // 화면이 흔들려도 다리가 끊기지 않게 가장자리를 늘린다
 void fragment(){
-	vec2 size = vec2(360., 640.); vec2 px = clamp(floor(UV * vec2(384., 664.)) - 12., vec2(0.), size - 1.), uv = (px + .5) / size; float q = floor(tm * 12.) / 12.;
+	vec2 size = vec2(360., 640.); vec2 px = vec2(358., 639.) - abs(vec2(358., 639.) - abs(floor(UV * vec2(384., 664.)) - 12.)), uv = (px + .5) / size; float q = floor(tm * 12.) / 12.;
 	vec4 c = texture(TEXTURE, uv);
 	float h = texture(height, uv).r, lv = (px.x < 185. || level_r < 0. ? level : level_r) + .007 * sin(px.x * .35 + q * 9.);
 	if (lv > .012 && h < lv) {

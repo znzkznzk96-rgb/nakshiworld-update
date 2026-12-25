@@ -5,8 +5,8 @@ var done := false
 # 360x640 도트 화면을 3배(1080x1920)로 키워 그리고 위아래는 검은 영화 띠. 확대 없이 정수 픽셀 이동만 한다.
 const W := 360
 const H := 640
-const FALL_T := 0.62   # 발밑이 꺼져 떨어지기 시작하는 때
-const GRAV := 6.5      # 눈에서 바닥까지를 1로 본 중력
+const FALL_T := 0.80   # 발밑이 꺼져 떨어지기 시작하는 때
+const GRAV := 7.0      # 눈에서 바닥까지를 1로 본 중력
 const VP0 := Vector2(180, 400)      # 바로 아래(모든 것이 이 점에서 솟아오른다)
 const LEVELS := [1.0, 3.6, 7.6, 12.6, 18.6]      # 뚫고 지나가는 층의 깊이(첫째는 서 있던 바닥)
 const T_B := 3.5       # 소용돌이
@@ -34,6 +34,7 @@ var floor_tex: Texture2D
 var shards := []
 var legs: Sprite2D
 var veil: Sprite2D
+var pond: SubViewport      # 물이 고인 바닥 그림. 깨진 조각들이 이 그림을 그대로 물고 떨어진다
 var foam: Node2D
 var sb: Node2D
 var vort: Sprite2D
@@ -76,24 +77,25 @@ func _ready() -> void:
 		var pts := PackedVector2Array(); var c := Vector2.ZERO
 		for p in d: pts.append(Vector2(p[0], p[1])); c += Vector2(p[0], p[1])
 		c /= pts.size()
-		var uv := PackedVector2Array(); var loc := PackedVector2Array()
-		for p in pts: uv.append(Vector2(clampf(p.x / W, 0, 1), clampf(p.y / H, 0, 1))); loc.append(p - c)
+		var uv := PackedVector2Array(); var uw := PackedVector2Array(); var loc := PackedVector2Array()
+		for p in pts: uv.append(Vector2(clampf(p.x / W, 0, 1), clampf(p.y / H, 0, 1))); uw.append((p + Vector2(12, 12)) / Vector2(384, 664)); loc.append(p - c)
 		var far := c.distance_to(Vector2(182, 420))
-		shards.append({"c": c, "p": loc, "uv": uv, "t": 0.36 + far / 430.0 * 1.15 + rng.randf() * 0.28, "spin": rng.randf_range(-3.6, 3.6), "flip": rng.randf_range(1.5, 6.5), "ax": rng.randf() * PI, "z": 1.0})
+		shards.append({"c": c, "p": loc, "uv": uv, "uw": uw, "t": FALL_T - 0.27 + far / 430.0 * 1.15 + rng.randf() * 0.28, "spin": rng.randf_range(-3.6, 3.6), "flip": rng.randf_range(1.5, 6.5), "ax": rng.randf() * PI, "z": 1.0})
 	shards.sort_custom(func(x, y): return x.t > y.t)
-	veil = Sprite2D.new(); veil.texture = floor_tex; veil.centered = false; a1.add_child(veil)      # 2컷에서 이어지는 출렁이는 물
+	pond = SubViewport.new(); pond.size = Vector2i(384, 664); pond.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; sv.add_child(pond)
+	veil = Sprite2D.new(); veil.texture = floor_tex; veil.centered = false; veil.position = Vector2(12, 12); pond.add_child(veil)      # 2컷에서 이어지는 출렁이는 물
 	var mv := ShaderMaterial.new(); mv.shader = load("res://art/intro2/cut2/pov.gdshader"); veil.material = mv
 	for k in ["wave", "foam", "seep"]: mv.set_shader_parameter(k, load("res://art/intro2/cut2/img/%s.png" % k))
 	legs = Sprite2D.new(); legs.texture = load("res://art/intro2/cut2/img/legs.png"); legs.centered = false
 	var ml := ShaderMaterial.new(); ml.shader = load("res://art/intro2/cut2/legs.gdshader"); ml.set_shader_parameter("height", load("res://art/intro2/cut2/img/legs_h.png")); legs.material = ml; a1.add_child(legs)
 	foam = Node2D.new(); foam.draw.connect(_draw_foam); a1.add_child(foam)
 	for i in 170:      # 바닥에 고여 있다 함께 쏟아지는 물방울
-		var r0 := rng.randf_range(12.0, 200.0); drip.append([VP0 + Vector2.from_angle(rng.randf() * TAU) * r0 * Vector2(1.0, 1.15), 0.36 + r0 / 200.0 * 0.50 + rng.randf() * 0.26, 0.7 + 3.6 * pow(rng.randf(), 2.0)])
+		var r0 := rng.randf_range(12.0, 200.0); drip.append([VP0 + Vector2.from_angle(rng.randf() * TAU) * r0 * Vector2(1.0, 1.15), FALL_T - 0.26 + r0 / 200.0 * 0.50 + rng.randf() * 0.26, 0.7 + 3.6 * pow(rng.randf(), 2.0)])
 	# 3장면: 소용돌이와 빨려 드는 타일 조각
 	sb = Node2D.new(); stage.add_child(sb); vort = _shaded("vortex"); sb.add_child(vort)
 	chips = Node2D.new(); chips.draw.connect(_draw_chips); sb.add_child(chips)
 	# 허공에서 버둥거리는 두 다리(떨어지기 시작해서 소용돌이까지)
-	limb = Node2D.new(); stage.add_child(limb)
+	limb = Node2D.new()
 	leg_l = _limb("l", Vector2(-90, 320), Vector2(6, 690)); leg_r = _limb("r", Vector2(186, 320), Vector2(352, 705))
 	# 4장면: 하늘에서 본 저수지
 	sc = Sprite2D.new(); sc.texture = load("res://art/intro2/cut3/img/lake.png"); sc.centered = false; stage.add_child(sc)
@@ -116,7 +118,7 @@ func _ready() -> void:
 	for i in 3: splash_tex.append(load("res://art/intro2/cut3/img/sp%d.png" % i))
 	splash = Sprite2D.new(); splash.centered = false; splash.visible = false; stage.add_child(splash)
 	fx = Node2D.new(); fx.draw.connect(_draw_fx); stage.add_child(fx)
-	stage.add_child(warp)
+	stage.add_child(warp); stage.add_child(limb)      # 화면이 비틀려도 다리는 끊기지 않게 그 위에
 	flash = ColorRect.new(); flash.size = Vector2(W, H); flash.color = Color(1, 1, 1, 0); stage.add_child(flash)
 	fade = ColorRect.new(); fade.size = Vector2(W, H); fade.color = Color(0, 0, 0, 1); stage.add_child(fade)
 	var h := _play("res://art/intro/cut3/snd/hum.ogg", -26.0, 1.0); h.stream.loop = true
@@ -165,11 +167,12 @@ func _scene() -> void:
 		var u := maxf(0.0, t - FALL_T)
 		vp = VP0 + (Vector2(sin(t * 2.9) * 9.0, cos(t * 2.3) * 7.0) * smoothstep(0.2, 1.2, u)).round()
 		_sh(below, "y", _fell()); _sh(below, "roll", _roll()); _sh(below, "vp", vp); _sh(below, "tm", t)
-		var gone := smoothstep(0.30, 0.66, t)      # 바닥이 깨지며 고여 있던 물이 빠져나간다
-		veil.visible = gone < 1.0; _sh(veil, "tm", t); _sh(veil, "wt", 3.0 + t); _sh(veil, "fade", 1.0 - gone)
-		_sh(legs, "level", 0.60 * (1.0 - smoothstep(0.34, 0.60, t))); _sh(legs, "tm", t); legs.visible = t < FALL_T
+		var suck := clampf((t - 0.42) / (FALL_T + 0.22 - 0.42), 0.0, 1.0)      # 바닥이 깨지며 고여 있던 물이 구멍으로 빨려 든다
+		_sh(veil, "tm", t); _sh(veil, "wt", 3.0 + t); _sh(veil, "drain", suck)
+		if u > 1.0: pond.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_sh(legs, "level", 0.60 * (1.0 - pow(clampf((t - 0.46) / (FALL_T - 0.46), 0.0, 1.0), 2.0))); _sh(legs, "tm", t); legs.visible = t < FALL_T
 		glitch = clampf((t - (T_B - 0.6)) / 0.6, 0, 1) * 0.2; amp = 1.0 if t > T_B - 0.5 else 0.0
-		if t > 0.35 and t < FALL_T: sh = 3
+		if t > 0.35 and t < FALL_T: sh = 1 + int((t - 0.35) * 7.0)
 		elif t >= FALL_T: sh = 1
 		# 한 층을 뚫고 지나갈 때마다 덜컥
 		if t >= FALL_T and passed == 0: passed = 1; jolt = 9.0
@@ -234,7 +237,7 @@ func _audio() -> void:
 	if t >= T_B: _once("vortex", "res://art/intro/cut3/snd/vortex.ogg", -4.0)
 	if t >= T_C: _once("rush", "res://art/intro/cut3/snd/rush.ogg", -4.0)
 	if t >= T_SPLASH: _once("splash", "res://art/intro/cut3/snd/splash.ogg", 0.0)
-	if t >= 0.2 and t < 1.0 and t >= next_slosh:
+	if t >= 0.2 and t < FALL_T and t >= next_slosh:
 		next_slosh = t + rng.randf_range(0.16, 0.3)
 		_play("res://art/intro/cut3/snd/slosh%d.ogg" % rng.randi_range(1, 4), -9.0, rng.randf_range(0.9, 1.15))
 
@@ -343,16 +346,18 @@ func _draw_floor() -> void:
 			var m: Vector2 = ax * q.dot(ax) + ax.orthogonal() * q.dot(ax.orthogonal()) * (signf(fl) * maxf(0.16, absf(fl))); var o := at + m.rotated(an) / z; body.append(o); side.append(o + th)
 		var f := clampf((z - 1.0) * 0.26, 0.0, 0.86); var fog := Color(0.05, 0.07, 0.20); var up := 0.80 + 0.30 * absf(fl)
 		floor_n.draw_colored_polygon(side, Color(0.34, 0.34, 0.37).lerp(fog, f))
-		if fl > 0.0: floor_n.draw_polygon(body, [(Color(0.80, 0.96, 1.0) * up).lerp(fog * 2.4, f)], s.uv, floor_tex)
+		if fl > 0.0:
+			var k := smoothstep(0.12, 0.45, dt); var ink := (Color(0.80, 0.96, 1.0) * up).lerp(fog * 2.4, f)      # 떨어지며 얹혀 있던 물이 걷힌다
+			if k > 0.0: floor_n.draw_polygon(body, [ink], s.uv, floor_tex)
+			if k < 1.0: floor_n.draw_polygon(body, [Color(up, up, up, 1.0 - k).lerp(Color(fog.r * 2.4, fog.g * 2.4, fog.b * 2.4, 1.0 - k), f)], s.uw, pond.get_texture())
 		else: floor_n.draw_colored_polygon(body, (Color(0.47, 0.45, 0.44) * up).lerp(fog, f))
 	if zf < 0.13: return
-	if t > 0.42:      # 남은 바닥의 두께(구멍 안쪽 단면)
+	if t > FALL_T - 0.20:      # 남은 바닥의 두께(구멍 안쪽 단면)
 		for s in fixed:
 			if s.c.distance_to(VP0) > 300.0 and zf > 0.6: continue
 			floor_n.draw_colored_polygon(_plane(s, zf + 0.12, roll), Color(0.30, 0.29, 0.31) if int(s.c.x + s.c.y) % 3 > 0 else Color(0.23, 0.22, 0.25))
-	var wet := smoothstep(0.30, 0.64, t)
 	for s in fixed:
-		var pl := _plane(s, zf, roll); floor_n.draw_polygon(pl, [Color(0.27, 0.64, 0.76).lerp(Color(0.80, 0.95, 0.97), wet)], s.uv, floor_tex)
+		var pl := _plane(s, zf, roll); floor_n.draw_polygon(pl, [Color.WHITE], s.uw, pond.get_texture())
 		if t > 0.33 and s.t - t < 0.45: pl.append(pl[0]); floor_n.draw_polyline(pl, Color(0.55, 1.0, 1.0, 0.95) if s.t - t < 0.18 else Color(0.08, 0.20, 0.30, 0.9), 1.0)      # 떨어지기 직전, 금 사이로 빛이 샌다
 
 func _plane(s: Dictionary, z: float, roll: float) -> PackedVector2Array:
@@ -369,12 +374,12 @@ func _move(p: PackedVector2Array, at: Vector2, ang: float, sc_: float) -> Packed
 func _draw_foam() -> void:
 	if t < 0.34 or t >= T_B: return
 	var roll := _roll(); var y := _fell(); var r := RandomNumberGenerator.new()
-	if t > 0.5 and t < 1.35:
+	if t > FALL_T - 0.12 and t < FALL_T + 0.73:
 		for i in 46:
 			r.seed = 40 + i; var a := TAU * (i + r.randf() * 0.7) / 46.0; var dir := Vector2.from_angle(a - roll); var last := Vector2.INF; var w := r.randf_range(1.0, 3.4)
 			for k in 12:
-				var tau := t - k * 0.035 - r.randf() * 0.01; var rad := (tau - 0.44) * 380.0
-				if rad < 34.0 or tau > 1.22: break
+				var tau := t - k * 0.035 - r.randf() * 0.01; var rad := (tau - FALL_T + 0.18) * 380.0
+				if rad < 34.0 or tau > FALL_T + 0.60: break
 				var z := _below(tau); if z < 0.14: break
 				var p := vp + dir * (rad + 5.0 * sin(k * 1.1 + i)) / z
 				if last != Vector2.INF and (i * 7 + k) % 6 != 0: _streak(last, p, maxf(1.0, w / z * (1.0 - k * 0.05)), Color(0.93, 1.0, 1.0) if (i + k) % 3 > 0 else Color(0.50, 0.86, 0.94))
