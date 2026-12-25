@@ -73,14 +73,17 @@ def temple(g,on=None):
         g.put(quad(g,(a,c),(b-a,0),(5,-5.5)),mixc('ece4d0','cfc8b8',(fbm(*[getattr(quad(g,(a,c),(b-a,0),(5,-5.5)),q) for q in 'XY'],9,3,55+i,2)>.56)*1.),(0,-.93,.36),z-.4,1,line=.6);trim(g,a,c-.8,b+1.2,c+2.4,z+1.4,line=.7);g.put(quad(g,(b+1.2,c-.8),(5,-5.5),(0,3.2)),'b8b49c',(.92,0,.4),z+.4,1,line=.6)
     pot(g,60,DECK-1,12,20,ZF+4,55);pot(g,247,F+13.4,8.5,14,ZF+8,56,'2f8cac','wave',True,'ffd040')
     for x,w,h,c,p,s_ in ((198,8,19,'e0c090','zig',57),(186,6,13,'3a8cac','wave',58)):pot(g,x,DECK-2,w,h,ZF+(1 if w>7 else 3),s_,c,p,False)
+wf=lambda y:np.clip(.10+(y-WL)/420.,0,.80)
+def stone(g,p,z,sd,holes=(),k=1.):
+    r=g.poly(p,holes);A,nx,ny,q=glaze(r.X+(np.floor(r.Y/11)%2)*9,r.Y,(18.,11.),sd,'3f8c98','2a6680',gr=.9,wear=.05,gloss=.0);m=fbm(r.X,r.Y,6,9,sd+1,3)>.58;A=np.where(m[...,None],C('5a9a70')*(.8+.4*fbm(r.X,r.Y,2,2,sd+2,2))[...,None],A);g.put(r,A,(nx,ny,1),z,(1-q)*k,wf(r.Y),line=1.)
+def piers(g):
+    """무지개다리를 받친 두 기둥"""
+    for i,(a,b) in enumerate(((-10,44),(168,212))):stone(g,[(a,WL+72),(b,WL+72),(b,WL+480),(a,WL+480)],1,63+i)
 def under(s):
-    g=s.u;U=dict(alb='4aa8b0',alb2='2c7c98');wf=lambda y:np.clip(.10+(y-WL)/420.,0,.80)
-    f=lambda r:wf(r.Y)
-    def stone(p,z,sd,holes=(),k=1.):
-        r=g.poly(p,holes);A,nx,ny,q=glaze(r.X+(np.floor(r.Y/11)%2)*9,r.Y,(18.,11.),sd,'3f8c98','2a6680',gr=.9,wear=.05,gloss=.0);m=fbm(r.X,r.Y,6,9,sd+1,3)>.58;A=np.where(m[...,None],C('5a9a70')*(.8+.4*fbm(r.X,r.Y,2,2,sd+2,2))[...,None],A);g.put(r,A,(nx,ny,1),z,(1-q)*k,f(r),line=1.)
-    stone([(-10,WL),(306,WL),(306,WL+16),(-10,WL+16)],4,61);A_=106;stone([(-10,WL+14),(286,WL+14),(286,WL+30),(262,WL+30),(262,WL+44),(238,WL+44),(238,WL+58),(212,WL+58),(212,WL+76),(-10,WL+76)],0,62,[[(A_-62,WL+90)]+[(A_-62*math.cos(t),WL+78-52*math.sin(t)) for t in np.linspace(0,math.pi,20)]+[(A_+62,WL+90)]])
-    for i,(a,b,q) in enumerate(((-10,44,1250),(168,212,1250))):
-        stone([(a,WL+72),(b,WL+72),(b,q),(a,q)],1,63+i);trim(g,a-3,WL+68,b+3,WL+76,6,.32,'c8d4c0',line=.8);stone([(a-6,1222),(b+6,1222),(b+6,1258),(a-6,1258)],3,163+i);trim(g,a-8,1219,b+8,1225,5,.62,'a8c0c0',line=.7)
+    """물속. 다리 기둥은 아래로 갈수록 희미해지다 사라진다"""
+    g=s.u;U=dict(alb='4aa8b0',alb2='2c7c98')
+    stone(g,[(-10,WL),(306,WL),(306,WL+16),(-10,WL+16)],4,61);A_=106;stone(g,[(-10,WL+14),(286,WL+14),(286,WL+30),(262,WL+30),(262,WL+44),(238,WL+44),(238,WL+58),(212,WL+58),(212,WL+76),(-10,WL+76)],0,62,[[(A_-62,WL+90)]+[(A_-62*math.cos(t),WL+78-52*math.sin(t)) for t in np.linspace(0,math.pi,20)]+[(A_+62,WL+90)]])
+    for a,b in ((-10,44),(168,212)):trim(g,a-3,WL+68,b+3,WL+76,6,.32,'c8d4c0',line=.8)
     around(g,[(A_-68*math.cos(t),WL+78-58*math.sin(t)) for t in np.linspace(0,math.pi,24)],9,3,.30,65,'flower',tile=9.,cut=lambda X,Y:Y<WL+70)
     y0=1252;r=g.box(-1,y0,541,H);q=1/(1+(r.Y-y0)*.012);x=(r.X-270)*q;y=(r.Y-y0)*1.6;A,nx,ny,k=glaze(x+400,y,(20.,17.),66,'4ab0b0','2c88a0',None,gr=.7,wear=.06,gloss=.2);d=np.hypot(r.X-280,(r.Y-1300)*2.6);A=np.where(((d<92)&(d>78))[...,None],C('ecd8ac'),A);A=np.where((d<70)[...,None],np.where((np.abs(np.cos(np.arctan2((r.Y-1300)*2.6,r.X-280)*6))*52+14>d)[...,None],C('f0e2bc'),C('e8763c')),A);g.put(r,A,(nx*.3,-.8,.6),0,1-k,.12+.40*sm(40,0,r.Y-y0));trim(g,-1,y0-2,541,y0+3,1,.42,line=.4)
     for i,(w,yy) in enumerate(((60,1190),(96,1212),(132,1234))):tiled(g,[(-6,yy),(w,yy),(w,y0+4),(-6,y0+4)],(0,0,1),4+i*2,(14.,9.),67+i,.34,.8,**U);trim(g,-6,yy-2,w+3,yy+3.4,6+i*2,.32,line=.7)
@@ -91,6 +94,7 @@ def under(s):
     for i,(x,y,rx,ry) in enumerate(((520,1296,38,26),(456,1306,20,12),(40,1300,26,16),(176,1310,18,10))):rock(g,x,y,rx,ry,130+i,24+i*.3,'6fa0b0','3a6880',None,fog=.26,moss=.30)
     for x,y,s_ in ((400,1290,1.),(118,1298,.8),(232,1306,.7)):   # 불가사리
         for i in range(5):an=i*1.2566-1.57;dabs(g,[[x+math.cos(an)*4*s_,y+math.sin(an)*2.6*s_,5*s_,2.*s_,math.atan2(math.sin(an)*.65,math.cos(an)),0,-.5,.8,*(C('f08050')),30,1,.14,.8,0,.6]])
+    s.sink(piers,WL+110,WL+430)
 def build(s,on=None):g=s.g;far(g,on);temple(g,on);under(s)
 def vines(g):
     """처마에서 늘어진 덩굴(흔들리는 겹)"""

@@ -119,3 +119,4 @@ village_reward_notice_verify
 visual_verify
 backrooms_verify
 spot_times_verify
+fight_motion_verify

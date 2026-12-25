@@ -107,9 +107,9 @@ def caustic(n=8,w=64):
         q=p+np.sin(ph+f/n*6.283)*3.6;d=np.stack([np.hypot((x-a+w/2)%w-w/2,((y-b+w/2)%w-w/2)*1.5) for a,b in q]);d.sort(0);v=np.exp(-((d[1]-d[0])/1.7)**1.3)*np.clip(1.25-d[0]/17,0,1);a=np.ones((w,w,4),np.float32);a[...,3]=np.clip(v*1.15-.08,0,1);F.append(rgba(a,5))
     return F
 def lit_mask(out):
-    """물빛이 일렁일 자리: 물에 닿은 벽·계단·기둥(위쪽)과 물속 기둥(아래로 갈수록 옅게). 왼쪽 위 = (0, 120u)"""
+    """물빛이 일렁일 자리: 물에 닿은 벽·계단·기둥(위쪽)과 물속 기둥(기둥처럼 아래로 갈수록 사라진다). 왼쪽 위 = (0, 120u)"""
     import tile_sea as o
-    s=Scene(o.HZ,o.WL,o.W,o.H);o.build(s,None);a=np.zeros((o.H*S,o.W*S),np.float32);n=s.g.Z.shape[0];y=s.g.Y;post=np.exp(-((s.g.X-34)/16)**4)+np.exp(-((s.g.X-216)/16)**4);k=o.WL*S;a[:n]=(s.g.Z>900)*np.where(y>o.DECK+4,.42+.38*sm(o.DECK+4,o.WL,y),.40*post*sm(170,420,y));a[k:]=(s.u.Z>-9e5)[k:]*(np.exp(-(s.u.Y-o.WL)/170.)*.95)[k:];png(np.clip(down(a)[120*S//DOT:960*S//DOT,:312*S//DOT]*255+.5,0,255).astype(np.uint8),out+'/2_lit.png')
+    s=Scene(o.HZ,o.WL,o.W,o.H);o.build(s,None);a=np.zeros((o.H*S,o.W*S),np.float32);n=s.g.Z.shape[0];y=s.g.Y;post=np.exp(-((s.g.X-34)/16)**4)+np.exp(-((s.g.X-216)/16)**4);k=o.WL*S;a[:n]=(s.g.Z>900)*np.where(y>o.DECK+4,.42+.38*sm(o.DECK+4,o.WL,y),.40*post*sm(170,420,y));a[k:]=np.maximum(s.u.Z>-9e5,s.K)[k:]*(np.exp(-(s.u.Y-o.WL)/170.)*.95)[k:];png(np.clip(down(a)[120*S//DOT:960*S//DOT,:312*S//DOT]*255+.5,0,255).astype(np.uint8),out+'/2_lit.png')
 def tile(out):
     lit_mask(out)
     F=[];U=[(i+.5)/8 for i in range(8)]
