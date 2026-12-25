@@ -22,6 +22,7 @@ var boat: Sprite2D
 var elapsed: = 0.0
 var leaving: = false
 var again: = false
+var quiet: = -6.0      # 타이틀 소리를 낮추는 만큼(dB). 컷신에서 이어질 때는 컷신 크기에서 시작해 천천히 여기까지 내려온다
 var rects: = {}
 var last_flash: = {}
 var wave_region: = Rect2()
@@ -63,7 +64,7 @@ func dispose() -> void :
 		for link in node.draw.get_connections(): node.draw.disconnect(link.callable)
 ## 컷신이 끝난 다음: 검은 화면에서 달밤으로 밝아지며 시작한다
 func arrive(m) -> void :
-	elapsed = -PRELUDE;again = not m.title_open;m.title_open = true;m.queue_redraw()
+	elapsed = -PRELUDE;again = not m.title_open;m.title_open = true;quiet = 0.0;m.queue_redraw()
 func storm(time: float) -> float: return smoothstep(-2.9, -0.4, time)
 func rainy(time: float) -> float: return smoothstep(-1.7, 0.5, time)
 func flash_at(time: float) -> Dictionary:
@@ -107,6 +108,7 @@ func update(m, dt: float) -> void :
 	if not root.visible: return
 	var h: float = m.get_viewport_rect().size.y; var water: float = h * 0.36
 	last_flash = flash_at(elapsed)
+	if elapsed > 6.0: quiet = move_toward(quiet, -6.0, dt * .33)
 	_swim(water)
 	light.position = Vector2(0, water);light.scale = Vector2(270, h - water)
 	for part in [["span", h - water], ["time", elapsed], ["calm", 1.0 - storm(elapsed)], ["flash", last_flash.glow], ["lamp", boat.position.x - 27.0]]: light.material.set_shader_parameter(part[0], part[1])

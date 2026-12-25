@@ -90,16 +90,16 @@ func update(m,dt: float) -> void:
 	var title: bool = m.title_open or m.title_screen.leaving
 	title_gain=move_toward(title_gain,1.0 if title else 0.0,dt*1.5)
 	if title_gain>0.001:
-		var now: float=m.title_screen.elapsed
-		music.volume_db=-5.0+linear_to_db(maxf(0.0001,m.SET.music*title_gain))
-		rain.volume_db=-8.0+linear_to_db(maxf(0.0001,m.SET.sfx*title_gain*m.title_screen.rainy(now)))
+		var now: float=m.title_screen.elapsed;var quiet: float=m.title_screen.quiet
+		music.volume_db=quiet-5.0+linear_to_db(maxf(0.0001,m.SET.music*title_gain))
+		rain.volume_db=quiet-8.0+linear_to_db(maxf(0.0001,m.SET.sfx*title_gain*m.title_screen.rainy(now)))
 		var spot: float=TITLE_START+(now if now<0 else fposmod(now,73.6))
 		if m.SET.music>0.01:
 			if not music.playing: music.play(spot)
 			elif title and now<3.0 and absf(music.get_playback_position()-spot)>0.35: music.seek(spot)      # 이음 장면을 눌러 건너뛰면 음악도 따라간다
 		if m.SET.sfx>0.01 and not rain.playing: rain.play()
 		for p in storm.values():
-			if p.playing: p.volume_db=float(p.get_meta("db"))+linear_to_db(maxf(0.0001,m.SET.sfx*title_gain))
+			if p.playing: p.volume_db=quiet+float(p.get_meta("db"))+linear_to_db(maxf(0.0001,m.SET.sfx*title_gain))
 	else:
 		music.stop();rain.stop()
 		for p in storm.values(): p.stop()
@@ -156,7 +156,7 @@ func update_storm(m) -> void:
 	else: strike(m,"rumble","rumble%d"%(posmod(f.cycle,2)+1),-16.0)
 func strike(m,who: String,name: String,db: float) -> void:
 	if m.SET.sfx<=0.01: return
-	var p: AudioStreamPlayer=storm[who];p.stream=streams["title_"+name];p.set_meta("db",db);p.volume_db=db+linear_to_db(maxf(0.0001,m.SET.sfx*title_gain));p.play()
+	var p: AudioStreamPlayer=storm[who];p.stream=streams["title_"+name];p.set_meta("db",db);p.volume_db=m.title_screen.quiet+db+linear_to_db(maxf(0.0001,m.SET.sfx*title_gain));p.play()
 func dispose() -> void:
 	stop_all()
 	for p in storm.values():
