@@ -2588,7 +2588,7 @@ func _village_toast_rect() -> Rect2:
 
 func tip_rect() -> Rect2:
 	if tip_t<=0 or S.phase in ["fail", "result"] or (S.phase=="pre" and S.get("owner",false)): return Rect2()
-	var y: float=top_y+164.0 if scene=="village" else (WATER+oy+6.0 if S.phase=="fight" and S.get("tut",false) else top_y+150.0 if S.phase=="fight" else top_y+(146.0 if owner_ui.visible(self) else 74.0))
+	var y: float=top_y+164.0 if scene=="village" else (top_y+150.0 if S.phase=="fight" else top_y+(146.0 if owner_ui.visible(self) else 74.0))
 	var lines: int=_ui_wrap(tip_txt,12,218,2).split("\n").size()
 	return Rect2(12,y,246,34 if lines==1 else 50)
 
@@ -2622,7 +2622,9 @@ func _draw_notes() -> void :
 			var color: = Color(toast_col, toast_col.a * minf(1.0, elapsed / 0.06) * (1.0 - leave))
 			_text(toast_txt, Vector2(VW / 2.0, roundf(y)), 14, color, true, 242, true)
 		else:
-			_judge_text(toast_txt, Vector2(VW / 2.0, WATER - 62 + oy), Color(toast_col.r, toast_col.g, toast_col.b, min(1.0, toast_t * 2)), toast_t / 1.2)
+			var y: float = WATER - 62.0
+			if S.phase == "fight" and S.has("tensionHud"): y = clampf(S.tensionHud.y - 48.0, y, WATER + 24.0)   # 겨루는 동안에는 물고기 안내판 바로 위
+			_judge_text(toast_txt, Vector2(VW / 2.0, y + oy), Color(toast_col.r, toast_col.g, toast_col.b, min(1.0, toast_t * 2)), toast_t / 1.2)
 
 func _tension_anchor(fish_pos: Vector2, scale: float, body_length: float = -1.0) -> Vector2:
 	var length: float = body_length if body_length > 0.0 else _fish_display_length(S.star, scale, false,int(S.get("sp",0)))
