@@ -4,7 +4,7 @@ func _initialize()->void:call_deferred("run")
 func run()->void:
  var out:String=OS.get_cmdline_user_args()[0];DirAccess.make_dir_recursive_absolute(out)
  root.content_scale_mode=Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
- var m=load("res://root.gd").new();m.preview_only=true;root.add_child(m);await process_frame;m.set_process(false);m.http=HTTPRequest.new();m.add_child(m.http)
+ var m=load("res://root.gd").new();m.preview_only=true;m.started=true;root.add_child(m);await process_frame;m.set_process(false);m.http=HTTPRequest.new();m.add_child(m.http)
  for h in [480,660,740]:
   root.content_scale_size=Vector2i(270,h);root.size=Vector2i(540,h*2);await process_frame
   for phase in ["checking","download"]:

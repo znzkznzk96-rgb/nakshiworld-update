@@ -39,6 +39,8 @@ const BAND_H := 68.0
 var hole := Rect2()      # 조여 드는 구멍
 var seen_line := ""
 var line_t := 0.0
+var near_y := -1.0            # 낚는 동안 찌·물고기를 따라다니는 말풍선의 높이
+var real_t := -1.0            # 첫 실전이 시작된 때
 var paint_t := 0.0
 var blips := 0
 var chap_t := -9.0
@@ -178,7 +180,11 @@ func _step_fish(m) -> void:
 		"cast", "wait": line = "찌를 잘 봐. 쏙 들어가면\n바로 눌러!"
 		"hook": line = "별이 가운데 왔을 때\n한 번 더 눌러!"
 		"fight":
-			if not m.S.get("tut", false): line = "이제 실전이야! 글자를 보면서\n끝까지 감아 올려 보자!";face = "happy" if m.S.dist > 60 else "idle";return
+			if not m.S.get("tut", false):      # 실전에서는 잠깐만 말하고 비켜 준다(물고기 옆 글자가 이어서 알려 준다)
+				if real_t < 0.0: real_t = m.ui_clock
+				if m.ui_clock - real_t < 3.5: line = "이제 실전이야! 글자를 보면서\n끝까지 감아 올려 보자!";face = "happy" if m.S.dist > 60 else "idle"
+				return
+			real_t = -1.0
 			line = {"swim": "꾹 눌러서 감아! 게이지가\n빨개지면 잠깐 놓아 줘.", "tell": "몸을 움츠리면 곧 튀어 나가!\n바로 손을 떼.", "run": "떼고 버텨! 지금 감으면\n줄이 끊어져.", "rest": "지쳤다! 지금이야,\n꾹 눌러 감아!"}.get(m.S.beh, "");face = "wow" if m.S.beh in ["tell", "run"] else "idle"
 		"fail": line = "괜찮아, 누구나 놓쳐.\n다시 던져 보자!";face = "wow"
 		"result":
@@ -730,8 +736,17 @@ func _finger(m, tip: Vector2, fx: bool, fy: bool) -> void:
 	m._ui_texture_rect(PAW, Rect2(p.x + (sz.x if fx else 0.0), p.y + (sz.y if fy else 0.0), -sz.x if fx else sz.x, -sz.y if fy else sz.y))
 
 func _band_top(m, h: float) -> bool:
-	if m.scene == "fish" and m.S.phase in ["cast", "wait", "pre", "hook", "fight", "result"] and target.size == Vector2.ZERO: return true
 	return target.size != Vector2.ZERO and target.grow(4).end.y > _band_y(m, h)
+
+## 낚는 동안에는 찌·챔질 막대·물고기 바로 아래에 붙어 다닌다. 눈이 위아래로 오가지 않게
+func _near_y(m, h: float) -> float:
+	var sea: float = m.WATER + m.oy;var y: float = sea + 60.0
+	if m.S.phase == "hook": y = sea + 112.0
+	elif m.S.phase == "fight": y = maxf(m.S.get("fy", 0.0) + m.oy + 44.0, y)
+	y = minf(y, maxf(m.uw_bot + m.oy + 69.0, h - 68.0 - m.bot_pad) - BAND_H - 6.0)      # 아래 장비 칸은 가리지 않는다
+	if near_y < 0.0 or m.S.phase == "hook": near_y = y
+	elif absf(y - near_y) > 12.0: near_y = lerpf(near_y, y, 1.0 - exp( - clampf(m.ui_clock - paint_t, 0.0, 0.1) * 4.0))      # 작은 흔들림은 따라가지 않아 글이 읽힌다
+	return near_y
 
 ## 아래 띠 윗선: 얇은 띠를 하단 메뉴 줄 바로 위에 얹는다(메뉴 줄은 어둡게만 가린다)
 func _band_y(m, h: float) -> float:
@@ -743,8 +758,10 @@ func _band_y(m, h: float) -> float:
 ## 말풍선: 남색 판에 고양이 얼굴이 위로 삐죽 나오고, 글자가 또박또박 찍힌다
 func _bubble(m, h: float) -> void:
 	if line != seen_line: seen_line = line;line_t = m.ui_clock;blips = 0
-	var y: float = _band_y(m, h) - 4.0
-	if _band_top(m, h):
+	var y: float = _band_y(m, h) - 4.0;var fishing: bool = m.scene == "fish" and m.S.phase in ["cast", "wait", "pre", "hook", "fight"] and target.size == Vector2.ZERO
+	if fishing: y = _near_y(m, h)
+	else: near_y = -1.0
+	if not fishing and _band_top(m, h):
 		var ay: float = roundf(target.grow(4).position.y - PAW.get_height() - 16 - BAND_H)      # 눌러야 할 곳이 아래쪽이면 그 바로 위에 띄운다
 		y = ay if target.size != Vector2.ZERO and ay > m.top_y + 60 else m.top_y + 26.0
 	var enter: float = 1.0 - pow(1.0 - clampf((m.ui_clock - line_t) / 0.18, 0.0, 1.0), 3.0)
@@ -760,6 +777,7 @@ func _bubble(m, h: float) -> void:
 	if active(m) or walk != "":
 		if active(m):
 			for i in STEPS: m._ui_rect(Rect2(r.position.x + 128 + i * 9, r.position.y - 5, 6, 6), Color("060b1a"));m._ui_rect(Rect2(r.position.x + 129 + i * 9, r.position.y - 4, 4, 4), Color("ffd34e") if i <= step(m) else Color("40507e"))
+		if fishing and m.S.phase in ["hook", "fight"]: return      # 손가락이 닿는 자리라 겨루는 동안에는 건너뛰기를 숨긴다
 		rects.skip = Rect2(r.end.x - 62, r.position.y - 13, 56, 18);m._ui_rect(rects.skip.grow_individual(0, -2, 0, -1), Color("060b1a"));m._text("건너뛰기", rects.skip.get_center() + Vector2(0, 4), 10, Color("9fb0dc"), true, 56)
 		if explain:
 			rects.next = Rect2(r.end.x - 50, r.end.y - 18, 44, 15)

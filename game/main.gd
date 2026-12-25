@@ -2575,7 +2575,7 @@ func _draw_ui(t: float, h: float) -> void :
 		var prompt_y := clampf(oy + 150.0, top_y + (156.0 if owner_ui.visible(self) else 125.0), h * 0.41)
 		_text("탭해서 캐스팅 하기", Vector2(135, prompt_y), 14, Color(1.0, 0.96, 0.83, alpha), true, 246, true)
 	elif S.phase in ["wait", "hook", "pre"] and msg != "" and not menu_open:
-		_text(msg, Vector2(135, top_y + (156.0 if owner_ui.visible(self) else 112.0)), 11, Color("fff3d7"), true, 246, true)
+		if not tour.active(self): _text(msg, Vector2(135, WATER + oy + 58.0), 11, Color("fff3d7"), true, 246, true)   # 찌 바로 아래. 눈이 위아래로 오가지 않게
 	if S.phase == "catch": _draw_catch(t)
 	if S.phase == "result":
 		_draw_result(t)
@@ -2588,7 +2588,7 @@ func _village_toast_rect() -> Rect2:
 
 func tip_rect() -> Rect2:
 	if tip_t<=0 or S.phase in ["fail", "result"] or (S.phase=="pre" and S.get("owner",false)): return Rect2()
-	var y: float=top_y+164.0 if scene=="village" else (top_y+150.0 if S.phase=="fight" else top_y+(146.0 if owner_ui.visible(self) else 74.0))
+	var y: float=top_y+164.0 if scene=="village" else (WATER+oy+6.0 if S.phase=="fight" and S.get("tut",false) else top_y+150.0 if S.phase=="fight" else top_y+(146.0 if owner_ui.visible(self) else 74.0))
 	var lines: int=_ui_wrap(tip_txt,12,218,2).split("\n").size()
 	return Rect2(12,y,246,34 if lines==1 else 50)
 
