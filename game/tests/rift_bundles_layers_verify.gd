@@ -43,9 +43,9 @@ func run():
 		m.clock=i*.1;e.update(.1)
 		check(absf(e.bob_offset())<=1.5001 and e.boat.rotation==0,"small vertical motion no rotation")
 	check(randf()==expected_rng and p.serialize()==state,"layers preserve gameplay RNG and saves")
-	check(e.layers.size()==14 and e.boat.texture.get_size()==Vector2(360,450),"separate boat and procedural layers")
-	check(load("res://art/rift/cloud_bank.png").get_size()==Vector2(1080,440),"half-grid cloud exported at nearest2x")
-	for kind in ["sky","clouds","reflection","cliffs"]:check(e.layers.has("scenery_"+kind),"independent concept scenery layer "+kind)
+	check(e.layers.size()==12 and e.boat.texture.get_size()==Vector2(171,161),"separate boat and procedural layers")
+	for kind in ["sky","clouds","reflection"]:check(e.layers.has("scenery_"+kind),"independent concept scenery layer "+kind)
+	check(e.vein is Sprite2D and e.vein.get_parent()==e.root,"glowing rock veins are their own layer")
 	var tears=e.layers["open_tears"]
 	check(tears is Sprite2D and tears.texture!=null and tears.texture.get_width()>=500,"sky tear is the approved nebula rift art, not a polyline")
 	var bubbles=e.layers["underwater_bubbles"]
@@ -53,6 +53,7 @@ func run():
 		for seconds in [0.0,12.0,45.0,95.0]:
 			var pos:Vector2=bubbles.bubble_position(i,seconds)
 			check(pos.y>657 and not bubbles.CLEAR_CENTER.has_point(pos),"bubbles stay underwater and outside fight center")
-	for kind in ["fish","kelp","jellies","motes","bubbles"]:check(e.layers.has("underwater_"+kind),"underwater decorative layer "+kind)
+	for kind in ["fish","jellies","motes","bubbles"]:check(e.layers.has("underwater_"+kind),"underwater decorative layer "+kind)
+	check(float(e.weed.material.get_shader_parameter("sway"))!=0.0,"swaying weeds painted with the plate")
 	m.audio_feedback.dispose();m.queue_free();await process_frame
 	print("RIFT_BUNDLES_LAYERS_VERIFY failures=",failures);quit(0 if failures.is_empty() else 1)

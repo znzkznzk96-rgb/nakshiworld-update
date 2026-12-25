@@ -128,6 +128,7 @@ var lesson_clock := 0.0
 var buyback = preload("res://addons/reservoir/buyback.gd").new()
 var inventory = preload("res://addons/reservoir/inventory.gd").new()
 var spots = preload("res://addons/reservoir/spot_selection.gd").new()
+var rooms = preload("res://addons/reservoir/backrooms.gd").new()
 var personal_dex = preload("res://addons/reservoir/personal_dex.gd").new()
 var catch_counts: = {}
 var catch_legacy: = {}
@@ -210,7 +211,7 @@ var shake_t: = 0.0
 var angler_zoom: = 1.0
 var bite_big: = 1.0
 func space_bite_active() -> bool:
-	if active_region != 5 or int(S.get("star", 0)) < 3 or bool(S.get("tutFish", false)): return false
+	if active_region != 5 or rooms.active or int(S.get("star", 0)) < 3 or bool(S.get("tutFish", false)): return false
 	if S.phase == "hook": return true
 	return S.phase == "wait" and clock >= S.biteAt and clock <= S.realUntil
 var fish_s2: = []
@@ -451,6 +452,16 @@ func _layout() -> void :
 	var vs: = get_viewport_rect().size
 	ox = floorf(maxf(0.0, vs.x - VW) / 2.0)
 
+	if rooms.active:
+		oy=0.0
+		var rooms_fit:Rect2=environment.rooms.fit(vs)
+		var rooms_scale:float=rooms_fit.size.x/environment.rooms.SOURCE.x
+		SURF=roundi(rooms_fit.position.y+environment.rooms.DECK_Y*rooms_scale)
+		WATER=roundi(rooms_fit.position.y+environment.rooms.WATER_Y*rooms_scale)
+		uw_bot=minf(rooms_fit.position.y+environment.rooms.SAND_Y*rooms_scale,vs.y-bot_pad-137.0)
+		PY=SURF-57;CATY=SURF-32;PX=22;CATX=11
+		environment.layout(self)
+		return
 	if active_region == 5:
 		oy=0.0
 		var space_fit:Rect2=environment.space.fit(vs)
@@ -589,26 +600,26 @@ func start_cast() -> void :
 		holding = false
 		show_tip("", "가방의 인벤토리에서 낚싯대를 장착해 주세요")
 		return
-	if pond_stock < 1.0:
+	if pond_stock < 1.0 and not rooms.active:
 		holding = false
 		show_tip("", "어장이 비었어요. 1마리 이상 회복되면 낚시할 수 있어요")
 		return
 	var insufficient: bool=false
-	pond_stock = maxf(0.0, pond_stock - 1.0)
+	if not rooms.active: pond_stock = maxf(0.0, pond_stock - 1.0)   # 백룸은 어장 재고를 쓰지 않는다
 	S = {"phase": "cast", "t": 0.0, "insufficient":insufficient}
 	set_anim("cast", false);msg = "";audio_feedback.sound(self,"cast",-6)
 	_save_game()
 
 func start_wait() -> void :
 	var insufficient: bool=bool(S.get("insufficient",pond_stock<1.0))
-	var bait_pick: int = region_shop.take_bait(self)
-	var bare: bool = bait_pick < 0
+	var bait_pick: int = -1 if rooms.active else region_shop.take_bait(self)
+	var bare: bool = bait_pick < 0 and not rooms.active
 	var sp_w: = []
 	var nparts: = 0
 	for p in ["float", "hook", "line", "reel"]:
 		if region_shop.has_active(self, p, active_region): nparts += 1
 		else: break
-	var stock_ratio: float = clampf(pond_stock / pond_max(), 0.0, 1.0)
+	var stock_ratio: float = 1.0 if rooms.active else clampf(pond_stock / pond_max(), 0.0, 1.0)
 	# Protect early-region bundle progress without resetting stock or removing wait penalties.
 	var odds_stock_ratio: float = maxf(stock_ratio, EARLY_REGION_STOCK_FLOOR) if active_region in [0,1] else stock_ratio
 	var star_base: Array = STAR_P if active_region == 0 else OTHER_REGION_STAR_P
@@ -618,13 +629,13 @@ func start_wait() -> void :
 		sp_w.append(star_base[i] * (region_shop.star_mult(bait_pick) if i > 0 else 1.0) * stock_weight if i <= mini(nparts, 3) else 0.0)
 	var gp: = []
 	for i in 5: gp.append(grade_base[i] * region_shop.grade_mult(bait_pick, i))
-	S = {"phase": "wait", "star": pick(sp_w), "grade": pick(gp), "fakes": [], "bare": bare, "bait_id": region_shop.last_bait}
+	S = {"phase": "wait", "star": pick(rooms.STAR_W if rooms.active else sp_w), "grade": rooms.pick_grade(self) if rooms.active else pick(gp), "fakes": [], "bare": bare, "bait_id": region_shop.last_bait}
 	# The owner is confirmed only after a successful hook judgement.
 	S.owner = false
 	S.owner_region = active_region
 	S.lf = clampf(1.0 + gauss() * 0.15, 0.5, 1.65)
 	S.size = 0 if S.lf < 0.9 else (1 if S.lf < 1.15 else (2 if S.lf < 1.35 else 3))
-	var list: Array = CATALOG.by_star(active_region,S.star)
+	var list: Array = CATALOG.by_star(rooms.fish_region() if rooms.active else active_region,S.star)
 	S.sp = list[randi() % list.size()]
 	if not TUT.done: S.star = 0;S.grade = 0;S.tutFish = true;S.sp = 1
 	S.lf = roll_lf(S.sp)
@@ -659,7 +670,7 @@ func fail(text: String, kind: String = "") -> void :
 	set_anim("miss", false);msg = ""
 
 func _perfect_half_width() -> float:
-	return BAR_PERF[S.grade] * (QUICK_HOOK_MULTIPLIER if S.get("quickHook", false) else 1.0)
+	return BAR_PERF[S.grade] * rooms.hook_mul() * (QUICK_HOOK_MULTIPLIER if S.get("quickHook", false) else 1.0)
 
 func start_hook(quick_hook: bool = false) -> void :
 	S.quickHook = quick_hook
@@ -678,14 +689,14 @@ func hook_tap() -> void :
 			S.grade = min(4, S.grade + 1);show_judge("PERFECT 등급 UP!");buzz([30, 40, 30, 40, 60])
 		else:
 			show_judge("PERFECT");buzz([30, 40, 30])
-	elif d < BAR_GREAT[S.grade]:
+	elif d < BAR_GREAT[S.grade] * rooms.hook_mul():
 		S.judge = "GREAT";show_judge("GREAT");buzz(30)
 	else:
 		S.judge = "MISS";S.grade = max(0, S.grade - 1);show_judge("MISS")
 	if S.get("tutFish", false): S.grade = 0
-	if S.judge != "MISS" and TUT.done and progression.owner_ready(self,active_region):
+	if S.judge != "MISS" and TUT.done and (rooms.boss_ready() if rooms.active else progression.owner_ready(self,active_region)):
 		S.owner = true;S.owner_region = active_region;S.star = 4
-		S.sp = CATALOG.by_star(active_region,4)[0]
+		S.sp = rooms.boss_sp() if rooms.active else CATALOG.by_star(active_region,4)[0]
 		S.lf = bait_length_cm(S.sp) / float(FISH_LEN[S.sp])
 		S.size = 0 if S.lf < 0.9 else (1 if S.lf < 1.15 else (2 if S.lf < 1.35 else 3))
 		holding = false;buzz([160,80,160]);audio_feedback.sound(self,"tension",-4)
@@ -1454,7 +1465,7 @@ func start_catch() -> void :
 	if not S.grade in seen: seen.append(S.grade)
 	DEX[fish_key(int(S.sp))] = seen
 	S.weight = W_BASE[S.star] * pow(S.lf, 3) * W_GRADE[S.grade]
-	if first_capture:
+	if first_capture and not rooms.active:   # 백룸에서는 진주와 어혼이 나오지 않는다
 		var pearls: int = PEARL_DROP.get(int(S.star), 0) if randf() < PEARL_CHANCE else 0
 		pearl += pearls
 		if expedition.data.on_capture(int(S.sp)): show_toast("어혼 주머니 +1 · 진주 +%d" % pearls if pearls > 0 else "어혼 주머니 +1 · 가방 인벤토리에서 열기",Color("91e8dc"))
@@ -1538,6 +1549,7 @@ func _unhandled_input(e: InputEvent) -> void :
 func press(pos: = Vector2.ZERO) -> void :
 	if tour.intercept(self, pos): return
 	if lab.press(self, pos): return
+	if rooms.opened: rooms.ui.press_panel(self, rooms, pos);return
 	if capture_robot.press(self,pos): return
 	if expedition.opened!="": expedition.press(self,pos);return
 	if scene=="village" and V.shop=="" and not menu_open and not market_open and not settings_open and expedition.rects.get("strip",Rect2()).has_point(pos): expedition.open(self,"explore");return
@@ -1580,10 +1592,12 @@ func press(pos: = Vector2.ZERO) -> void :
 			if S.phase == "result" and S.get("ok", false):
 				holding = false
 				if result_t < CARD_TAP_GUARD: return   # 넘기던 탭이 '놓아주기'에 닿지 않게
+				if rooms.active: play("ui");_after_choice();return
 				if ui_rects.get("keep", Rect2()).has_point(pos): keep_fish()
 				elif ui_rects.get("rel", Rect2()).has_point(pos): release_fish()
 				return
-			if bag_shoulder():
+			if rooms.active and rooms.ui.rects.get("chips", Rect2()).has_point(pos): rooms.open(self);play("ui");return
+			if bag_shoulder() and not rooms.active:
 				holding = false;show_tip("", "어깨에 멘 물고기가 있어요. 마을에 가서 팔아요!");return
 			start_cast()
 		"wait":
@@ -1642,7 +1656,7 @@ func _process(dt: float) -> void :
 		if not trans.done and trans.t >= TR_CLOSE + 0.1:
 			trans.done = true;_switch_scene(trans.to)
 		if trans.t >= TR_CLOSE + TR_HOLD + TR_OPEN: trans = {}
-	if capture_robot.opened or bait_picker.opened or expedition.opened!="" or personal_dex.opened or guide.opened or mailbox.opened or quest_panel.opened or settings_open or market_open or not V.commerce.pending.is_empty() or not equipment.pending_sale.is_empty() or inventory.selected >= 0: toast_t = max(0.0, toast_t - dt);queue_redraw();return
+	if rooms.opened or capture_robot.opened or bait_picker.opened or expedition.opened!="" or personal_dex.opened or guide.opened or mailbox.opened or quest_panel.opened or settings_open or market_open or not V.commerce.pending.is_empty() or not equipment.pending_sale.is_empty() or inventory.selected >= 0: toast_t = max(0.0, toast_t - dt);queue_redraw();return
 	if scene == "spots": spots.process(dt,self);queue_redraw();return
 	if scene == "village":
 		toast_t = max(0.0, toast_t - dt);judge_t = max(0.0, judge_t - dt)
@@ -1689,7 +1703,9 @@ func _process(dt: float) -> void :
 			update_catch(dt)
 		"fail":
 			S.t += dt
-			if S.t > 2.2 + float(S.get("failFx", 0.0)): S = {"phase": "idle"};set_anim("idle");holding = false;msg = ""
+			if S.t > 2.2 + float(S.get("failFx", 0.0)):
+				S = {"phase": "idle"};set_anim("idle");holding = false;msg = ""
+				if rooms.active: rooms.proceed(self)
 	_fx_update(dt, clock * 1000.0)
 	for f in ambient:
 		f.x += f.v * dt
@@ -1732,6 +1748,7 @@ func _draw() -> void :
 	angler_scene.headlamp_world.y+=rift_actor_bob
 	draw_set_transform(Vector2(0,oy))
 	night_play.draw(self)
+	environment.draw_near(self)
 	_draw_reaction(t)
 	var fr: int = anim_frame()
 	match S.phase:
@@ -1744,7 +1761,7 @@ func _draw() -> void :
 		"result": pass
 	draw_set_transform(Vector2.ZERO)
 	for i in range(n0, text_items.size()): text_items[i][1] += Vector2(0, oy)
-	capture_robot.draw_surface(self)
+	if not rooms.active: capture_robot.draw_surface(self)
 	_draw_ui(t, h)
 	if lesson_open and lesson_after != "book": _draw_lesson_card(t)
 	_draw_overlays(t, h)
@@ -1774,6 +1791,7 @@ func _draw_overlays(t: float, h: float) -> void :
 	expedition.draw_result_notice(self)
 	expedition.draw(self,h)
 	capture_robot.draw_panel(self,h)
+	rooms.ui.draw_panel(self, rooms)
 	_draw_overlay_toast(h)
 	tour.draw(self, h)
 	spend_fx.apply(self)
@@ -1796,6 +1814,9 @@ func start_trans(to: String) -> void :
 func _switch_scene(to: String) -> void :
 	bait_picker.opened=false
 	capture_robot.opened=false
+	if rooms.active:
+		if to == "fish": rooms.arrive()
+		else: rooms.leave(self)
 	title_screen.leaving = false
 	if is_instance_valid(title_screen.root): title_screen.root.hide()
 	V.visitors.hide_all(V.res + V.locals)
@@ -1832,7 +1853,7 @@ func _draw_trans(h: float) -> void :
 		var b: = absf(sin(ui_clock * 7.0)) * 6.0
 		_ui_texture(tex_bobber, (c + Vector2( - tex_bobber.get_width() / 2.0, -14 - b)).round())
 		_ui_rect(Rect2(c.x - 14, c.y + 6, 28, 2), Color(0.5, 0.8, 0.9, 0.5))
-		var go: = "마을로 가는 중…" if trans.to == "village" else "낚시터로 가는 중…"
+		var go: = "마을로 가는 중…" if trans.to == "village" else "아래로 내려가는 중…" if rooms.active else "낚시터로 가는 중…"
 		_text(go, Vector2(c.x, c.y + 32), 14, Color("fff3d6"), true, 220)
 		_text(trans.tip, Vector2(c.x, c.y + 52), 9, Color("c9d6dd"), true, 240)
 
@@ -2002,7 +2023,7 @@ func _draw_hookbar() -> void :
 	var ix: = x0 + 12.0
 	var iw: = w - 24.0
 	var zc: float = S.get("zc", 0.5)
-	var gw: float = BAR_GREAT[S.grade]
+	var gw: float = BAR_GREAT[S.grade] * rooms.hook_mul()
 	var pw := _perfect_half_width()
 	sb_fill.modulate_color = Color("8fd36a") * Color(1.7, 1.7, 1.7, 1)
 	draw_style_box(sb_fill, Rect2(int(ix + iw * (zc - gw)), y - 4, int(iw * gw * 2), 8))
@@ -2767,7 +2788,8 @@ func _draw_ui(t: float, h: float) -> void :
 	right -= 14;_ui_texture(icons["coin_s"], Vector2(right, ty - 10))
 	_text(environment.clock_label(), Vector2(bx + 10, ty), 10 if scene == "village" else 12, hc, false, 96 if scene == "village" else right - bx - 34)
 	V.commerce.draw_currency_delta(self)
-	_draw_weight(top_y + tex_hud_bar.get_height() + 1)
+	if rooms.active: rooms.ui.draw_hud(self, rooms, top_y + tex_hud_bar.get_height() + 1)
+	else: _draw_weight(top_y + tex_hud_bar.get_height() + 1)
 	if scene == "fish":
 		owner_ui.draw(self)
 		expedition.draw_fishing_strip(self)
@@ -2781,8 +2803,10 @@ func _draw_ui(t: float, h: float) -> void :
 
 	var y0: float = maxf(uw_bot + oy + 29.0, h - 108 - bot_pad)
 	var slots_y: = y0 + 40
-	_draw_slots(slots_y)
-	bait_picker.draw_button(self,y0)
+	if rooms.active: rooms.ui.draw_chips(self, rooms, slots_y)
+	else:
+		_draw_slots(slots_y)
+		bait_picker.draw_button(self,y0)
 	if S.phase in ["idle", "result"] and not title_open: _draw_menu(y0)
 	if S.phase == "fight":
 
@@ -2927,6 +2951,10 @@ func _draw_result(t: float) -> void :
 	_outline_text(TIER_NAME[tr], Vector2(VW / 2.0, gy + 21), TIER_COL[tr], Color("1e120a"), 0.75)
 	_text("%s · %s" % [S.persona, S.judge], Vector2(VW / 2.0, gy + 36), 10, Color("382619"), true, 206)
 	_text("%.1fcm · %s" % [S.len, wtxt], Vector2(VW / 2.0, gy + 50), 10, Color("3d2414"), true, 206)
+	if S.newRec:
+		var bob: = int(sin(t / 120.0) * 1.5)
+		_outline_text("최대어 갱신!", Vector2(VW / 2.0, r.position.y - (17 if grand else 9) + bob), Color("ffe066"), Color("3a2414"), 1.0)
+	if rooms.active: rooms.ui.draw_result(self, rooms, r);return
 
 	var sh: bool = S.weight > bag_cap() - bag_weight()
 
@@ -2943,9 +2971,6 @@ func _draw_result(t: float) -> void :
 	_ui_style_box(sb_btn, ui_rects.keep);_ui_style_box(sb_btn, ui_rects.rel)
 	_text("어깨에 메기" if sh else "보관통에 넣기", Vector2(74, by + 20), 11, Color("382619"), true)
 	_text("놓아주기", Vector2(196, by + 20), 11, Color("382619"), true)
-	if S.newRec:
-		var bob: = int(sin(t / 120.0) * 1.5)
-		_outline_text("최대어 갱신!", Vector2(VW / 2.0, r.position.y - (17 if grand else 9) + bob), Color("ffe066"), Color("3a2414"), 1.0)
 
 
 func _outline_text(s: String, pos: Vector2, col: Color, oc: Color, sc: float) -> void :
@@ -2992,6 +3017,8 @@ func release_fish() -> void :
 func _after_choice() -> void :
 	S = {"phase": "idle"}
 	msg = "마을에 가서 팔아요" if bag_shoulder() else "화면을 터치하면 던지기"
+	if rooms.active: rooms.proceed(self)
+	elif rooms.unlocked(self): show_tip("yellow_door", "물속에서 노란 문이 떠올랐어요. 낚시터 선택의 맨 끝을 보세요")
 
 func sell_all() -> void :
 	var old_bag:Array=bag.duplicate(true);var old_buyback:Dictionary=buyback.serialize();var old_gold:int=gold
@@ -3115,7 +3142,7 @@ func _draw_title(_t: float, h: float) -> void :
 const SAVE_VER: = 1
 func _save_game() -> bool:
 	if not progress_loaded or resetting or development_preview: return false
-	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":active_region,"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "bag_v": 2, "parts": parts_owned, "tips": tips_seen,
+	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":rooms.saved_region(self),"backrooms":rooms.serialize(),"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "bag_v": 2, "parts": parts_owned, "tips": tips_seen,
 		"town_zoom": V.zoom, "boat_lv": boat_lv, "town_lv": town_lv, "forge_lv": forge_lv, "rod_lv": rod_lv, "rod_owned": rod_owned, "rod_enh": rod_enh, "protection_tickets": protection_tickets, "forge_pending": forge_pending, "forge_seen": forge_seen, 
 		"capture_robot":capture_robot.serialize(),"facility_rev":FACILITIES.REV,"pond_overflow":pond_overflow,"pond_base":pond_base,"pond_cap_lv": pond_cap_lv, "pond_regen_lv": pond_regen_lv, "pond_stock": pond_stock,
 		"expedition": expedition.data.serialize(), "bait": bait, "souls": souls, "owner_souls": owner_souls, "aqua_lv": aqua_lv, "aqua": aqua, "aqua_idle": {"rate": aqua_rate(), "seconds": AQUARIUM_OFFLINE_HOURS*3600}, "dex": DEX, "personal_dex": personal_dex.serialize(), "catch_counts": catch_counts, "catch_legacy": catch_legacy, "world_time": environment.day_seconds, "time": Time.get_unix_time_from_system()})
@@ -3185,6 +3212,7 @@ func _load_game() -> void :
 	progression.restore(d.get("regional_progress", {}))
 	progression.recover_unlock_evidence(region_shop.unlocked)
 	buyback.restore(d.get("buyback",{}))
+	rooms.restore(d.get("backrooms", {}))
 	active_region = clampi(int(d.get("active_region",0)),0,5)
 	if active_region not in progression.available_regions or not region_shop.is_unlocked(active_region): active_region = 0
 	bag = d.get("bag", []);parts_owned = d.get("parts", []);tips_seen = d.get("tips", [])
@@ -3267,6 +3295,7 @@ func sample_length_cm(sp: int) -> float:
 func _settle_owner(caught: bool) -> void:
 	if S.get("owner_settled",false): return
 	S.owner_settled = true
+	if rooms.active: rooms.settle(self, caught);_save_game();return
 	var area: int = int(S.get("owner_region",active_region))
 	if S.get("owner",false): progression.settle_owner(area,caught)
 	elif TUT.done: progression.fishing_event(self,area,"catch" if caught else "miss",int(S.get("grade",0)))
@@ -3588,7 +3617,7 @@ func _draw_failure() -> void :
 	var reason: String = S.get("failText", "")
 	if reason.is_empty(): reason = "물고기가 빠져나갔어요."
 	_text(_ui_wrap(reason, 12, 200, 2), Vector2(135, result_rect.position.y + 60), 12, Color("513b29"), true, 200)
-	_text("잠시 후 대기 상태로 돌아가요", Vector2(135, result_rect.end.y - 18), 10, Color("77644d"), true, 205)
+	_text("잠시 후 대기 상태로 돌아가요" if not rooms.active else "불 %d개 남음" % int(rooms.shown().lights), Vector2(135, result_rect.end.y - 18), 10, Color("77644d"), true, 205)
 	var age: float = float(S.get("t", 0.5)) - float(S.get("failFx", 0.0))
 	_fade_ui(first_command, first_text, minf(1.0, age / 0.15) * clampf((2.2 - age) / 0.5, 0.0, 1.0))
 

@@ -16,7 +16,7 @@ func run():
    e.set_hour(h)
    if region in [1,2]:
     var ground=e.valley if region==1 else e.tile
-    check(is_equal_approx(float(ground.plate.material.get_shader_parameter("night_strength")),e.night_strength()),"plate follows shared clock")
+    check(int(ground.land.material.get_shader_parameter("to_phase"))==int(e.Times.phase(e.hour()).to),"plate follows shared clock")
    if h==0:
     check(e.actor_tint()!=Color.WHITE,"regional actor light")
     var light=e.valley.layers.underwater_light if region==1 else e.tile.light if region==2 else null

@@ -4,11 +4,13 @@ const DAY_LENGTH := 1200.0
 const SOURCE := Vector2(803,1959)
 const DECK_Y := 846.0
 const WATER_Y := 998.0
+const HORIZON_Y := 715.0
 const SAND_Y := 1750.0
+const Times = preload("res://addons/reservoir/spot_time.gd")
 const LAYER_ORDER := {
 	"moon_glow":-29,"clouds":-27,"birds":-25,"surface_water":-22,
 	"post_ripples":-21,"underwater_light":-19,"fish":-17,
-	"sand_fish":-16,"plants":-14,"bubbles":-13,
+	"sand_fish":-16,"bubbles":-13,
 	"chimney_smoke":-24,"village_lights":-12,"lamp_light":-11,"fireflies":-10
 }
 var valley = preload("res://addons/reservoir/valley_environment.gd").new()
@@ -16,11 +18,15 @@ var tile = preload("res://addons/reservoir/tile_environment.gd").new()
 var rift = preload("res://addons/reservoir/rift_environment.gd").new()
 var office = preload("res://addons/reservoir/office_environment.gd").new()
 var space = preload("res://addons/reservoir/space_environment.gd").new()
+var rooms = preload("res://addons/reservoir/backrooms_environment.gd").new()
+const ROOMS := 6   # 백룸은 낚시터 번호 뒤의 7번째 배경
+var secrets: Array = []   # 낚시터마다 가끔 나타나는 고래와 괴물(spot_secrets.gd)
+var shows: Array = []     # 낚시터 여섯 곳에서 늘 움직이는 연출과 짧은 연출(spot_show.gd)
 var active_region := 0
 var scene_visible := true
 var backplate: Sprite2D
-var material: ShaderMaterial
-var texture: Texture2D
+var root: Node2D            # 저수지 배경 층 모음. 실제 앱에서는 게임 화면 바깥(휴대폰 해상도)에 그린다
+var native_canvas: CanvasLayer
 var elapsed := 0.0
 var scenery_softness := 1.0
 var day_seconds := 0.0
@@ -29,6 +35,7 @@ var extra := 0.0
 var canvas_height := 585.0
 var layer: Node2D
 var front: Sprite2D
+var weed: Sprite2D   # 흔들리는 물풀
 var water_layers: Array[Node2D] = []
 var sea_surface: ColorRect
 var light_layer: Node2D
@@ -43,26 +50,25 @@ var redraw_clock := 0.0
 
 func setup(m) -> void:
 	var coop: bool=m.cooperative_boot
-	game=m;backplate=m.bg_node
-	texture=load("res://art/bg/reservoir_layers/base.png")
-	material=ShaderMaterial.new();material.shader=load("res://addons/reservoir/reservoir_plate.gdshader")
+	game=m;backplate=m.bg_node;root=Node2D.new();root.name="ReservoirLayers"
+	if is_instance_valid(m.text_layer) and m.get_viewport() is SubViewport and m.text_layer.get_viewport()!=m.get_viewport():
+		native_canvas=CanvasLayer.new();native_canvas.name="ReservoirNativeBackground";native_canvas.layer=-1;m.text_layer.get_viewport().add_child(native_canvas);native_canvas.add_child(root)
+		m.tree_exiting.connect(func():if is_instance_valid(native_canvas):native_canvas.queue_free(),CONNECT_ONE_SHOT)
+	else:m.add_child(root)
+	backplate.reparent(root,false)
 	backplate.z_index=-30;backplate.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	moon=Sprite2D.new();moon.name="ReservoirMoon";moon.z_index=-28
-	moon.texture=load("res://art/bg/reservoir_layers/moon.png")
+	moon.texture=load("res://art/bg/spots/moon.png")
 	moon.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	var moon_material:=ShaderMaterial.new();moon_material.shader=load("res://addons/reservoir/reservoir_moon.gdshader");moon.material=moon_material
-	m.add_child(moon)
+	root.add_child(moon)
 	if coop: await m.get_tree().process_frame
-	front=Sprite2D.new();front.name="ReservoirTerrainOcclusion";front.centered=false;front.z_index=-26
-	front.texture=texture;front.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	front.material=material.duplicate();front.material.set_shader_parameter("terrain_only",true);m.add_child(front)
+	front=Times.sprite(0,"land");front.name="ReservoirTerrainOcclusion";front.z_index=-26;root.add_child(front)
 	var gradient:=Gradient.new()
 	gradient.offsets=PackedFloat32Array([0.0,0.25,0.6,1.0])
 	gradient.colors=PackedColorArray([Color(1,1,1,0.6),Color(1,1,1,0.32),Color(1,1,1,0.07),Color(1,1,1,0)])
 	glow=GradientTexture2D.new();glow.gradient=gradient;glow.width=128;glow.height=128
 	glow.fill=GradientTexture2D.FILL_RADIAL;glow.fill_from=Vector2(0.5,0.5);glow.fill_to=Vector2(0.5,0)
-	for name in ["cloud_wisp","cloud_cumulus","cloud_far"]:
-		clouds.append(load("res://art/atmosphere/%s.png"%name))
+	for i in 4:clouds.append(load("res://art/bg/spots/cloud_%d.png"%i))
 	for kind in LAYER_ORDER:
 		if coop: await m.get_tree().process_frame
 		var node:=Node2D.new();node.name="Reservoir_"+kind
@@ -72,11 +78,13 @@ func setup(m) -> void:
 			var rays:=ShaderMaterial.new();rays.shader=load("res://addons/reservoir/vertical_water_light.gdshader");node.material=rays
 			rays.set_shader_parameter("source_pixels",Vector2(803,820))
 			rays.set_shader_parameter("seed_offset",399.67199999999997)
-		m.add_child(node);layers[kind]=node
+		if kind=="clouds":node.material=cloud_material()
+		root.add_child(node);layers[kind]=node
+	weed=Times.plant(0,"weed",-4.0);weed.z_index=-14;root.add_child(weed)
 	layer=layers.fish;light_layer=layers.underwater_light
 	water_layers.assign([layers.surface_water,layers.post_ripples,layers.bubbles])
-	atmosphere_layers.assign([layers.clouds,layers.plants,layers.birds,layers.fireflies])
-	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,0,413,263),0.72,Color(1.0,0.96,0.82),0.6);sea_surface.z_index=-25;m.add_child(sea_surface)
+	atmosphere_layers.assign([layers.clouds,layers.birds,layers.fireflies])
+	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,0,SOURCE.x,WATER_Y-HORIZON_Y),0.72,Color(1.0,0.96,0.82));sea_surface.z_index=-25;root.add_child(sea_surface)
 	if coop: await m.get_tree().process_frame
 	valley.setup(m)
 	if coop: await m.get_tree().process_frame
@@ -86,19 +94,51 @@ func setup(m) -> void:
 	if coop: await m.get_tree().process_frame
 	office.setup(m)
 	space.setup(m)
+	rooms.setup(m)
+	_setup_secrets(m)
+
+func _setup_secrets(m) -> void:
+	# 낚시터마다 [이 층 바로 앞(하늘 연출), 이 층 바로 앞(물 위 연출)]. 물낯의 반짝임보다 앞에 둬야 고래가 물에 잠겨 보이지 않는다
+	var spots: Array=[[null,front],[valley.sky,valley.land],[tile.sky,tile.sea_surface],[rift.back,rift.layers.scenery_reflection],[office.land,office.land],[space.sky,space.sea_surface],[null,null]]
+	for i in spots.size():
+		var one=load("res://addons/reservoir/spot_secrets.gd").new();secrets.append(one)
+		if i==0:
+			one.setup(m,0,root,root);one.back.z_index=-28;one.front.z_index=-20
+		elif i==ROOMS:
+			one.setup(m,i,rooms.plate,rooms.plate);one.back.scale=Vector2.ONE*4.0;one.front.scale=Vector2.ONE*4.0   # 백룸 그림은 한 칸이 4픽셀이다
+		else:
+			one.setup(m,i,spots[i][0].get_parent(),spots[i][1].get_parent())
+			if i==4:one.add_over(m,3)
+			one.back.get_parent().move_child(one.back,spots[i][0].get_index()+1)
+			one.front.get_parent().move_child(one.front,spots[i][1].get_index()+1)
+
+	# 연출: [하늘 그림, 땅 그림, 이 층 바로 앞(물 위 연출)]
+	var stages: Array=[[null,null,null],[valley.clouds,valley.land,valley.land],[tile.clouds,tile.land,tile.sea_surface],[rift.back,rift.land,rift.layers.scenery_reflection],[office.land,office.land,office.plate.get_node("LampGlow")],[space.sky,space.land,space.sea_surface]]
+	for i in stages.size():
+		var one=load("res://addons/reservoir/spot_show.gd").new();shows.append(one)
+		if i==0:
+			one.stage(m,0,root,root,root);one.back.z_index=-28;one.mid.z_index=-26;one.front.z_index=-20
+		else:
+			one.stage(m,i,stages[i][0].get_parent(),stages[i][1].get_parent(),stages[i][2].get_parent())
+			for q in [[one.front,2],[one.mid,1],[one.back,0]]:q[0].get_parent().move_child(q[0],stages[i][q[1]].get_index()+1)
+
+# 낚시꾼과 게임 화면 사이. main.gd가 낚시꾼을 그린 바로 다음에 부른다
+func draw_near(m) -> void:
+	if scene_visible and active_region<shows.size():shows[active_region].near(m)
 
 func layout(m) -> void:
-	active_region=m.active_region;bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
-	valley.layout(m);tile.layout(m);rift.layout(m);office.layout(m);space.layout(m)
-	if m.get_viewport() is SubViewport: m.get_viewport().transparent_bg=active_region in [1,2,3,4,5]
+	active_region=ROOMS if m.rooms.active else m.active_region;bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
+	valley.layout(m);tile.layout(m);rift.layout(m);office.layout(m);space.layout(m);rooms.layout(m)
+	if m.get_viewport() is SubViewport: m.get_viewport().transparent_bg=true
 	var view: Vector2=m.get_viewport_rect().size
 	# Uniform cover; never independent X/Y stretching.
 	var scale: float=maxf(view.x/SOURCE.x,view.y/SOURCE.y)
 	map_rect=Rect2((view-SOURCE*scale)*0.5,SOURCE*scale)
-	backplate.texture=texture;backplate.material=material;backplate.position=map_rect.position;backplate.scale=Vector2.ONE*scale
-	front.position=backplate.position;front.scale=backplate.scale
-	if is_instance_valid(sea_surface): sea_surface.position=point(Vector2(390,735));sea_surface.scale=backplate.scale
-	moon.position=point(Vector2(615,325));moon.scale=Vector2.ONE*(342.0*scale/moon.texture.get_width())
+	Times.dress(backplate,0,"sky");Times.place(backplate,map_rect,view);Times.place(front,map_rect,view);Times.pin(weed,front,Vector2(0,754))
+	if is_instance_valid(sea_surface): sea_surface.position=point(Vector2(0,HORIZON_Y));sea_surface.scale=Vector2.ONE*scale;sea_surface.fit(front,0)
+	moon.position=point(Vector2(615,325)).round()+Vector2.ONE*0.5;moon.scale=front.scale
+	var lands: Array=[front,valley.land,tile.land,rift.land,office.land,space.land]
+	for i in lands.size():secrets[i].follow(lands[i]);shows[i].follow(lands[i])
 	show_scene(scene_visible);update(0.0)
 
 func point(source: Vector2) -> Vector2:
@@ -112,33 +152,42 @@ func night_strength() -> float:
 	return smoothstep(17.0,20.0,h) if h>=12.0 else 1.0-smoothstep(5.0,8.0,h)
 
 func actor_tint() -> Color:
-	if active_region==1:return Color.WHITE.lerp(Color(0.62,0.74,0.95),night_strength())
-	if active_region==2:return Color.WHITE.lerp(Color(0.86,0.73,1.0),night_strength())
+	if active_region==ROOMS:return rooms.tint()   # 방 안이라 낮밤이 없다
+	if active_region==1:return Times.pick(hour(),[Color(0.92,0.82,0.90),Color.WHITE,Color(1.0,0.88,0.80),Color(0.62,0.74,0.95)])
+	if active_region==2:return Times.pick(hour(),[Color(0.94,0.85,0.90),Color.WHITE,Color(1.0,0.88,0.80),Color(0.68,0.80,0.96)])
 	# The nearby lantern illuminates the rig and cat, not only the plate behind them.
 	return scenery_tint().lerp(Color(1.0,0.84,0.60),night_strength()*0.86)
 
 func scenery_tint() -> Color:
-	var tint:=Color.WHITE.lerp(Color(0.28,0.36,0.59),night_strength())
-	var dusk: float=smoothstep(16.0,18.5,hour())*(1.0-smoothstep(19.0,21.0,hour()))
-	return tint.lerp(Color(1.02,0.72,0.64),dusk*0.25)
+	return Times.pick(hour(),[Color(0.74,0.70,0.90),Color.WHITE,Color(1.0,0.80,0.72),Color(0.40,0.50,0.78)])
+
+static func cloud_material() -> ShaderMaterial:
+	var mat:=ShaderMaterial.new();mat.shader=load("res://addons/reservoir/spot_cloud.gdshader");return mat
+
+func color_clouds(mat: ShaderMaterial,lit: Array,shade: Array) -> void:
+	mat.set_shader_parameter("lit",Times.pick(hour(),lit));mat.set_shader_parameter("shade",Times.pick(hour(),shade))
 
 func update(dt: float) -> void:
-	valley.update(dt);rift.update(dt);office.update(dt);space.update(dt);elapsed+=dt;day_seconds+=dt
+	valley.update(dt);rift.update(dt);office.update(dt);space.update(dt);rooms.update(dt);elapsed+=dt;day_seconds+=dt
 	var h:float=hour()
-	valley.update_atmosphere(night_strength())
+	valley.update_atmosphere(night_strength(),h);tile.update(dt,h)
 	for ss in [sea_surface,tile.sea_surface,rift.sea_surface]:
 		if is_instance_valid(ss): ss.set_night(night_strength())
-	tile.update_atmosphere(night_strength())
+	tile.update_atmosphere(night_strength(),h)
+	rift.update_atmosphere(h);office.update_atmosphere(h);space.update_atmosphere(h)
 	if active_region in [1,2]:
 		var ground=valley if active_region==1 else tile
 		ground.night_glow.update_play(game,ground.map_rect)
+	secrets[ROOMS].room=maxi(rooms.theme,0)
+	for i in secrets.size():secrets[i].update(dt,h,scene_visible and i==active_region)
+	for i in shows.size():shows[i].update_show(dt,h,scene_visible and i==active_region,secrets[i].now!="")
 	valley.layers.underwater_light.update_light(elapsed,h)
 	tile.light.update_light(elapsed,h)
 	if not scene_visible or active_region!=0: return
 	var night:=night_strength()
-	moon.modulate=Color(1,1,1,lerpf(0.7,1.0,night))
-	for mat in [material,front.material]:
-		mat.set_shader_parameter("hour",hour());mat.set_shader_parameter("night",night)
+	moon.modulate=Times.pick(h,[Color(1.0,0.88,0.92,0.62),Color(0.86,0.94,1.0,0.44),Color(1.0,0.84,0.70,0.80),Color.WHITE])
+	Times.apply(backplate,h);Times.apply(front,h);Times.apply(weed,h)
+	color_clouds(layers.clouds.material,[Color("ffe0d4"),Color("ffffff"),Color("ffd08a"),Color("6f8fd0")],[Color("a37bb4"),Color("a4d2f8"),Color("a1487c"),Color("263f7e")])
 	light_layer.material.set_shader_parameter("elapsed",elapsed)
 	light_layer.material.set_shader_parameter("sun_shear",cos(clampf((h-6)/12,0,1)*PI)*.55*820.0/803.0)
 	light_layer.material.set_shader_parameter("light_intensity",smoothstep(5.5,7.5,h)*(1-smoothstep(17,19,h)))
@@ -149,12 +198,15 @@ func update(dt: float) -> void:
 	for kind in layers: layers[kind].queue_redraw()
 
 func show_scene(is_fishing: bool) -> void:
-	rift.set_visible(is_fishing and active_region==3);office.set_visible(is_fishing and active_region==4);space.set_visible(is_fishing and active_region==5)
+	rift.set_visible(is_fishing and active_region==3);office.set_visible(is_fishing and active_region==4);space.set_visible(is_fishing and active_region==5);rooms.set_visible(is_fishing and active_region==ROOMS)
 	scene_visible=is_fishing;valley.set_visible(is_fishing and active_region==1);tile.set_visible(is_fishing and active_region==2)
 	var show: bool=is_fishing and active_region==0
 	if is_instance_valid(backplate):backplate.visible=show
-	front.visible=show;moon.visible=show
+	front.visible=show;moon.visible=show;weed.visible=show
 	for kind in layers:layers[kind].visible=show
+	if not secrets.is_empty():secrets[0].back.visible=show;secrets[0].front.visible=show
+	if not shows.is_empty():
+		for c in shows[0].canvases():c.visible=show
 	if is_instance_valid(sea_surface): sea_surface.visible=show
 
 func hour() -> float:
@@ -168,6 +220,8 @@ func set_hour(h: float) -> void:
 	day_seconds=fposmod(h-8.0,24.0)/24.0*DAY_LENGTH;update(0.0)
 
 func dispose() -> void:
+	for one in secrets+shows:one.dispose()
+	secrets.clear();shows.clear()
 	for kind in layers:
 		layers[kind].environment=null;layers[kind].game=null
 	layers.clear();game=null

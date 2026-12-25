@@ -9,7 +9,7 @@ func run():
  var v=m.environment.valley
  # 새 계곡 배경에는 거꾸로 폭포·사슴·물고기 장식이 없다
  check(v.layers.has("life") and not v.layers.has("reverse_waterfall") and v.sea_surface!=null,"wildlife and water reflection on the new plate, no waterfall")
- check(v.plate.texture.get_size()==v.SOURCE,"new valley plate size matches layout constants")
+ check((v.land.texture.get_size()/v.SOURCE).distance_to(Vector2.ONE*0.50700)<0.002,"valley art keeps the layout proportions")
  for h in [480,540,660]:
   root.content_scale_size=Vector2i(270,h);await process_frame;m._layout()
   check(v.map_rect.has_area(),"valid plate coordinate mapping")

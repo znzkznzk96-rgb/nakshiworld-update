@@ -1,9 +1,14 @@
 extends RefCounted
-# Selected plate is immutable; atmosphere and upward water are separate nodes.
+# 배경은 시간대 그림 두 겹(하늘·땅)이고 plate는 효과들이 붙는 원래 그림 좌표계다.
+const Times = preload("res://addons/reservoir/spot_time.gd")
 var root: Node2D
-var plate: Sprite2D
+var plate: Node2D
+var sky: Sprite2D
+var land: Sprite2D
+var clouds: Node2D
 var layers: Dictionary = {}
 var elapsed := 0.0
+var hour := 12.0
 var map_rect := Rect2()
 var native := false
 var native_canvas: CanvasLayer
@@ -14,7 +19,6 @@ const SOURCE:=Vector2(781,2014)
 const DECK_Y:=785.0
 const WATER_Y:=885.0
 const SAND_Y:=1830.0
-const FALL_TOP:=540.0
 const WATER_TARGET:=0.51
 static func fit(view:Vector2)->Rect2:
 	var scale:float=maxf(maxf(view.x/SOURCE.x,view.y*WATER_TARGET/WATER_Y),view.y*(1.0-WATER_TARGET)/(SOURCE.y-WATER_Y))
@@ -34,14 +38,12 @@ func setup(m) -> void:
 		m.tree_exiting.connect(dispose, CONNECT_ONE_SHOT)
 	else:
 		m.add_child(root)
-	plate = Sprite2D.new();plate.centered=false;plate.texture=load("res://art/bg/valley_new_781x2014.png")
-	root.add_child(plate);layers.plate=plate
-	var tone:=ShaderMaterial.new();tone.shader=load("res://addons/reservoir/valley_moon_tone.gdshader");plate.material=tone
-	for kind in ["drifting_clouds"]:
-		var layer := Node2D.new()
-		layer.set_script(load("res://addons/reservoir/valley_layer.gd"));layer.kind=kind;layer.valley=self
-		root.add_child(layer);layers[kind]=layer
-	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,WATER_Y,SOURCE.x,260),0.55,Color(0.85,1.0,1.0),0.0);(sea_surface.material as ShaderMaterial).set_shader_parameter("band_amount",0.0);(sea_surface.material as ShaderMaterial).set_shader_parameter("glint_amount",0.0);(sea_surface.material as ShaderMaterial).set_shader_parameter("bottom_fade",0.5);(sea_surface.material as ShaderMaterial).set_shader_parameter("wobble_amount",2.4);(sea_surface.material as ShaderMaterial).set_shader_parameter("flow_speed",0.8);plate.add_child(sea_surface)
+	sky=Times.sprite(1,"sky");root.add_child(sky)
+	clouds=load("res://addons/reservoir/spot_clouds.gd").new();root.add_child(clouds)
+	clouds.setup([[1,150,86,0.7],[0,60,126,1.1],[2,236,150,0.9],[3,190,112,1.5],[3,20,74,0.5]],[Color("ffe9dc"),Color("ffffff"),Color("ffdc98"),Color("7ba4d8")],[Color("b08fbe"),Color("a8dcfa"),Color("b0507e"),Color("27488a")])
+	land=Times.sprite(1,"land");root.add_child(land)
+	plate = Node2D.new();root.add_child(plate);layers.plate=plate
+	sea_surface=ColorRect.new();sea_surface.set_script(load("res://addons/reservoir/sea_surface.gd"));sea_surface.setup(Rect2(0,WATER_Y,SOURCE.x,260),0.55,Color(0.85,1.0,1.0));(sea_surface.material as ShaderMaterial).set_shader_parameter("reflect_scale",1.02);(sea_surface.material as ShaderMaterial).set_shader_parameter("band_amount",0.0);(sea_surface.material as ShaderMaterial).set_shader_parameter("glint_amount",0.0);(sea_surface.material as ShaderMaterial).set_shader_parameter("bottom_fade",0.5);(sea_surface.material as ShaderMaterial).set_shader_parameter("wobble_amount",2.4);(sea_surface.material as ShaderMaterial).set_shader_parameter("flow_speed",0.8);plate.add_child(sea_surface)
 	var light=load("res://addons/reservoir/vertical_water_light.gd").new()
 	light.name="ValleyVerticalWaterLight";light.shader_path="res://addons/reservoir/valley_water_light.gdshader"
 	light.source_rect=Rect2(0,WATER_Y,SOURCE.x,SAND_Y-WATER_Y)
@@ -56,27 +58,21 @@ func layout(m) -> void:
 	var view: Vector2 = m.get_viewport_rect().size
 	map_rect=fit(view);var scale:float=map_rect.size.x/SOURCE.x
 	plate.position=map_rect.position;plate.scale=Vector2.ONE*scale
+	Times.place(sky,map_rect,view);Times.place(land,map_rect,view);clouds.follow(land,1);sea_surface.fit(land,1)
 	for kind in layers:
 		if kind != "plate": layers[kind].queue_redraw()
 func update(dt: float) -> void:
 	elapsed += dt
 	if not is_instance_valid(root) or not root.visible: return
+	clouds.update(dt,hour)
 	for kind in layers:
 		if kind != "plate": layers[kind].queue_redraw()
-func update_atmosphere(night:float) -> void:
-	plate.material.set_shader_parameter("night_strength",night)
+func update_atmosphere(night:float,h:float) -> void:
+	hour=h;Times.apply(sky,h);Times.apply(land,h)
 	night_glow.set_strength(night);sea_surface.set_night(night)
-	var tint:=Color.WHITE.lerp(Color(0.42,0.59,0.88),night)
-	for kind in ["life"]:
-		layers[kind].modulate=tint
-	var cloud:Node2D=layers.drifting_clouds
-	if cloud.material!=null:cloud.material.set_shader_parameter("atmosphere_tint",tint)
+	layers.life.modulate=Times.pick(h,[Color(0.86,0.80,0.95),Color.WHITE,Color(1.0,0.84,0.76),Color(0.50,0.64,0.92)])
 func set_visible(value: bool) -> void:
 	if is_instance_valid(root): root.visible=value
-func waterfall_y(time: float, index: int) -> float:
-	var top: float=map_rect.position.y+map_rect.size.y*FALL_TOP/SOURCE.y
-	var base: float=map_rect.position.y+map_rect.size.y*WATER_Y/SOURCE.y
-	return base-fposmod(time*28.0+index*17.1,base-top)
 func dispose() -> void:
 	for kind in layers:
 		if kind not in ["plate","underwater_light"] and is_instance_valid(layers[kind]): layers[kind].valley=null

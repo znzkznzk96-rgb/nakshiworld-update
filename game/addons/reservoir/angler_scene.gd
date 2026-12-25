@@ -59,6 +59,21 @@ func arm(m,p: Dictionary,xf: Transform2D) -> void:
 	segment(m,"upper",Vector2(66,81),Vector2(75,92),p.s,p.e,xf)
 	segment(m,"fore",Vector2(76,94),Vector2(92,94),p.e,p.w,xf)
 	tex(m,"hand",xf*offset_xf(p.g)*Transform2D(p.a,Vector2.ZERO)*offset_xf(Vector2(-98,-94)))
+func draw_rod(m,butt: Vector2,curve: PackedVector2Array,xf: Transform2D,skin: Array,tone: Color,far: bool) -> void:
+	# 화면 칸에 맞춰 찍는다. 가는 선으로 그으면 각도에 따라 겉선이 군데군데 사라져 대가 끊겨 보인다. far=멀리서 볼 때는 한 줄
+	var cells: Array[Vector2]=[];var path:=PackedVector2Array([butt]);path.append_array(curve)
+	for j in path.size()*4-3:
+		var i: int=j/4;var p: Vector2=(xf*path[i].lerp(path[mini(i+1,path.size()-1)],(j%4)/4.0)).floor()
+		if cells.is_empty() or p!=cells[-1]:cells.append(p)
+	for i in range(cells.size()-2,0,-1):   # ㄱ자로 꺾이는 칸을 덜어 매끈하게
+		if (cells[i+1]-cells[i-1]).abs()==Vector2.ONE:cells.remove_at(i)
+	var n: int=cells.size();var thick: int=0 if far else int(n*.9)
+	m.draw_set_transform_matrix(Transform2D.IDENTITY)
+	for i in thick:m.draw_rect(Rect2(cells[i]-Vector2(1,0),Vector2(3,1)),Color(skin[0])*tone);m.draw_rect(Rect2(cells[i]-Vector2(0,1),Vector2(1,3)),Color(skin[0])*tone)
+	for i in n:m.draw_rect(Rect2(cells[i],Vector2.ONE),Color(skin[2 if i<thick else 0 if far else 1])*tone)
+	if not far:
+		for j in 5:m.draw_rect(Rect2(cells[int((n-1)*(.18+j*.17))]-Vector2(1,0),Vector2(3,1)),Color(skin[3])*tone)
+	m.draw_set_transform_matrix(xf)
 func rod_point(origin: Vector2,angle: float,bend: float,s: float) -> Vector2:
 	var p: Vector2=origin
 	var remaining: float=clampf(s,0,1)
@@ -243,13 +258,7 @@ func draw(m) -> Vector2:
 		var curve:=PackedVector2Array()
 		for j in 41:curve.append(rod_point(near,angle,bend,j/40.0))
 		rod_aura.back(m,curve,rod_xf,m.forge_lv,m.clock,kind,held)
-		for style in [[skin[0],3.6],[skin[1],2.0],[skin[2],.8]]:
-			var pts:=PackedVector2Array([near-direction*12])
-			for j in 41:pts.append(rod_point(near,angle,bend,j/40.0))
-			m.draw_polyline(pts,Color(style[0])*tint,float(style[1]),false)
-		for j in 5:
-			var pp: Vector2=rod_point(near,angle,bend,.18+j*.17)
-			m.draw_circle(pp,1.8,Color(skin[3])*tint)
+		draw_rod(m,near-direction*4,curve,rod_xf,skin,tint,root.x.x<.4)
 		m.draw_line(near-direction*13,near-direction*2,Color(skin[4])*tint,4,false)
 		if kind!="cast":m.draw_rect(Rect2(reel_center-Vector2(4,3),Vector2(8,7)),Color(skin[0])*tint);m.draw_line(reel_center,reel_hand,Color(skin[2])*tint,1,false)
 		rod_aura.front(m,curve,m.forge_lv,m.clock)

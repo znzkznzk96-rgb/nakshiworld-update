@@ -1,12 +1,14 @@
 extends Node2D
+const Times=preload("res://addons/reservoir/spot_time.gd")
 # All positions use the immutable plate's native803x1959 coordinate system.
 # Deterministic environment motion never consumes the fishing random stream.
 var environment: RefCounted
 var game: Node2D
 var kind := ""
 var enabled := true
-const POST_ANCHORS := [Vector2(41,918),Vector2(107,927),Vector2(239,926),Vector2(283,909),Vector2(347,910)]
-const LIGHT_PANES := [Rect2(152,664,12,23),Rect2(1,656,14,26),Rect2(196,657,3,5),Rect2(204,657,3,5),Rect2(341,668,3,6),Rect2(348,668,3,6),Rect2(363,669,4,6),Rect2(373,669,4,6),Rect2(649,672,3,7),Rect2(656,672,3,7),Rect2(671,672,4,7),Rect2(687,672,4,7)]
+const POST_ANCHORS := [Vector2(155,984),Vector2(268,984),Vector2(354,984),Vector2(110,957),Vector2(223,957),Vector2(324,957),Vector2(375,957)]
+const LANTERNS := [Vector2(275,430),Vector2(354,780)]   # 느티나무 가지에 매단 등, 데크 끝 말뚝 등
+const WINDOWS := [Vector2(132,596),Vector2(198,643),Vector2(173,641),Vector2(339,675),Vector2(392,673),Vector2(122,624),Vector2(366,620),Vector2(581,621),Vector2(618,621),Vector2(656,621),Vector2(694,621),Vector2(769,621),Vector2(732,562),Vector2(737,590),Vector2(732,619),Vector2(523,653)]   # 불 켜지는 창
 
 func night_alpha() -> float:
 	return environment.night_strength()
@@ -28,21 +30,21 @@ func _draw() -> void:
 	draw_set_transform(environment.map_rect.position,0.0,scale)
 	var t: float=environment.elapsed
 	var night: float=night_alpha()
+	var dot: float=environment.front.scale.x/scale.x   # 배경 도트 한 칸
 	var tint: Color=environment.scenery_tint()
 	match kind:
 		"moon_glow":
 			if night>0.001:
 				_glow(Vector2(615,325),Vector2(550,550),Color(0.65,0.77,1.0,night*0.72))
 		"clouds":
-			for i in 3:
-				var size:=Vector2(215 if i!=1 else 280,43 if i!=1 else 65)
-				draw_texture_rect(environment.clouds[i],Rect2(Vector2(cloud_x(i,t),160+i*78),size),false,Color(tint.r,tint.g,tint.b,0.6))
+			for i in 3:   # 도트 한 칸 단위로 흘러간다
+				var p: Vector2=(environment.point(Vector2(cloud_x(i,t),160+i*66))*4.0).round()*0.25
+				draw_set_transform(p,0.0,environment.front.scale);draw_texture(environment.clouds[i],Vector2.ZERO,Color(1,1,1,0.92))
 		"birds":
 			for i in 2:
 				var x: float=fposmod(t*(18.0-i*3.0)+i*195.0,1120.0)-180.0
 				var p:=Vector2(x,315+i*40+sin(t*0.9+i)*6)
-				var flap: float=roundf(sin(t*6.5+i)*4.0)
-				draw_polyline(PackedVector2Array([p+Vector2(-8,flap),p,p+Vector2(8,flap)]),Color(0.16,0.24,0.34,0.72*(1.0-night)),2.2)
+				Times.gull(self,p,sin(t*6.5+i),dot,Color(0.16,0.24,0.34,0.80*(1.0-night)))
 		"surface_water":_surface(t,night)
 		"post_ripples":_posts(t,night)
 		"underwater_light":
@@ -50,29 +52,21 @@ func _draw() -> void:
 			draw_texture_rect(environment.glow,Rect2(0,1001,803,820),false)
 		"fish":_fish(t,night)
 		"sand_fish":_sand(t,night)
-		"plants":_plants(t,tint)
 		"bubbles":
 			for i in 11:
-				var p:=bubble_position(i,t)
-				var radius: float=1.4+float(i%3)*0.6
-				draw_arc(p,radius,0,TAU,8,Color(0.67,0.89,0.96,0.22*(1.0-night*0.45)),1.1)
-				draw_rect(Rect2(p+Vector2(-1,-radius),Vector2(1.3,1.3)),Color(0.9,0.98,1.0,0.29))
+				Times.bubble(self,bubble_position(i,t),i%3==2,dot,Color(0.67,0.89,0.96,0.42*(1.0-night*0.45)))
 		"village_lights":
 			if night>0.001:
-				for i in LIGHT_PANES.size():
-					var pane: Rect2=LIGHT_PANES[i]
-					var flicker: float=0.94+0.04*sin(t*(2.5 if i<2 else 0.13)+i)+0.02*sin(t*4.1+i)
-					draw_rect(pane,Color(1,0.73,0.28,night*0.98*flicker))
-					_glow(pane.get_center(),Vector2(72,84) if i<2 else Vector2(40,44),Color(1,0.60,0.18,night*0.68*flicker))
+				for i in WINDOWS.size():
+					var flicker: float=0.88+0.08*sin(t*0.13+i)+0.04*sin(t*4.1+i)
+					_glow(WINDOWS[i],Vector2(46,46),Color(1,0.60,0.18,night*0.34*flicker))
 		"lamp_light":
 			if night>0.001:
 				var flicker: float=0.97+0.02*sin(t*3.1)+0.01*sin(t*6.7)
-				_glow(Vector2(158,677),Vector2(230,230),Color(1,.66,.24,night*.48*flicker))
-				_glow(Vector2(158,677),Vector2(76,96),Color(1,.78,.36,night*.86*flicker))
-				# Bright core follows the actual hanging lantern glass, below its cap.
-				draw_rect(Rect2(151,663,13,27),Color(1,.86,.48,night*.92*flicker))
-				draw_rect(Rect2(155,666,5,21),Color(1,.97,.78,night))
-				_glow(Vector2(215,823),Vector2(285,68),Color(1,.66,.27,night*.23))
+				for lantern in LANTERNS:
+					_glow(lantern,Vector2(250,250),Color(1,.66,.24,night*.30*flicker))
+					_glow(lantern,Vector2(70,80),Color(1,.78,.36,night*.42*flicker))
+				_glow(Vector2(92,810),Vector2(150,130),Color(1,.60,.24,night*.22*flicker))
 		"chimney_smoke":
 			for chimney in 3:
 				for i in 7:
@@ -92,7 +86,7 @@ func _draw() -> void:
 					draw_rect(Rect2(p.round(),Vector2(3,3)),Color(1,1,.65,alpha))
 
 func smoke_puff(chimney: int,index: int,t: float) -> Dictionary:
-	var anchors: Array=[Vector2(359,647),Vector2(666,646),Vector2(197,639)]
+	var anchors: Array=[Vector2(161,549),Vector2(214,578),Vector2(358,586)]
 	var age: float=fposmod(t*.105+index/7.0+chimney*.21,1.0)
 	return {"p":anchors[chimney]+Vector2(age*27+sin(age*7+chimney)*age*7,-age*69),"radius":2+age*7,"alpha":sin(PI*age)*.23}
 
@@ -155,7 +149,7 @@ func _sand(t: float,night: float) -> void:
 	var texture: Texture2D=game.fish_s3[3]
 	var width:=61.0
 	var h: float=width*texture.get_height()/texture.get_width()
-	var p:=Vector2(470+sin(t*0.055)*45,1713)
+	var p:=Vector2(440+sin(t*0.055)*45,1846)
 	var visible_h: float=h*(1.0-bury)
 	if visible_h>0.2:
 		# A clipped top fraction sinks below the fixed sand plane, never just fades.
@@ -167,20 +161,3 @@ func _sand(t: float,night: float) -> void:
 			draw_rect(Rect2(p+Vector2((k-4)*age*4,-sin(age*PI)*7),Vector2(2,1)),Color(0.91,0.75,0.37,(1-age)*0.5))
 	if bury>0.5:
 		draw_arc(p,12,PI*1.05,PI*1.95,12,Color(0.55,0.44,0.24,0.22),1.4)
-
-func _plants(t: float,tint: Color) -> void:
-	var roots: Array=[Vector2(117,1640),Vector2(690,1660),Vector2(261,1786),Vector2(738,1800)]
-	for i in roots.size():
-		for blade in 3:
-			var anchor: Vector2=roots[i]+Vector2((blade-1)*6,0)
-			var height: float=45+float((i*7+blade*13)%39)
-			var points:=PackedVector2Array()
-			for step in 9:
-				var v: float=step/8.0
-				var sway: float=sin(t*(0.7+i*0.07)+i*2.0+blade+v)*7*v*v
-				points.append(anchor+Vector2((blade-1)*v*9+sway,-height*v))
-			var color:=Color(0.30+blade*0.04,0.55+blade*0.06,0.26)*tint
-			draw_polyline(points,color,3.0)
-			for j in [3,5,7]:
-				var p: Vector2=points[j]
-				draw_line(p,p+Vector2((-1 if j%2 else 1)*8,-6),color.lightened(0.12),2.0)

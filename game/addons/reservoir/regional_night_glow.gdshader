@@ -14,10 +14,10 @@ void fragment(){
  float light=0.0;
  vec3 tint;
  if(profile==0){
-  // Soft moonlit water, the reverse waterfall, and the edge of the fishing ledge.
-  light=soft_pool(UV,vec2(0.81,0.39),vec2(0.07,0.21))*0.58;
-  light+=soft_pool(UV,vec2(0.77,0.555),vec2(0.24,0.033))*0.86;
-  light+=soft_pool(UV,vec2(0.24,0.535),vec2(0.16,0.048))*0.50;
+  // 거꾸로 솟는 물기둥과 그 밑 수면, 낚시 발판 언저리의 달빛
+  light=soft_pool(UV,vec2(0.711,0.34),vec2(0.05,0.17))*0.9;
+  light+=soft_pool(UV,vec2(0.711,0.445),vec2(0.16,0.028))*0.86;
+  light+=soft_pool(UV,vec2(0.27,0.395),vec2(0.16,0.040))*0.50;
   light+=soft_pool(UV,vec2(0.63,0.65),vec2(0.25,0.17))*0.18;
   tint=vec3(0.36,0.67,1.0);
  }else{
@@ -33,7 +33,7 @@ void fragment(){
  float quiet=1.0-fighting*soft_pool(UV,fight_uv,vec2(0.20,0.10))*0.6;
  float ambient=water*(profile==0?0.30:0.25)*night_strength;
  float biological=(soft_pool(UV,vec2(0.23,0.84),vec2(0.20,0.12))*0.10+soft_pool(UV,vec2(0.77,0.72),vec2(0.17,0.14))*0.09)*night_strength*quiet;
- float cool=min(light*night_strength*0.38,0.38)+ambient+biological;
+ float cool=(min(light*night_strength*0.38,0.38)+ambient+biological)*0.3; // 밤 그림이 따로 있어 빛 번짐은 옅게만 얹는다
  float warm_halo=soft_pool(UV,lantern_uv,lantern_span)*0.45;
  float warm_core=soft_pool(UV,lantern_uv,lantern_span*0.10)*0.85;
  float warm=0.0; // Helmet illumination is composited over the actor, not behind it.

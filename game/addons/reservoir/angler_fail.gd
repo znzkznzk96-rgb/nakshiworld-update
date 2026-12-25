@@ -28,12 +28,7 @@ static func draw(a, m, t: float, seq: String, tint: Color) -> Vector2:
 		var curve := PackedVector2Array()
 		for j in 41: curve.append(a.rod_point(near, angle, bend, j / 40.0))
 		a.rod_aura.back(m, curve, rod_xf, m.forge_lv, m.clock, "failure", false)
-		for style in [[skin[0], 3.6], [skin[1], 2.0], [skin[2], .8]]:
-			var pts := PackedVector2Array([near - direction * 12])
-			for j in 41: pts.append(a.rod_point(near, angle, bend, j / 40.0))
-			m.draw_polyline(pts, Color(style[0]) * tint, float(style[1]), false)
-		for j in 5:
-			m.draw_circle(a.rod_point(near, angle, bend, .18 + j * .17), 1.8, Color(skin[3]) * tint)
+		a.draw_rod(m, near - direction * 4, curve, rod_xf, skin, tint, false)
 		m.draw_line(near - direction * 13, near - direction * 2, Color(skin[4]) * tint, 4, false)
 		a.rod_aura.front(m, curve, m.forge_lv, m.clock)
 		m.draw_set_transform(Vector2(0, m.oy))

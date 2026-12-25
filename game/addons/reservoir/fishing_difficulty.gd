@@ -18,6 +18,7 @@ static func configure(m) -> void:
  m.S.progress_loss_factor=1.0;m.S.progress_bonus_factor=1.0
  var area:int=int(m.active_region)
  if m.S.get("tutFish",false):return
+ if m.rooms.active:m.rooms.configure(m,m.FISHING_DIFFICULTY);return
  if area==0:
   # 저수지: 기존 규칙 위에 격차 보정만 얹는다
   var r0:float=pow(maxf(.5,float(m.FISH_LEN[m.S.sp])/float(m.FISH_LEN[0])),.04)*pow(float(m.S.lf),.45)*(STAR_FACTOR[clampi(int(m.S.star),0,4)]+.04*int(m.S.grade))
@@ -31,7 +32,7 @@ static func configure(m) -> void:
  if area==5 and int(m.S.sp)>=100:resistance*=SPACE_SPECIES[(int(m.S.sp)-100)%20]
  var power:float=rod_power(m.rod_lv)
  m.S.reelMul=power*(1.0+.06*m.forge_lv)/resistance
- m.S.tensionMul=pow(region,.32)/(pow(power,.9)*(1.0+.06*m.forge_lv))
+ m.S.tensionMul=pow(region,.32)/(pow(power,.9)*(1.0+.06*m.forge_lv))*(1.0-m.pet_fx("tension"))
  var gap:float=maxf(1.0,resistance/region*rod_power(area)/(power*(1.0+GAP_ENH*m.forge_lv)))
  m.S.tensionMul*=pow(gap,GAP_STRENGTH[area])
  m.S.slackMul=pow(gap,GAP_STRENGTH[area])

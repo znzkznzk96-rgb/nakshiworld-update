@@ -15,10 +15,11 @@ uniform float bottom_fade : hint_range(0.0, 1.0) = 0.0;
 uniform float wobble_amount : hint_range(0.0, 4.0) = 1.0;
 uniform float flow_speed : hint_range(0.0, 4.0) = 1.0;
 uniform float night : hint_range(0.0, 1.0) = 0.0;
-uniform float reflect_scale = 0.7;               // 클수록 반사가 작아진다(먼 물체용)
+uniform float reflect_scale = 1.18;              // 클수록 반사가 작아진다. 배경 그림에 그려 둔 반사와 같은 비율이라야 겹쳐 보이지 않는다
 uniform float reflect_xs = 1.0;                  // 클수록 반사가 가로로도 작아진다
 uniform float reflect_cx = 0.5;                  // 반사가 줄어드는 기준 가로 위치(0~1)
-uniform float left_fade : hint_range(0.0, 1.0) = 0.0;
+uniform sampler2D water : filter_nearest, repeat_disable, hint_default_white;   // 물이 있는 도트(흰색)
+uniform vec4 water_rect = vec4(0.0, 0.0, 1.0, 1.0);   // 이 띠가 배경 그림에서 차지하는 자리(0~1)
 
 varying vec2 lp;
 
@@ -54,8 +55,8 @@ void fragment() {
 	col += (band * 0.5 + 0.5 - 0.5) * 0.05 * band_amount;
 
 
-	float x_fade = left_fade > 0.0 ? smoothstep(0.0, left_fade, UV.x) : 1.0;
+	float wet = texture(water, water_rect.xy + UV * water_rect.zw).r;
 	float y_top = smoothstep(0.0, 0.06, UV.y);
 	float y_bot = bottom_fade > 0.0 ? 1.0 - smoothstep(1.0 - bottom_fade, 1.0, UV.y) : 1.0;
-	COLOR = vec4(col, x_fade * y_top * y_bot);
+	COLOR = vec4(col, wet * y_top * y_bot);
 }
