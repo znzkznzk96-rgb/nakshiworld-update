@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "0903ced37620ede13f60b1ee17014daa604c8567",
-  "reason": "2.35 최종",
-  "requested_at": "2026-12-25T23:03:25.453872+00:00"
+  "source_before_request": "483f947f8f4fc4873c64bfe1c052058ef2cb868d",
+  "reason": "2.35 첫 낚시 안내 위치 수정",
+  "requested_at": "2026-12-25T23:45:44.921966+00:00"
 }
