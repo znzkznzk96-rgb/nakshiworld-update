@@ -35,6 +35,7 @@ func update_show(dt: float, h: float, shown: bool, quiet: bool) -> void:
 	hour = h;clock += dt;calm = move_toward(calm, 0.0 if busy() else 1.0, dt * 1.6)
 	if now != "":
 		t += dt
+		if now == "bolt" and t >= 0.7 and t - dt < 0.7 and not busy(): game.audio_feedback.sound(game, "thunder", -25.0, rng.randf_range(0.75, 0.95))   # 번쩍인 뒤에 멀리서 울린다
 		if t >= float(MOMENTS[spot][now][0]): stop()
 	elif not quiet and not busy():
 		wait -= dt
@@ -60,7 +61,7 @@ func near(m) -> void:
 	if shower_level() > 0.45: _rain_tiles(m, 250.0, Color(tint(), 1.0))
 	if now == "gust":   # 바람에 실려 바로 앞을 지나는 잎
 		var tex := sheet("leaf")
-		for i in 13:
+		for i in int(13.0 * calm):
 			var p := _leaf(i + 70, 175.0) + Vector2(-m.ox, 30.0);m.draw_texture_rect_region(tex, Rect2(p.round(), Vector2(10, 10)), Rect2(((int(t * 11.0) + i) % 6 + (i % 3) * 6) * 10, 0, 10, 10), tint())
 
 # ── 저수지: 댐 물, 여우비와 무지개
@@ -167,7 +168,6 @@ func _rift(c: Canvas) -> void:
 	if now == "bolt":
 		var which := int(played_shape);var stage := 0 if t < 0.10 or (t > 0.20 and t < 0.30) else 1 if t < 0.45 else 2
 		stamp(c, "bolt", which * 3 + stage, STRIKES[which] - Vector2(33.75, 3.0), Color(1, 1, 1, calm * clampf((0.9 - t) * 3.0, 0.0, 1.0)))
-		if t > 0.7 and t - 1.0 / 30.0 <= 0.7: game.audio_feedback.sound(game, "thunder", -25.0, rng.randf_range(0.75, 0.95))   # 번쩍인 뒤에 멀리서 울린다
 var played_shape := 0
 
 # ── 심해 사무실: 출렁이는 오리와 상자, 천장 물방울
