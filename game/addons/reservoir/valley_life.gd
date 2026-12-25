@@ -63,7 +63,7 @@ func _reverse_fall(t: float):
   var y: float=336.0-fposmod(t*speed+rnd(i+9)*158.0,158.0)
   var x: float=203.0+floorf(rnd(i+31)*16.0)
   var tall: float=4.0+floorf(rnd(i+51)*9.0)
-  draw_rect(Rect2(x,roundf(y),1,tall),Color(1,1,1,(0.34+0.5*rnd(i+3))*clampf((y-177.0)/14.0,0,1)))   # 바위 굴 속으로 스러진다
+  draw_rect(Rect2(x,roundf(y),1,minf(tall,338.0-roundf(y))),Color(1,1,1,(0.34+0.5*rnd(i+3))*clampf((y-177.0)/14.0,0,1)))   # 바위 굴 속으로 스러진다
  for i in 22:   # 솟구치며 흩어지는 물방울
   var age: float=fposmod(t*(0.35+0.25*rnd(i))+rnd(i+70),1.0)
   var side: float=-1.0 if i%2 else 1.0
