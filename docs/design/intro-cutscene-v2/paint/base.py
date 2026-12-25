@@ -49,7 +49,9 @@ def chain(p,n=5):
     p=[tuple(q)+(0.,)*(4-len(q)) for q in p];p=[tuple(q) for q in spline(np.array(p,float),n)] if len(p)>2 else p;GID[0]+=1;return [p[i]+p[i+1]+(GID[0],) for i in range(len(p)-1)]
 def body(g,segs,z,alb,k=3.,bump=None,flat=.55,line=1.,fog=0.,occ=1.,cut=None,thin=0.,deep=.55,soft=.7):
     """살·옷 덩어리 하나. bump(X,Y,D)=주름 높이, cut(X,Y)=보일 자리, flat=둥근 느낌(작을수록 납작한 그림)"""
-    q=np.array([tuple(v[:8])+(v[8] if len(v)>8 else -1.-i,) for i,v in enumerate(segs)],float);R=max(q[:,2].max(),q[:,6].max())+2;r=g.box(min(q[:,0].min(),q[:,4].min())-R,min(q[:,1].min(),q[:,5].min())-R,max(q[:,0].max(),q[:,4].max())+R,max(q[:,1].max(),q[:,5].max())+R);Z,D=_form(r.X,r.Y,q,k);m=Z>-9e3
+    q=np.array([tuple(v[:8])+(v[8] if len(v)>8 else -1.-i,) for i,v in enumerate(segs)],float);R=max(q[:,2].max(),q[:,6].max())+2;r=g.box(min(q[:,0].min(),q[:,4].min())-R,min(q[:,1].min(),q[:,5].min())-R,max(q[:,0].max(),q[:,4].max())+R,max(q[:,1].max(),q[:,5].max())+R)
+    if min(r.m.shape)<2:return r      # 화면 밖
+    Z,D=_form(r.X,r.Y,q,k);m=Z>-9e3
     if cut is not None:m&=cut(r.X,r.Y)
     h=np.where(m,D,0);h=h+(bump(r.X,r.Y,h) if bump is not None else 0);gy,gx=np.gradient(cv2.GaussianBlur(h.astype(np.float32),(0,0),S*soft));lim=lambda v:np.clip(v*S,-2.2,2.2)
     g.put(r.sub(m),alb(r.X,r.Y,h) if callable(alb) else alb,(-lim(gx)*flat,-lim(gy)*flat,np.ones(h.shape,np.float32)),z+Z*deep,occ,fog,line=line,thin=thin);return r.sub(m)
@@ -66,11 +68,11 @@ def stroke(g,pts,w,c,z,a=1.,emis=None):
     for i in range(n):
         dx,dy=P[i+1]-P[i];t=np.clip(((r.X-P[i,0])*dx+(r.Y-P[i,1])*dy)/(dx*dx+dy*dy+1e-9),0,1);d=np.hypot(r.X-P[i,0]-t*dx,r.Y-P[i,1]-t*dy);m=d<D;D[m]=d[m];T[m]=((i+t)/n)[m]
     ww=w*.5*np.sin(np.pi*np.clip(T*.9+.05,0,1))**.5;m=r.sub(D<ww);g.tint(m,c,a);return m
-def ink(c,m,Z,F=None,c0='1c1220',a=.62,step=3.2,k=.34):
+def ink(c,m,Z,F=None,c0='1c1220',a=.62,step=3.2,dk=.34):
     """도트 바깥선: 뒤가 빈 곳이나 더 뒤에 있는 것과 맞닿은 도트를 제 색보다 어둡게"""
     h,w=m.shape;z=np.where(m,cv2.resize(cv2.erode(Z,np.ones((3,3),np.uint8)),(w,h),interpolation=cv2.INTER_NEAREST),-1e5);P=np.pad(z,1,mode='edge');n=np.minimum(np.minimum(P[:-2,1:-1],P[2:,1:-1]),np.minimum(P[1:-1,:-2],P[1:-1,2:]));e=m&(z-n>step)
     if F is not None:e&=cv2.resize(F,(w,h),interpolation=cv2.INTER_NEAREST)<.35
-    c=c.copy();c[e]=c[e]*k*(1-a*.5)+C(c0)*a*.5;return c
+    c=c.copy();c[e]=c[e]*dk*(1-a*.5)+C(c0)*a*.5;return c
 def out(img,mask=None,k=120,pal=None,cut=.5,dith=.018,Z=None,**kw):
     """크게 그린 그림 → 도트 RGBA. Z를 주면 바깥선까지"""
     c,m=shrink(img,np.ones(img.shape[:2],bool) if mask is None else mask,cut);h,w=m.shape
