@@ -24,8 +24,8 @@ func run():
     check(m.S.progress_bonus_factor<=1.5 and m.S.progress_loss_factor<1,"bonuses and release loss share resistance")
  m.active_region=2;m.rod_lv=2;m.forge_lv=5;m.S={"sp":40,"star":0,"grade":0,"lf":1.0};m.start_fight()
  check(is_equal_approx(m.S.reelMul,2.9*1.3/3.8),"tile recommended exact value")
- m.S.beh="tell";m.S.bt=.4;cfg.warning_floor(m);check(m.S.bt==.55,"minimum visible warning")
- m.active_region=0;m.S.bt=.4;cfg.warning_floor(m);check(m.S.bt==.4,"reservoir warnings unchanged")
+ for area in 6:
+  m.active_region=area;m.S.grade=4;m.S.star=4;check(m.moves.warn_seconds(m)>=m.moves.FLOOR,"readable warning in every water")
  for i in range(1,6):check(cfg.rod_power(i)>cfg.rod_power(i-1),"higher existing rods remain stronger")
  check(cfg.upgrade_labels(5,2)[0]=="+30%" and cfg.upgrade_labels(5,2)[1]=="-23%","forge displays actual denominator reduction")
  # 장력 완화 펫(슬라임 5%)은 저수지뿐 아니라 여섯 낚시터에서 모두 통한다

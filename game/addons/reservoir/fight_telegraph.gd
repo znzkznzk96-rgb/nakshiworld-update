@@ -7,9 +7,14 @@ const BLUE := Color("6ac4ff")
 const BORDER := Color("101522")
 const EMPTY := Color("29303d")
 const SIZE := 13
-const SPIKE_WARNING := 0.35
+const SPIKE_WARNING := 0.55
 const PERFECT_WINDOW := 0.25
 const SUCCESS_FLASH_DURATION := 0.30
+const MOVES := preload("res://addons/reservoir/moves.gd")
+const MOTION := preload("res://addons/reservoir/fish_motion.gd")
+const WARN_SHAPE := {"w_sulk":"clamp","w_circle":"cycle","w_thrash":"zigzag","w_skim":"wave","w_clone":"clones","w_hop":"wave","w_gather":"burst","w_tug":"clamp","w_shake":"zigzag","w_sand":"disc"}
+# 지금 손이 할 일을 큰 글자로 알려 준다. 전조 때는 곧 할 일, 동작 때는 지금 할 일
+const WORDS := {"tell":"떼!","run":"떼고 버텨!","turn":"꾹 감아!","charge":"꾹 감아!","nose":"떼!","dive":"떼고 버텨!","rise":"떼!","jump":"떨어지면 탭!","w_sulk":"톡톡 감아!","w_circle":"다가오면 감아!","w_thrash":"떼!","w_skim":"떼!","skim":"떼고 버텨!","w_clone":"줄을 봐!","clone":"줄을 봐!","beat":"박자에 탭!","storm":"연타!","w_hop":"떨어질 때 탭!","hop":"떨어질 때 탭!","w_gather":"꾹 감아!","w_tug":"초록 칸에!","tug":"초록 칸에!","w_shake":"화살표 쪽 탭!","w_sand":"반짝일 때 탭!","feint":"속임수! 감아!","tired":"연타로 당겨!"}
 const WARNINGS := {"tell":"right","turn":"left","nose":"down","rise":"up"}
 var behavior := ""
 var duration := 1.0
@@ -26,14 +31,7 @@ var mask_cache := {}
 func reset() -> void:
 	behavior="";duration=1;started=0;previous_reel=false;reel_until=-1;reel_used=true;cancel_until=-1;flash_until=-1;icon_bounds=Rect2()
 
-func can_reel(m) -> bool:
-	if float(m.S.get("spikeWarn",0))>0 or float(m.S.get("spike",0))>0: return false
-	match str(m.S.get("beh","")):
-		"swim","rest","charge": return true
-		"circle": return sin(float(m.S.get("circA",0)))>0
-		"thrash": return sin(float(m.S.get("thT",0))*(9.0+4.0*float(m.S.get("F",0))))<=0.4
-		"sulk": return float(m.S.get("holdT",0))<0.45
-	return false
+func can_reel(m) -> bool: return preload("res://addons/reservoir/moves.gd").want(m.S)=="hold" or (str(m.S.get("beh",""))=="sulk" and float(m.S.get("holdT",0))<0.45)
 
 func note_behavior(m) -> void:
 	var next: String=str(m.S.get("beh",""))
@@ -88,6 +86,17 @@ func sample(m) -> Dictionary:
 		# 폭풍 연타: 박자(원)와 다른 번쩍 모양. 준비는 파랑, 연타 구간은 연두로 계속 떠 있고 탭마다 차오른다
 		if el<lead: return cue("burst",BLUE,el/lead,"center")
 		return {} if bool(m.S.get("stormDone",false)) else cue("burst",LIME,float(m.S.get("stormG",0.0)),"center")
+	if WARN_SHAPE.has(b): return cue(WARN_SHAPE[b],MOTION.signal_color(m.S),1.0-bt/maxf(duration,0.001),"center" if b in ["w_gather","w_sand"] else ("radial" if b=="w_circle" else "right"))
+	match b:
+		"hop": return cue("ring",BLUE,fposmod(float(m.S.get("hopT",0))/MOVES.HOP,1.0),"radial")
+		"gather":
+			var g: float=float(m.S.get("gaT",0))/MOVES.GATHER
+			return cue("burst",LIME if g<0.95 else CORAL,g,"center") if g<1.15 else {}
+		"tug": return cue("clamp",LIME if absf(float(m.S.get("tension",0))-MOVES.tug_center(m.S))<=MOVES.tug_half(m.S) else CORAL,float(m.S.get("tugT",0))/MOVES.TUG,"right")
+		"shake": return {} if bool(m.S.get("shDone",true)) else cue("left" if int(m.S.get("shSide",1))<0 else "right",BLUE,float(m.S.get("shT",0))/MOVES.SWAY,"right")
+		"sand": return cue("disc",BLUE,1.0-bt/MOVES.GLINT,"center") if float(m.S.get("saT",0))>=float(m.S.get("saAt",1)) else {}
+		"feint": return cue("right",VIOLET,MOTION._span(m.S),"right")
+		"tired": return cue("burst",BLUE,1.0-bt/MOVES.TIRED,"center")
 	if WARNINGS.has(b):
 		return cue(WARNINGS[b],LIME if b=="turn" else CORAL,1.0-bt/maxf(duration,0.001),WARNINGS[b])
 	if b=="clone":
@@ -103,6 +112,23 @@ func sample(m) -> Dictionary:
 	var window: Dictionary=ring(m)
 	if not window.is_empty(): return cue("ring",LIME,1.0-(float(window.until)-m.clock)/float(window.length),"radial")
 	return {}
+
+func word(m) -> String:
+	if str(m.S.get("phase",""))!="fight" or m.S.get("tut",false): return ""
+	var b: String=str(m.S.get("beh",""))
+	if float(m.S.get("spikeWarn",0))>0 or float(m.S.get("spike",0))>0: return "잠깐 떼!"
+	if float(m.S.get("landUntil",0))>m.clock and not bool(m.S.get("jumpUsed",true)): return "지금 탭!"
+	match b:
+		"rest": return "지금 감아!"
+		"sulk": return "톡톡! %d/6"%mini(6,int(m.S.get("pumps",0)))
+		"circle": return "감아!" if MOVES.near(m.S) else "떼!"
+		"thrash": return "떼!" if MOVES.thrashing(m.S) else "감아!"
+		"beat","storm": if sample(m).is_empty(): return ""
+		"hop": if absf(MOVES.hop_gap(float(m.S.get("hopT",0))))<=0.2: return "탭!"
+		"gather": return "" if float(m.S.gaT)>MOVES.GATHER+0.3 else ("떼!!" if float(m.S.gaT)>=MOVES.GATHER-0.12 else "꾹 감다가…")
+		"shake": return "" if bool(m.S.get("shDone",true)) else ("왼쪽 탭!" if int(m.S.shSide)<0 else "오른쪽 탭!")
+		"sand": return "지금 탭!" if float(m.S.saT)>=float(m.S.saAt) else "기다려…"
+	return WORDS.get(b,"")
 
 func cue(shape: String, color: Color, progress: float, direction: String) -> Dictionary:
 	return {"shape":shape,"color":color,"progress":clampf(progress,0,1),"direction":direction}
@@ -191,15 +217,19 @@ func layout(m, center: Vector2, body_length: float, group: bool=false, hud_overr
 	var data: Dictionary=sample(m)
 	var hud:Vector2=m.S.get("tensionHud",m._tension_anchor(center,m._fight_fish_scale(float(m.S.get("lf",1))),body_length))
 	if hud_override!=Vector2.INF:hud=hud_override
-	# 전조 표시는 게이지 바로 옆(오른쪽, 자리가 없으면 왼쪽)에 같은 높이로 붙인다. 등급 배지가 있는 쪽은 비켜준다
+	# 안내판(그림+글자)은 게이지 바로 위에 붙인다. 화면 위쪽이라 자리가 없으면 옆으로 비켜 앉는다
+	var say:String=word(m)
 	var h:=hud.round()
+	var width:float=(15.0 if not data.is_empty() else 0.0)+(ceilf(m._text_w(say,12))+8.0 if say!="" else 0.0)
 	var badge:bool=int(m.S.get("grade",0))>0
 	var badge_left:bool=h.x>=16
-	var ax:float=h.x+47+(15 if badge and not badge_left else 0)
-	if ax+15>m.VW-2:ax=h.x-17-(15 if badge and badge_left else 0)
-	var anchor:=Vector2(clampf(ax,2,m.VW-16),clampf(h.y-2,m.top_y+66-m.oy,m.uw_bot-20)).round()
+	var place:=Vector2(h.x+22.0-width*0.5,h.y-21.0)
+	if place.y<m.top_y+66-m.oy:
+		place=Vector2(h.x+47.0+(15.0 if badge and not badge_left else 0.0),h.y-3.0)
+		if place.x+width>m.VW-2:place.x=h.x-width-3.0-(15.0 if badge and badge_left else 0.0)
+	place.x=clampf(place.x,2.0,maxf(2.0,m.VW-width-2.0));place=place.round()
 	var hud_rect:=Rect2(hud,Vector2(44,8)).grow(2)
-	return {"data":data,"anchor":anchor,"bounds":Rect2(anchor-Vector2.ONE,Vector2(15,15)) if not data.is_empty() else Rect2(),"hud":hud_rect}
+	return {"data":data,"word":say,"anchor":place+Vector2(1,1),"bounds":Rect2(place,Vector2(width,15)) if width>0 else Rect2(),"hud":hud_rect}
 
 func draw(m, center: Vector2, body_length: float, group: bool=false) -> void:
 	m.drawing_telegraph=true
@@ -208,8 +238,15 @@ func draw(m, center: Vector2, body_length: float, group: bool=false) -> void:
 	var data:Dictionary=geometry.data
 	var anchor:Vector2=geometry.anchor
 
+	icon_bounds=geometry.bounds
+	if geometry.word!="":
+		var ink:Color=data.get("color",MOTION.signal_color(m.S));var plate:Rect2=geometry.bounds;var shift:=Vector2(0,m.oy)
+		var hurry:bool=float(data.get("progress",0.0))>0.72 and fposmod(m.clock*9.0,1.0)<0.5      # 터지기 직전에는 판이 깜빡인다
+		m._ui_rect(Rect2(plate.position+shift+Vector2(-1,-1),plate.size+Vector2(2,2)),ink if not hurry else Color.WHITE)
+		m._ui_rect(Rect2(plate.position+shift,plate.size),BORDER)
+		m._text(geometry.word,Vector2(plate.end.x-ceilf(m._text_w(geometry.word,12))*0.5-4.0,plate.position.y+12.0+m.oy),12,Color.WHITE if hurry else ink.lerp(Color.WHITE,0.35),true,120)
 	if not data.is_empty():
-		icon_bounds=Rect2(anchor-Vector2.ONE,Vector2(15,15));paint(m,data,anchor)
+		paint(m,data,anchor)
 		if data.shape in ["right","left","up","down","bolt"]:
 			# Fixed small procedural pixels: no random calls and no obscuring spray.
 			var progress:float=data.progress
@@ -222,49 +259,6 @@ func draw(m, center: Vector2, body_length: float, group: bool=false) -> void:
 	if flash_until>m.clock:
 		draw_success(m,m.fish_mouth,1.0-(flash_until-m.clock)/SUCCESS_FLASH_DURATION,false)
 	m.drawing_telegraph=false
-
-# Encyclopedia uses a private model but the exact same sample()/paint() as play.
-class LessonModel extends RefCounted:
-	var S:Dictionary={}
-	var clock:float=0
-var demo_event := ""
-var demo_last:Dictionary={}
-func reset_demo() -> void:
-	reset();demo_event="";demo_last={}
-
-func lesson_descriptor(key:String, frame:Dictionary) -> Dictionary:
-	var model:=LessonModel.new()
-	var b:String=frame.beh
-	var k:float=frame.k
-	model.S={"phase":"fight","beh":"rest" if b=="land" else ("swim" if b in ["spike_warn","beat","storm"] else b),"bt":1.0-k,"spike":0.25 if b=="spike" else 0.0,"spikeWarn":SPIKE_WARNING*(1.0-k) if b=="spike_warn" else 0.0,"F":0.0,"holdT":0.6*k,"circA":k*TAU,"thT":float(frame.motion_time),"cloneT":minf(.31,k*1.2),"jumpUsed":false,"skimUsed":false}
-	duration=1;reel_until=-1;reel_used=true;cancel_until=-1
-	var opportunity:bool=false
-	if b=="land":
-		model.clock=k*.5;model.S.landUntil=.5;opportunity=true
-	elif key=="skim" and b=="rest":
-		model.clock=k*.4;model.S.skimEnd=.4;opportunity=true
-	elif b=="rest" and key in ["rest","tell","dive","spike"]:
-		model.clock=k*PERFECT_WINDOW;reel_until=PERFECT_WINDOW;reel_used=false;opportunity=true
-	var data:Dictionary=sample(model)
-	if b=="beat" or b=="storm":
-		var lead_k:float=0.28 if b=="beat" else 0.22
-		if b=="beat": data=cue("disc",BLUE,k/lead_k,"center") if k<lead_k else {}
-		else: data=cue("burst",BLUE,k/lead_k,"center") if k<lead_k else cue("burst",LIME,fposmod((k-lead_k)*5.0,1.0),"center")
-	var offset:float=float(frame.step_duration)*.65
-	var age:float=float(frame.step_elapsed)-offset
-	var success:bool=opportunity and age>=0
-	var flash:float=clampf(1.0-age/.32,0,1) if success else 0.0
-	if success:data={}
-	return {"cue":data,"flash":flash,"success":success,"event":"%s:%d:%d"%[key,int(frame.loop),int(frame.index)],"behavior":b}
-
-func draw_lesson(m,key:String,frame:Dictionary,origin:Vector2,mouth:Vector2) -> void:
-	demo_last=lesson_descriptor(key,frame)
-	icon_bounds=Rect2(origin-Vector2.ONE,Vector2(15,15)) if not demo_last.cue.is_empty() else Rect2()
-	paint(m,demo_last.cue,origin)
-	if float(demo_last.flash)>0:
-		draw_success(m,mouth,1.0-float(demo_last.flash),true)
-		if demo_event!=str(demo_last.event):
-			demo_event=demo_last.event;m.audio_feedback.sound(m,"record",-19.0,1.3)
 
 # One deterministic pixel renderer shared by play and encyclopedia. No RNG or state writes.
 func success_pixels(progress:float) -> Array:

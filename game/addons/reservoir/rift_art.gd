@@ -30,11 +30,12 @@ func snapped_length(sp: int, length: float) -> float:
 	var snapped:=floorf(px_scale+0.52) if px_scale>=1.0 else (0.5 if px_scale<0.75 else 1.0)
 	if sp<80:snapped=minf(snapped,1.0)
 	return src.size.x*snapped*0.5
-func draw(m, sp: int, center: Vector2, length: float, seconds: float, face: float=1.0, revealed: bool=true, alpha: float=1.0, grade: int=0, tilt: float=0.0) -> Vector2:
+func draw(m, sp: int, center: Vector2, length: float, seconds: float, face: float=1.0, revealed: bool=true, alpha: float=1.0, grade: int=0, tilt: float=0.0, pose: Dictionary={}) -> Vector2:
 	var tex:=texture(sp);var src:=source_rect(sp,seconds)
 	# 화면은 게임 해상도의 2배: 원본 픽셀의 정수 배율로 내려 맞춰 확대 뭉개짐을 막는다 (덜 확대 방향)
-	length=snapped_length(sp,length)
-	var size:=src.size*(length/src.size.x)
+	# 겨루는 중의 늘고 줄기는 맞춘 크기 위에 얹는다
+	var sx:float=float(pose.get("sx",1.0));length=snapped_length(sp,length/sx)
+	var size:=src.size*(length/src.size.x)*Vector2(sx,float(pose.get("sy",1.0)));length=size.x;tilt*=face      # 왼쪽을 볼 때도 머리를 숙이면 아래를 본다
 	# Fixed union crop and scale across all 16 frames; never per-frame auto-fit.
 	var points:=PackedVector2Array()
 	for v in [Vector2(-.5,-.5),Vector2(.5,-.5),Vector2(.5,.5),Vector2(-.5,.5)]:
@@ -42,8 +43,9 @@ func draw(m, sp: int, center: Vector2, length: float, seconds: float, face: floa
 	var ts:=tex.get_size()
 	var uv:=PackedVector2Array([src.position/ts,Vector2(src.end.x,src.position.y)/ts,src.end/ts,Vector2(src.position.x,src.end.y)/ts])
 	var quad:Array=[points,uv]
-	if revealed:m._draw_pixel_halo([quad],tex,grade,seconds*1000.0)
-	m._fish_quad(quad,Color(1,1,1,alpha) if revealed else Color(.025,.02,.07,alpha),tex)
+	if alpha>=1.0 and m.aura.get("tex")==tex:m.aura.quads=[quad]
+	if revealed:m._draw_pixel_halo([quad],tex,grade,m.fclock*1000.0)
+	m._fish_quad(quad,Color(pose.get("tint",Color.WHITE),alpha) if revealed else Color(.025,.02,.07,alpha),tex)
 	return center+Vector2(.45*length*face,0).rotated(tilt)
 func ui_draw(m,sp: int,box: Rect2) -> Rect2:
 	var src:=source_rect(sp,0);var size:=src.size*minf(box.size.x/src.size.x,box.size.y/src.size.y)
