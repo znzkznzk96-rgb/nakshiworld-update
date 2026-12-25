@@ -49,10 +49,11 @@ func run():
  title.elapsed=1.2;title.press(m,Vector2(130,410));check(not m.title_open,"final beat permits start")
  # 폭풍 타이틀(v2.34): 켜기 화면이 붙들고 있는 옛 파일을 쓰면 업데이트로 바뀌지 않는다
  check(title.get_script().resource_path.ends_with("title_storm.gd"),"title script separate from boot screen")
- check(title.bones.size()==17 and title.guardian.mesh.get_surface_count()==1,"giant fish mesh and bones")
- for t in [-4.5,-1.4,0.0,1.3,5.9,8.0,10.5,13.1,15.0,19.7,24.0,27.5,100.0]:
-  title.elapsed=t;title.update(m,0.0)
-  for b in title.pose:check(is_finite(b.x) and is_finite(b.y) and absf(b.length()) < 9000.0,"giant pose at %.1f"%t)
+ m.title_open=true;title.elapsed=0.0;title.update(m,0.0);var giant_at:Vector2=title.parts.giant.position
+ for t in [-4.5,-1.4,0.0,1.3,3.6,5.9,100.0]:
+  title.elapsed=t;title.update(m,0.0);check(title.parts.giant.position==giant_at and title.view.size.x==360,"giant fish stays in one place at %.1f"%t)
+ for t in [.42,.78,1.3,5.02,10.5]:check(title.flash_at(t).reveal>.1,"giant fish shows at lightning %.2f"%t)
+ for t in [.2,3.4,4.5,8.2]:check(title.flash_at(t).reveal==0.0 and title.flash_at(t).shade==0.0,"giant fish hidden between lightning %.2f"%t)
  m.scene="village";m.title_open=false;title.arrive(m);check(m.title_open and title.elapsed<0,"title follows the cutscene")
  title.press(m,Vector2.ZERO);check(title.elapsed==0.0 and m.title_open,"tap skips the calm night")
  title.elapsed=2.0;title.press(m,Vector2(130,410));check(not m.title_open and not title.leaving and m.scene=="village","replay returns to where it was")

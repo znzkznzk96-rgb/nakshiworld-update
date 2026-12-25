@@ -51,7 +51,7 @@ func setup(m) -> void:
 	village_music.stream=streams.village.duplicate();village_music.stream.loop=true
 	for i in 6:
 		var p := AudioStreamPlayer.new();m.add_child(p);pool.append(p)
-	for name in ["music","sea","arrive","thunder1","thunder2","thunder3","rumble1","rumble2","giant1","giant2"]: streams["title_"+name]=load("res://sfx/title/"+name+".ogg")
+	for name in ["music","sea","arrive","thunder1","thunder2","thunder3","rumble1","rumble2","giant1","giant2","deep1","deep2"]: streams["title_"+name]=load("res://sfx/title/"+name+".ogg")
 	for name in STORM: storm[name]=AudioStreamPlayer.new();m.add_child(storm[name])
 	place = AudioStreamPlayer.new();place_song = AudioStreamPlayer.new();m.add_child(place);m.add_child(place_song)
 	music = AudioStreamPlayer.new();rain = AudioStreamPlayer.new();m.add_child(music);m.add_child(rain)
@@ -140,10 +140,11 @@ func update_storm(m) -> void:
 	var screen=m.title_screen;var now: float=screen.elapsed;var f: Dictionary=screen.flash_at(now);var key := ""
 	if now<0: key="far" if now>=screen.FAR_FLASH+0.45 else "arrive"
 	elif f.event>=0 and f.age<0.25 and f.event!=1: key="%d:%d"%[f.cycle,f.event]
-	else:
-		var story: float=fposmod(now,screen.LOOP)
-		for at in [[1.55,"giant1"],[13.9,"giant2"]]:
-			if story>=at[0] and story<at[0]+0.25: key="%s:%d"%[at[1],floori(now/screen.LOOP)]
+	elif f.event==2 and f.age>=0.30 and f.age<0.55 and posmod(f.cycle,3)==0: key="giant%d:%d"%[posmod(f.cycle/3,2)+1,f.cycle]      # 물고기가 드러난 순간의 울음. 번개 세 번에 한 번
+	else:      # 캄캄할 때: 먼 신음 → 다음 번개 직전까지 조여 오는 소리
+		var phase: float=fposmod(now,screen.CYCLE);var turn: int=posmod(f.cycle,3)
+		if turn==1 and phase>=2.9 and phase<3.15: key="deep1:%d"%f.cycle
+		elif turn==2 and phase>=2.74 and phase<2.95: key="deep2:%d"%f.cycle
 	if storm.arrive.playing and absf(storm.arrive.get_playback_position()-(now+screen.PRELUDE))>0.5:
 		if now<0: storm.arrive.seek(now+screen.PRELUDE)
 		else: storm.arrive.stop()
@@ -152,6 +153,7 @@ func update_storm(m) -> void:
 	if key=="arrive": strike(m,"arrive","arrive",-2.5)
 	elif key=="far": strike(m,"rumble","rumble2",-13.0)
 	elif key.begins_with("giant"): strike(m,"giant",key.get_slice(":",0),-13.0)
+	elif key.begins_with("deep"): strike(m,"giant",key.get_slice(":",0),-17.0 if key.begins_with("deep1") else -11.0)
 	elif f.event==2: strike(m,"thunder","thunder%d"%(posmod(f.cycle,3)+1),-7.0 if f.cycle==0 else -11.0)
 	else: strike(m,"rumble","rumble%d"%(posmod(f.cycle,2)+1),-16.0)
 func strike(m,who: String,name: String,db: float) -> void:

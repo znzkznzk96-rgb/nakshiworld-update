@@ -1,7 +1,8 @@
-# 폭풍 타이틀의 소리. python3 sound.py [music sea arrive thunder giant]  → game/sfx/title/*.ogg   (도구와 필요한 것은 ../intro-cutscene-v2/sound/kit.py)
+# 폭풍 타이틀의 소리. python3 sound.py [music sea arrive thunder giant deep]  → game/sfx/title/*.ogg   (도구와 필요한 것은 ../intro-cutscene-v2/sound/kit.py)
 #   music   이음 장면 4.6초 + 73.6초 되돌이. 번개(4.6초마다)의 큰 번쩍임이 두 마디에 한 번씩 첫 박에 떨어진다. 파일 시각 = 타이틀 시각 + 4.6
 #   sea     비·파도·바람·배 삐걱임 24초 되돌이      arrive  이음 장면의 밤 물가 → 바람과 첫 빗방울
 #   thunder 가까운 천둥 셋, 먼 천둥 둘            giant   거대한 물고기의 낮은 울음 둘
+#   deep    캄캄할 때: 먼 데서 들려오는 긴 신음(deep1), 번개 직전까지 조여 오는 현과 거꾸로 부푸는 울림(deep2)
 import sys, pathlib, subprocess, time
 HERE = pathlib.Path(__file__).resolve().parent; REPO = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent / 'intro-cutscene-v2/sound'))
@@ -163,5 +164,13 @@ def giant():
         env_ = curve(n, (0, 0), (.25, .35), (d * .36, 1.), (d * .55, .55), (d * .75, .25), (d, 0)); x = norm((norm(v) * .62 + y * .95) * (1 - .42 * lp(np.abs(noise(n)), 24, 2) / .8 * np.clip(T_ / .5, 0, 1))) * env_; m = Mix(d, 0.); m.add('fx', x, 0, 0, void=-7, lake=-9); b = bubbles(d - .4, lambda t: 60 * np.exp(-((t - 1.) / .8) ** 2), .0012, .009, .6); m.add('fx', norm(b), .2, -21, lake=-10)
         z = m.bus('fx'); z = sat(norm(hp(z, 34)), 1.5); save(nm, norm(fade(z, .05, .8), -3.), 4)
 
+def deep():
+    rng.bit_generator.state = np.random.default_rng(21).bit_generator.state; d = 3.4; n = S(d); T_ = np.arange(n) / SR; k = rec('0616', 0., 82., 1)
+    fr = np.interp(T_, [0, .55, 1.5, 2.7, d], [148, 185, 196, 139, 131]) * (1 + .010 * np.sin(2 * np.pi * 5.2 * T_) * np.clip(T_ - .4, 0, 1)); ph = 2 * np.pi * np.cumsum(fr) / SR; v = sum(g * np.sin(ph * h_ + h_ * 1.7) for h_, g in ((1, 1.), (2, .62), (3, .40), (4, .18), (5, .12), (7, .05)))
+    y = speed(k[S(17.):S(17.) + S(d * .30 + .6)], .30)[:n]; y = norm(bp(np.r_[y, np.zeros(max(0, n - len(y)))], 120, 900)); e = curve(n, (0, 0), (.6, .55), (1.4, 1.), (2.5, .25), (3.0, 0), (d, 0)); m = Mix(d, 0.); m.add('fx', (norm(v) * .8 + y * .55) * e, 0, -9, void=0, lake=-6); save('deep1', norm(fade(sat(norm(m.bus('fx')), 1.3), .05, .5), -4.), 4)
+    d = 2.27; n = S(d); h = Mix(d, 0.); h.add('fx', fade(play(0, [(0, [35, 36, 42, 48], 2.2, .9)], d), .002, .2), 0, 0, void=-1); m = Mix(d, 0.); m.add('fx', norm(h.bus('fx')[:n][::-1]) * curve(n, (0, .0), (1.2, .35), (d, 1.))[:, None], 0, -8)
+    for sec, p, g in (('v2', [Fs4, 67], -2), ('vn', [B4, 72], -5), ('va', [B3, 60], -3), ('vc', [B2, 48], 0)): bow(m, sec, p, 0., d, [(0, -34), (1.3, -20), (2.0, -10), (d, -5)], TREM, db=g, bright=(700, 6500), g='st', rel=.01)
+    x = norm(m.bus('fx')[:n]) * .55 + norm(m.bus('st')[:n]) * .75; save('deep2', norm(fade(hp(x, 60), .1, .012), -4.), 4)
+
 if __name__ == '__main__':
-    for w in sys.argv[1:] or ['music', 'sea', 'arrive', 'thunder', 'giant']: t0 = time.time(); globals()[w](); print('  %.0f초' % (time.time() - t0))
+    for w in sys.argv[1:] or ['music', 'sea', 'arrive', 'thunder', 'giant', 'deep']: t0 = time.time(); globals()[w](); print('  %.0f초' % (time.time() - t0))

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://boxucpwlh27um"
-path="res://.godot/imported/minnow.png-4f188d2867d68b2d01260f933eb053aa.ctex"
+uid="uid://wqf7iitac1fu"
+path="res://.godot/imported/weed1_d.png-73373129cd9f66721f1cc02c7cd22692.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/title_sea/minnow.png"
-dest_files=["res://.godot/imported/minnow.png-4f188d2867d68b2d01260f933eb053aa.ctex"]
+source_file="res://art/title_sea/weed1_d.png"
+dest_files=["res://.godot/imported/weed1_d.png-73373129cd9f66721f1cc02c7cd22692.ctex"]
 
 [params]
 

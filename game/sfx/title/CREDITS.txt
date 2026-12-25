@@ -6,4 +6,5 @@
 - sea: 0266 Sea: Waves, 0698 Sea Waves, 0507 Small Cascade, 0871 Small dam, 0595 Wind (foley), 0538 Wooden barn door + 계산으로 만든 빗방울
 - arrive: 1046 Small Waves Facing the Ocean, 1020 Field cricket, 0595 Wind (foley), 0507, 0871 + 빗방울
 - giant1·giant2: 0616 Creaking metallic door를 여섯 배 넘게 늘인 것 + 계산으로 만든 낮은 떨림
+- deep1: 0616을 세 배쯤 늘인 것 + 계산으로 만든 낮은 신음, deep2: 사운드폰트의 떨리는 현과 거꾸로 돌린 피아노 낮은 음
 - thunder1~3, rumble1·2: 번개 줄기의 토막마다 난 충격파가 거리만큼 늦게 닿는 것을 계산해서 만들었다

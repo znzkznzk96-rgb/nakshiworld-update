@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d302ydjiu63jg"
-path="res://.godot/imported/weed_r.png-cb3037c29b98cc09abe9de2f2af2cff6.ctex"
+uid="uid://dgkb67wed6euc"
+path="res://.godot/imported/logo.png-2b40ad014a77e96bd8a4a7694fa676bf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/title_sea/weed_r.png"
-dest_files=["res://.godot/imported/weed_r.png-cb3037c29b98cc09abe9de2f2af2cff6.ctex"]
+source_file="res://art/title_sea/logo.png"
+dest_files=["res://.godot/imported/logo.png-2b40ad014a77e96bd8a4a7694fa676bf.ctex"]
 
 [params]
 

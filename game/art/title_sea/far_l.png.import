@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cuulsywkx24e5"
-path="res://.godot/imported/reef.png-a85f7827898802f6cb39ef351a2215ba.ctex"
+uid="uid://bcao8hujdiuj7"
+path="res://.godot/imported/far_l.png-bcc083ff1fc3909e8a142d032f6beaaa.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/title_sea/reef.png"
-dest_files=["res://.godot/imported/reef.png-a85f7827898802f6cb39ef351a2215ba.ctex"]
+source_file="res://art/title_sea/far_l.png"
+dest_files=["res://.godot/imported/far_l.png-bcc083ff1fc3909e8a142d032f6beaaa.ctex"]
 
 [params]
 
