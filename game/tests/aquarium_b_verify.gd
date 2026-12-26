@@ -21,8 +21,9 @@ func run() -> void:
 				for row in v.rects.rows:check(v.rects.panel.encloses(row[0]),"all interaction areas inside panel")
 				check(m.aqua==before and m.aqua_rate()==rate,"rendering preserves specimens and income")
 				# v1.63 새 수조 그림은 최소 높이 188이 있다. 그보다 짧은 화면(16:9)에서만 패널이 아래로 조금 더 내려간다
-				if h-m.top_y-321>=188: check(v.rects.panel.end.y<=h-90,"comfortable bottom UI margin")
-				check(a.room_bounds.size==Vector2(244,maxf(188.0,h-m.top_y-321)),"tank fills the same space as v0.88 (minimum 188) h=%d top_y=%d got=%s want=%s"%[h,m.top_y,a.room_bounds.size,Vector2(244,maxf(188.0,h-m.top_y-321))])
+				# v2.38: 판 위에 가게 풍경이 들어서며 아래 여백을 썼다. 수조 크기는 그대로 두되 330을 넘기지 않는다
+				check(v.rects.panel.end.y<=maxf(h-8.0,m.top_y+71.0+24.0+71.0+80.0+188.0),"panel ends on screen h=%d end=%s"%[h,v.rects.panel.end.y])
+				check(a.room_bounds.size==Vector2(244,clampf(h-m.top_y-321,188.0,330.0)),"tank keeps its size (188..330) h=%d top_y=%d got=%s want=%s"%[h,m.top_y,a.room_bounds.size,Vector2(244,clampf(h-m.top_y-321,188.0,330.0))])
 				check(not v.rects.rows.any(func(row):return row[1]=="aexpand"),"maximum capacity cannot expand")
 	m.ui_commands=[];a.effects_enabled=false;v.draw_shop(m,660)
 	var plain: int=m.ui_commands.size()

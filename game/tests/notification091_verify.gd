@@ -11,8 +11,8 @@ func run() -> void:
  var before=m.gold;c.confirm(m.V,m);check(m.gold==before,"no duplicate purchase")
  for h in [480,660]:
   m.text_items=[];m.V.draw_shop(m,h);c.draw(m.V,m,h)
-  check(m.V.rects.panel.encloses(c.notice_bounds),"feedback stays inside shop")
-  check(not c.notice_bounds.intersects(Rect2(8,m.top_y+69,254,72)),"feedback avoids village expedition strip")
+  check(Rect2(0,m.top_y+71,270,m.V.rects.panel.end.y-m.top_y-71).encloses(c.notice_bounds),"feedback stays between the top bar and the shop's end")
+  check(not c.notice_bounds.intersects(m.V.rects.close) and not m.V.rects.rows.any(func(row):return c.notice_bounds.intersects(row[0])),"feedback never covers a button")
  c.report(m,"판매 완료 · +120 비늘",120);check(c.notice_delta==120,"new transaction replaces old notice")
  m.V.shop="";m.text_items=[];c.draw_currency_delta(m)
  check(m.text_items.any(func(x):return x[2]=="+120"),"closed shop shows only currency delta")

@@ -43,6 +43,7 @@ func _rects(cmds: Array) -> Array:
 	for c in cmds:
 		match c[0]:
 			"style", "texture", "region": out.append(c[2])
+			"mark": out.append(c[1])
 			"clip_group": out.append_array(_rects(c[2]))
 	return out
 
@@ -79,12 +80,12 @@ func update(m, dt: float) -> void:
 		prev[cur] = now
 	if not deny_price.is_empty() and m.ui_clock - tap_t > 0.12:
 		if spent_t < tap_t:
-			denies.append({"t0": m.ui_clock, "rect": btn, "cur": deny_price.cur})
+			denies.append({"t0": m.ui_clock, "rect": btn, "cur": deny_price.cur});m.V.stage.react(m, "poor")
 			m.audio_feedback.sound(m, "spend_deny", -6.0, 1.0)
 		deny_price = {}
 
 func _spend(m, cur: String, amount: int, old: int, now: int) -> void:
-	spent_t = m.ui_clock
+	spent_t = m.ui_clock;m.V.stage.react(m, "buy")
 	var n := 8 if amount < 100 else (11 if amount < 2000 else 14)
 	var big := amount >= 2000 or cur == "pearl"
 	var start: Vector2 = m.V.commerce.currency_anchors.get(cur, Vector2(195, m.top_y + 28)) + Vector2(0, -12)

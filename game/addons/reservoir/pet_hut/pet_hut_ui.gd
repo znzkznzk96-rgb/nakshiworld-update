@@ -125,7 +125,7 @@ func restore(d: Dictionary, now: float) -> void:
 	_reset_pets()
 
 func _t(n: String) -> Texture2D:
-	if not _tex.has(n): _tex[n] = load(A + n + ".png")
+	if not _tex.has(n): _tex[n] = load(("res://art/shops/pet_" if n in ["panel", "card", "header", "teal", "button"] else A) + n + ".png")   # 틀은 상점들과 같은 오두막 색
 	return _tex[n]
 
 # 기존 shop_restyle.draw_art와 같은 9분할
@@ -191,8 +191,8 @@ func _cover(r: Rect2) -> void:
 
 func _paint() -> void:
 	rects = {}
-	if dim: draw_rect(Rect2(-dim_margin, 0, size.x + 2.0 * dim_margin, size.y), Color(0.04, 0.06, 0.1, 0.84))
 	var r := panel_rect()
+	draw_rect(Rect2(-dim_margin, 0, size.x + 2.0 * dim_margin, size.y) if dim else r, Color(0.04, 0.06, 0.1, 0.84) if dim else Color("2a170c"))
 	_art("panel", r)
 	var header := Rect2(r.position + Vector2(5, 5), Vector2(r.size.x - 10, 39))
 	draw_texture_rect_region(_t("header"), header, Rect2(16, 14, 224, 48))

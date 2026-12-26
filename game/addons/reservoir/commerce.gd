@@ -26,7 +26,10 @@ func draw_inline(v,m) -> void:
 	if not alive(m) or v.shop=="" or v.shop!=notice_shop or feedback_rect.size==Vector2.ZERO: return
 	notice_bounds=feedback_rect
 	m.text_items=m.text_items.filter(func(it):return not notice_bounds.has_point(it[1]))
-	m._ui_rect(notice_bounds,Color("15343d") if feedback_dark else Color("f3e5c5"))
+	var slip: bool=v.stage.roomy() and not feedback_dark and notice_bounds.position.y<v.stage.panel.position.y
+	if slip:
+		if not v.stage.slip(m,notice_bounds,m.ui_clock-notice_time): return
+	else: m._ui_rect(notice_bounds,Color("15343d") if feedback_dark else Color("f3e5c5"))
 	var line: String=notice
 	while line.length()>1 and m._text_w(line,8)>notice_bounds.size.x-12: line=line.left(line.length()-2)+"…"
 	m._text(line,notice_bounds.get_center()+Vector2(0,3),8,Color("ffe4a4") if feedback_dark else Color("6c4d28"),true,notice_bounds.size.x-10)

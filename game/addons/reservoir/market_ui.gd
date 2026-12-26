@@ -255,5 +255,6 @@ static func rect_of(v, act: String) -> Rect2:
 static func sold(v, m, act: String, old_gold: int, count: int) -> void:
 	var gain: int = m.gold - old_gold
 	if gain <= 0: return
+	m.V.stage.react(m, "sold")
 	launch(m, rect_of(v, act), gain, count)
 	m.spend_fx.count["gold"] = {"old": old_gold, "new": m.gold, "t0": m.ui_clock}

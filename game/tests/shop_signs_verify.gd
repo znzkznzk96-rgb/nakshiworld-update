@@ -4,14 +4,14 @@ func check(ok:bool,s:String):
  if not ok:failures.append(s);push_error(s)
 func _initialize():call_deferred("run")
 func run():
- var m=load("res://main.gd").new();m.development_preview=true;m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false);m.title_open=false;m.scene="village";m.S={"phase":"idle"}
+ var m=load("res://main.gd").new();m.development_preview=true;m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false);m.title_open=false;m.scene="village";m.S={"phase":"idle"};m.V.stage.still=true
  var v=m.V;m.equipment.rods=[0,1,2];m.rod_owned=2;m.rod_lv=2;m.equipment.rod_equipped=true;m.gold=32075
  for h in [480,540,660]:
   for shop in ["up","work","harbor","museum","bait","hall","forge","aqua"]:
    v.open_shop(m,shop);m.ui_commands=[];m.text_items=[];v.draw_shop(m,h)
    var header_parts:int=0   # 제목 나무판 1 + 닫기 버튼 1 (제목 칸을 나무판 한 장으로 바꾼 뒤의 기준)
    for cmd in m.ui_commands:
-    if cmd[0]=="region" and cmd[1].resource_path=="res://art/shop_repair/header.png":header_parts+=1
+    if cmd[0]=="region" and cmd[1].resource_path.ends_with("header.png"):header_parts+=1
    check(header_parts==2,"shared header %s %d parts=%d"%[shop,h,header_parts])
    check(Rect2(0,0,270,h).encloses(v.bundle_preview.rects.close) if shop=="museum" else v.rects.panel.encloses(v.rects.close),"close remains in panel %s %d"%[shop,h])
   v.open_shop(m,"forge")

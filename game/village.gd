@@ -86,6 +86,7 @@ var aqua_pick_page: = 0
 var aqua_selected: = -1
 var aqua_notice: = ""
 var aquarium: = preload("res://addons/reservoir/aquarium_view.gd").new()
+var stage := preload("res://addons/reservoir/shop_stage.gd").new()
 var rects: = {}
 var map_y: = 0.0
 var camera_x: = 0.0
@@ -555,44 +556,37 @@ func _draw_hut(m, h: float) -> void :
 	var top: float = m.top_y + 78
 	m.text_items = m.text_items.filter( func(it): return it[1].y < top)
 	if hut == null or not is_instance_valid(hut): return
-	hut.dim_margin = m.ox
+	var r: Rect2 = stage.fit(m, h, hut.PH)
+	if r.size.y < hut.PH: r = Rect2(8, top + 6.0, 254, hut.PH)      # 아주 낮은 화면은 천막 없이 창만
+	stage.begin(self, m, h, r);stage.finish(m)
+	var drop: float = roundf(26.0 * (1.0 - stage._pop(clampf((m.ui_clock - stage.t0) / 0.34, 0.0, 1.0))))      # 들어설 때 아래에서 올라온다
+	hut.dim = false;hut.dim_margin = m.ox;hut.position.y = drop
 	hut.size = Vector2(m.VW, h)
-	hut.panel_y = maxf(top + 6.0, top + roundf((h - top - hut.PH) / 2.0))   # 상단 상태창 아래 남은 공간의 세로 가운데
+	hut.panel_y = r.position.y
 	hut.queue_redraw()
-	m.text_items.append_array(hut.texts())
+	for it in hut.texts():
+		var one: Array = it.duplicate();one[1] += Vector2(0, drop);m.text_items.append(one)
 
 
 func draw_shop(m, h: float) -> void :
-	if shop == "": return
+	if shop == "": stage.leave(m, h);return
 	if shop == "pet": _draw_hut(m, h);return
 	if shop=="museum" and not bundle_preview.legacy_dex:
 		bundle_preview.draw(m,h);return
 	var top: float = m.top_y + 78
 	m.text_items = m.text_items.filter( func(it): return it[1].y < top)
 
-
-	m._ui_rect(Rect2( - m.ox, 0, m.VW + 2 * m.ox, h), Color(0.04, 0.06, 0.1, 0.84))
 	if shop=="aqua":
 		aquarium.draw_room(self,m,h)
 		return
-	var restyled:bool=shop in ["hall","forge","up"]
 	var robot_shop: bool=shop=="forge" and forge_tab=="robot"
-	var compact_forge: bool=shop=="forge" and h<560
-	var panel_y: = maxf(top + (6.0 if robot_shop or compact_forge else 32.0), roundf(h * 0.5) - (240 if robot_shop else 190))
-	var r = Rect2(8, panel_y, 254, minf(500.0 if robot_shop else (440.0 if shop=="museum" else 380.0), h - panel_y - (12 if robot_shop or compact_forge else (70 if m.tour.active(m) else 44))))
-	if shop=="up" and h<560:r=Rect2(8,top+18,254,h-top-30)
-	if restyled:
-		var desired:float=430 if shop=="hall" else 460
-		var height:float=minf(desired,h-top-12)
-		r=Rect2(8,maxf(top,roundf((h-height)/2)),254,height)
-	commerce.feedback_rect=Rect2(r.position+Vector2(9,46),Vector2(r.size.x-18,18))
-	if shop=="up": commerce.feedback_rect.position.y=maxf(commerce.feedback_rect.position.y,m.top_y+143.0)   # 마을 원정 띠 아래에 둔다
+	var r: Rect2 = stage.fit(m, h, {"hall": 430.0, "forge": 460.0, "up": 460.0, "museum": 440.0}.get(shop, 380.0))
+	stage.at_tab(m, forge_tab if shop=="forge" else tab, {"sell": 0, "bait": 1, "clean": 1, "pouches": 2, "buyback": 2, "gear_sell": 3, "rods": 0, "upgrade": 1, "robot": 2}.get(forge_tab if shop=="forge" else tab, 0))
+	stage.begin(self, m, h, r)
+	commerce.feedback_rect=Rect2(r.position+Vector2(9,-17),Vector2(r.size.x-18,18)) if stage.roomy() else Rect2(r.position+Vector2(47,14),Vector2(r.size.x-87,20))      # 거래 결과는 판 위로 쪽지처럼 올라온다. 낮은 화면에서는 가게 이름 자리에 잠깐 뜬다
 	active_style = shop_styles[shop].duplicate()
-	if restyled:
-		active_style.panel=m.sb_panel;active_style.card=m.sb_btn;active_style.ink=Color("382619")
-		var teal:=StyleBoxFlat.new();teal.bg_color=Color("08646b");teal.border_color=Color("69492f");teal.set_border_width_all(2);teal.anti_aliasing=false;active_style.header=teal
-	if restyled:preload("res://addons/reservoir/shop_restyle.gd").panel(m,r)
-	else:m._ui_style_box(active_style.panel, r)
+	active_style.panel = stage.style("panel");active_style.card = stage.style("card");active_style.header = stage.style("button");active_style.ink = Color("382619")
+	preload("res://addons/reservoir/shop_restyle.gd").panel(m,r)
 	var header: = Rect2(r.position + Vector2(5, 5), Vector2(r.size.x - 10, 39))
 	preload("res://addons/reservoir/shop_restyle.gd").header(m,header)
 	var plate: = Rect2(header.position, Vector2(39, 39))
@@ -606,6 +600,7 @@ func draw_shop(m, h: float) -> void :
 	m._text(title, Vector2(header.get_center().x, header.position.y + 23), 14, Color("fff0d1"), true, header.size.x - 82)
 	var cr: = Rect2(header.end.x - 28, header.position.y + 7, 22, 23)
 	if shop != "forge" or not enhancement.busy(): m._ui_texture(m.icons.close, cr.position)
+	stage.body(m)
 	rects = {"close": cr.grow(3), "panel": r, "rows": []}
 	if shop=="museum":
 		var back:=Rect2(82,r.position.y+46,106,24)
@@ -615,7 +610,7 @@ func draw_shop(m, h: float) -> void :
 	var y: float = r.position.y + (50 if robot_shop or shop=="forge" else 78)
 	match shop:
 		"up":
-			preload("res://addons/reservoir/fish_shop_ui.gd").draw(self,m,r);return
+			preload("res://addons/reservoir/fish_shop_ui.gd").draw(self,m,r);stage.finish(m);return
 			for i in 4:
 				var key: String = ["sell", "bait", "pouches", "gear_sell"][i]
 				var tr := Rect2(r.position.x + 12 + i * 59, r.position.y + 69, 56, 24)
@@ -634,6 +629,7 @@ func draw_shop(m, h: float) -> void :
 		"harbor": _draw_growth(m, r, y, true)
 		"hall": _draw_hall(m, r, y)
 		"forge": _draw_forge(m, r, y)
+	stage.finish(m)
 
 
 func _short(m, s: String, size: int, width: float) -> String:
@@ -788,6 +784,7 @@ func _shop_press(m, pos: Vector2) -> void :
 		return
 	if shop=="museum" and not bundle_preview.legacy_dex:
 		bundle_preview.press(m,pos);return
+	if stage.press(m,pos): return
 	m.play("ui")
 	if enhancement.busy():
 		for row in rects.get("rows", []):
@@ -911,7 +908,7 @@ func _act(m, a: String) -> void :
 	if not m._save_game():
 		for field in before:m.set(field,before[field])
 		m.equipment.restore(m,old_equipment);m.region_shop.restore(old_region);m.buyback.restore(old_buyback)
-		commerce.report(m,"저장하지 못했어요. 거래가 취소됐어요.");m.show_toast(commerce.notice,Color("ffdc96"));return
+		commerce.report(m,"저장하지 못했어요. 거래가 취소됐어요.");m.show_toast(commerce.notice,Color("ffdc96"));stage.say="";stage.cheer_t=-10.0;return
 	m.buzz(30)
 
 

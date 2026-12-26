@@ -43,14 +43,15 @@ func exhibit(m,r:Rect2,workbench:bool):
   m._ui_rect(r,Color("a9783a"),false,2.0)
   m._ui_rect(r.grow(-2),Color("4a2f1c"),false,1.0)
  else:
-  skin.frame(m,r,Color("07515b"),false,true)
-  var inner:=r.grow(-6)
-  m._ui_rect(inner,Color("0c3f4a"))
-  m._ui_rect(Rect2(inner.position.x,inner.position.y+inner.size.y*.55,inner.size.x,inner.size.y*.45),Color("0a3540"))
+  skin.frame(m,r,Color("07515b"),false,true)      # 붉은 벨벳을 깐 진열장에 위에서 불빛이 내린다
+  var inner:=r.grow(-6);var mid:float=inner.get_center().x
+  m._ui_rect(inner,Color("35141a"))
+  for i in 4:m._ui_rect(Rect2(inner.position.x,inner.end.y-inner.size.y*(.5-i*.12),inner.size.x,inner.size.y*(.5-i*.12)),Color(0,0,0,.13))
+  m._ui_polygon(PackedVector2Array([Vector2(mid-16,inner.position.y),Vector2(mid+16,inner.position.y),Vector2(mid+inner.size.x*.36,inner.end.y),Vector2(mid-inner.size.x*.36,inner.end.y)]),PackedColorArray([Color(1,.84,.55,.26),Color(1,.84,.55,.26),Color(1,.7,.4,.05),Color(1,.7,.4,.05)]))
   var cols:int=int(inner.size.x/18.0);var rows:int=int(inner.size.y/18.0)
   for a in cols:
    for b in rows:
-    m._ui_rect(Rect2(inner.position+Vector2(9+a*18+(9 if b%2==1 else 0),9+b*18),Vector2(2,2)),Color(1,1,1,.07))
+    m._ui_rect(Rect2(inner.position+Vector2(9+a*18+(9 if b%2==1 else 0),9+b*18),Vector2(2,2)),Color(1,.8,.5,.09))
 func draw_rods(v,m,r:Rect2,y:float):
  var skin=preload("res://addons/reservoir/shop_restyle.gd")
  var x:float=r.position.x+14;var w:float=226
@@ -65,6 +66,8 @@ func draw_rods(v,m,r:Rect2,y:float):
  exhibit(m,hero,false)
  var big:float=minf(hero_h-32,104.0)
  rod(v,m,selected,Rect2(hero.get_center().x-big/2,y+6,big,big),Color(.62,.62,.68,.9) if locked else Color.WHITE)
+ var glint:float=fposmod(m.ui_clock,3.4)/.8      # 손잡이에서 끝으로 반짝임이 타고 오른다
+ if glint<1.0 and not locked:v.stage._star(m,Vector2(hero.get_center().x-big*.38,y+6+big*.88).lerp(Vector2(hero.get_center().x+big*.44,y+6+big*.06),glint),Color(1,.97,.8,sin(glint*PI)),3.0 if glint>.8 else 1.0)
  var can_buy:bool=not owned and not locked
  var afford:bool=m.gold>=v.ROD_COST[selected]
  var tag:String="사용 중" if current else "보유" if owned else "잠김" if locked else "구매 가능" if afford else "비늘 부족"

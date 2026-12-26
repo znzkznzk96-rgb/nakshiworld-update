@@ -86,15 +86,16 @@ func _anim_p(m, i: int) -> float:
 	return clampf((m.ui_clock-float(anim.t0))/0.5,0.0,1.0)
 func draw(m,h: float) -> void:
 	m.text_items.clear();m.ui_commands.clear();rects.clear()
-	m._ui_rect(Rect2(-m.ox,0,270+2*m.ox,h),Color("17383f"))
-	var available: float=h-m.top_y-44
-	var panel_height: float=minf(520.0,available-24.0)
-	var r:=Rect2(8,m.top_y+floorf((available-panel_height)/2.0),254,panel_height)
-	m._ui_style_box(m.sb_panel,r)
+	var stage=m.V.stage
+	var r: Rect2=stage.fit(m,h,520.0,m.top_y+3.0)
+	var panel_height: float=r.size.y
+	stage.begin(m.V,m,h,r,"museum")
+	preload("res://addons/reservoir/shop_restyle.gd").panel(m,r)
 	var head:=Rect2(r.position+Vector2(5,5),Vector2(r.size.x-10,39))
 	preload("res://addons/reservoir/shop_restyle.gd").header(m,head)
 	m._text("어류 박물관",Vector2(head.get_center().x,head.position.y+23),14,Color("fff0d1"),true,head.size.x-82)
 	var close:=Rect2(head.end.x-28,head.position.y+7,22,23);m._ui_texture(m.icons.close,close.position);rects.close=close.grow(3)
+	stage.body(m)
 	var compact: bool=panel_height<500.0
 	var y: float=head.end.y+4
 	y=_banner(m,y,compact)+4
@@ -124,6 +125,7 @@ func draw(m,h: float) -> void:
 	_buttons(m,buttons_y,bottom,targets,done)
 	if complete_t>-5.0 and m.ui_clock-complete_t<1.3: _complete_fx(m,r,Rect2(17,y,236,grid_h))
 	if reward_at>0 and m.ui_clock>=reward_at: reward_at=-1.0;reward_open=true
+	stage.finish(m)
 	if pick.open: pick.draw(m,h,self)
 	if bulk_open: bulk_dialog(m,h)
 	if reward_open: reward_dialog(m,h)
