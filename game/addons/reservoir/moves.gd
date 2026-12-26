@@ -173,7 +173,7 @@ func _meet(m, key: String, tier: int) -> void:
 	var known: Dictionary = m.TUT.get("tiers", {});var name: String = "tell" if key == "run" else key
 	if int(known.get(name, 0)) >= tier: return
 	known[name] = tier;m.TUT.tiers = known;m._save_tut()
-	if tier > 1: m.show_toast("%s %d단계!" % [NAMES[key], tier], Color("ffd166") if tier == 2 else Color("ff8a6a"));m.buzz([30, 40, 30, 40, 120])
+	if tier > 1: m.show_toast("%s %d단계!" % [NAMES[key], tier], Color("ffd166") if tier == 2 else Color("ff8a6a"), true);m.buzz([30, 40, 30, 40, 120])
 
 ## 동작이 터진다
 func act(m, key: String) -> void:

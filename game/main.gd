@@ -2630,7 +2630,7 @@ func _draw_notes() -> void :
 		_ui_style_box(sb_chip, box)
 		_text(body, Vector2(135, tip_y + 21 if lines == 1 else tip_y + 19), 12, Color("513b29"), true, 218)
 	if judge_t > 0 and not lesson_open:
-		if S.phase == "fight" and S.has("tensionHud"): _text(judge_txt, Vector2(clampf(S.tensionHud.x + 22, 60, VW - 60), _seat(20.0) + 16.0 - 3.0 * (1.0 - judge_t)), 20, judge_col, true, 242, true)
+		if S.phase == "fight" and S.has("tensionHud"): _text(judge_txt, Vector2(clampf(S.tensionHud.x + 22, _text_w(judge_txt, 20) * 0.5 + 3.0, VW - _text_w(judge_txt, 20) * 0.5 - 3.0), _seat(20.0) + 16.0 - 3.0 * (1.0 - judge_t)), 20, judge_col, true, 242, true)
 		else: _judge_text(judge_txt, Vector2(VW / 2.0, WATER - 40) + Vector2(0, oy - 6.0 * (1.0 - judge_t)), judge_col)
 	if toast_t > 0 and not lesson_open and S.phase != "catch" and not (_overlay_panel_open() and not toast_action):
 		if scene == "village" and V.shop == "" and not toast_action:

@@ -120,3 +120,4 @@ visual_verify
 backrooms_verify
 spot_times_verify
 fight_motion_verify
+fight_text_overlap_verify

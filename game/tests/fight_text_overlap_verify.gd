@@ -24,6 +24,10 @@ func look(tag: String) -> void:
 	if plate.size.x > 0.0: all.append(["안내판", Rect2(plate.position + lift, plate.size)])
 	if m.S.beh == "storm" and int(m.S.stormCombo) >= 2: var n: Vector2 = m.rhythm.num_pos(m) + lift;var wide: float = 18.0 * str(m.S.stormCombo).length();all.append(["연타 횟수", Rect2(n - Vector2(wide * 0.5, 0), Vector2(wide, 36))])
 	for c in m.ui_commands: if c[0] == "style" and c[2].size.x == 242.0: all.append(["알림 칸", c[2]]);all = all.filter(func(b): return b[0] != m._ui_wrap(m.toast_txt, 12, 210, 2))
+	for one in all:
+		if one[1].position.x < -1.0 or one[1].end.x > 271.0:
+			var note := "%s: '%s' 화면 밖" % [tag, one[0]]
+			if note not in failures: failures.append(note)
 	for i in all.size():
 		for j in i:
 			if all[i][0].length() == 1 and all[j][0].length() == 1: continue      # 출현 글자는 한 글자씩 겹쳐 그린다
@@ -56,7 +60,7 @@ func _go() -> void:
 				m.S.dist = [20.0, 55.0, 85.0].pick_random();m.S.mo = 2;m.S.encounter_at = m.clock - 0.65
 				for i in 14: play();m._process(1.0 / 20)      # 물고기가 한 번 헤엄친 뒤 첫 몸짓이 온다
 				m.moves.begin(m, key);m.S.tier = tier;if not MOVES.WARN.has(key): m.moves.act(m, key)
-				m.show_toast("%s %d단계!" % [MOVES.NAMES[key], tier], Color("ffd166"))
+				m.show_toast("%s %d단계!" % [MOVES.NAMES[key], tier], Color("ffd166"), tier == 3)
 				var t := 0.0
 				while t < 3.4 and m.S.get("phase", "") == "fight":
 					m.lesson_open = false;play();m._process(1.0 / 20);t += 1.0 / 20;await look("%s %d단계 물고기%d" % [MOVES.NAMES[key], tier, fish[0]])
