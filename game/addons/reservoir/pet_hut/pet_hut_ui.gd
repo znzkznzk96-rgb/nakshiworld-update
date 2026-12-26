@@ -566,6 +566,7 @@ func _start_slot(k: String) -> void:
 func _slot_done(_info: Dictionary) -> void:
 	_slot.queue_free()
 	_slot = null; _machine = null
+	if equipped.is_empty(): equip(last_pet)      # 일하는 펫이 하나도 없으면 방금 온 펫이 바로 조개를 맡는다. 직접 넣어야 하는 줄 몰라 펫을 놀리지 않게
 	if not _res.is_empty(): _show_result()
 	queue_redraw()
 

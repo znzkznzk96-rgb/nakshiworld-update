@@ -502,7 +502,7 @@ func _pet_steps(m, v) -> void:
 			else: _say("진주가 모자라면 낚시와 펫으로 모아 와!", R.get("pull", Rect2()))
 		_:
 			soft = true
-			if m.pearl < lv0: line = "펫을 뽑았어! 상점을 닫고 나가면\n가이드 책을 알려 줄게."
+			if m.pearl < lv0: line = "펫이 바로 진주를 캐러 갔어!\n모인 진주는 내 펫 칸에서 받아 가."
 
 func _walk_building(m) -> void:
 	var v = m.V;var row: Array = BLD_WALKS.get(walk, [])

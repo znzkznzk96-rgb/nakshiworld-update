@@ -3036,6 +3036,7 @@ func _load_game() -> void :
 		if not progress_loaded:
 			tip_txt = "기존 저장을 읽을 수 없어 자동 저장을 중지했어요."
 			tip_t = 15
+		else: mailbox.skip_old_gifts()
 		return
 	d=FACILITIES.migrate(d)
 	testing_grants=[]

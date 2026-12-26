@@ -41,6 +41,18 @@ func run() -> void:
 	check(V.hut.equipped.is_empty() and V.hut.counts.is_empty() and V.hut.get_leader()=="","새 게임은 빈 상태")
 	for t in ["pets","box","gacha","plans"]:
 		V.hut.tab=t;V.hut.queue_redraw();await process_frame
+	# 일하는 펫이 없으면 방금 뽑은 펫이 나온 뒤 바로 일하고, 이미 있으면 그대로 둔다
+	var hired:="";Engine.time_scale=12.0
+	for i in 2:
+		V.hut.pearl_total=10;check(V.hut.pull(),"뽑기 %d"%(i+1))
+		if i==0:check(V.hut._machine.fans.is_empty(),"나오기 전부터 옆에서 구경하지 않음")
+		for f in 4000:
+			if V.hut._slot==null:break
+			if V.hut._machine._rv_wait:V.hut.press(Vector2(135,300))
+			await process_frame
+		if i==0:hired=V.hut.last_pet
+		check(V.hut._slot==null and V.hut.equipped==[hired] and V.hut.get_leader()==hired and m.pet_hut.get("e",[])==[hired],"뽑기 %d 뒤 일하는 펫 %s"%[i+1,V.hut.equipped])
+	Engine.time_scale=1.0
 	V.hut.closed.emit();await process_frame
 	# 오프라인 진주: 12시간 상한, 시계를 과거로 돌리면 쌓이지 않음
 	var now: float=Time.get_unix_time_from_system()

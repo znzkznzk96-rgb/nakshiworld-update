@@ -81,6 +81,8 @@ func visible_letters() -> Array:
 	return ([TOUR_LETTER] if tour_mail and "tour" not in deleted_ids else []) + letters.filter( func(l): return l.id not in deleted_ids)
 func is_reward(letter: Dictionary) -> bool:
 	return not Gifts.info(str(letter.id)).is_empty()
+## 새로 시작하는 사람에게는 예전에 시험하려고 넣은 선물 편지를 보이지 않는다(튜토리얼 선물만 남긴다)
+func skip_old_gifts() -> void: deleted_ids = Gifts.DATA.keys().filter( func(id): return id != "tour")
 func tab_letters(which: int) -> Array:
 	return visible_letters().filter( func(l): return is_reward(l) == (which == 0))
 func tab_unread(which: int) -> int:

@@ -14,6 +14,7 @@ func run() -> void:
 		m.mailbox.opened=false;m.guide.opened=false;m.press(m.mailbox.button.get_center());check(m.mailbox.opened,"mail opens at new position")
 		m.mailbox.opened=false;m.press(m.guide.button.get_center());check(m.guide.opened,"guide opens at new position");m.guide.opened=false
 	var Reader=load("res://addons/reservoir/topic_reader.gd")
+	m.mailbox.deleted_ids=[]      # 하던 사람처럼 옛 선물 편지까지 모두 펴 본다
 	for letter in m.mailbox.letters:
 		m.mailbox.detail=letter.id;m.mailbox.full_text=false;m.mailbox.detail_page=0;m.mailbox.draw(m,480)
 		check(m.mailbox.rects.has("toggle") and m.mailbox.rects.has("back"),"all letters have detail and return controls")

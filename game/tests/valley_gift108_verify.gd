@@ -21,6 +21,7 @@ func run():
 	check(m.gold==123 and m.bag==bag and m.testing_grants==ids,"real failure rolls entire gift back")
 	check(FileAccess.get_file_as_string("user://save.json")==disk,"real failure preserves primary bytes")
 	check(DirAccess.remove_absolute("user://save.json.tmp")==OK,"remove blocker")
+	m.mailbox.deleted_ids=[]      # 하던 사람에게는 그대로 보이는 편지
 	m.mailbox.detail="1.08";m.mailbox.draw(m,540)
 	check(m.mailbox.rects.has("gift"),"new mail exposes gift")
 	m.mailbox.press(m,m.mailbox.rects.gift.get_center())
