@@ -11,8 +11,10 @@ func corners(m,r:Rect2):
  for p in [r.position,r.position+Vector2(r.size.x-6,0),r.position+Vector2(0,r.size.y-6),r.end-Vector2(6,6)]:
   m._ui_rect(Rect2(p,Vector2(6,1)),Color("64836a"))
   m._ui_rect(Rect2(p+Vector2(0 if p.x==r.position.x else 5,0),Vector2(1,6)),Color("64836a"))
+static var rods:={}      # 들고 있지 않으면 그릴 때마다 파일을 다시 읽어 느려진다
 func rod(v,m,i:int,box:Rect2,tint:Color=Color.WHITE):
- var t:Texture2D=load("res://art/shop_repair/rod_%d.png"%i)
+ if not rods.has(i):rods[i]=load("res://art/shop_repair/rod_%d.png"%i)
+ var t:Texture2D=rods[i]
  var sz:=t.get_size()*minf(box.size.x/t.get_width(),box.size.y/t.get_height())
  m._ui_texture_rect(t,Rect2((box.get_center()-sz/2).round(),sz.round()),false,tint)
 func button(m,r:Rect2,s:String):

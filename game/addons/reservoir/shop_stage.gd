@@ -303,22 +303,33 @@ func _gleam(m) -> void:
 # ── 움직임: 방금 그린 명령들의 자리와 짙기를 잠깐 바꾼다
 func _arrive(m, age: float) -> void:
 	var whole := _step(age, panel.position.y)      # 판은 한 덩어리로 올라오고, 내용은 위에서부터 차례로 따라온다
+	var cards := _cards(m)
 	for i in range(first_command, m.ui_commands.size()):
-		var c: Array = m.ui_commands[i];if i < body_command: _move(c, whole);continue
-		var y := _where(c);if y > -9000.0: _move(c, _step(age, y))
+		var c: Array = m.ui_commands[i];if i < body_command or shop == "aqua": _move(c, whole);continue      # 수조는 조각이 벌어져 보이지 않게 통째로
+		var y := _where(c);if y > -9000.0: _move(c, _step(age, _card_y(cards, y, c)))
 	for i in range(first_text, m.text_items.size()):
-		var it: Array = m.text_items[i];var q := whole if i < body_text else _step(age, it[1].y);it[1] += Vector2(0, q[0]);it[6] = Color(it[6], it[6].a * q[1])
+		var it: Array = m.text_items[i];var q := whole if i < body_text or shop == "aqua" else _step(age, _card_y(cards, it[1].y - 4.0, ["text", it[1]]));it[1] += Vector2(0, q[0]);it[6] = Color(it[6], it[6].a * q[1])
+func _cards(m) -> Array:
+	var out: Array = []
+	for i in range(body_command, m.ui_commands.size()): if m.ui_commands[i][0] == "mark" and m.ui_commands[i][1].size.y < 170.0: out.append(m.ui_commands[i][1])
+	return out
+## 한 칸 안의 틀 조각과 글자와 그림은 같이 움직인다: 그 칸 가운데 높이로 친다
+static func _card_y(cards: Array, y: float, c: Array) -> float:
+	var x: float = c[1].x if c[0] in ["text", "circle", "arc", "line"] else (c[1].get_center().x if c[0] == "rect" else (c[2].get_center().x if c[0] in ["texture", "region", "style"] else 135.0))
+	for r in cards: if r.has_point(Vector2(x, y)): return r.get_center().y
+	return y
 func _step(age: float, y: float) -> Array:
 	var k := clampf((age - clampf((y - panel.position.y) / 460.0, 0.0, 1.0) * 0.26) / 0.30, 0.0, 1.0);return [roundf(26.0 * (1.0 - _pop(k))), clampf(k * 2.2, 0.0, 1.0)]
 ## 칸을 바꾸면 그 아래 내용만 옆에서 미끄러져 들어온다
 func _slide(m, age: float) -> void:
-	var from := panel.position.y + 86.0;var side: float = 1.0 if tab_from >= 0 else -1.0
+	var from := panel.position.y + 86.0;var side: float = 1.0 if tab_from >= 0 else -1.0;var cards := _cards(m)
 	for i in range(body_command, m.ui_commands.size()):
 		var c: Array = m.ui_commands[i];var y := _where(c);if y < from or c[0] == "clip_group": continue
+		y = _card_y(cards, y, c)
 		var k := clampf((age - (y - from) / 420.0 * 0.12) / 0.22, 0.0, 1.0);_move(c, [0.0, clampf(k * 1.8, 0.0, 1.0), roundf(side * 22.0 * (1.0 - _soft(k)))])
 	for i in range(body_text, m.text_items.size()):
 		var it: Array = m.text_items[i];if it[1].y < from: continue
-		var k := clampf((age - (it[1].y - from) / 420.0 * 0.12) / 0.22, 0.0, 1.0);it[1] += Vector2(roundf(side * 22.0 * (1.0 - _soft(k))), 0);it[6] = Color(it[6], it[6].a * clampf(k * 1.8, 0.0, 1.0))
+		var k := clampf((age - (_card_y(cards, it[1].y - 4.0, ["text", it[1]]) - from) / 420.0 * 0.12) / 0.22, 0.0, 1.0);it[1] += Vector2(roundf(side * 22.0 * (1.0 - _soft(k))), 0);it[6] = Color(it[6], it[6].a * clampf(k * 1.8, 0.0, 1.0))
 static func _where(c: Array) -> float:
 	match c[0]:
 		"rect": return c[1].get_center().y
