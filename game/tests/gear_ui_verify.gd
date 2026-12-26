@@ -19,7 +19,7 @@ func run() -> void:
 	check(g.slot_rects.size()==6,"six real equipment slots shown")
 	var ids: Array=g.slot_rects.map(func(s):return s.id)
 	check("float" in ids and "hook" in ids and "line" in ids and "reel" in ids and "rod" in ids and "bag" in ids,"every existing slot present")
-	check(m.inventory.rects.panel.size.x==250 and m.inventory.rects.panel.position.x==10,"same frame as other tabs")
+	check(m.inventory.rects.panel.size.x==254 and m.inventory.rects.panel.position.x==8,"same frame as other tabs")
 	var snapshot: Dictionary=m.equipment.serialize().duplicate(true);var gold: int=m.gold
 	# 찌 교체
 	tap(m,g.slot_rects.filter(func(s):return s.id=="float")[0].rect)

@@ -45,6 +45,5 @@ func run():
  check(g.screen=="home","press does not prematurely select")
  click.pressed=false;g.input_event(m,click);check(g.tab==5 and g.screen=="topics","release selects one menu")
  click.device=-1;click.pressed=true;g.input_event(m,click);check(g.screen=="topics","synthetic mouse ignored")
- g.opened=false;g.sync_layer();check(not is_instance_valid(g.clip_root) or not g.clip_root.visible,"closed article layer hidden")
  print("GUIDE_AC_VERIFY failures=",failures," articles=",count)
  m.audio_feedback.dispose();m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)

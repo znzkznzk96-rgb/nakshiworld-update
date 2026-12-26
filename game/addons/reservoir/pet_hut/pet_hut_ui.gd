@@ -35,6 +35,9 @@ var pulls := 0   # 펫 뽑기 누적 횟수(도전 과제용)
 var pity := 0    # SS 이상이 안 나온 연속 횟수
 var time_scale := 1.0          # 시험용: 시간 가속
 var picker := -1               # 펫 고르는 슬롯 번호, -1이면 닫힘
+const Stage := preload("res://addons/reservoir/pet_hut/pet_stage.gd")
+const SlotRoom := preload("res://addons/reservoir/pet_hut/slot_room.gd")
+signal noise(name: String, db: float, pitch: float)      # 게임의 효과음으로 낸다
 var _mine = preload("res://addons/reservoir/pet_hut/pearl_mine.gd").new()      # 진주밭 풍경과 펫들의 움직임
 var _clock := 0.0
 var _tab_t := -10.0            # 칸을 바꾼 때
@@ -72,6 +75,7 @@ var show_odds := false
 var _grng := RandomNumberGenerator.new()
 var _slot: Control = null
 var _machine: SlotMachine = null
+var loud := 1.0                 # 설정의 효과음 크기
 var _tapped := -10.0              # 연출이나 결과표를 넘긴 때. 넘기려고 두드리던 손이 곧바로 다음 뽑기를 사지 않게 한다
 
 func _ready() -> void:
@@ -385,7 +389,7 @@ func _draw_pets_tab(body: Rect2) -> void:
 		var k: String = equipped[i]
 		var g := grade_of(k)
 		draw_texture_rect_region(_u("crew"), sr, Rect2(g * 76, 0, 76, 100))
-		_stand(k, sr.position + Vector2(38, 57), 1.0, true)
+		_clip = Rect2(sr.position + Vector2(5, 5), Vector2(66, 55));_card_fx(k, _clip);_clip = Rect2();_stand(k, sr.position + Vector2(38, 57), 1.0, true)
 		_shade_txt(GRADE_NAME[g], sr.position + Vector2(8, 17), 12, THEME[g][3], false, 30)
 		if get_leader() == k: draw_texture(_u("crown"), sr.position + Vector2(59, 8))
 		_txt(NAME[k], sr.position + Vector2(38, 80), 12, INK, true, 72)
@@ -528,7 +532,7 @@ func _show_result() -> void:
 		await get_tree().create_timer(0.15).timeout
 		if _res.is_empty(): return
 		_res_shown = maxi(_res_shown, i + 1)
-		_res[i]["at"] = _clock
+		_res[i]["at"] = _clock;var g := grade_of(_res[i].k);noise.emit(["shop_slip", "shop_slip", "shop_slip", "ui_pin", "tw_golden", "record", "record"][g], [-12.0, -12.0, -11.0, -7.0, -8.0, -5.0, -3.0][g], 1.0 + 0.03 * i)
 		queue_redraw()
 
 func _res_press() -> void:
@@ -554,7 +558,7 @@ func _start_slot(k: String) -> void:
 	_machine.scale = Vector2(k0, k0)
 	_machine.position = (Vector2(size.x * 0.5 - SlotMachine.BOX.x * 0.5 * k0, 0) / k0).round() * k0 + Vector2(0, (floorf(size.y) - SlotMachine.BOX.y) * k0)
 	_machine.view = Rect2((Vector2(-dim_margin, 0) - _machine.position) / k0, Vector2(size.x + 2.0 * dim_margin, size.y) / k0)
-	_machine._font = _font
+	_machine._font = _font;_machine.loud = loud
 	_machine.fans = equipped.duplicate()
 	_machine.reveal_pet = k
 	_machine.reveal_note = "" if not _res.is_empty() else ("새 펫을 만났어요!" if last_new else ("중복 · 자동 분해로 조각 +%d" % _auto_frag if _auto_n > 0 else "중복 · %d마리째" % counts.get(k, 0)))
@@ -642,6 +646,10 @@ func _draw_result(body: Rect2) -> void:
 			draw_rect(Rect2(cr.position + Vector2(11, 40), Vector2(32, 11)), Color("c8283c"))
 			_txt("NEW", cr.position + Vector2(27, 49), 10, Color("fff4c0"), true, 40)
 		if age < 0.22: draw_rect(cr, Color(1, 1, 1, 1.0 - age / 0.22))
+		var hg := grade_of(e.k)
+		if hg >= 3 and age < 0.8:      # 높은 등급은 빛알이 터지고 둘레가 물든다
+			var u := age / 0.8;var ink: Color = THEME[hg][3];var many := 10 + hg * 4;Stage.glow(self, pr, cr.get_center(), 40.0 + 10.0 * hg, Color(ink, 0.7 * (1.0 - u)))
+			for n in many: var d := Vector2.from_angle(TAU * n / many + 0.2);draw_rect(Rect2((cr.get_center() + d * (20.0 + (26.0 + 7.0 * hg) * (1.0 - pow(1.0 - u, 3.0)) * (1.0 if n % 2 else 0.7))).round(), Vector2(2, 2)), Color(ink.lerp(Color.WHITE, 0.5 if n % 2 else 0.1), 1.0 - u))
 	var parts: Array = []
 	for g in range(6, -1, -1):
 		if cnt.has(g): parts.append("%s %d" % [GRADE_NAME[g], cnt[g]])
@@ -926,7 +934,8 @@ func _card_face(k: String, cr: Rect2, have: int, marks: bool) -> void:
 	var g := grade_of(k)
 	var known := have >= 1
 	_cr(_u("card"), cr, Rect2((g if known else 7) * 54, 0, 54, 70))
-	_stand(k, cr.position + Vector2(27, 47), 1.0, false, Color.WHITE if known else Color(0.05, 0.04, 0.05, 0.92), true)
+	if known: _card_fx(k, Rect2(cr.position + Vector2(4, 4), Vector2(46, 45)))
+	_stand(k, cr.position + Vector2(27, 47), 1.0, known and g >= 5, Color.WHITE if known else Color(0.05, 0.04, 0.05, 0.92), true)
 	if not known: _ctxt("?", cr.position + Vector2(27, 35), 16, Color("b8a898"), true, 30)
 	if known and g >= 4:      # 높은 등급 카드에는 가끔 빛이 스친다
 		var x := fposmod(_clock * 60.0 + cr.position.x * 0.9 + cr.position.y * 0.5, 260.0) - 20.0
@@ -963,35 +972,28 @@ func _draw_bulk_panel(dr: Rect2) -> void:
 func _hash(i: int, salt: int) -> float:
 	return fposmod(sin(float(i) * 12.9898 + float(salt) * 78.233) * 43758.5453, 1.0)
 
-func _px(p: Vector2, s: float, col: Color) -> void:
-	draw_rect(Rect2(p.round() - Vector2(s, s) * 0.5, Vector2(s, s)), col)
-
-func _star(p: Vector2, s: float, col: Color) -> void:
-	var c := p.round()
-	draw_rect(Rect2(c.x - s, c.y, s * 2.0 + 1.0, 1), col)
-	draw_rect(Rect2(c.x, c.y - s, 1, s * 2.0 + 1.0), col)
-
-func _draw_hero_bg(hr: Rect2, g: int, have: int) -> void:
-	draw_texture(_u("hero_%d" % (g if have >= 1 else 7)), hr.position)
-	if have < 1: return
-	# 등급 색 조개가 뒤에서 벌어져 있다
-	var shell: Texture2D = _mine.art("clam_%d" % g)
-	draw_texture_rect_region(shell, Rect2(hr.get_center().x - 66, hr.end.y - 134, 132, 126), Rect2(4 * 44, 0, 44, 42), Color(1, 1, 1, 0.55))
-
-func _draw_hero_particles(hr: Rect2, g: int) -> void:
-	var th_: Array = THEME[g]
-	var cnt: int = [0, 4, 6, 9, 13, 17, 26][g]
-	for i in cnt:
-		var spd := 0.10 + 0.10 * _hash(i, 3) + 0.03 * g
-		var ph := fposmod(_clock * spd + _hash(i, 1), 1.0)
-		var x := hr.position.x + 8.0 + _hash(i, 2) * (hr.size.x - 16.0) + sin(_clock * 1.3 + i) * 3.0
-		var y := hr.end.y - 8.0 - ph * (hr.size.y - 16.0)
-		var a := sin(PI * ph)
-		var col: Color = th_[3]
-		col.a = clampf(a * 0.9, 0.0, 1.0)
-		if g >= 4 and i % 3 == 0: _star(Vector2(x, y), 2.0 if g < 6 else 3.0, col)
-		elif g >= 3 and i % 4 == 1: _star(Vector2(x, y), 1.0, col)
-		else: _px(Vector2(x, y), 2.0 if i % 2 == 0 else 1.0, col)
+## 큰 무대의 뒤: 등급마다 다른 풍경과 받침(뽑기에서 만난 그 풍경이다)
+func _draw_hero_bg(hr: Rect2, k: String, have: int) -> void:
+	if have < 1: draw_texture(_u("hero_7"), hr.position);return
+	var g := grade_of(k);var area := hr.grow(-3.0);var foot := Vector2(hr.get_center().x, hr.end.y - 20.0);var edge: Color = THEME[g][3]
+	draw_rect(hr, Color("1d0e07"));draw_rect(hr.grow(-1), Color("c9963a"));draw_rect(hr.grow(-2), Color("3a2212"))
+	Stage.back(self, area, k, _clock, 1.0, foot.y, 1.0, 0.12);Stage.air(self, area, k, _clock, 1.0, foot.y, true)
+	Stage.glow(self, area, foot - Vector2(0, 46), 66.0 + 3.0 * sin(_clock * 1.8), Color(edge.lerp(Color.WHITE, 0.25), 0.42))
+	var stone: Color = THEME[g][0].lerp(Color("6a5a50"), 0.35)      # 받침: 돌 두 단과 등급 빛깔의 윗면
+	for q in [[62.0, 7.0, Color(0, 0, 0, 0.45), 4.0], [57.0, 5.0, stone.darkened(0.62), 4.0], [55.0, 3.0, stone.darkened(0.30), 4.0], [55.0, 1.0, stone, 4.0], [52.0, 0.0, stone.lightened(0.35), 4.0], [48.0, 0.0, THEME[g][2].darkened(0.28), 3.0], [38.0, 0.0, THEME[g][2].lerp(Color("fff6dc"), 0.18), 2.0]]: SlotRoom.oval(self, foot + Vector2(0, q[1]), q[0], q[2], q[3])
+	if g >= 4: for i in 2: var u := fposmod(_clock * 0.5 + i * 0.5, 1.0);Stage.ring(self, area, foot, 40.0 + 58.0 * u, 1.0, Color(edge.lerp(Color.WHITE, 0.4), 0.9 * (1.0 - u)), 0.24)      # 받침에서 번져 나가는 빛
+## 펫을 두르는 등급의 기운. 자르는 칸(_clip) 안에만 그린다
+func _card_fx(k: String, r: Rect2) -> void:
+	var g := grade_of(k);var t := _clock + r.position.x * 0.013 + r.position.y * 0.007;var ink: Color = THEME[g][3]
+	if g < 2: return
+	for i in [0, 0, 3, 4, 6, 8, 9][g]:
+		var u := fposmod(t * (0.22 + 0.07 * (i % 3)) + _hash(i, g), 1.0);var p := (r.position + Vector2(4.0 + _hash(i, g + 3) * (r.size.x - 10.0) + sin(t * 1.7 + i) * 2.0, r.size.y - 4.0 - u * (r.size.y - 8.0))).round();var a := sin(u * PI)
+		match g:
+			2: _crect(Rect2(p, Vector2(2, 2)), Color(0.85, 1, 1, 0.75 * a))
+			5: _crect(Rect2(p, Vector2(1 + i % 2, 1 + i % 2)), Color([Color("ffb04a"), Color("ff6a2a"), Color("ffe08a")][i % 3], a))
+			_:
+				if i % 2 == 0: _crect(Rect2(p, Vector2.ONE), Color(ink.lerp(Color.WHITE, 0.4), a))
+				else: var n := roundf(2.4 * a);_crect(Rect2(p.x - n, p.y, n * 2.0 + 1.0, 1), Color(ink.lerp(Color.WHITE, 0.55), a));_crect(Rect2(p.x, p.y - n, 1, n * 2.0 + 1.0), Color(ink.lerp(Color.WHITE, 0.55), a))
 
 func _arrow_btn(r: Rect2, left: bool, key: String) -> void:
 	_btn(key, r, "", "gold")
@@ -1007,7 +1009,7 @@ func _draw_detail(body: Rect2) -> void:
 	_box_head(b, 57.0)
 	# 큰 무대에 선 펫
 	var hr := Rect2(b.x, b.y + 28, 238, 140)
-	_draw_hero_bg(hr, g, have)
+	_draw_hero_bg(hr, k, have)
 	var tex: Texture2D = _strip(k, "move")
 	var used: Rect2i = _plan_used(k, tex, tex.get_height())
 	var sc := clampf(floorf(minf(120.0 / used.size.x, 104.0 / used.size.y)), 2.0, 3.0)
@@ -1015,11 +1017,12 @@ func _draw_detail(body: Rect2) -> void:
 	_stand(k, Vector2(hr.get_center().x, hr.end.y - 20), sc, have >= 1, Color.WHITE if have >= 1 else Color(0.04, 0.03, 0.04, 0.93), true)
 	_clip = Rect2()
 	if have < 1: _shade_txt("?", hr.get_center() + Vector2(0, 10), 16, Color("c8bcb0"), true, 24)
-	else: _draw_hero_particles(hr, g)
+	else: Stage.air(self, hr.grow(-3), k, _clock, 1.0, hr.end.y - 20.0, false)
 	var gl: String = GRADE_NAME[g]
 	_nine("night", Rect2(hr.position + Vector2(8, 8), Vector2(18 + 8 * gl.length(), 22)), 7.0)
 	_txt(gl, hr.position + Vector2(17 + 4 * gl.length(), 23), 14, THEME[g][3], true, 40)
 	if equipped.has(k):
+		_nine("night", Rect2(hr.end.x - 76, hr.position.y + 7, 69, 30 if get_leader() == k else 17), 7.0)
 		draw_texture(_u("check"), Vector2(hr.end.x - 19, hr.position.y + 10))
 		_shade_txt("일하는 중", Vector2(hr.end.x - 68, hr.position.y + 19), 10, Color("b8fff0"), false, 60)
 		if get_leader() == k:

@@ -5,6 +5,7 @@ extends Node2D
 
 var fight_telegraph = preload("res://addons/reservoir/fight_telegraph.gd").new()
 const BOOK = preload("res://addons/reservoir/move_book.gd")
+const SETTINGS = preload("res://addons/reservoir/settings65.gd")
 const BOOK_KEYS: = BOOK.KEYS
 var book = BOOK.new()   # 몸짓 도감
 var twist = preload("res://addons/reservoir/fight_twist.gd").new()   # 겨루는 도중 드물게 벌어지는 뜻밖의 일
@@ -128,6 +129,7 @@ var spend_fx = preload("res://addons/reservoir/spend_fx.gd").new()
 var tour = preload("res://addons/reservoir/tutorial_tour.gd").new()
 var lab = preload("res://addons/reservoir/test_lab.gd").new()
 var bait_picker = preload("res://addons/reservoir/bait_picker.gd").new()
+var desk = preload("res://addons/reservoir/desk_stage.gd").new()   # 우편·가이드·퀘스트·가방·도감·설정의 무대
 var mailbox = preload("res://addons/reservoir/mailbox.gd").new()
 var quest_panel = preload("res://addons/reservoir/quest_panel.gd").new()
 var drag_player: AudioStreamPlayer
@@ -187,7 +189,6 @@ var bag_page: = 0
 var bag_disp: = 0.0
 var parts_owned: = []
 var settings_open: = false
-var font_license_page: = 0
 var set_view: = "main"
 var ui_clock: = 0.0
 var SET: = {"sfx": 1.0, "music": 0.65, "vib": true, "vib_level": 3}
@@ -431,7 +432,7 @@ func _ready() -> void :
 	await environment.setup(self)
 	if cooperative_boot:await get_tree().process_frame
 	bag_disp = bag_weight()
-	for n in ["gear_s", "knob", "toggle_on", "toggle_off", "close"]:
+	for n in ["gear_s", "knob", "close"]:
 		icons[n] = load("res://art/icons/%s.png" % n)
 	preload("res://addons/reservoir/ui_theme.gd").apply(self)
 	msg = "화면을 터치하면 던지기"
@@ -851,75 +852,8 @@ func _save_set() -> void :
 
 func _draw_settings() -> void :
 	text_items.clear()
-	if set_view == "main":
-		preload("res://addons/reservoir/settings65.gd").draw(self);return
-	if set_view == "license":
-		_draw_font_license();return
-	if set_view == "book":
-		if lesson_open: return
-		_draw_book();return
-	var h: = get_viewport_rect().size.y
-	_ui_rect(Rect2( - ox, 0, VW + 2 * ox, h), Color(0.04, 0.06, 0.1, 0.84))
-	var r: = Rect2(25, roundf(h * 0.42) - 112, 220, 224)
-	_ui_style_box(sb_panel, r)
-	preload("res://addons/reservoir/ui_theme.gd").title(self, r, "설정")
-	var cr: = Rect2(r.end.x - 36, r.position.y + 11, 22, 23)
-	_ui_texture(icons["close"], cr.position)
-
-	var y1: = r.position.y + 70
-	_text("효과음", Vector2(42, y1 + 5), 11, Color("382619"))
-	var tr: = Rect2(100, y1 - 7, 125, 14)
-	_ui_style_box(sb_meter, tr)
-	var fw: = int((tr.size.x - 24) * SET.sfx)
-	if fw >= 4:
-		_ui_rect(Rect2(tr.position.x + 12, y1 - 4, fw, 8), Color("8ead72"))
-	_ui_texture(icons["knob"], Vector2(int(tr.position.x + 12 + (tr.size.x - 24) * SET.sfx) - 6, y1 - 9))
-
-	var y2: = y1 + 40
-	_text("진동", Vector2(42, y2 + 5), 11, Color("382619"))
-	var tg: Texture2D = icons["toggle_on" if SET.vib else "toggle_off"]
-	var gr: = Rect2(100, y2 - 8, tg.get_width(), tg.get_height())
-	_ui_texture(tg, gr.position)
-	_text("켜짐" if SET.vib else "꺼짐", Vector2(142, y2 + 5), 10, Color("3d2414"))
-
-	var br: = Rect2(45, y2 + 26, 180, 30)
-	_ui_style_box(sb_btn, br)
-	_text("몸짓 도감", Vector2(VW / 2.0, br.position.y + 19), 11, Color("382619"), true)
-	var lr: = Rect2(60, r.end.y - 53, 150, 20)
-	_text("글꼴 · 오픈소스 라이선스", Vector2(VW / 2.0, lr.position.y + 14), 9, Color("5a3e28"), true)
-
-	_text("버전 v" + _ver_name(), Vector2(VW / 2.0, r.end.y - 22), 9, Color("5a3e28"), true)
-	set_rects = {"close": cr.grow(6), "slider": Rect2(tr.position.x, y1 - 14, tr.size.x, 28), "vib": Rect2(gr.position.x - 6, y2 - 14, 80, 28), "tut": br, "license": lr, "panel": r}
-
-func _draw_font_license() -> void :
-	var h: = get_viewport_rect().size.y
-	_ui_rect(Rect2( - ox, 0, VW + 2 * ox, h), Color(0.04, 0.06, 0.1, 0.7))
-	var r: = Rect2(15, roundf(h / 2) - 170, 240, 340)
-	_ui_style_box(sb_panel, r)
-	_text("글꼴 · 오디오 라이선스", Vector2(VW / 2.0, r.position.y + 32), 11, Color("382619"), true, 190)
-	var cr: = Rect2(r.end.x - 34, r.position.y + 12, 22, 23)
-	_ui_texture(icons.close, cr.position)
-	var lines: Array[String] = []
-	for paragraph in (FileAccess.get_file_as_string("res://font/NEODGM_LICENSE.txt")+"\n\n"+FileAccess.get_file_as_string("res://sfx/refresh65/CREDITS.txt")+"\n"+FileAccess.get_file_as_string("res://sfx/village/CREDITS.txt")).split("\n"):
-		var line: = ""
-		for word in paragraph.split(" ", false):
-			var trial: = word if line == "" else line + " " + word
-			if _text_w(trial, 9) > 208 and line != "": lines.append(line);line = word
-			else: line = trial
-		lines.append(line)
-	var pages: = maxi(1, ceili(lines.size() / 18.0))
-	font_license_page = clampi(font_license_page, 0, pages - 1)
-	for i in 18:
-		var idx: = font_license_page * 18 + i
-		if idx < lines.size(): _text(lines[idx], Vector2(31, r.position.y + 58 + i * 12), 9, Color("382619"), false, 208)
-	var prev: = Rect2(30, r.end.y - 40, 70, 27)
-	var next: = Rect2(170, r.end.y - 40, 70, 27)
-	_ui_style_box(sb_btn, prev);_ui_style_box(sb_btn, next)
-	_text("이전", prev.get_center() + Vector2(0, 4), 10, Color("382619"), true)
-	_text("다음", next.get_center() + Vector2(0, 4), 10, Color("382619"), true)
-	_text("%d / %d" % [font_license_page + 1, pages], Vector2(VW / 2.0, r.end.y - 23), 9, Color("382619"), true)
-	set_rects = {"close": cr.grow(4), "panel": r, "prev": prev, "next": next, "pages": pages}
-
+	if set_view == "book" and not reset_confirm: book.draw_list(self)
+	else: SETTINGS.draw(self)
 
 func _ver_name() -> String:
 	if get_tree().root.has_meta("ver"): return str(get_tree().root.get_meta("ver"))
@@ -930,37 +864,17 @@ func _ver_name() -> String:
 
 func _slider_set(x: float) -> void :
 	var tr: Rect2 = set_rects.slider if slider_kind == "sfx" else set_rects.music_slider
+	var was := float(SET[slider_kind])
 	SET[slider_kind] = clampf((x - tr.position.x - 8) / (tr.size.x - 16), 0.0, 1.0)
-
-
-func _draw_book() -> void : book.draw_list(self)
+	SETTINGS.slid(self, was)
 
 func _settings_press(pos: Vector2) -> void :
-	if set_view == "main":
-		preload("res://addons/reservoir/settings65.gd").press(self,pos);return
-	if set_view == "license":
-		if set_rects.close.has_point(pos) or not set_rects.panel.has_point(pos): set_view = "main";return
-		if set_rects.prev.has_point(pos): font_license_page = maxi(0, font_license_page - 1)
-		if set_rects.next.has_point(pos): font_license_page = mini(set_rects.pages - 1, font_license_page + 1)
-		return
-	if set_rects.get("license", Rect2()).has_point(pos): set_view = "license";font_license_page = 0;return
 	if set_rects.is_empty(): return
+	if set_view != "book" or reset_confirm: SETTINGS.press(self, pos);return
 	if lesson_open and lesson_after == "book":
 		if not book.press(self, pos): close_card(true)
 		return
-	if set_view == "book":
-		if set_rects.close.has_point(pos) or not set_rects.panel.has_point(pos): set_view = "main";return
-		for k in set_rects.book:
-			if set_rects.book[k].has_point(pos): open_card(k, "book");return
-		return
-	if set_rects.close.has_point(pos) or not set_rects.panel.has_point(pos):
-		settings_open = false;set_view = "main";_save_set();return
-	if set_rects.slider.has_point(pos): slider_drag = true;_slider_set(pos.x);return
-	if set_rects.vib.has_point(pos):
-		SET.vib = not SET.vib;_save_set()
-		if SET.vib: buzz(60)
-		return
-	if set_rects.tut.has_point(pos): set_view = "book"
+	book.press_list(self, pos)
 
 func _load_tut() -> void :
 	if FileAccess.file_exists("user://tut.json"):
@@ -1260,7 +1174,7 @@ func _unhandled_input(e: InputEvent) -> void :
 		return
 	if guide.input_event(self,e): return
 	if mailbox.opened:
-		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed: mailbox.press(self, e.position - Vector2(ox, 0))
+		mailbox.input_event(self, e)
 		return
 	if quest_panel.opened:
 		quest_panel.input_event(self, e)
@@ -1268,6 +1182,7 @@ func _unhandled_input(e: InputEvent) -> void :
 	if scene == "village" and V.aquarium.input_event(V,self,e): return
 	if scene == "village" and V.market_list.input_event(V,self,e): return
 	if scene == "village" and V.shop == "museum" and V.bundle_preview.pick.input_event(V.bundle_preview,self,e): return
+	if settings_open and set_view == "license": SETTINGS.input_event(self, e);return
 	if inventory.input_event(self,e): return
 	if not V.commerce.pending.is_empty() or inventory.selected >= 0:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed: press(e.position - Vector2(ox, 0))
@@ -1301,7 +1216,7 @@ func press(pos: = Vector2.ZERO) -> void :
 	if scene == "village" and guide.button.has_point(pos) and V.shop == "" and not market_open and not settings_open:
 		guide.open_home();menu_open = false;holding = false;play("ui");return
 	if scene == "village" and quest_panel.button.has_point(pos) and V.shop == "" and not market_open and not settings_open:
-		quest_panel.opened = true;quest_panel.tab = 0;quest_panel.page = 0;quest_panel.scroll = 0.0;menu_open = false;holding = false;play("ui");return
+		quest_panel.open(self);menu_open = false;holding = false;play("ui");return
 	if scene == "village" and mailbox.button.has_point(pos) and V.shop == "" and not market_open and not settings_open:
 		mailbox.opened = true;menu_open = false;holding = false;play("ui");return
 	if not V.commerce.pending.is_empty(): V.commerce.press(V, self, pos);return
@@ -1457,7 +1372,6 @@ func _process(dt: float) -> void :
 
 func _draw() -> void :
 	if cooperative_boot and not boot_ready:return
-	guide.sync_layer()
 	var t: = clock * 1000.0
 	var h: = get_viewport_rect().size.y
 	text_items = []
@@ -1515,25 +1429,26 @@ func _draw_overlays(t: float, h: float) -> void :
 	V.commerce.feedback_rect=Rect2();V.commerce.feedback_dark=false
 	bait_picker.draw_popup(self)
 	V.draw_shop(self, h)
-	if market_open: _draw_market()
+	if market_open: _draw_market();desk.finish(self)
 	if settings_open:
-		_draw_settings()
-		if lesson_open and lesson_after == "book": _draw_lesson_card(ui_clock * 1000.0)
+		_draw_settings();desk.finish(self)
+		if lesson_open and lesson_after == "book": text_items.clear();desk.wear(self);_draw_lesson_card(ui_clock * 1000.0);desk.bare(self, "lesson")
 	inventory.detail(self)
 	V.commerce.draw(V, self, h)
-	if mailbox.opened: mailbox.draw(self, h)
-	if quest_panel.opened: quest_panel.draw(self, h)
-	if guide.opened: guide.draw(self, h)
+	if mailbox.opened: mailbox.draw(self, h);desk.finish(self)
+	if quest_panel.opened: quest_panel.draw(self, h);desk.finish(self)
+	if guide.opened: guide.draw(self, h);desk.finish(self)
 	equipment.draw_confirmation(self, h)
 	preload("res://addons/reservoir/market_ui.gd").draw_confirm(self, h)
 	lab.draw(self,h)
 	_fx_draw(t)
 	_draw_trans(h)
-	personal_dex.draw(self,h)
+	personal_dex.draw(self,h);desk.finish(self)
 	expedition.draw_result_notice(self)
 	expedition.draw(self,h)
 	capture_robot.draw_panel(self,h)
 	rooms.ui.draw_panel(self, rooms)
+	desk.sweep(self, h)
 	_draw_overlay_toast(h)
 	tour.draw(self, h)
 	spend_fx.apply(self)

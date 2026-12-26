@@ -9,7 +9,7 @@ var opened := false
 var region := 0
 var category := "fish"
 var row_height := 52.0
-const REGIONS := ["동네 저수지","거꾸로 폭포 계곡","타일 바다","균열 해역","심해","우주 바다"]
+const REGIONS := ["동네 저수지","거꾸로 폭포 계곡","타일 바다","균열 해역","심해 사무실","우주 바다"]
 const SKILLS := {"pierce":"관통 공격","guard":"단단한 방어","poison":"독 공격","heal":"치유","regen":"지속 회복","shield":"보호막","splash":"광역 공격","stun":"기절","slow":"감속","execute":"마무리 공격","drain":"흡수","buff":"아군 강화","bolt":"번개 공격","counter":"반격","curse":"저주","flurry":"연속 공격","mend":"아군 치유","reflect":"피해 반사","thorns":"가시 반격","ward":"아군 보호","weaken":"적 약화"}
 var selected := -1
 var trophy := 0
@@ -31,6 +31,12 @@ var photo=preload("res://addons/reservoir/record_photo.gd").new()
 var record_icons := {}
 var content_h := 0.0
 const CodexUI = preload("res://addons/reservoir/codex_ui.gd")
+var glide = preload("res://addons/reservoir/glide.gd").new()
+var seen = null   # 도감에서 본 물고기 이름표. 저장에 없으면(예전 저장) 지금까지 만난 것을 모두 본 것으로 친다
+var looked := {}  # 이번에 펼쳐 놓고 본 새 물고기. 도감을 덮을 때 seen으로 옮긴다
+var last_t := 0.0
+var press_at := Vector2(-999,-999)
+var press_t := -10.0
 func codex_tex(kind: String) -> Texture2D:
 	if not record_icons.has(kind):
 		var path: String="res://art/ui/codex/%s.png"%kind
@@ -52,7 +58,28 @@ func restore(data: Dictionary) -> void:
 			if not is_finite(length) or not is_finite(weight) or length<=0 or weight<=0 or grade<0 or grade>4: continue
 			clean[kind]={"grade":grade,"len":length,"w":weight,"date":str(f.get("date",""))}
 		if not clean.is_empty(): records[key]=clean
-func serialize() -> Dictionary: return {"version":1,"records":records.duplicate(true)}
+	seen=records.keys() if not data.get("seen") is Array else data.seen.filter(func(k): return k is String)
+	looked={}
+func serialize() -> Dictionary: return {"version":1,"records":records.duplicate(true)}.merged({} if seen==null else {"seen":seen.duplicate()})
+func known(m,sp: int) -> bool: return not best(m,sp,"grade").is_empty() or not best(m,sp,"length").is_empty()
+## 도감에서 아직 보지 않은 새 물고기
+func fresh(m,sp: int) -> bool: return seen!=null and records.has(CATALOG.key(sp)) and CATALOG.key(sp) not in seen and known(m,sp)
+func fresh_in(m,area: int) -> int:
+	var n:=0
+	for sp in range(area*20,mini(area*20+20,CATALOG.NAMES.size())): if fresh(m,sp): n+=1
+	return n
+func shut(m) -> void:
+	opened=false;cancel_pointer();glide.stop()
+	var add: Array=looked.keys().filter(func(k): return k not in seen) if seen!=null else []
+	looked={}
+	if not add.is_empty(): seen.append_array(add);m._save_game()
+## 옆 물고기(만난 것만)
+func neighbor(m,side: int) -> int:
+	var ids: Array=area_ids().filter(func(sp): return known(m,sp));var at: int=ids.find(selected)+side
+	return int(ids[at]) if selected in ids and at>=0 and at<ids.size() else -1
+func glide_on(m) -> void:
+	if not pointer: scroll+=glide.step(clampf(m.ui_clock-last_t,0.0,0.1))
+	scroll=clampf(scroll,0,maximum())
 func observe(sp: int, grade: int, length: float, weight: float, date: String) -> void:
 	if sp<0 or sp>=CATALOG.NAMES.size() or grade<0 or grade>4 or not is_finite(length) or not is_finite(weight) or length<=0 or weight<=0: return
 	var key: String=CATALOG.key(sp)
@@ -82,7 +109,8 @@ func best(m, sp: int, kind: String) -> Dictionary:
 	return f
 func open(m) -> void:
 	photo.close()
-	opened=true;region=clampi(m.active_region,0,5);category="fish";selected=-1;trophy=0;scroll=0;role_filter="all";soldier_star=1;cancel_pointer()
+	opened=true;region=clampi(m.active_region,0,5);category="fish";selected=-1;trophy=0;scroll=0;role_filter="all";soldier_star=1;cancel_pointer();glide.stop();looked={}
+	if seen==null: seen=records.keys()
 	m.menu_open=false;m.holding=false
 func value(m, f: Dictionary, kind: String) -> String:
 	if f.is_empty(): return "기록 없음"
@@ -93,12 +121,6 @@ func details(m, f: Dictionary) -> String:
 	if f.is_empty(): return "새로 잡으면 기록이 남아요"
 	if f.get("legacy",false): return "이전 기록 · 개체 상세 없음"
 	return "%s · %.1fcm · %s"%[m.GRADE_N[int(f.grade)],float(f.len),m._wtxt(float(f.w))]
-func button(m, r: Rect2, label: String, active: bool=false) -> void:
-	m._ui_style_box(m.sb_btn,r)
-	if active:
-		m._ui_rect(r.grow(-4),Color("08646b"))
-		m._ui_rect(Rect2(r.position+Vector2(5,4),Vector2(r.size.x-10,1)),Color("48b6b2"))
-	m._text(label,r.get_center()+Vector2(0,4),10,Color("fff0d1") if active else INK,true,r.size.x-10)
 func maximum() -> float: return maxf(0,content_h-list_view.size.y)
 func cancel_pointer() -> void:
 	pointer=false;drag=false;touch_id=-1;down_id=-1
@@ -123,62 +145,27 @@ func draw(m,h: float) -> void:
 	if not opened:return
 	m.text_items=[];m.ui_commands=[]
 	if photo.opened:photo.draw(m,h);return
-	m._ui_rect(Rect2(-m.ox,0,270+2*m.ox,h),Color(.04,.06,.1,.82))
-	var desired: float=500 if selected>=0 else (548 if soldier_mode() else 508)
-	var height: float=minf(desired,h-64)
-	var r:=Rect2(8,floorf((h-height)/2),254,height)
-	m._ui_style_box(m.sb_panel,r)
-	preload("res://addons/reservoir/ui_theme.gd").title(m,r,"도감" if selected<0 else ("병사 상세" if soldier_mode() else "물고기 상세"))
-	var close:=Rect2(r.end.x-36,r.position.y+11,22,23)
-	preload("res://addons/reservoir/close_control.gd").draw(m,close)
-	rects={"close":close.grow(3),"regions":[],"categories":[],"fish":[],"tabs":[],"filters":[],"stars":[],"region_labels":[],"back":Rect2(),"records":[],"record_header":Rect2()}
+	var detail: bool=selected>=0;m.desk.show_view(m,_view(m),m.desk.view_side)
+	var r: Rect2=m.desk.panel_for(m,h,"dex","도감" if not detail else ("병사 자세히" if soldier_mode() else "물고기 자세히"),524.0,0.0,detail);m.desk.at_tab(m,category,int(soldier_mode()))
+	rects={"close":m.desk.close_rect,"panel":r,"regions":[],"categories":[],"fish":[],"tabs":[],"filters":[],"stars":[],"region_labels":[],"back":m.desk.back_rect,"records":[],"record_header":Rect2()}
 	list_view=Rect2()
-	if selected>=0:
-		if soldier_mode():draw_soldier_detail(m,r)
-		else:draw_trophy(m,r)
-		return
-	for tab in 2:
-		var b:=Rect2(r.position+Vector2(13+tab*116,46),Vector2(111,27))
-		draw_category_button(m,b,tab)
-		rects.categories.append(b)
-	draw_collection(m,r)
-func draw_category_button(m,b:Rect2,tab:int) -> void:
-	var active:bool=category==["fish","soldier"][tab]
-	var face:=Rect2(b.position+Vector2(0,1 if active else 0),b.size)
-	# Full existing pixel textures supply the bevel, grain and warm selected face.
-	# The former flat teal overpaint is not used for these two navigation tabs.
-	m._ui_rect(Rect2(b.position+Vector2(4,b.size.y-1),Vector2(b.size.x-8,3 if not active else 2)),Color("68452f",.45))
-	m._ui_style_box(m.sb_primary if active else m.sb_btn,face)
-	m._ui_style_box(m.sb_chip,Rect2(face.position+Vector2(5,3),Vector2(30,21)))
-	if tab==0:m._ui_fish(0,Rect2(face.position+Vector2(9,6),Vector2(22,15)))
-	else:m.expedition.symbol(m,"attack",Rect2(face.position+Vector2(11,5),Vector2(18,18)))
-	m._text(["물고기","병사"][tab],face.position+Vector2(65,18),11,Color("fff4d4") if active else INK,true,58,active)
-	if active:
-		# A compact cream check keeps selection recognizable without relying on hue.
-		selection_check(m,face.position+Vector2(95,10))
-		m._ui_rect(Rect2(face.position+Vector2(9,2),Vector2(face.size.x-18,1)),Color("ffe9a8"))
-func selection_check(m,p:Vector2) -> void:
-	for step in [Vector2(0,2),Vector2(1,3),Vector2(2,4),Vector2(3,3),Vector2(4,2),Vector2(5,1),Vector2(6,0)]:
-		m._ui_rect(Rect2(p+step,Vector2(2,2)),Color("fff4d4"))
-func draw_collection(m,r: Rect2) -> void:
-	if soldier_mode():CodexUI.soldier_list(self,m,r)
-	else:CodexUI.fish_page(self,m,r)
-func draw_star_buttons(m,y: float,compact: bool=false) -> void:
-	for i in 3:
-		var b:=Rect2((94+i*52) if compact else (60+i*60),y,48 if compact else 56,23)
-		button(m,b,"★%d"%(i+1),soldier_star==i+1);rects.stars.append(b)
-func grade_mark(m,r: Rect2,acquired: bool,grade: int) -> void:
-	var fill: Color=m.GRADE_C[grade] if acquired else Color("e6dcc5")
-	m._ui_rect(r,fill.darkened(.4) if acquired else Color("b8a582"))
-	m._ui_rect(r.grow(-1),fill)
-	m._text(["N","R","E","L","M"][grade],r.get_center()+Vector2(0,3),7,Color("fff7df") if acquired and grade in [0,1,2] else INK if acquired else Color("897859"),true,12)
-func chevron(m,p: Vector2) -> void:
-	for i in 4:
-		m._ui_rect(Rect2(p+Vector2(i,i),Vector2(2,2)),INK)
-		m._ui_rect(Rect2(p+Vector2(i,6-i),Vector2(2,2)),INK)
-
-func back_button(m,r: Rect2) -> void:
-	var b:=Rect2(r.position+Vector2(13,46),Vector2(64,23));button(m,b,"");icon(m,"left",Rect2(b.position+Vector2(5,6),Vector2(11,11)));m._text("목록",b.position+Vector2(24,16),11,INK,false,34);rects.back=b
+	if detail:
+		if soldier_mode():CodexUI.soldier_detail(self,m,r)
+		else:CodexUI.fish_detail(self,m,r)
+	elif soldier_mode():CodexUI.soldier_list(self,m,r)
+	else:
+		CodexUI.fish_page(self,m,r)
+		for sp in area_ids(): if fresh(m,sp): looked[CATALOG.key(sp)]=1
+	last_t=m.ui_clock
+## 액자 속 풍경: 물고기는 그 낚시터, 병사는 탐험 방
+func _view(m) -> Texture2D:
+	if not soldier_mode(): return codex_tex("banner%d"%region)
+	var key:="room_view%d"%soldier_star
+	if not record_icons.has(key):
+		var pic: Texture2D=m.expedition.textures.get("room%d"%[2,13,24][soldier_star-1],null);if pic==null: return codex_tex("banner0")
+		var img: Image=pic.get_image();if img.is_compressed(): img.decompress()
+		var w: int=img.get_width();var tall: int=mini(img.get_height(),roundi(w*80.0/224.0));img=img.get_region(Rect2i(0,(img.get_height()-tall)/2,w,tall));img.resize(224,80,Image.INTERPOLATE_NEAREST);record_icons[key]=ImageTexture.create_from_image(img)
+	return record_icons[key]
 func record_icon(m,kind: String,box: Rect2) -> void:
 	if not record_icons.has(kind):
 		var path: String="res://art/ui/codex/%s.png"%kind
@@ -193,94 +180,53 @@ func specimen(m,f: Dictionary,kind: String) -> String:
 		"grade":return "%.1fcm · %s"%[float(f.len),m._wtxt(float(f.w))]
 		"length":return "%s · %s"%[m.GRADE_N[int(f.grade)],m._wtxt(float(f.w))]
 	return "%s · %.1fcm"%[m.GRADE_N[int(f.grade)],float(f.len)]
-func draw_trophy(m,r: Rect2) -> void:
-	back_button(m,r)
-	var y: float=r.position.y+76
-	var star:=0
-	for tier in CATALOG.BY_STAR.size():
-		if selected%20 in CATALOG.BY_STAR[tier]:star=tier+1
-	var known: bool=not best(m,selected,"grade").is_empty() or not best(m,selected,"length").is_empty()
-	var hero:=Rect2(21,y,228,68);m._ui_style_box(m.sb_chip,hero)
-	if known:m._ui_fish(selected,Rect2(29,y+14,76,44))
-	else:m._text("?",Vector2(67,y+46),24,MUTED,true,70)
-	m._text(m.FISH_NAME[selected] if known else "미발견 물고기",Vector2(116,y+23),14,INK,false,124)
-	icon(m,"star",Rect2(115,y+31,12,12));m._text("%d · %s"%[star,REGIONS[region]],Vector2(130,y+43),10,MUTED,false,110)
-	var total:=0
-	for n in m.fish_counts(selected):total+=int(n)
-	m._text("총 포획 %d마리"%total,Vector2(116,y+58),10,INK,false,124)
-	y+=76
-	m._ui_style_box(m.sb_primary,Rect2(21,y,228,25))
-	record_icon(m,"ruler",Rect2(30,y+4,17,17))
-	m._text("나의 최고 기록",Vector2(135,y+17),11,Color("fff0d1"),true,166)
-	m._text("›",Vector2(232,y+17),13,Color("fff0d1"),true,14)
-	rects.record_header=Rect2(21,y,228,25)
-	y+=31
-	var card_h: float=clampf((r.end.y-y-99)/3.0,43,58)
-	for i in 3:
-		var f: Dictionary=best(m,selected,TYPES[i])
-		var card:=Rect2(21,y,228,card_h-4);m._ui_style_box(m.sb_chip,card)
-		rects.records.append([card,TYPES[i]])
-		record_icon(m,["medal","ruler","weight"][i],Rect2(29,y+(card_h-4-25)/2,25,25))
-		m._text(["최고 등급","최대 길이","최대 무게"][i],Vector2(62,y+18),11,INK,false,84)
-		m._text(value(m,f,TYPES[i]),Vector2(204,y+20),14,Color("246da4") if not f.is_empty() else INK,true,76)
-		m._text(specimen(m,f,TYPES[i]),Vector2(62,y+35),9,MUTED,false,177)
-		if card_h>=58 and not str(f.get("date","")).is_empty():m._text(str(f.date),Vector2(62,y+49),9,MUTED,false,177)
-		y+=card_h
-	m._text("기록마다 다른 물고기일 수 있어요",Vector2(135,y+10),9,MUTED,true,230);y+=23
-	var grades: Array=m.fish_grades(selected)
-	m._text("등급 수집 %d / 5"%grades.size(),Vector2(26,y+9),10,INK,false,220);y+=17
-	for i in 5:
-		var b:=Rect2(22+i*46,y,42,29)
-		m._ui_style_box(m.sb_chip,b)
-		var acquired: bool=i in grades
-		m._ui_rect(Rect2(b.position+Vector2(5,4),Vector2(32,2)),m.GRADE_C[i] if acquired else Color("c9bfa9"))
-		m._text(m.GRADE_N[i],b.get_center()+Vector2(0,2),9,INK if acquired else MUTED,true,38)
-		if acquired:icon(m,"check",Rect2(b.end.x-12,b.position.y+1,10,10))
-	m._text("판매·기증 후에도 기록은 남아요",Vector2(135,r.end.y-13),9,MUTED,true,230)
-func section(m,r: Rect2,title: String) -> void:
-	m._ui_style_box(m.sb_chip,r)
-	m._ui_rect(Rect2(r.position+Vector2(5,4),Vector2(r.size.x-10,22)),Color("185760"))
-	m._text(title,Vector2(r.get_center().x,r.position.y+19),11,Color("fff0d1"),true,r.size.x-18)
-func draw_soldier_detail(m,r: Rect2) -> void:CodexUI.soldier_detail(self,m,r)
 func hit_id(p: Vector2) -> int:
 	for row in rects.get("fish",[]):
 		if row[0].has_point(p):return int(row[1])
 	return -1
 func press(m,p: Vector2) -> void:
 	if photo.opened:photo.press(m,p);return
+	if rects.get("close",Rect2()).has_point(p):m.play("ui");shut(m);return
+	if m.desk.press(m,p):cancel_pointer();return
 	if selected>=0 and not soldier_mode():
+		for key in ["prev","next"]:
+			if rects.get(key,Rect2()).has_point(p):
+				var to:=neighbor(m,-1 if key=="prev" else 1);if to>=0: selected=to;m.audio_feedback.sound(m,"ui_page",-9.0);m.desk.tab_t=m.ui_clock;m.desk.tab_from=-1 if key=="prev" else 1
+				return
 		for entry in rects.get("records",[]):
-			if entry[0].has_point(p):photo.open(m,selected,entry[1]);return
+			if entry[0].has_point(p):press_at=p;press_t=m.ui_clock;m.play("ui");photo.open(m,selected,entry[1]);return
 		if rects.get("record_header",Rect2()).has_point(p):
 			for record_kind in TYPES:
 				if photo.open(m,selected,record_kind):return
-	if rects.get("close",Rect2()).has_point(p):opened=false;cancel_pointer();return
 	for i in rects.get("categories",[]).size():
-		if rects.categories[i].has_point(p):category=["fish","soldier"][i];selected=-1;scroll=0;role_filter="all";soldier_star=1;cancel_pointer();return
+		if rects.categories[i].has_point(p):m.play("ui");m.desk.view_side=1.0 if i==1 else -1.0;category=["fish","soldier"][i];selected=-1;scroll=0;glide.stop();role_filter="all";soldier_star=1;cancel_pointer();return
 	for i in rects.get("stars",[]).size():
-		if rects.stars[i].has_point(p):soldier_star=i+1;scroll=0;cancel_pointer();return
+		if rects.stars[i].has_point(p):m.play("ui");m.desk.view_side=1.0 if i+1>soldier_star else -1.0;soldier_star=i+1;cancel_pointer();return
 	for i in rects.get("regions",[]).size():
-		if rects.regions[i].has_point(p):region=i;selected=-1;scroll=0;cancel_pointer();return
+		if rects.regions[i].has_point(p):
+			if i!=region: m.audio_feedback.sound(m,"ui_page",-8.0);m.desk.view_side=1.0 if i>region else -1.0;m.desk.tab_from=1 if i>region else -1;m.desk.tab_t=m.ui_clock
+			region=i;selected=-1;scroll=0;glide.stop();cancel_pointer();return
 	for i in rects.get("filters",[]).size():
-		if rects.filters[i].has_point(p):role_filter=["all","attack","defense","support"][i];scroll=0;cancel_pointer();return
-	if rects.get("back",Rect2()).has_point(p):selected=-1;cancel_pointer();return
+		if rects.filters[i].has_point(p):m.play("ui");role_filter=["all","attack","defense","support"][i];scroll=0;glide.stop();cancel_pointer();return
+	if rects.get("back",Rect2()).has_point(p):m.play("ui");selected=-1;cancel_pointer();return
 	var id:=hit_id(p)
-	if id>=0:selected=id;trophy=0;cancel_pointer();m.play("ui")
+	if id>=0:selected=id;trophy=0;cancel_pointer();m.audio_feedback.sound(m,"ui_page",-9.0);m.desk.tab_t=m.ui_clock;m.desk.tab_from=1
 func begin(p: Vector2) -> void:
-	pointer=true;drag=false;origin=p;last=p;down_id=hit_id(p)
+	pointer=true;drag=glide.v!=0.0;glide.stop();origin=p;last=p;down_id=hit_id(p)
 func move(p: Vector2) -> void:
 	if p.distance_to(origin)>5:drag=true
-	if drag:scroll=clampf(scroll+last.y-p.y,0,maximum())
+	if drag:scroll=clampf(scroll+last.y-p.y,0,maximum());glide.feed(last.y-p.y)
 	last=p
 func finish(m,p: Vector2) -> void:
-	if not drag and down_id==hit_id(p):press(m,p)
+	if drag:glide.release()
+	elif down_id==hit_id(p):press(m,p)
 	cancel_pointer()
 func input_event(m,e: InputEvent) -> bool:
 	if not opened:return false
 	if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:
 		if photo.opened:photo.close()
 		elif selected>=0:selected=-1
-		else:opened=false
+		else:shut(m)
 		cancel_pointer();return true
 	if (e is InputEventMouseButton or e is InputEventMouseMotion) and (e.device==-1 or Time.get_ticks_msec()-touch_time<350):return true
 	if e is InputEventScreenTouch:

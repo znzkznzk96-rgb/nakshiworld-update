@@ -1,4 +1,7 @@
 extends RefCounted
+# 길잡이(2.41): 고양이 서재. 첫 화면은 책 여덟 권, 고르면 책장이 넘어가며 글이 나온다.
+const Art := preload("res://addons/reservoir/shop_restyle.gd")
+const Stage := preload("res://addons/reservoir/desk_stage.gd")
 const TABS := ["낚시", "장비", "어장", "마을", "성장", "어혼·연성", "병사", "탐험"]
 const TOPICS := [["기본 조작", "별과 등급", "길이 측정", "주인 낚시", "몸짓 판정", "전조 표시", "몸짓 단계", "날씨와 이벤트", "뜻밖의 순간"], ["파츠 해금", "장착·판매", "강화"], ["어장 상태", "회복과 확장", "낚시터", "노란 문"], ["배와 방문객", "시설 안내", "우편함", "펫 오두막", "퀘스트", "포획 로봇"], ["비늘조각", "수족관", "쉬는 동안", "진주"], ["어혼 주머니", "어혼 연성", "병사 합성", "각성과 초월"], ["역할과 배치", "강화와 희귀", "조합의 요령"], ["출발과 진행", "전투 표시", "기술과 강공", "장과 보상"]]
 var opened := false
@@ -12,8 +15,6 @@ var screen := "home"
 var scroll := 0.0
 var content_height := 0.0
 var viewport := Rect2()
-var clip_root: Control
-var body_layer: Node2D
 var body_text: Array=[]
 var body_commands: Array=[]
 var textures := {}
@@ -28,6 +29,12 @@ const INK := Color("513b29")
 const PAPER := Color("fff1d5")
 const TEAL := Color("08646b")
 var text_boxes: Array=[]
+const COVERS := [Color("2c5a78"),Color("8a5a2c"),Color("2f6a4c"),Color("a0402c"),Color("b07a20"),Color("5f3f80"),Color("34506e"),Color("5a4a3a")]      # 책 여덟 권의 가죽 빛깔
+var glide = preload("res://addons/reservoir/glide.gd").new()
+var last_t := 0.0
+var flip_t := -10.0      # 책장이 넘어가기 시작한 때
+var flip_side := 1.0
+var turned := false      # 방금 다른 쪽으로 넘어갔다
 
 func draw_button(m) -> void:
 	button = Rect2(96, m.get_viewport_rect().size.y-m.bot_pad-100, 34, 32)
@@ -83,9 +90,7 @@ func twist_lines(m) -> Array:
 	for k in m.twist.NAME: out.append("%s %s (%d번 봄)" % [m.twist.NAME[k],m.twist.TELL[k],int(seen[k])] if seen.has(k) else "??? 아직 못 봤어요")
 	return out+["한 판에 많아야 한 번이고, 어느 낚시터에서든 생겨요.","주인 낚시와 노란 문 안에서는 생기지 않아요."]
 func open_home() -> void:
-	opened=true;screen="home";scroll=0;page=0;pointer=-2
-func sync_layer() -> void:
-	if is_instance_valid(clip_root): clip_root.visible=opened and screen!="home"
+	opened=true;screen="home";scroll=0;page=0;pointer=-2;turned=false;flip_t=-10.0;glide.stop()
 func icon(m,name: String,r: Rect2) -> void:
 	var path: String="res://art/ui/guide_ac/"+name+".png"
 	if not textures.has(name): textures[name]=load(path)
@@ -100,124 +105,143 @@ func paragraph(m,value: String,pos: Vector2,width: float,size: int=10,col: Color
 		m._text(lines[i],pos+Vector2(0,i*(size+5)),size,col,false,width)
 		text_boxes.append([Rect2(pos+Vector2(0,i*(size+5)-size),Vector2(width,size+5)),lines[i]])
 	return float(lines.size()*(size+5))
-func card(m,r: Rect2) -> void:
-	m._ui_style_box(m.sb_btn,r)
+func card(m,r: Rect2) -> void: Art.draw_art(m,"card",r)
+func held(r: Rect2) -> bool: return pointer!=-2 and not dragged and r.has_point(last)
 func row(m,r: Rect2,title: String,kind: String="") -> void:
+	if held(r): r.position.y+=1
 	card(m,r)
-	if kind!="": icon(m,kind,Rect2(r.position+Vector2(7,7),Vector2(r.size.y-14,r.size.y-14)))
-	var inset: float=r.size.y+2 if kind!="" else 12
-	paragraph(m,title,r.position+Vector2(inset,r.size.y/2+4),r.size.x-inset-24,10)
-	m._ui_line(r.position+Vector2(r.size.x-17,r.size.y/2-4),r.position+Vector2(r.size.x-13,r.size.y/2),INK,2)
-	m._ui_line(r.position+Vector2(r.size.x-13,r.size.y/2),r.position+Vector2(r.size.x-17,r.size.y/2+4),INK,2)
-func setup_layer(m) -> void:
-	if not is_instance_valid(m.text_layer): return
-	if not is_instance_valid(clip_root):
-		clip_root=Control.new();clip_root.name="GuideScrollClip";clip_root.clip_contents=true;clip_root.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		m.text_layer.add_child(clip_root)
-		body_layer=Node2D.new();body_layer.set_script(load("res://text_layer.gd"));clip_root.add_child(body_layer)
-	clip_root.position=viewport.position;clip_root.size=viewport.size;clip_root.visible=true
-	body_layer.position=-viewport.position;body_layer.items=body_text;body_layer.commands=body_commands;body_layer.queue_redraw()
+	if kind!="": icon(m,kind,Rect2(r.position+Vector2(7,5),Vector2(r.size.y-10,r.size.y-10)))
+	var inset: float=r.size.y+4 if kind!="" else 13
+	paragraph(m,title,r.position+Vector2(inset,r.size.y/2+4),r.size.x-inset-24,11)
+	m.desk.chevron(m,Vector2(r.end.x-14,r.get_center().y),1.0)
+## 가죽 표지 책 한 권
+func cover(m,b: Rect2,i: int) -> void:
+	if held(b): b.position.y+=1
+	var c: Color=COVERS[i];var t: float=m.ui_clock
+	m._ui_rect(Rect2(b.position+Vector2(2,4),b.size),Color(0.12,0.06,0.02,0.35));m._ui_rect(b,c.darkened(0.65));m.ui_commands.append(["mark",b])
+	m._ui_rect(Rect2(b.position+Vector2(4,b.size.y-4),Vector2(b.size.x-5,3)),Color("e8d6aa"));m._ui_rect(Rect2(b.end.x-4,b.position.y+3,3,b.size.y-5),Color("f6e8c6"));for k in 2: m._ui_rect(Rect2(b.position+Vector2(4,b.size.y-3+k),Vector2(b.size.x-6,1)),Color("b89a68",0.6))      # 책배
+	var q:=Rect2(b.position+Vector2(1,1),Vector2(b.size.x-5,b.size.y-5));m._ui_rect(q,c);m._ui_rect(Rect2(q.position,Vector2(q.size.x,1)),c.lightened(0.35));m._ui_rect(Rect2(q.position,Vector2(10,q.size.y)),c.darkened(0.28));m._ui_rect(Rect2(q.position+Vector2(10,0),Vector2(1,q.size.y)),c.darkened(0.5));m._ui_rect(Rect2(q.position+Vector2(11,0),Vector2(1,q.size.y)),c.lightened(0.18))
+	for y in [6.0,10.0,q.size.y-11.0,q.size.y-7.0]: m._ui_rect(Rect2(q.position+Vector2(1,y),Vector2(8,1)),Color("e8c768"))      # 책등의 금줄
+	var f:=Rect2(q.position+Vector2(15,4),q.size-Vector2(19,8));m._ui_rect(f,Color("e8c768",0.85),false,1.0)
+	for k in 4:      # 금 귀퉁이
+		var at:=Vector2(f.position.x-1 if k%2==0 else f.end.x-5,f.position.y-1 if k<2 else f.end.y-5);m._ui_rect(Rect2(at,Vector2(6,6)),Color("8a5a14"));m._ui_rect(Rect2(at+Vector2.ONE,Vector2(4,4)),Color("fbe08a"))
+	var tall:=b.size.y>=78.0;var bob:=roundf(sin(t*1.8+i*0.8)*1.3)
+	var mid:=f.get_center().x if tall else f.position.x+23.0;var s:=clampf(f.size.y-36.0,30.0,50.0) if tall else minf(38.0,f.size.y-8.0);var top:=f.position.y+3.0 if tall else f.get_center().y-s*0.5
+	m._ui_texture_rect(m.desk.sheet("glow"),Rect2(Vector2(mid-s*0.75,top-s*0.25),Vector2(s*1.5,s*1.5)),false,Color(1,0.93,0.72,0.55));icon(m,HOME_ICONS[i],Rect2(mid-s*0.5,top+bob,s,s))
+	if tall:
+		var pl:=Rect2(f.position.x+4,f.end.y-31,f.size.x-8,28);m._ui_rect(pl,c.darkened(0.5));m._ui_rect(pl.grow(-1),Color("fbeecb"));m._text(TABS[i],Vector2(mid,pl.position.y+12),12,INK,true,pl.size.x);m._text(SUBTITLES[i],Vector2(mid,pl.position.y+22),8,Color("7d654d"),true,pl.size.x)
+	else: m._text(TABS[i],Vector2(f.position.x+45,f.get_center().y),11,Color("fff0d1"),false,48);m._text(SUBTITLES[i],Vector2(f.position.x+45,f.get_center().y+13),8,Color("e8d6aa"),false,50)
+	Stage.glint(m,b,fposmod(t*0.55-i*0.16,3.0)/0.32,Color(1,1,0.9,0.28))
 func draw(m,h: float) -> void:
-	sync_layer();m.text_items.clear();text_boxes.clear()
-	m._ui_rect(Rect2(-m.ox,0,m.VW+2*m.ox,h),Color(.02,.04,.06,.86))
-	var height: float=minf(500,h-88)
-	var r:=Rect2(12,floorf((h-height)/2),246,height)
-	m._ui_style_box(m.sb_panel,r)
-	preload("res://addons/reservoir/ui_theme.gd").title(m,r,"낚시월드 길잡이" if screen=="home" else TABS[tab])
-	var close:=Rect2(r.end.x-36,r.position.y+11,22,23);m._ui_texture(m.icons.close,close.position)
-	rects={"close":close.grow(2),"tabs":[],"topics":[],"links":[]}
-	if screen!="home":
-		var back:=Rect2(r.position+Vector2(14,11),Vector2(22,23));preload("res://addons/reservoir/close_control.gd").back(m,back);rects.back=back.grow(2)
-	viewport=Rect2(r.position+Vector2(10,48),Vector2(r.size.x-20,r.size.y-60))
+	m.text_items.clear();text_boxes.clear();var t: float=m.ui_clock
+	var r: Rect2=m.desk.panel_for(m,h,"guide","낚시월드 길잡이" if screen=="home" else TABS[tab],524.0,0.0,screen!="home")
+	rects={"close":m.desk.close_rect,"tabs":[],"topics":[],"links":[]}
+	if screen!="home": rects.back=m.desk.back_rect
+	if turned:
+		turned=false;flip_t=t;m.audio_feedback.sound(m,"ui_page",-6.0,1.0 if flip_side>0.0 else 0.88)
+		if screen!="home": m.desk.talk(m,screen);m.desk.say_t=t
+	viewport=Rect2(r.position+Vector2(11,48),Vector2(232,r.size.y-58))
 	if screen=="home":
-		if is_instance_valid(clip_root):clip_root.hide()
-		paragraph(m,"무엇이 궁금한가요?",r.position+Vector2(49,63),176,12)
-		icon(m,"lantern",Rect2(r.position+Vector2(15,49),Vector2(26,31)))
-		paragraph(m,"그림을 눌러 설명을 확인하세요",r.position+Vector2(49,79),176,8,Color("877055"))
+		var lamp:=0.55+0.1*sin(t*6.0)+0.05*sin(t*13.0);m._ui_texture_rect(m.desk.sheet("glow"),Rect2(r.position+Vector2(6,43),Vector2(48,48)),false,Color(1.0,0.8,0.4,lamp));icon(m,"lantern",Rect2(r.position+Vector2(17,50),Vector2(26,31)))
+		paragraph(m,"무엇이 궁금한가요?",r.position+Vector2(50,64),176,13);paragraph(m,"책을 고르면 짧게 알려 드려요",r.position+Vector2(50,80),176,9,Color("7d654d"))
 		var rh: float=floorf((r.size.y-140)/4)
 		for i in 8:
-			var b:=Rect2(r.position+Vector2(12+(i%2)*113,91+(i/2)*rh),Vector2(109,rh-6));card(m,b)
-			icon(m,HOME_ICONS[i],Rect2(b.position+Vector2(5,(b.size.y-44)/2),Vector2(44,44)))
-			paragraph(m,TABS[i],b.position+Vector2(51,b.size.y/2-1),54,10)
-			paragraph(m,SUBTITLES[i],b.position+Vector2(51,b.size.y/2+13),54,7,Color("7d654d"))
-			rects.tabs.append(b)
-		var quick:=Rect2(24,r.end.y-43,222,30)
-		row(m,quick,"처음이라면? 기본 조작부터","book");rects.quick=quick
-		return
+			var b:=Rect2(r.position+Vector2(12+(i%2)*117,91+(i/2)*rh),Vector2(113,rh-6));cover(m,b,i);rects.tabs.append(b)
+		var quick:=Rect2(r.position.x+12,r.end.y-47,230,36);if held(quick): quick.position.y+=1
+		Art.draw_art(m,"button",quick);icon(m,"book",Rect2(quick.position+Vector2(9,7+roundf(sin(t*2.4))),Vector2(22,22)));m._text("처음이라면? 기본 조작부터",quick.get_center()+Vector2(4,4),12,Color("fff0d1"),true,176);m.desk.chevron(m,Vector2(quick.end.x-15,quick.get_center().y),1.0,Color("fff0d1"));m.desk.gleams.append(quick);rects.quick=quick
+		_flip(m);last_t=t;return
+	if pointer==-2 and glide.v!=0.0: scroll=clampf(scroll+glide.step(clampf(t-last_t,0.0,0.05)),0,maximum())
+	last_t=t
 	var old_text: Array=m.text_items;var old_commands: Array=m.ui_commands;m.text_items=[];m.ui_commands=[]
-	var y: float=viewport.position.y+8-scroll
+	var y: float=viewport.position.y+8-roundf(scroll)
 	if screen=="topics":y=draw_topics(m,y)
 	elif tab==0 and topic==0:y=draw_basics(m,y)
 	elif tab==0 and topic==1:y=draw_stars(m,y)
 	else:y=draw_article(m,y)
-	content_height=y+scroll-viewport.position.y+8
+	content_height=y+roundf(scroll)-viewport.position.y+8
 	scroll=clampf(scroll,0,maximum())
 	body_text=m.text_items;body_commands=m.ui_commands;m.text_items=old_text;m.ui_commands=old_commands
-	setup_layer(m)
+	m.ui_commands.append(["clip_group",viewport,body_commands,body_text])
 	if maximum()>0:
-		var track:=Rect2(r.end.x-8,viewport.position.y,2,viewport.size.y);m._ui_rect(track,Color("d5c5a1"))
-		var thumb: float=maxf(18,viewport.size.y*viewport.size.y/content_height)
-		m._ui_rect(Rect2(track.position+Vector2(0,(track.size.y-thumb)*scroll/maximum()),Vector2(2,thumb)),Color("98714a"))
+		var track:=Rect2(r.end.x-9,viewport.position.y+2,3,viewport.size.y-4);m._ui_rect(track,Color("7a5236",0.22))
+		var thumb: float=maxf(18,track.size.y*viewport.size.y/content_height)
+		m._ui_rect(Rect2(track.position+Vector2(0,roundf((track.size.y-thumb)*scroll/maximum())),Vector2(3,thumb)),Color("7a5236",1.0 if pointer!=-2 or glide.v!=0.0 else 0.62))
+	_flip(m)
+## 책장 넘기기: 앞쪽 종이가 책등 쪽으로 접히며 새 글이 드러난다
+func _flip(m) -> void:
+	var k: float=(m.ui_clock-flip_t)/0.34;if k<0.0 or k>=1.0: return
+	m.desk.above(m,func():
+		var a:=Rect2(viewport.position-Vector2(3,2),viewport.size+Vector2(6,4));var e:=k*k*(3.0-2.0*k);var w:=a.size.x*(1.0-e);var lift:=sin(k*PI)*7.0;var x0:=a.position.x if flip_side>0.0 else a.end.x-w
+		for i in 12: var s:=Rect2(x0+w+i*3 if flip_side>0.0 else x0-3-i*3,a.position.y,3,a.size.y);if s.position.x>=a.position.x and s.end.x<=a.end.x: m._ui_rect(s,Color(0.2,0.1,0.03,0.30*(1.0-i/12.0)*(1.0-k)))      # 드러난 쪽에 지는 그늘
+		var n:=14
+		for i in n:      # 휘어진 종이: 접히는 쪽으로 갈수록 어둡고 살짝 들린다
+			var u0:=float(i)/n;var u:=u0 if flip_side>0.0 else 1.0-u0;var up:=roundf(lift*u*u);var strip:=Rect2(roundf(x0+w*u0),a.position.y-up,ceilf(w/n)+1.0,a.size.y+up*2.0)
+			m._ui_rect(strip,Color("fff4d8").lerp(Color("a98a58"),0.12+0.55*pow(u,3.0)*sin(k*PI)+0.25*k))
+			for l in 9: if l%4!=0: m._ui_rect(Rect2(strip.position.x,a.position.y+26+l*(a.size.y-50)/9.0-up*0.5,strip.size.x,2),Color("8a6a40",0.28))
+		m._ui_rect(Rect2(roundf(x0+w-1 if flip_side>0.0 else x0),a.position.y-roundf(lift),1,a.size.y+roundf(lift)*2.0),Color("fffaea")))
+## 한가운데 그림과 제목
+func title(m,y: float,text: String,note: String="") -> float:
+	var c:=Vector2(135,y+32);var t: float=m.ui_clock
+	m._ui_texture_rect(m.desk.sheet("glow"),Rect2(c-Vector2(46,46),Vector2(92,92)),false,Color(1.0,0.86,0.5,0.75))
+	for i in 5: var k:=fposmod(t*0.25+i*0.23,1.0);m._ui_rect(Rect2((c+Vector2(-34+i*17+sin(t*1.6+i)*3.0,24-k*54.0)).round(),Vector2.ONE*(1.0+i%2)),Color("d9a02c",0.8*sin(k*PI)))
+	if tab==4 and topic==0 and screen=="article": m._ui_texture_rect(m.V.tool_icons.soul,Rect2(c-Vector2(25,25)+Vector2(0,roundf(sin(t*2.0)*1.5)),Vector2(50,50)))
+	else: icon(m,HOME_ICONS[tab],Rect2(c-Vector2(30,30)+Vector2(0,roundf(sin(t*2.0)*1.5)),Vector2(60,60)))
+	y+=82;m._text(text,Vector2(135,y),16,INK,true,216);var w: float=m._text_w(text,16)*0.5+10.0
+	for s in [-1.0,1.0]: m._ui_rect(Rect2(135+s*w-(22 if s<0 else 0),y-5,22,1),Color("b8883c"));m._ui_rect(Rect2(135+s*(w+25)-1.5,y-6,3,3),Color("d9a02c"))
+	if note!="": y+=16;m._text(note,Vector2(135,y),10,Color("7d654d"),true,216)
+	return y+12
 func draw_topics(m,y: float) -> float:
-	icon(m,HOME_ICONS[tab],Rect2(108,y,54,54));y+=75
-	m._text(TABS[tab]+" 도움말",Vector2(135,y),14,INK,true,210);y+=26
+	y=title(m,y,TABS[tab]+" 도움말","궁금한 쪽을 펼쳐 보세요")+2
 	for i in TOPICS[tab].size():
-		var r:=Rect2(24,y,222,43);row(m,r,TOPICS[tab][i]);rects.topics.append(r);y+=51
+		var r:=Rect2(20,y,230,40);var b:=r;if held(r): b.position.y+=1
+		card(m,b);var n:=Rect2(b.position+Vector2(9,9),Vector2(22,22));m._ui_rect(n,COVERS[tab].darkened(0.55));m._ui_rect(n.grow(-1),Color("e8c768"));m._ui_rect(n.grow(-2),COVERS[tab]);m._text(str(i+1),n.get_center()+Vector2(0,4),11,Color("fff0d1"),true,20)
+		paragraph(m,TOPICS[tab][i],b.position+Vector2(41,24),160,12);m.desk.chevron(m,Vector2(b.end.x-14,b.get_center().y),1.0);rects.topics.append(r);y+=45
 	return y
 func article_footer(m,y: float) -> float:
 	if tab==0 and topic!=0:
-		var b:=Rect2(24,y,222,34);row(m,b,"기본 조작 보기","fishing");rects.links.append([b,"basics"]);y+=42
-	var b:=Rect2(24,y,222,34);row(m,b,TABS[tab]+" 도움말 목록");rects.links.append([b,"topics"]);return y+42
+		var b:=Rect2(20,y,230,34);row(m,b,"기본 조작 보기","fishing");rects.links.append([b,"basics"]);y+=39
+	var b:=Rect2(20,y,230,34);row(m,b,TABS[tab]+" 도움말 목록",HOME_ICONS[tab]);rects.links.append([b,"topics"]);return y+38
 func draw_stars(m,y: float) -> float:
-	m._text("별과 등급",Vector2(135,y+12),17,INK,true,210);y+=33
-	y+=paragraph(m,"서로 다른 두 가지 기준이에요",Vector2(28,y),210,10)+12
-	var r:=Rect2(24,y,222,180);card(m,r)
-	m._text("★ 별 = 어종군",Vector2(37,y+24),14,INK,false,192)
-	m._ui_fish(1,Rect2(94,y+38,78,41))
-	m._text("★1 ~ ★5 어종군",Vector2(135,y+96),11,Color("977036"),true,190)
-	paragraph(m,"어떤 어종이 입질할지 정해요",Vector2(35,y+117),200,10)
-	m._ui_rect(Rect2(32,y+128,206,43),Color("d9eee0"))
-	m._ui_texture_rect(m.icons["float"],Rect2(36,y+136,24,24));m._ui_texture_rect(m.icons["hook"],Rect2(58,y+136,24,24));m._ui_texture_rect(m.icons["line"],Rect2(80,y+136,24,24))
-	paragraph(m,"지역 파츠를 차례로 장착",Vector2(109,y+143),122,8,TEAL)
-	paragraph(m,"높은 별 입질이 열려요",Vector2(109,y+158),122,8,TEAL)
-	y+=190
-	r=Rect2(24,y,222,230);card(m,r)
-	m._text("등급 = 희귀도",Vector2(37,y+25),14,INK,false,192)
+	var t: float=m.ui_clock;y=title(m,y,"별과 등급","서로 다른 두 가지 기준이에요")
+	var r:=Rect2(20,y,230,178);card(m,r)
+	m._text("★ 별 = 어종군",Vector2(34,y+24),14,TEAL,false,192)
+	m._ui_texture_rect(m.desk.sheet("glow"),Rect2(90,y+26,90,62),false,Color(0.6,0.95,1.0,0.7));m._ui_fish(1,Rect2(94+roundf(sin(t*0.9)*8.0),y+38+roundf(sin(t*2.0)*2.0),78,41))
+	m._text("★1 ~ ★5 어종군",Vector2(135,y+96),12,Color("a8641c"),true,190)
+	paragraph(m,"어떤 어종이 입질할지 정해요",Vector2(35,y+114),200,11)
+	m._ui_rect(Rect2(30,y+124,210,44),Color("b9d8c8"));m._ui_rect(Rect2(31,y+125,208,42),Color("e2f2e6"))
+	for i in 3: m._ui_texture_rect(m.V.tool_icons[["float","hook","line"][i]],Rect2(36+i*23,y+134-roundf(maxf(0.0,sin(t*2.4-i*0.7))*2.0),22,22))
+	paragraph(m,"지역 파츠를 차례로 장착",Vector2(110,y+142),124,9,TEAL)
+	paragraph(m,"높은 별 입질이 열려요",Vector2(110,y+157),124,9,TEAL)
+	y+=184
+	r=Rect2(20,y,230,232);card(m,r)
+	m._text("등급 = 희귀도",Vector2(34,y+25),14,TEAL,false,192)
 	for i in 5:
-		var x: float=34+(i%3)*67 if i<3 else 67+(i-3)*67
-		var cy: float=y+39+(0 if i<3 else 71)
-		var cell:=Rect2(x,cy,62,65);card(m,cell);icon(m,"gem%d"%i,Rect2(x+11,cy+4,40,40))
-		m._text(m.GRADE_N[i],Vector2(x+31,cy+57),9,INK,true,52)
-	paragraph(m,"같은 어종도 등급이 달라요",Vector2(35,y+195),200,10)
-	m._ui_rect(Rect2(32,y+205,206,17),Color("d9eee0"));m._text("미끼와 어장 재고도 영향을 줘요",Vector2(135,y+217),8,TEAL,true,196)
-	y+=240
+		var x: float=30+(i%3)*71 if i<3 else 66+(i-3)*71
+		var cy: float=y+36+(0 if i<3 else 74)
+		var cell:=Rect2(x,cy,67,70);card(m,cell);m._ui_texture_rect(m.desk.sheet("glow"),Rect2(x+8,cy-1,51,51),false,Color(m.GRADE_C[i],0.55+0.2*sin(t*2.0+i)));icon(m,"gem%d"%i,Rect2(x+16,cy+5-roundf(maxf(0.0,sin(t*2.2-i*0.6))*2.0),36,40))
+		m._text(m.GRADE_N[i],Vector2(x+33.5,cy+61),11,preload("res://addons/reservoir/codex_ui.gd").GRADE_INK[i],true,60);Stage.glint(m,cell,fposmod(t*0.6-i*0.18,2.4)/0.35,Color(1,1,1,0.4))
+	paragraph(m,"같은 어종도 등급이 달라요",Vector2(35,y+199),200,11)
+	m._ui_rect(Rect2(30,y+206,210,18),Color("e2f2e6"));m._text("미끼와 어장 재고도 영향을 줘요",Vector2(135,y+219),9,TEAL,true,200)
+	y+=238
 	y=draw_sections(m,y)
-	return article_footer(m,y+8)
+	return article_footer(m,y+2)
 
 func draw_basics(m,y: float) -> float:
-	m._text("이렇게 낚아요",Vector2(135,y+15),17,INK,true,210);y+=38
-	y+=paragraph(m,"그림으로 배우는 기본 조작",Vector2(54,y),174,10)+14
+	var t: float=m.ui_clock;y=title(m,y,"이렇게 낚아요","그림으로 배우는 기본 조작")
 	var art := ["bite","hook","reel","dash","land"]
 	var titles := ["찌가 잠기면 탭!","별이 중앙에 오면 탭!","누르면 감고, 떼면 풀어요","돌진 전에는 손 떼기","착수하는 순간 탭!"]
 	for i in 5:
-		var r:=Rect2(24,y,222,126)
-		m._ui_style_box(m.sb_primary,Rect2(32,y+8,22,22))
-		m._text(str(i+1),Vector2(43,y+24),12,Color("fff1d5"),true,18)
-		paragraph(m,titles[i],Vector2(61,y+23),174,10)
-		icon(m,"lesson_"+art[i],Rect2(33,y+38,89,78))
-		paragraph(m,str(content(m)[i]),Vector2(132,y+44),100,10)
-		y+=134
-	y+=paragraph(m,str(content(m)[5]),Vector2(34,y+12),200,10)+20
+		var words: String=str(content(m)[i]);var tall:=maxf(132.0,44.0+preload("res://addons/reservoir/text_layout.gd").wrap(m,words,11,128).size()*16.0+8.0);var r:=Rect2(20,y,230,tall);card(m,r);if i<4: for k in 3: m._ui_rect(Rect2(134,y+tall+k*2,2,1),Color("b8883c"))
+		var n:=Rect2(30,y+9,22,22);m._ui_rect(n,Color("4a2c12"));m._ui_rect(n.grow(-1),Color("fbe08a"));m._ui_rect(n.grow(-2),Color("a0402c"));m._text(str(i+1),n.get_center()+Vector2(0,4),12,Color("fff1d5"),true,18)
+		paragraph(m,titles[i],Vector2(59,y+25),180,12,TEAL)
+		var pic:=Rect2(32,y+37,68,84);m._ui_rect(pic.grow(2),Color("4a2c12"));m._ui_rect(pic.grow(1),Color("d9a94a"));m._ui_rect(pic,Color("173a52"));icon(m,"lesson_"+art[i],pic);Stage.glint(m,pic.grow(3),fposmod(t*0.5-i*0.2,2.2)/0.3,Color(1,1,1,0.35))
+		paragraph(m,words,Vector2(110,y+48),128,11)
+		y+=tall+6
+	var last_r:=Rect2(20,y,230,34);card(m,last_r);icon(m,"book",Rect2(29,y+7,20,20));y+=maxf(0.0,paragraph(m,str(content(m)[5]),Vector2(56,y+21),180,11)-16.0)+40
 	return article_footer(m,y)
 func draw_article(m,y: float) -> float:
-	if tab == 4 and topic == 0:
-		m._ui_texture_rect(m.V.tool_icons.soul, Rect2(115,y+10,40,40))
-	else:
-		icon(m,HOME_ICONS[tab],Rect2(105,y,60,60))
-	y+=78
-	m._text(TOPICS[tab][topic],Vector2(135,y),15,INK,true,210);y+=22
-	y=draw_sections(m,y)
-	return article_footer(m,y+8)
+	y=title(m,y,TOPICS[tab][topic]);y=draw_sections(m,y)
+	return article_footer(m,y+2)
 # Each range groups related original explanations; joining keeps old line breaks
 # from splitting a sentence into separate UI boxes. No gameplay values are copied.
 func section_specs() -> Array:
@@ -259,65 +283,80 @@ func section_specs() -> Array:
 		"7:2":return [["병사의 기술",0,3],["보스의 강공",3,7]]
 		"7:3":return [["장과 방",0,3],["보상",3,6]]
 	return []
+## 글 한 묶음마다 종이 한 장. 줄마다 뜻이 다른 묶음은 이름을 떼어 조목조목 보여 준다
 func draw_sections(m,y: float) -> float:
 	var source: Array=content(m)
 	for spec in section_specs():
-		y+=paragraph(m,str(spec[0]),Vector2(34,y+12),202,12,TEAL)+12
-		var parts: PackedStringArray=[]
-		for i in range(spec[1],spec[2]):parts.append(str(source[i]))
-		var value: String=("\n" if spec.size()>3 and spec[3] else " ").join(parts)
-		y+=paragraph(m,value,Vector2(34,y+11),202,11)+22
+		var from: int=m.ui_commands.size();var ft: int=m.text_items.size();var y0:=y;y+=22
+		paragraph(m,str(spec[0]),Vector2(45,y),190,13,TEAL);y+=11
+		if spec.size()>3 and spec[3]:
+			for i in range(spec[1],spec[2]):
+				var line: String=str(source[i]);var cut:=line.find(": ");var top:=y+2;y+=14
+				if cut>0: y+=paragraph(m,line.left(cut+1),Vector2(43,y),190,11,Color("a8641c"));line=line.substr(cut+2)
+				y+=paragraph(m,line,Vector2(43,y),194,11,INK if not line.begins_with("???") else Color("8f7d62"));y-=5
+				m._ui_rect(Rect2(33,top+2,3,y-top-9),COVERS[tab].lightened(0.15));m._ui_rect(Rect2(33,top+2,3,2),Color("fbe08a"))
+				if i<spec[2]-1: m._ui_rect(Rect2(33,y-1,204,1),Color("b89a68",0.45))
+			y+=6
+		else:
+			y+=13
+			var parts: PackedStringArray=[]
+			for i in range(spec[1],spec[2]):parts.append(str(source[i]))
+			y+=paragraph(m," ".join(parts),Vector2(33,y),204,11)
+		var body: Array=m.ui_commands.slice(from);m.ui_commands.resize(from);var r:=Rect2(20,y0,230,y-y0)
+		if r.intersects(viewport): card(m,r);m._ui_rect(Rect2(33,y0+12,6,6),Color("8a5a14"));m._ui_rect(Rect2(34,y0+13,4,4),Color("fbe08a"));m._ui_rect(Rect2(33,y0+27,204,1),Color("b8883c",0.7))
+		m.ui_commands.append_array(body);y+=6
 	return y
 
 func maximum() -> float:return maxf(0,content_height-viewport.size.y)
 func change_screen(value: String) -> void:
-	screen=value;scroll=0;page=0;pointer=-2;dragged=false
+	var depth:={"home":0,"topics":1,"article":2};flip_side=1.0 if int(depth[value])>=int(depth[screen]) else -1.0;turned=true
+	screen=value;scroll=0;page=0;pointer=-2;dragged=false;glide.stop()
 func press(m,pos: Vector2) -> void:
-	if rects.get("close",Rect2()).has_point(pos):opened=false;sync_layer();return
-	if rects.get("back",Rect2()).has_point(pos):change_screen("home" if screen=="topics" else "topics");sync_layer();return
+	if rects.get("close",Rect2()).has_point(pos):m.play("ui");opened=false;return
+	if rects.get("back",Rect2()).has_point(pos):change_screen("home" if screen=="topics" else "topics");return
+	if m.desk.press(m,pos):return
 	if screen=="home":
 		if rects.get("quick",Rect2()).has_point(pos):tab=0;topic=0;change_screen("article");return
 		for i in rects.get("tabs",[]).size():
-			if rects.tabs[i].has_point(pos):tab=i;topic=0;change_screen("topics");m.play("ui");return
+			if rects.tabs[i].has_point(pos):tab=i;topic=0;change_screen("topics");return
 	elif viewport.has_point(pos):
 		for i in rects.get("topics",[]).size():
-			if rects.topics[i].has_point(pos):topic=i;change_screen("article");m.play("ui");return
+			if rects.topics[i].has_point(pos):topic=i;change_screen("article");return
 		for link in rects.get("links",[]):
 			if link[0].has_point(pos):
 				if link[1]=="basics":topic=0;change_screen("article")
 				else:change_screen("topics")
 				return
+func _begin(p: Vector2) -> void: start=p;last=p;dragged=glide.v!=0.0 and viewport.has_point(p);glide.stop()      # 미끄러지는 글을 잡아 세운 누름은 칸을 고르지 않는다
+func _drag(p: Vector2) -> void:
+	if start.distance_to(p)>5:dragged=true
+	if dragged and viewport.has_point(start) and screen!="home":scroll=clampf(scroll+last.y-p.y,0,maximum());glide.feed(last.y-p.y)
+	last=p
 func input_event(m,e: InputEvent) -> bool:
 	if not opened:return false
 	if (e is InputEventMouseButton or e is InputEventMouseMotion) and e.device==-1:return true
 	if e is InputEventScreenTouch:
 		native_at=Time.get_ticks_msec();var p: Vector2=e.position-Vector2(m.ox,0)
 		if e.pressed:
-			if pointer==-2:pointer=e.index;start=p;last=p;dragged=false
+			if pointer==-2:pointer=e.index;_begin(p)
 		elif pointer==e.index:
-			pointer=-2
+			pointer=-2;glide.release()
 			if not e.canceled and not dragged:press(m,p)
 		return true
 	if e is InputEventScreenDrag:
 		if pointer==e.index:
-			var p: Vector2=e.position-Vector2(m.ox,0)
-			if start.distance_to(p)>5:dragged=true
-			if dragged and viewport.has_point(start) and screen!="home":scroll=clampf(scroll+last.y-p.y,0,maximum())
-			last=p
+			_drag(e.position-Vector2(m.ox,0))
 		return true
 	if e is InputEventMouseButton:
 		var p: Vector2=e.position-Vector2(m.ox,0)
 		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			if e.pressed and viewport.has_point(p):scroll=clampf(scroll+(42 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -42),0,maximum())
 		elif e.button_index==MOUSE_BUTTON_LEFT:
-			if e.pressed:pointer=-1;start=p;last=p;dragged=false
+			if e.pressed:pointer=-1;_begin(p)
 			elif pointer==-1:
-				pointer=-2
+				pointer=-2;glide.release()
 				if not dragged:press(m,p)
 		return true
 	if e is InputEventMouseMotion and pointer==-1:
-		var p: Vector2=e.position-Vector2(m.ox,0)
-		if start.distance_to(p)>5:dragged=true
-		if dragged and viewport.has_point(start) and screen!="home":scroll=clampf(scroll+last.y-p.y,0,maximum())
-		last=p
+		_drag(e.position-Vector2(m.ox,0))
 	return true

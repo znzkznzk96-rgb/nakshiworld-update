@@ -544,6 +544,7 @@ func _open_hut(m) -> void :
 	hut.state_changed.connect(func():
 		m.pet_hut = hut.serialize();m.pearl = hut.pearl_total;m.apply_pet_effects();m._save_game())
 	hut.closed.connect(func(): _close_hut(m))
+	hut.noise.connect(func(n, db, pitch): m.audio_feedback.sound(m, n, db, pitch))
 	hut.pearls_collected.connect(func(_n): m.audio_feedback.sound(m, "spend_coin_2", -7.0, 1.2))
 	m.add_child(hut)
 
@@ -564,7 +565,7 @@ func _draw_hut(m, h: float) -> void :
 	if hut.dim: m.ui_commands = [];m.text_items = []
 	var drop: float = roundf(26.0 * (1.0 - stage._pop(clampf((m.ui_clock - stage.t0) / 0.34, 0.0, 1.0))))      # 들어설 때 아래에서 올라온다
 	hut.dim_margin = m.ox;hut.position.y = drop
-	hut.size = Vector2(m.VW, h)
+	hut.size = Vector2(m.VW, h);hut.loud = float(m.SET.sfx)
 	hut.panel_y = r.position.y
 	hut.queue_redraw()
 	for it in hut.texts():

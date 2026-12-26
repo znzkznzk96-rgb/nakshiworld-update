@@ -5,6 +5,7 @@ const MOVES := preload("res://addons/reservoir/moves.gd")
 const MOTION := preload("res://addons/reservoir/fish_motion.gd")
 const CUES := preload("res://addons/reservoir/fight_telegraph.gd")
 const RHYTHM := preload("res://addons/reservoir/rhythm_moves.gd")
+const Art := preload("res://addons/reservoir/shop_restyle.gd")
 const INK := Color("382619")
 const SOFT := Color("7a6146")
 const PAPER := Color("f7ecd2")
@@ -196,22 +197,24 @@ func draw(m, elapsed_real: float) -> void:
 	var span: float = length(key, tier)
 	var dt: float = clampf(elapsed - last, 0.0, 0.05);last = elapsed
 	var data: Dictionary = DATA[key];var h: float = m.get_viewport_rect().size.y;var f: Dictionary = frame(key, elapsed, tier);var hand: bool = pressed(f)
-	var card := Rect2(14, roundf(h * 0.47 - 214), 242, 428)
+	var card := Rect2(14, roundf(h * 0.47 - 214), 242, 428);var mine: bool = m.lesson_after == "book"
 	m._ui_rect(Rect2( - m.ox, 0, m.VW + 2 * m.ox, h), Color(0.03, 0.05, 0.10, 0.72))
 	m.text_items = m.text_items.filter(func(it): return it[1].y < card.position.y - 4 or it[1].y > card.end.y + 14)
 	var pop: float = clampf(elapsed_real / 0.2, 0.0, 1.0)
 	if pop < 1.0 and m.lesson_after != "book": _panel(m, Rect2(card.get_center() - card.size * (0.4 + 0.6 * pop) * 0.5, card.size * (0.4 + 0.6 * pop)));return
 	_panel(m, card)
 	var stage := Rect2(card.position + Vector2(12, 34), STAGE)
-	_stage(m, stage, f, dt, hand)
+	if mine: Art.header(m, Rect2(card.position + Vector2(5, 5), Vector2(card.size.x - 10, 26)))
+	var c1: int = m.ui_commands.size();var t1: int = m.text_items.size();_stage(m, stage, f, dt, hand)
+	if mine: var cut: Array = [m.ui_commands.slice(c1), m.text_items.slice(t1)];m.ui_commands.resize(c1);m.text_items.resize(t1);m.ui_commands.append(["clip_group", stage, cut[0], cut[1]])
 	# 무대 밖으로 나간 그림을 종이로 덮는다
-	for r in [Rect2(card.position + Vector2(3, 3), Vector2(236, 31)), Rect2(card.position.x + 3, stage.position.y, 9, STAGE.y), Rect2(stage.end.x, stage.position.y, 9, STAGE.y), Rect2(card.position.x + 3, stage.end.y, 236, card.end.y - stage.end.y - 3)]: m._ui_rect(r, PAPER)
+	else: for r in [Rect2(card.position + Vector2(3, 3), Vector2(236, 31)), Rect2(card.position.x + 3, stage.position.y, 9, STAGE.y), Rect2(stage.end.x, stage.position.y, 9, STAGE.y), Rect2(card.position.x + 3, stage.end.y, 236, card.end.y - stage.end.y - 3)]: m._ui_rect(r, PAPER)
 	m._ui_rect(stage.grow(1), EDGE, false, 1);m._ui_rect(stage.grow(2), Color("c9a468"), false, 1)
-	var new: bool = m.lesson_after != "book"
+	var new: bool = not mine
 	tabs = {}
-	if new or not TIERS.has(key): m._text(data.t if tier < 2 else "%s %d단계" % [data.t, tier], Vector2(135, card.position.y + 23), 16, INK, true, 200, true)
+	if new or not TIERS.has(key): m._text(data.t if tier < 2 else "%s %d단계" % [data.t, tier], Vector2(135, card.position.y + 23), 16, INK if new else Color("fff0d1"), true, 200, true)
 	else:
-		m._text(data.t, Vector2(card.position.x + 14, card.position.y + 23), 16, INK, false, 130, true)
+		m._text(data.t, Vector2(card.position.x + 14, card.position.y + 23), 16, Color("fff0d1"), false, 130, true)
 		var top: int = maxi(1, int(m.TUT.get("tiers", {}).get(key, 1)))
 		for n in [1, 2, 3]:
 			var b := Rect2(card.end.x - 92 + (n - 1) * 27, card.position.y + 8, 25, 18);var c: Color = TIER_INK[n - 1]
@@ -252,6 +255,7 @@ static func _part(beh: String) -> String:
 	return "빈틈" if beh == "rest" else "동작"
 
 func _panel(m, r: Rect2) -> void:
+	if m.lesson_after == "book": Art.panel(m, r);return
 	r = Rect2(r.position.round(), r.size.round())
 	m._ui_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.4));m._ui_rect(r, EDGE);m._ui_rect(r.grow(-1), Color("d9a95c"));m._ui_rect(r.grow(-3), PAPER)
 	for p in [r.position, Vector2(r.end.x - 7, r.position.y), Vector2(r.position.x, r.end.y - 7), r.end - Vector2(7, 7)]: m._ui_rect(Rect2(p, Vector2(7, 7)), EDGE);m._ui_rect(Rect2(p + Vector2(2, 2), Vector2(3, 3)), Color("ffd977"))
@@ -303,26 +307,37 @@ func _gauge(m, s: Dictionary) -> void:
 	if s.beh in ["tug", "w_tug"]:
 		var mid: float = MOVES.tug_center(s);var half: float = MOVES.tug_half(s);m._ui_rect(Rect2(p.x + 1 + 42 * (mid - half) / 100.0, p.y - 2, 42 * half * 2 / 100.0, 12), Color(0.55, 1.0, 0.45, 0.5));m._ui_rect(Rect2(p.x + 42 * v, p.y - 3, 2, 14), Color.WHITE)
 
-## 목록. 본 몸짓은 표시와 이름이 보인다
+## 목록. 만난 몸짓은 작은 창 안에서 물고기가 그 몸짓을 되풀이해 보여 준다
 func draw_list(m) -> void:
-	var h: float = m.get_viewport_rect().size.y;m._ui_rect(Rect2( - m.ox, 0, m.VW + 2 * m.ox, h), Color(0.03, 0.05, 0.10, 0.72))
-	var r := Rect2(14, roundf(h * 0.47 - 214), 242, 428);_panel(m, r)
+	var h: float = m.get_viewport_rect().size.y;var r: Rect2 = m.desk.panel_for(m, h, "set", "몸짓 도감", 476.0, 0.0, true);m.desk.at_tab(m, "book", 1);var t: float = m.ui_clock
 	var seen := 0;for k in KEYS: if k in m.TUT.seen: seen += 1
-	m._text("몸짓 도감", Vector2(135, r.position.y + 23), 16, INK, true, 160, true);m._text("%d / %d" % [seen, KEYS.size()], Vector2(r.position.x + 14, r.position.y + 22), 10, SOFT, false)
-	var close := Rect2(r.end.x - 31, r.position.y + 7, 22, 23);m._ui_texture(m.icons["close"], close.position)
-	var rects := {}
+	var x := r.position.x + 12.0;var y := r.position.y + 51.0;m._text("만난 몸짓", Vector2(x + 1, y + 11), 11, INK, false, 80);var n := "%d / %d" % [seen, KEYS.size()];m._text(n, Vector2(x + 229 - m._text_w(n, 11), y + 11), 11, Color("a8641c") if seen == KEYS.size() else SOFT, false, 60)
+	preload("res://addons/reservoir/codex_ui.gd").gauge(m, Rect2(x, y + 16, 230, 6), float(seen) / KEYS.size());y += 27.0
+	var rects := {};var sp: int = 3;var pic: Texture2D = m.fish_tex[sp];var used := Rect2(m.fish_used[sp]);var long := 25.0;var size := Vector2(long, roundf(long * used.size.y / used.size.x))
 	for i in KEYS.size():
-		var k: String = KEYS[i];var b := Rect2(r.position.x + 10 + (i % 3) * 75, r.position.y + 38 + (i / 3) * 51, 72, 47);var known: bool = k in m.TUT.seen
-		m._ui_rect(b, EDGE if known else Color("b9a684"));m._ui_rect(b.grow(-1), Color("fff6df") if known else Color("e6d6b3"))
-		var icon := Rect2(b.position + Vector2(1, 1), Vector2(70, 27));m._ui_rect(icon, Color("17304d") if known else Color("cdbb95"))
-		if known:
-			var cue: Dictionary = _sign(k);m.ui_demo = true
-			for q in m.lesson_telegraph.mask(cue.shape): m._ui_rect(Rect2(icon.get_center().round() + Vector2(q) * 1.0 - Vector2(6, 6), Vector2.ONE), cue.color)
-			m.ui_demo = false;rects[k] = b
-		else: m._text("?", icon.get_center() + Vector2(0, 5), 14, Color("9c8a68"), true)
-		m._text(DATA[k].t if known else "???", Vector2(b.get_center().x, b.end.y - 6), 10, INK if known else Color("9c8a68"), true, 70)
-	m._text("만난 몸짓을 누르면 다시 배울 수 있어요", Vector2(135, r.end.y - 12), 10, SOFT, true)
-	m.set_rects = {"close": close.grow(6), "panel": r, "book": rects}
+		var k: String = KEYS[i];var b := Rect2(x + (i % 3) * 78, y + (i / 3) * 53, 74, 50);var known: bool = k in m.TUT.seen
+		m._ui_rect(Rect2(b.position + Vector2(1, 2), b.size), Color(0.2, 0.12, 0.05, 0.22));m._ui_rect(b, Color("8a5a2c") if known else Color("b9a684"));m._ui_rect(b.grow(-1), Color("fffaea") if known else Color("e6d6b3"));m.ui_commands.append(["mark", b])
+		var win := Rect2(b.position + Vector2(3, 3), Vector2(68, 30));var sea: Array = [Color("a9dbe6"), Color("4f9fbc"), Color("2f7596"), Color("1f587a"), Color("17405e")] if known else [Color("cdbb95"), Color("c4b189"), Color("c4b189"), Color("bba77e"), Color("bba77e")]
+		for j in 5: m._ui_rect(Rect2(win.position + Vector2(0, j * 6), Vector2(68, 6)), sea[j])
+		m._text(DATA[k].t if known else "???", Vector2(b.get_center().x, b.end.y - 6), 10, INK if known else Color("9c8a68"), true, 72)
+		if not known: m._text("?", win.get_center() + Vector2(0, 5), 14, Color("9c8a68"), true);continue
+		m._ui_rect(Rect2(win.position + Vector2(0, 6), Vector2(68, 1)), Color(1, 1, 1, 0.55));for j in 2: m._ui_rect(Rect2(win.position + Vector2(fposmod(j * 34.0 + t * 6.0 + i * 11.0, 60.0), 8 + j * 3).round(), Vector2(7, 1)), Color(1, 1, 1, 0.22))
+		var f: Dictionary = frame(k, t * SPEED + i * 0.37);var s: Dictionary = state(f);var spot: Array = place(s, f);var p: Vector2 = win.position + Vector2(clampf(37.0 + (spot[0].x - 132.0) * 0.36, 14.0, 54.0), clampf(18.0 + (spot[0].y - SEA - 32.0) * 0.32, 3.0, 24.0));var act: String = _part(f.beh)
+		if act == "전조": p.x += roundf(sin(t * 46.0 + i)) * 0.8
+		elif act == "동작": for j in 3: m._ui_rect(Rect2((p + Vector2(-spot[1] * (15.0 + j * 4.0) - spot[1] * fposmod(t * 30.0, 4.0), j * 3 - 3)).round(), Vector2(4, 1)), Color(1, 1, 1, 0.5))
+		var half := size * 0.5;m._ui_texture_rect_region(pic, Rect2((p - half).round(), Vector2(size.x * spot[1], size.y)), used, Color(1.0, 0.75, 0.7) if act == "전조" else Color.WHITE)
+		var cue: Dictionary = _sign(k);var chip := Rect2(win.position + Vector2(1, 1), Vector2(14, 14));m._ui_rect(chip, Color(0.05, 0.1, 0.16, 0.72));m.ui_demo = true
+		for q in m.lesson_telegraph.mask(cue.shape): m._ui_rect(Rect2(chip.get_center().round() + Vector2(q) - Vector2(6, 6), Vector2.ONE), cue.color)
+		m.ui_demo = false
+		if TIERS.has(k):      # 만나 본 단계
+			var top: int = maxi(1, int(m.TUT.get("tiers", {}).get(k, 1)))
+			for j in 3: m._ui_rect(Rect2(win.end.x - 16 + j * 5, win.position.y + 2, 4, 4), Color(0.05, 0.1, 0.16, 0.72));if j < top: m._ui_rect(Rect2(win.end.x - 15 + j * 5, win.position.y + 3, 2, 2), TIER_INK[j].lightened(0.2))
+		rects[k] = b
+	m._text("만난 몸짓을 누르면 다시 배울 수 있어요", Vector2(135, r.end.y - 11), 10, SOFT, true)
+	m.set_rects = {"close": m.desk.close_rect, "back": m.desk.back_rect, "panel": r, "book": rects}
+func press_list(m, pos: Vector2) -> void:
+	for k in m.set_rects.book: if m.set_rects.book[k].has_point(pos): m.audio_feedback.sound(m, "ui_page", -9.0);m.open_card(k, "book");return
+	m.SETTINGS.press(m, pos)
 func _sign(k: String) -> Dictionary:
 	var shape: String = {"swim": "ring", "rest": "ring", "spike": "bolt", "tired": "burst", "tell": "right", "charge": "left", "dive": "down", "jump": "up", "sulk": "clamp", "circle": "cycle", "thrash": "zigzag", "skim": "wave", "shake": "zigzag", "hop": "wave", "sand": "disc", "feint": "right", "gather": "burst", "tug": "clamp", "clone": "clones", "beat": "disc", "storm": "burst"}[k]
 	for step in DATA[k].anim:

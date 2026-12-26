@@ -17,9 +17,9 @@ func run() -> void:
 		root.content_scale_size=Vector2i(270,height);root.size=Vector2i(540,height*2);await process_frame
 		m._layout();m.mailbox.opened=false;m.guide.opened=false
 		await capture(m,out,"village_%d"%height)
-		m.mailbox.opened=true;m.mailbox.detail="0.87";m.mailbox.full_text=false
+		m.mailbox.opened=true;m.mailbox.detail="0.87"
 		await capture(m,out,"mail_B_%d"%height)
-		m.mailbox.full_text=true;await capture(m,out,"mail_detail_%d"%height)
+		m.mailbox.paper.pull(9999.0);await capture(m,out,"mail_detail_%d"%height)
 		m.mailbox.opened=false;m.guide.opened=true;m.guide.tab=5;m.guide.topic=0;m.guide.page=0
 		await capture(m,out,"guide_souls_%d"%height)
 		m.guide.tab=0;m.guide.topic=3;await capture(m,out,"guide_owner_%d"%height)

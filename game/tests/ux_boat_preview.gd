@@ -23,6 +23,6 @@ func run():
   m.tip_t=0;m.V.shop=""
   m.guide.open_home();m.guide.tab=2;m.guide.topic=0;m.guide.change_screen("article");await capture(m,out,"guide_pond_h%d"%h)
   m.guide.tab=3;m.guide.topic=0;m.guide.change_screen("article");await capture(m,out,"guide_boat_h%d"%h)
-  m.guide.opened=false;m.guide.sync_layer()
+  m.guide.opened=false
  print("UX_BOAT_PREVIEW_DONE")
  m.audio_feedback.dispose();m.queue_free();await process_frame;quit()

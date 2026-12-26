@@ -45,7 +45,7 @@ func run() -> void:
 			await capture(m,out,"market_%s_%d_bottom"%[market_tab,height])
 		m.V.shop="";m.guide.opened=true;m.guide.tab=0;m.guide.topic=0;m.guide.page=0
 		await capture(m,out,"guide_wrapped_%d"%height)
-		m.guide.opened=false;m.mailbox.opened=true;m.mailbox.detail=m.mailbox.letters[0].id;m.mailbox.detail_page=0
+		m.guide.opened=false;m.mailbox.opened=true;m.mailbox.detail=m.mailbox.letters[0].id
 		await capture(m,out,"mail_wrapped_%d"%height)
 		m.mailbox.opened=false;m.V.open_shop(m,"work")
 	root.content_scale_size=Vector2i(270,540);root.size=Vector2i(540,1080);await process_frame

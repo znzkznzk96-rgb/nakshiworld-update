@@ -15,6 +15,13 @@ T={
  'hall':  dict(wood=None,gold=None,fill=None,leaf=None,paper=(1.0,1.0,1.0)),
  'museum':dict(wood=(342,.72,.62),gold=(44,1.0,1.04),fill=(336,.84,1.05),leaf=(44,1.0,1.2),paper=(1.0,.975,.94)),
  'harbor':dict(wood=(216,.74,.80),gold=(42,.30,1.16),fill=(217,.88,1.12),leaf=(4,1.2,1.1),paper=(.96,.99,1.01)),
+ # 2.41 내 화면들
+ 'mail':  dict(wood=(212,.72,.80),gold=None,fill=(355,.80,1.32),leaf=(355,1.1,1.1),paper=(.975,.995,1.02)),
+ 'guide': dict(wood=(356,.80,.70),gold=(42,1.0,1.02),fill=(152,.74,.98),leaf=(44,1.0,1.2),paper=(1.0,.985,.95)),
+ 'quest': dict(wood=None,gold=None,fill=(23,.94,2.15),leaf=None,paper=(1.0,.995,.96)),
+ 'bag':   dict(wood=(17,.95,.98),gold=(42,1.0,1.05),fill=(128,.56,.98),leaf=(96,.9,1.0),paper=(1.0,.985,.94)),
+ 'dex':   dict(wood=(150,.70,.62),gold=(42,1.0,1.05),fill=(172,.86,1.14),leaf=(44,1.0,1.2),paper=(.99,1.0,.965)),
+ 'set':   dict(wood=(203,.55,.66),gold=(41,.90,1.05),fill=(198,.86,1.24),leaf=(41,1.0,1.1),paper=(.97,.99,1.0)),
  'pet':   dict(wood=(26,.86,1.16),gold=None,fill=(344,.62,1.42),leaf=(340,.75,1.5),paper=(1.0,.975,.935)),
 }
 def hsv(a):
