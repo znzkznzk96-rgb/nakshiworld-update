@@ -183,6 +183,7 @@ var tex_menu: Texture2D
 var tex_round: Texture2D
 var e_slots: = {}
 var menu_open: = false
+var menu_finger := false
 var menu_t: = 0.0
 var market_sell: = true
 var bag_page: = 0
@@ -1165,6 +1166,10 @@ func _unhandled_input(e: InputEvent) -> void :
 	if e is InputEventKey and e.keycode==KEY_ESCAPE:
 		if e.pressed and not e.echo:_handle_back_request()
 		get_viewport().set_input_as_handled();return
+	if menu_finger:      # 메뉴를 고른 손가락은 뗄 때까지 방금 열린 창을 누르지 않는다
+		var again: bool = e is InputEventMouseButton and e.pressed
+		if e is InputEventMouseButton: menu_finger = false
+		if not again: return
 	if capture_robot.input_event(self,e): return
 	if bait_picker.input_event(self,e): return
 	if not title_open and expedition.input_event(self,e): return
@@ -1191,7 +1196,8 @@ func _unhandled_input(e: InputEvent) -> void :
 	if scene == "village" and buyback.input_event(self,e): return
 	if scene == "village" and V.input_event(self, e): return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-		if e.pressed: press(e.position - Vector2(ox, 0))
+		if e.pressed:
+			var was_menu := menu_open;press(e.position - Vector2(ox, 0));menu_finger = was_menu and not menu_open
 		else:
 			holding = false
 			if slider_drag: slider_drag = false;_save_set()

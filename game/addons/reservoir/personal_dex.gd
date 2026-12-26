@@ -109,7 +109,7 @@ func best(m, sp: int, kind: String) -> Dictionary:
 	return f
 func open(m) -> void:
 	photo.close()
-	opened=true;region=clampi(m.active_region,0,5);category="fish";selected=-1;trophy=0;scroll=0;role_filter="all";soldier_star=1;cancel_pointer();glide.stop();looked={}
+	opened=true;region=clampi(m.active_region,0,5);category="fish";selected=-1;trophy=0;scroll=0;role_filter="all";soldier_star=1;cancel_pointer();glide.stop();looked={};rects={};list_view=Rect2()      # 여는 손가락이 지난번 자리에 남은 칸을 누르지 않게
 	if seen==null: seen=records.keys()
 	m.menu_open=false;m.holding=false
 func value(m, f: Dictionary, kind: String) -> String:
