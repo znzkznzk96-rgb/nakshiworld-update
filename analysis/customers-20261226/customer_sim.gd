@@ -21,6 +21,14 @@ class Sim extends "res://main.gd":
 		S.lostAt=S.get("beh","");S.lostWhy=_k
 		if S.get("owner",false):owner_tries+=1
 		_settle_owner(false);S.phase="fail"
+	var twist_gold:=0
+	var twist_n:={}
+	func twist_now()->void:      # 연출은 건너뛰고 결과만
+		if twist.plan=="" or float(S.dist)<twist.due or float(S.dist)>80.0 or S.beh not in ["swim","rest"] or float(S.bt)<0.3:return
+		if not S.has("lastF"):S.lastF={"p":Vector2(150,WATER+80),"scale":1.0,"body_length":40.0,"face":-1.0}
+		var k:String=twist.plan;twist_n[k]=int(twist_n.get(k,0))+1;twist._start(self,k);twist.t=99.0;twist._beats(self,-1.0);twist._finish(self)
+	func sky(at:float)->void:
+		weather.spot=active_region;weather.sky=weather.sky_at(active_region,at);weather.event=weather.event_in(active_region,at)<=0.0
 	func start_catch()->void:
 		if S.get("owner",false):owner_tries+=1;owner_wins+=1
 		else:
@@ -32,7 +40,12 @@ class Sim extends "res://main.gd":
 		DEX[name]=seen
 		S.weight=W_BASE[S.star]*pow(S.lf,3)*W_GRADE[S.grade]
 		if expedition.data.on_capture(int(S.sp)):pouch_fish+=1
-		var rk:String=moves.rank(self);S.rk=rk
+		var rk:String=moves.rank(self);S.rk=rk;S.extras=[]
+		if weather.live:
+			var g0:int=gold;var p0:int=pearl;twist.settle(self)
+			if S.get("guest",false):pearl+=2
+			if weather.scale_bonus()>0.0 and not S.get("owner",false):gold+=roundi(fish_price(int(S.sp),int(S.star),int(S.grade),float(S.lf))*weather.scale_bonus())
+			twist_gold+=gold-g0
 		if rk!="" and not S.get("owner",false):var b:int=roundi(fish_price(int(S.sp),int(S.star),int(S.grade),float(S.lf))*float(moves.RANKS[rk]));gold+=b;skill_gold+=b
 		S.phase="caught"
 var m;var D;var qs;var read_dt:=0.3;var elapsed:=0.0;var stime:=0.0;var day:=1;var bank:=0.0
@@ -147,6 +160,9 @@ func sig(top:Array)->String:return str(top.map(func(u):return [u.id,u.star,u.lev
 func roster()->Array:
 	var a:Array=D.soldiers.duplicate();var pw=func(u):return [0,1.0,1.7,2.6][int(u.star)]*D.TRAINING[int(u.level)]*D.AWAKEN_MULT[int(u.awaken)]
 	a.sort_custom(func(x,y):return pw.call(x)>pw.call(y))
+	if P.has("only"):      # 좋아하는 역할만 쓰는 손님. 셋이 모이기 전에는 아무나
+		var b:Array=a.filter(func(u):return str(D.catalog.soldiers[int(u.id)].role) in P.only)
+		return (b if b.size()>=3 else a).slice(0,8)
 	if mode==0:return a.slice(0,8)
 	var c:={"defense":0,"attack":0,"support":0};var r:Array=[]
 	for u in a:
@@ -303,7 +319,7 @@ func day_log():
 	for u in D.soldiers:if int(u.star)==3:a[0]+=1
 	fd.store_line(JSON.stringify({"day":day,"h":elapsed/3600,"region":region+1,"gold":m.gold,"inc":inc.duplicate(),"out":out_g.duplicate(),"pin":pearl_in.duplicate(),"pout":pearl_out.duplicate(),"pearl":m.pearl,"caught":caught,"attempts":attempts,"owner":[m.owner_wins,m.owner_tries],"pouch":[m.pouch_fish,bought_pouch],"exp":[D.completed.size(),exp_runs,exp_loss,exp_idle],"s3":a[0],"team":roster().slice(0,3).map(func(u):return [u.id,u.star,u.level,u.awaken]),"dex":m.DEX.size(),"tl":tl,"pond":[m.pond_max(),m.pond_recovery()],"aqua":m.aqua_rate(),"rod":[m.rod_lv,m.forge_lv],"pulls":pulls,"lv":[m.aqua_lv,m.pond_regen_lv,m.pond_cap_lv,m.boat_lv,m.capture_robot.speed]}));fd.flush()
 
-var P:Dictionary;var known:={};var ev:=[];var fails:=0;var streak:=0;var worst:=0;var worst_at:="";var t_wait:=0.0;var t_fight:=0.0;var t_menu:=0.0;var dry:=0.0;var dry_max:=0.0;var dry_at:=0.0;var last_ev:=0.0;var lost_beh:={};var met:={};var ranks:={};var empty:=0.0;var species:=0;var first:={};var sess_quit:=0;var hand_miss:=0;var acts:=0;var region_t:={}
+var P:Dictionary;var worth:=0.0;var stars:=[0,0,0,0,0];var grades:=[0,0,0,0,0];var known:={};var ev:=[];var fails:=0;var streak:=0;var worst:=0;var worst_at:="";var t_wait:=0.0;var t_fight:=0.0;var t_menu:=0.0;var dry:=0.0;var dry_max:=0.0;var dry_at:=0.0;var last_ev:=0.0;var lost_beh:={};var met:={};var ranks:={};var empty:=0.0;var species:=0;var first:={};var sess_quit:=0;var hand_miss:=0;var acts:=0;var region_t:={}
 var tl:={};var ups:=0;var gold_low:=0.0
 func note(k:String)->void:      # 새로운 일이 생긴 순간
 	var gap:float=elapsed-last_ev
@@ -325,12 +341,12 @@ func hand(see:Dictionary,t:float,rng:RandomNumberGenerator,st:Dictionary)->void:
 	if h=="mash" and fmod(t,maxf(.12,P.lag*.42))<1.0/30:tap=true
 	if st.wrong and h in ["hold","rel"]:want=not want
 	if now=="shake" and not m.S.shDone and int(m.S.shI)!=st.done and float(m.S.shT)>lag2+.14:
-		st.done=int(m.S.shI);_tap(m,Vector2(60 if (int(m.S.shSide)<0)!=(st.wrong and rng.randf()<.6) else 210,400))
-	if now=="sand" and int(m.S.saTap)==0 and float(m.S.saT)>float(m.S.saAt)+lag2+(.3 if st.wrong else 0.0):st.done=1;_tap(m,Vector2(135,400))
+		st.done=int(m.S.shI);m.moves.on_press(m,true,Vector2(60 if (int(m.S.shSide)<0)!=(st.wrong and rng.randf()<.6) else 210,400))
+	if now=="sand" and st.done<0 and float(m.S.saT)>float(m.S.saAt)+lag2+(.3 if st.wrong else 0.0):st.done=1;m.moves.on_press(m,true,Vector2(135,400))
 	if now=="hop":
-		var i:int=int(m.moves.hop_step(m.S,float(m.S.hopT)).x)
-		if i<m.S.hopJ.size() and st.done<i and float(m.S.hopT)>m.moves.hop_beats(m.S)[i]+minf(st.aim[i%3],-.001)-(.25 if st.wrong else 0.0):st.done=i;_tap(m,Vector2(135,400))
-	if now=="gather":want=float(m.S.gaT)<m.moves.gather_end(m.S)+st.aim[0]+(.35 if st.wrong else 0.0)
+		var i:int=int(float(m.S.hopT)/m.moves.HOP)
+		if i<3 and st.done<i and fmod(float(m.S.hopT),m.moves.HOP)>m.moves.HOP+st.aim[i]-(.25 if st.wrong else 0.0):st.done=i;m.moves.on_press(m,true,Vector2(135,400))
+	if now=="gather":want=float(m.S.gaT)<m.moves.GATHER+st.aim[0]+(.35 if st.wrong else 0.0)
 	if now=="beat":
 		want=false;tap=false;var i:int=m.rhythm.current(m)
 		if i>=0 and i!=st.done and m.rhythm.elapsed(m)>=m.rhythm.target(m,i)+rng.randfn(0,P.lag*.28):tap=true;st.done=i
@@ -342,23 +358,24 @@ func hand(see:Dictionary,t:float,rng:RandomNumberGenerator,st:Dictionary)->void:
 	if float(see.slack)>2.6 and float(see.tension)<65 and beh!="jump":want=true
 	var press:bool=tap or (want and not m.holding);m.holding=want or tap
 	if press:
-		if not now in ["shake","sand","hop"]:_tap(m,Vector2(135,400))
+		if not now in ["shake","sand","hop"]:m.moves.on_press(m,true,Vector2(135,400))
 		m.fight_telegraph.on_press(m,true);m.rhythm.on_press(m,true)
 	if m.S.landUntil>0 and m.clock<=m.S.landUntil and not m.S.jumpUsed and m.clock>=m.S.landUntil-.5+P.lag*rng.randf_range(.6,1.4):
 		m.S.jumpUsed=true;if rng.randf()>P.miss:m.move_judge(m.move_judge_tier((m.S.landUntil-m.clock)/.5),"landing")
-	if tap:m.holding=false;m.S.slack=0.0
+	if tap:m.holding=false
 func snap()->Array:return [m.DEX.size(),region,m.rod_lv,m.forge_lv,m.bag_lv,m.parts_owned.size(),D.soldiers.size(),D.completed.size(),pulls,m.capture_robot.owned]
 func run():
-	var A=OS.get_cmdline_user_args();P=JSON.parse_string(A[0]);var days:=int(P.days);read_dt=P.lag;mode=1;share=float(P.get("share",.25));buyp=P.get("pouch",true);exped=P.get("exped",false);maxr=5
-	targets=[11,0,7]
-	if exped:pipe=OS.execute_with_pipe("/home/claude/balsim/srv",[]).stdio
-	m=Sim.new();m.SET.sfx=0;m.SET.music=0;m.SET.vib=false;root.add_child(m);await process_frame;m.set_process(false)
+	var A=OS.get_cmdline_user_args();P=JSON.parse_string(A[0]);var days:=int(P.days);read_dt=P.lag;mode=0 if P.has("only") else 1;share=float(P.get("share",.25));buyp=P.get("pouch",true);exped=P.get("exped",false);maxr=5
+	targets=P.get("targets",[11,0,7]).map(func(x):return int(x))
+	if exped:pipe=OS.execute_with_pipe("/tmp/es/srvn",[str(int(P.get("rev",3)))]).stdio
+	load("res://addons/reservoir/weather.gd").live=bool(P.get("sky",true));m=Sim.new();m.SET.sfx=0;m.SET.music=0;m.SET.vib=false;root.add_child(m);await process_frame;m.set_process(false)
 	m.title_open=false;m.lesson_open=false;m.trans={};m.scene="fish";m.TUT.done=true;m.gold=100;m.pearl=10;m.rec_mul=float(P.get("rec",1.0));m.progression.available_regions=range(maxr+1);m.SET.fight_hints=9
 	qs=Q.new();m.quest_panel.quests=qs;D=m.expedition.data;seed(int(P.seed));D.rng.seed=int(P.seed);var rng:=RandomNumberGenerator.new();rng.seed=int(P.seed)
 	if P.has("start"):      # 하던 사람
-		region=int(P.start);m.active_region=region;m.rod_lv=region;m.forge_lv=8;m.gold=int(3e6)
+		region=int(P.start);m.active_region=region;m.rod_lv=region;m.forge_lv=8;m.gold=int(P.get("gold",3e6))
 		for r in range(1,region+1):if not m.region_shop.is_unlocked(r):m.region_shop.unlocked.append(r)
 		for r in region+1:for slot in 4:m.parts_owned.append(m.region_shop.part_key(r,slot))
+		m.equipment.active_parts=[];for slot in 4:m.equipment.active_parts.append(m.region_shop.part_key(region,slot))
 		for r in region:
 			m.progression.main_completed[r]=true;m.progression.certificates[r]=true
 			for k in 3:
@@ -369,12 +386,14 @@ func run():
 	fd=FileAccess.open("user://ps.log",FileAccess.WRITE);qs.refresh(m)
 	var limit:float=float(P.minutes)*60
 	while day<=days:
-		var play:bool=not P.get("weekend",false) or day%7 in [6,0]
+		if P.has("plan"):limit=float(P.plan[(day-1)%P.plan.size()])*60
+		var play:bool=(not P.get("weekend",false) or day%7 in [6,0]) and limit>0
 		var before:=snap()
 		process_bag("fish");collect();grow();pearls()
 		if play and m.pond_stock<1.0:
 			var w:float=(1.0-m.pond_stock)*3600.0/m.pond_recovery()+0.001;empty+=w;m.capture_robot.enabled=false;advance(w);m.capture_robot.enabled=m.capture_robot.owned
 		if play:
+			if m.weather.live:m.sky(1.8e9+int(P.seed)*777.0+day*86400.0+stime)
 			var start=m.clock;m.start_cast();m.start_wait();var w0:float=m.S.biteAt-m.clock;m.clock=m.S.biteAt+P.lag*.7;t_wait+=w0+1.5;m.press(Vector2(160,300))
 			if m.S.phase=="hook":
 				m.S.pos=0.5+rng.randfn(0,P.lag*.16);m.hook_tap();m.start_fight();m.S.tut=false
@@ -383,12 +402,12 @@ func run():
 					var c:Dictionary=m.S.duplicate();c.at=t;past.append(c)
 					while past.size()>1 and float(past[1].at)<=t-P.lag:see=past.pop_front()
 					if see.is_empty():see=past[0]
-					hand(see,t,rng,st);m.clock+=1.0/30;m.fclock=m.clock;t+=1.0/30;m.update_fight(1.0/30)
+					hand(see,t,rng,st);m.clock+=1.0/30;m.fclock=m.clock;t+=1.0/30;m.update_fight(1.0/30);if m.S.phase=="fight":m.twist_now()
 				t_fight+=t
 				if m.S.phase=="fight":m.fail("timeout")
 			else:m.S.phase="fail";m.S.lostAt="챔질"
 			if m.S.phase=="caught":
-				caught+=1;streak=0;ranks[m.S.rk]=int(ranks.get(m.S.rk,0))+1;m.keep_fish()
+				caught+=1;streak=0;worth+=m.fish_price(m.S.sp,m.S.star,m.S.grade,m.S.lf);stars[int(m.S.star)]+=1;grades[int(m.S.grade)]+=1;ranks[m.S.rk]=int(ranks.get(m.S.rk,0))+1;m.keep_fish()
 			else:
 				fails+=1;streak+=1;var k:String=str(m.S.get("lostAt","챔질"));lost_beh[k]=int(lost_beh.get(k,0))+1
 				if streak>worst:worst=streak;worst_at="낚시터%d %d분"%[region+1,int(elapsed/60)]
@@ -399,7 +418,7 @@ func run():
 		var after:=snap()
 		for i in after.size():
 			if after[i]!=before[i]:note(["새 물고기","새 낚시터","새 낚싯대","낚싯대 강화","가방","장비 파츠","새 병사","탐험 방","펫","포획 로봇"][i])
-		if region<maxr and m.progression.licensed(region+1) and m.gold>=m.spots.PRICES[region+1] and (not P.get("collector",false) or m.DEX.size()>=(region+1)*18):
+		if not P.get("stay",false) and region<maxr and m.progression.licensed(region+1) and m.gold>=m.spots.PRICES[region+1] and (not P.get("collector",false) or m.DEX.size()>=(region+1)*18):
 			var pr:int=m.spots.PRICES[region+1]
 			if m.region_shop.unlock(m,region+1):region+=1;m.active_region=region;out_g.unlock+=pr;note("새 낚시터");region_t[str(region+1)]="%d일차 %.1f시간"%[day,elapsed/3600]
 		var angry:bool=streak>=int(P.get("patience",99))
@@ -412,7 +431,5 @@ func run():
 			if not play:advance(0.0)
 	note("끝")
 	var kinds:={};for e in ev:kinds[e[1]]=int(kinds.get(e[1],0))+1
-	print("손님 ",JSON.stringify({"name":P.name,"hours":snappedf(elapsed/3600,.1),"attempts":attempts,"caught":caught,"win":snappedf(100.0*caught/maxi(1,attempts),.1),"worst":[worst,worst_at],"quit":sess_quit,"region":region+1,"region_t":region_t,"dex":m.DEX.size(),"gold":m.gold,"inc":inc,"skill":m.skill_gold,"wait":snappedf(100*t_wait/maxf(1,elapsed),.1),"fight":snappedf(100*t_fight/maxf(1,elapsed),.1),"menu":snappedf(100*t_menu/maxf(1,elapsed),.1),"empty_min":snappedf(empty/60,.1),"dry":[snappedf(dry_max/60,.1),snappedf(dry_at/60,.1)],"ev":kinds,"ev30":ev.filter(func(e):return e[0]<=30).size(),"first":first,"lost":lost_beh,"met":met,"ranks":ranks,"moves":snappedf(float(acts)/maxi(1,attempts),.1),"soldiers":D.soldiers.size(),"rooms":D.completed.size(),"pulls":pulls,"tl":tl,"pond":[m.pond_max(),m.pond_recovery()],"aqua":m.aqua_rate(),"rod":[m.rod_lv,m.forge_lv]}))
+	print("손님 ",JSON.stringify({"표지":done_marks,"진주벌이":pearl_in,"탐험횟수":exp_runs,"탐험패배":exp_loss,"worth":roundi(worth),"stars":stars,"grades":grades,"name":P.name,"hours":snappedf(elapsed/3600,.1),"attempts":attempts,"caught":caught,"win":snappedf(100.0*caught/maxi(1,attempts),.1),"worst":[worst,worst_at],"quit":sess_quit,"region":region+1,"region_t":region_t,"dex":m.DEX.size(),"gold":m.gold,"inc":inc,"skill":m.skill_gold,"twist":m.twist_n,"덤비늘":m.twist_gold,"wait":snappedf(100*t_wait/maxf(1,elapsed),.1),"fight":snappedf(100*t_fight/maxf(1,elapsed),.1),"menu":snappedf(100*t_menu/maxf(1,elapsed),.1),"empty_min":snappedf(empty/60,.1),"dry":[snappedf(dry_max/60,.1),snappedf(dry_at/60,.1)],"ev":kinds,"ev30":ev.filter(func(e):return e[0]<=30).size(),"first":first,"lost":lost_beh,"met":met,"ranks":ranks,"moves":snappedf(float(acts)/maxi(1,attempts),.1),"soldiers":D.soldiers.size(),"rooms":D.completed.size(),"pulls":pulls,"tl":tl,"pond":[m.pond_max(),m.pond_recovery()],"aqua":m.aqua_rate(),"rod":[m.rod_lv,m.forge_lv]}))
 	quit(0)
-
-func _tap(m,pos:Vector2)->void:m.S.slack=0.0;m.moves.on_press(m,true,pos)      # 톡 누르는 순간에도 줄은 한 번 당겨진다
