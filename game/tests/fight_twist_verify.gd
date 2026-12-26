@@ -10,7 +10,7 @@ func begin(kind: String, region: int, star: int, grade: int) -> void:
 	m._switch_scene("fish");m.active_region = region;m._layout();m.bg_node.show();m.S = {"phase": "idle"};m.start_wait();var list: Array = m.CATALOG.by_star(region, star);m.S.merge({"sp": list[randi() % list.size()], "star": star, "grade": grade, "lf": 1.0, "judge": "GREAT"}, true);m.S.len = 40.0;m.twist.force = kind;m.start_fight();m.reveal_t = 0.0;m.S.encounter_at = -99.0
 	for i in 200:
 		if m.twist.kind != "": break
-		m.S.beh = "swim";m.S.bt = 1.0;m.S.tension = 30.0;m.S.dist = 30.0;m.lesson_open = false;await step()
+		m.S.merge({"beh": "swim", "bt": 1.0, "tension": 30.0, "dist": 30.0, "slack": 0.0, "spike": 0.0, "spikeWarn": 0.0, "landUntil": 0.0}, true);m.lesson_open = false;await step()
 	check(m.twist.kind == kind, "%s %d번: 시작하지 않았다" % [kind, region + 1])
 func step() -> void: m._process(1.0 / 30 * Engine.time_scale);m.queue_redraw();await process_frame
 func _go() -> void:

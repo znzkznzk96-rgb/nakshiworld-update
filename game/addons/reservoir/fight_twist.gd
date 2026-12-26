@@ -26,6 +26,7 @@ const PAW := preload("res://art/fight_fx/paw_big.png")
 const CHEST := preload("res://art/pet_hut/prop_chest.png")
 var kind := ""      # 지금 벌어지는 일
 var beat_ms := 0      # 마지막으로 진행한 때. 다른 창이 떠서 진행이 멈추면 느린 시간과 확대를 바로 푼다
+var patience := 500      # 몇 ms까지 기다리나
 var t := 0.0      # 벌어진 뒤 실제로 흐른 시간
 var plan := ""
 var due := 101.0
@@ -139,7 +140,7 @@ func stop(m) -> void:
 	if Engine.time_scale != 1.0: Engine.time_scale = 1.0
 	if zoom != 1.0: zoom = 1.0;_aim(m, 1.0, Vector2.ZERO)
 func guard(m) -> void:
-	if kind != "" and (Time.get_ticks_msec() - beat_ms > 500 or str(m.S.get("phase", "")) != "fight" or m.scene != "fish" or m.settings_open or m.lesson_open or not m.trans.is_empty()):
+	if kind != "" and (Time.get_ticks_msec() - beat_ms > patience or str(m.S.get("phase", "")) != "fight" or m.scene != "fish" or m.settings_open or m.lesson_open or not m.trans.is_empty()):
 		if kind == "gulp" and not bag.get("eaten", false): _swap(m)
 		stop(m)
 

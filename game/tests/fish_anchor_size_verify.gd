@@ -10,7 +10,7 @@ func run() -> void:
  var m=FishProbe.new();m.SET.music=0;m.SET.sfx=0;root.add_child(m)
  await process_frame;m.set_process(false);m.S={"phase":"fight"};m.visibility_flash=0
  for sp in 60:
-  check((m._fish_texture_u(sp,0)<m._fish_texture_u(sp,1))==(sp>=40),"texture head orientation %d"%sp)
+  check((m._fish_texture_u(sp,0)<m._fish_texture_u(sp,1))==(sp>=40 or sp==22),"texture head orientation %d"%sp)      # 22 조약돌고기는 원래 왼쪽을 보는 그림이다
   for face in [-1.0,1.0]:
    for beh in ["swim","run","thrash","hanging"]:
     m.ui_commands=[]
