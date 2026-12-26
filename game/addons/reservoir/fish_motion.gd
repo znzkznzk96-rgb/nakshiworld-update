@@ -39,6 +39,7 @@ var keel := 0.0
 var size := 1.0      # 큰 물고기일수록 물도 크게 튄다
 var tail_at := Vector2.ZERO
 var tapped := 0      # 몸을 움찔한 연타 횟수
+var pace := 1.0      # 느려진 화면에서도 터지는 그림은 제 빠르기로 넘긴다(fight_twist.gd)
 static var art := {}
 func reset() -> void:
 	rig.reset();twin.reset();kick = Vector2.ZERO;kick_v = Vector2.ZERO;vel = Vector2.ZERO;last_at = Vector2.INF;fx.clear();ghosts.clear();trail.clear();twang = 0.0;was = "";beat = 0.0;tapped = 0;crest = 0.0;keel = 0.0
@@ -197,7 +198,7 @@ func _shed(m, at: Vector2, count: int) -> void:
 ## 따라다니는 것들: 물띠, 잔상, 되풀이되는 효과
 func _carry(m, dt: float, at: Vector2, k: float) -> void:
 	var s: Dictionary = m.S;var beh: String = s.beh;var speed := vel.length()
-	for f in fx: f.t += dt
+	for f in fx: f.t += dt * pace
 	fx = fx.filter(func(f): return f.t < _length(f.key))
 	for g in ghosts: g.t += dt;g.off += g.v * dt
 	ghosts = ghosts.filter(func(g): return g.t < g.life)

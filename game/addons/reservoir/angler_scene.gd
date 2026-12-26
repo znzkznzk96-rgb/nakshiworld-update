@@ -151,6 +151,7 @@ func cat(m,kind: String,local: float) -> void:
 	m.draw_set_transform(Vector2(m.PX,m.SURF+m.oy)*(1.0-zoom)+Vector2(0,m.oy)*zoom,0.0,Vector2(zoom,zoom))
 	var shadow_width: float=lerpf(17,10,air)
 	m.draw_rect(Rect2(p.x+20-shadow_width*.5,m.SURF,shadow_width,1),Color(.11,.13,.1,lerpf(.25,.09,air)))
+	m.environment.shelter(m,Vector2(p.x+22,p.y+4-air*7),tint)
 	for off in [Vector2(-.4,0),Vector2(.4,0),Vector2(0,-.35),Vector2(0,.5)]:
 		var c:=Color("674a35");c.a=.55 if off.y<0 else .88
 		m.draw_texture_rect(image,Rect2(p+off,size),false,c*tint)
@@ -192,6 +193,7 @@ func pet(m,k: String,kind: String,local: float,air: float) -> void:
 		var pulse: float=.75+.25*sin(m.clock*2.4)
 		for i in 3:
 			m.draw_circle(Vector2(cx,y+sz*.55),sz*(.95-i*.2),Color(col.r,col.g,col.b,strength*pulse*(.06+i*.05)))
+	m.environment.shelter(m,Vector2(cx,y),tint)
 	# 펫은 원본 방향(오른쪽 = 낚시꾼 쪽)을 본다
 	for off in [Vector2(-.5,0),Vector2(.5,0),Vector2(0,-.5),Vector2(0,.5)]:
 		m.draw_texture_rect_region(tex,Rect2(cx-sz*.5+off.x,y+off.y,sz,sz),Rect2(frame*h,0,h,h),Color(.18,.1,.2,.55)*tint)

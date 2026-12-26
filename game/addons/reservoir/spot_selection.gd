@@ -105,6 +105,7 @@ func draw(m, h: float) -> void :
 			image_source=Rect2(0,(source_size.y-crop_height)/2.0,source_size.x,crop_height)
 		m._ui_texture_rect_region(images[i],Rect2(image_pos,Vector2(208,image_height)),image_source,Color.WHITE if is_open(m,i) else Color(0.48,0.53,0.59,1))
 		if not is_open(m,i): m._ui_texture(chains, image_pos + Vector2(0, image_height*0.35))
+		elif i!=DOOR: m.weather_ui.card_strip(m,i,Rect2(image_pos,Vector2(208,image_height)))
 		var name: String = m._ui_wrap("노란 문" if i==DOOR else NAMES[i], 12, 204, 2)
 		m._text(name, Vector2(cx, r.position.y + image_height+28), 12, Color("fff0d1"), true, 204)
 		m._text(m._ui_wrap("층마다 다른 방으로 이어지는 백룸" if i==DOOR else CONCEPT[i], 8, 204, 1), Vector2(cx, r.position.y + image_height+47), 8, Color("d5c8b2"), true, 204)

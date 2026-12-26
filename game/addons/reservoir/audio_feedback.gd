@@ -27,7 +27,7 @@ var title_gain := 0.0
 # 낚시터 1~6번 환경음(32초 반복, 효과음 크기를 따름)과 음악(배경음 크기를 따름)
 const PLACES = ["reservoir","valley","tile","rift","office","space"]
 var place: AudioStreamPlayer
-var shower: AudioStreamPlayer
+var sky_sounds: Array=[]   # [소리꾼, 이름, 크기]
 var place_song: AudioStreamPlayer
 var place_area := -1
 var place_gain := 0.0
@@ -57,14 +57,18 @@ func setup(m) -> void:
 	music = AudioStreamPlayer.new();rain = AudioStreamPlayer.new();m.add_child(music);m.add_child(rain)
 	music.stream = streams.title_music.duplicate();music.stream.loop = true;music.stream.loop_offset = 9.2      # 끝의 4.6초는 되돌이 첫머리와 같다(울림까지 이어지게)
 	rain.stream = streams.title_sea.duplicate();rain.stream.loop = true
-	shower = AudioStreamPlayer.new();m.add_child(shower);shower.stream = streams.rain.duplicate();shower.stream.loop = true
+	for name in ["siren","surge","bless","tear","blackout","eclipse"]: streams["sky_"+name]=load("res://sfx/weather/"+name+".ogg")
+	for name in ["rush","chomp","swallow","whale","awaken","chest","paw","golden"]: streams["tw_"+name]=load("res://sfx/weather/"+name+".ogg")
+	for one in [["rain",-19.0],["starfall",-22.0],["wind",-18.0],["flood",-15.0],["hum",-20.0]]:
+		var p:=AudioStreamPlayer.new();m.add_child(p);p.stream=(streams.rain if one[0]=="rain" else load("res://sfx/weather/%s.ogg"%one[0])).duplicate();p.stream.loop=true;sky_sounds.append([p,one[0],one[1]])
 func stop_all() -> void:
 	for p in pool: p.stop()
 	for p in storm.values():
 		if is_instance_valid(p): p.stop()
 	if is_instance_valid(music): music.stop();rain.stop()
 	if is_instance_valid(place): place.stop();place_song.stop()
-	if is_instance_valid(shower): shower.stop()
+	for one in sky_sounds:
+		if is_instance_valid(one[0]): one[0].stop()
 	if is_instance_valid(village_music): village_music.stop();village_fx.stop();village_horn.stop()
 func sound(m, name: String, db: float = -8.0, pitch: float = 1.0) -> void:
 	if suspended or m.SET.sfx <= 0.01 or not streams.has(name): return
@@ -166,7 +170,9 @@ func dispose() -> void:
 	for p in pool:
 		if is_instance_valid(p): p.stream=null
 	if is_instance_valid(place): place.stream=null;place_song.stream=null
-	if is_instance_valid(shower): shower.stream=null
+	for one in sky_sounds:
+		if is_instance_valid(one[0]): one[0].stream=null
+	sky_sounds.clear()
 	if is_instance_valid(music): music.stream=null;rain.stream=null
 	if is_instance_valid(village_music): village_music.stream=null;village_fx.stream=null;village_horn.stream=null
 	pool.clear();storm.clear();streams.clear()
@@ -193,11 +199,21 @@ func update_place(m,dt: float) -> void:
 	place_timer-=dt
 	if place_timer<=0:   # 타일 바다의 갈매기. 균열 해역의 천둥은 번개가 칠 때 spot_show.gd가 울린다
 		sound(m,"gull1" if randf()<0.5 else "gull2",-24.0,randf_range(0.94,1.06));place_timer=randf_range(16,34)
-func update_shower(m) -> void:   # 저수지에 여우비가 내리는 동안의 빗소리
-	var wet: float=m.environment.shows[0].shower_level() if m.scene=="fish" and not m.environment.shows.is_empty() else 0.0
-	if wet<=0.01 or m.SET.sfx<=0.01: shower.stop();return
-	shower.volume_db=-20.0+linear_to_db(m.SET.sfx*wet)
-	if not shower.playing: shower.play()
+## 낚시터 날씨 소리: 비(별 조각 비는 유리 소리), 바람, 이벤트의 물과 울림
+func update_shower(m) -> void:
+	var w=m.weather;var on: bool=m.scene=="fish" and m.SET.sfx>0.01 and not m.title_open;var duck: float=0.6 if m.S.get("phase","") in ["hook","fight"] or m.settings_open else 1.0
+	for one in sky_sounds:
+		var level: float=0.0
+		if on:
+			match one[1]:
+				"rain": level=w.rain if w.spot not in [3,5] else 0.0
+				"starfall": level=w.rain if w.spot in [3,5] else (w.show if w.spot==2 else 0.0)
+				"wind": level=w.wind
+				"flood": level=w.show*[1.0,1.0,0.0,0.45,0.0,0.0][w.spot]
+				"hum": level=w.show*[0.0,0.0,0.0,1.0,0.8,1.0][w.spot]
+		if level<=0.01: one[0].stop();continue
+		one[0].volume_db=one[2]+linear_to_db(m.SET.sfx*level*duck)
+		if not one[0].playing: one[0].play()
 func update_village(m,dt: float) -> void:
 	var active: bool=m.scene=="village" and not m.title_open and not m.title_screen.leaving
 	if active and not village_active:
