@@ -212,6 +212,7 @@ var star_hist: = []
 var judge_col: = Color(1, 0.95, 0.6)
 var hitstop: = 0.0
 var shake_t: = 0.0
+var quake := Vector2.ZERO      # 이번 프레임의 화면 흔들림
 # 6번 낚시터 ★4+ 입질 연출: 낚시꾼은 급히 작아지고 입질 그림자는 커진다.
 var angler_zoom: = 1.0
 var bite_big: = 1.0
@@ -1353,7 +1354,8 @@ func _process(dt: float) -> void :
 	bite_big = lerpf(bite_big, 3.4 if space_bite else 1.0, minf(1.0, dt * (14.0 if space_bite else 7.0)))
 	if absf(angler_zoom - 1.0) < 0.002: angler_zoom = 1.0
 	if absf(bite_big - 1.0) < 0.002: bite_big = 1.0
-	position = Vector2(ox, 0) + (Vector2(randi_range(-2, 2), randi_range(-1, 1)) if shake_t > 0 else Vector2.ZERO)
+	quake = Vector2(randi_range(-2, 2), randi_range(-1, 1)) if shake_t > 0 else Vector2.ZERO
+	position = Vector2(ox, 0) + quake
 	ui_clock += dt
 	spend_fx.update(self, dt)
 	audio_feedback.update(self,dt)
@@ -1520,7 +1522,7 @@ func _draw_overlays(t: float, h: float) -> void :
 	tour.draw(self, h)
 	spend_fx.apply(self)
 	if text_layer:
-		text_layer.position = position   # 물고기도 이 층에 있으므로 화면 흔들림을 같이 받는다
+		text_layer.position = Vector2(ox, 0) + quake   # 물고기도 이 층에 있으므로 화면 흔들림을 같이 받는다
 		text_layer.items = text_items
 		text_layer.commands = ui_commands
 		text_layer.queue_redraw()
