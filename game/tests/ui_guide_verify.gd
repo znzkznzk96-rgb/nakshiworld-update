@@ -39,7 +39,7 @@ func run() -> void:
 			m.guide.topic=topic;contents+=" ".join(m.guide.content(m));m.guide.draw(m,480)
 			for i in m.guide.rects.tabs.size():
 				for j in range(i+1,m.guide.rects.tabs.size()): check(not m.guide.rects.tabs[i].intersects(m.guide.rects.tabs[j]),"guide category targets do not overlap")
-	for word in ["유니크 +2%","전설 +3%","신화 +5%","어혼 주머니","병사 합성","35%","유니크 20%","가방 → 인벤토리"]:check(word in contents,"current guide covers "+word)
+	for word in ["유니크 +2%","전설 +3%","신화 +5%","어혼 주머니","병사 합성","40%까지","강공","유니크 20%","가방 → 인벤토리"]:check(word in contents,"current guide covers "+word)
 	check("_aquarium_life" not in FileAccess.get_file_as_string("res://village.gd"),"exterior overlay renderer removed")
 	print("UI_GUIDE_VERIFY failures=",failures)
 	m.audio_feedback.dispose();m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)
