@@ -1922,7 +1922,6 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	var scale: float = _fight_fish_scale(S.lf)
 	var body_length: float = _fight_body_length(int(S.sp), float(S.lf), int(S.star))
 	var cue_origin:Vector2=Vector2(dx-CX[S.cloneReal]*spread,dy-CY[S.cloneReal]*spread) if cl else Vector2(dx,dy)
-	aura_cue_context={"center":cue_origin,"group":cl,"hud":_fish_tension_position(cue_origin - Vector2(0, 36.0 * spread) if cl else Vector2(dx,dy),scale,dtd,body_length)}
 	var fs: float = S.head
 	var tgt: = pose_for(S.cloneSub if cl else S.beh, S.star, F)
 	if run:
@@ -1934,6 +1933,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	for key in tgt: S.pose[key] += (tgt[key] - S.pose[key]) * bl
 	S.swimPh += dtd * TAU * S.pose.freq
 	var body: Dictionary = motion.step(self, dtd, Vector2(dx, dy), fs)
+	aura_cue_context={"center":cue_origin,"group":cl,"hud":_fish_tension_position(cue_origin - Vector2(0, 36.0 * spread) if cl else Vector2(dx,dy),scale,dtd,body_length)}
 	S.swimT = float(S.get("swimT", 0.0)) + dtd * (0.5 + 0.6 * minf(S.pose.freq, 3.0))
 	var pose: Dictionary = {"rig": body.rig, "swim": S.swimT, "tint": body.tint}
 	var shake: Vector2 = body.at
