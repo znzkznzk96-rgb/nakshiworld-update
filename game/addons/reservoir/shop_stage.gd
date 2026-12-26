@@ -7,7 +7,7 @@ const CREAM := Color("fff4d8")
 const BAND := 118.0      # 풍경이 보이는 가장 큰 높이
 const CLOTH_H := 24.0
 # 주인: 그림, 서는 자리(왼쪽 아래)
-const KEEPER := {"work": ["k_bait", 18.0], "up": ["k_up", 14.0], "forge": ["k_work", 12.0], "aqua": ["k_aqua", 24.0], "museum": ["k_museum", 14.0], "hall": ["chief", 26.0], "harbor": ["captain", 24.0], "pet": ["", 0.0]}
+const KEEPER := {"work": ["k_bait", 18.0], "up": ["k_up", 14.0], "forge": ["k_work", 12.0], "aqua": ["k_aqua", 24.0], "museum": ["k_museum", 14.0], "hall": ["keeper_chief", 14.0], "harbor": ["keeper_captain", 14.0], "pet": ["", 0.0]}
 const GLOW := {"work": Color("ffb45e"), "up": Color("ffd98a"), "forge": Color("ff7a2e"), "aqua": Color("8ff4ff"), "hall": Color("ffe09a"), "museum": Color("ffcf7a"), "harbor": Color("ffe9b0"), "pet": Color("ffc98a")}
 const SHADE := {"work": Color("1d0f08"), "up": Color("24140b"), "forge": Color("17131a"), "aqua": Color("0a2a33"), "hall": Color("211408"), "museum": Color("1c0b12"), "harbor": Color("1a3f63"), "pet": Color("2a170c")}      # 판 옆으로 살짝 보이는 그늘
 const LINES := {
@@ -228,8 +228,6 @@ func _keeper(v, m) -> void:
 	var up := _pop(clampf((age - 0.10) / 0.42, 0.0, 1.0));var joy: float = t - cheer_t;var hop := absf(sin(joy * 11.0)) * 6.0 * clampf(1.0 - joy / 0.85, 0.0, 1.0) if joy < 0.85 else 0.0;var speaking := t > say_t and t - say_t < say.length() * 0.045
 	var breath := 1.0 if (sin(t * 2.1) > 0.25) else 0.0;if speaking: breath = 1.0 if fposmod(t, 0.22) < 0.11 else 0.0
 	var foot := ground();var sink := maxf(0.0, size.y - (foot - top(m) - CLOTH_H + 3.0));var p := Vector2(who[1], foot - size.y * up + breath - hop + sink)      # 자리가 낮으면 판 뒤로 몸을 숨기고 얼굴만 내민다
-	if who[0] == "chief":      # 촌장은 나무 상자를 딛고 선다
-		var box := sheet("crate");m._ui_texture_rect(box, Rect2(p.x + 6.0, foot - 18.0, 18, 20));foot -= 17.0;p.y -= 17.0
 	keeper_rect = Rect2(Vector2(p.x, foot - size.y + sink), size - Vector2(0, sink))
 	m._ui_rect(Rect2(p.x + 4, foot - 3, size.x - 8, 3), Color(0, 0, 0, 0.25))
 	m._ui_texture_rect_region(pic, Rect2(p.round(), Vector2(size.x, minf(size.y, foot - p.y + 1.0))), Rect2(0, 0, size.x, minf(size.y, foot - p.y + 1.0)))
@@ -239,7 +237,7 @@ func _keeper(v, m) -> void:
 			var q: Vector2 = Vector2(p.x + size.x * 0.5, foot - size.y - 2.0 + sink) + Vector2(cos(-PI * 0.5 + (i - 2.5) * 0.42), sin(-PI * 0.5 + (i - 2.5) * 0.42)) * (8.0 + 22.0 * _soft(k));_star(m, q, Color(Color("ffe27a"), 1.0 - k), 2.0 if k < 0.5 else 1.0)
 	_bubble(m, Vector2(p.x + size.x + 6.0, maxf(top(m) + CLOTH_H + 6.0, foot - size.y + sink + 4.0)))
 func _who(v, name: String) -> Texture2D:
-	if name == "captain": return v.people_frames[0][0]
+	if name.begins_with("keeper_"): return sheet(name)
 	if not tex.has(name): tex[name] = load("res://art/village/%s.png" % name)
 	return tex[name]
 static func _pop(k: float) -> float: return 0.0 if k <= 0.0 else (1.0 if k >= 1.0 else 1.0 + 2.2 * pow(k - 1.0, 3.0) + 1.2 * pow(k - 1.0, 2.0))
