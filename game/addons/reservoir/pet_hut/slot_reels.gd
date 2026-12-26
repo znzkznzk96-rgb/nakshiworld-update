@@ -40,6 +40,8 @@ var _blur: Array[Texture2D] = []
 ## 창 유리 느낌(반사 줄무늬 + 위아래 어두운 띠). 코드로 그려서 이미지 생성이 필요 없다.
 @export var glass := true
 var _glass: Control
+## 당기기 전에 창에 서 있는 심볼[행][열]. 돌 때도 이 심볼에서 출발한다. 비우면 빈 창.
+var idle: Array = []
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(cell_size.x * reels, cell_size.y * rows)
@@ -52,6 +54,14 @@ func _ready() -> void:
 		_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_glass.draw.connect(_draw_glass)
 		add_child(_glass)
+	if not idle.is_empty():
+		for c in reels:
+			var strip := Node2D.new()
+			strip.position.x = c * cell_size.x
+			add_child(strip)
+			_strips.append(strip)
+			for r in rows:
+				_add_symbol(strip, idle[r][c], r)
 
 ## result[행][열] = symbols 인덱스. 결과는 호출하는 쪽(가챠 로직)이 먼저 정해서 넘긴다.
 func spin(result: Array, fake_col: Array = []) -> void:
@@ -87,7 +97,8 @@ func spin(result: Array, fake_col: Array = []) -> void:
 				strip.get_child(r).position.y = cell_size.y * (r - rows + 0.5)
 				_add_symbol(strip, fake_col[r], r)
 		for i in fillers:
-			_add_symbol(strip, randi() % symbols.size(), rows + i, true)
+			var r := i - fillers + rows      # 맨 아래 rows칸은 서 있던 심볼
+			_add_symbol(strip, idle[r][c] if r >= 0 and not idle.is_empty() else randi() % symbols.size(), rows + i, true)
 		var travel := fillers * cell_size.y
 		strip.position = Vector2(c * cell_size.x, -travel)
 		var tw := create_tween()

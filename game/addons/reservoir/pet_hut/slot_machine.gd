@@ -124,7 +124,7 @@ func _ready() -> void:
 	reels = SlotReels.new()
 	var syms: Array[Texture2D] = []
 	for g in GRADES: syms.append(_tex("sym_" + g))
-	reels.symbols = syms;reels.cell_size = CELL;reels.symbol_scale = ART;reels.position = WINDOW_POS;cab.add_child(reels)
+	reels.symbols = syms;reels.cell_size = CELL;reels.symbol_scale = ART;reels.position = WINDOW_POS;reels.idle = [[3, 4, 2], [6, 6, 6], [0, 5, 1]];cab.add_child(reels)      # 뽑기 칸의 작은 그림(gacha.png)과 같은 배치
 	face = _layer(cab, 12, _draw_face);fx = _layer(cab, 20, _draw_fx)
 	veil = ColorRect.new();veil.position = screen.position;veil.size = screen.size;veil.z_index = 25;veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new();mat.shader = load("res://addons/reservoir/pet_hut/slot_veil.gdshader");mat.set_shader_parameter("area", screen.size);veil.material = mat;add_child(veil)
