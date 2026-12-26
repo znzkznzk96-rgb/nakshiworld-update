@@ -673,3 +673,14 @@ func who_7() -> void:
 		if "merge" in m.TUT.get("hints", []) and m.tour.walk == "": break
 		await sec(1.0)
 	check("explore" in walks and "soldier_up" in walks and "merge" in walks, "탐험·강화·합성 안내를 모두 거친다 %s" % [walks]);await village();check(m.tour.walk == "", "안내가 남지 않는다")
+
+# ══ 8: 안내를 마친 말이 낚시터까지 따라오는지 ══
+func who_8() -> void:
+	await village();m.expedition.data.pending = {};if m.expedition.data.soldiers.is_empty(): m.expedition.data.add_unit(5)
+	m.TUT.hints = m.tour.HINT_ORDER.duplicate();m.tour.walk = "alch";m.tour.sub = 7;await sec(1.0);say("마을에서: '%s'" % m.tour.line.replace("\n", " "))
+	await menu(0);await sec(1.6)
+	for k in 20:
+		if m.scene == "fish": break
+		if m.scene == "spots" and m.trans.is_empty(): await tap(m.spots.rects.get("enter", Rect2()).get_center())
+		await sec(.8)
+	await sec(12.0);say("낚시터에서 12초 뒤(%s): '%s'" % [m.scene, m.tour.line.replace("\n", " ")]);await shot("낚시터")
