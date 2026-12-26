@@ -357,7 +357,7 @@ func _walk_alch(m, ev) -> void:
 		2: _say("위쪽 두 칸이 재료 칸이야.\n여기에 어혼 두 개가 들어가.", R.get("pair:0", Rect2()).merge(R.get("pair:1", Rect2())))
 		3: _do("날치 검객을 만들어 보자!\n물 어혼을 첫 번째 재료로 골라 봐!", R.get("element:%d" % int(fe[0]), Rect2()))
 		4: _do("이번엔 전기 어혼을 두 번째 재료로 골라!", R.get("element:%d" % int(fe[1]), Rect2()))
-		5: _say("결과 미리보기야. 물+전기 조합은\n날치 검객! ?는 처음 만드는 병사야.", R.get("preview", Rect2()))
+		5: _say("물과 전기를 섞으면 날치 검객!\n?는 처음 만드는 병사야.", R.get("preview", Rect2()))
 		_: _do("이제 연성하기를 눌러서\n병사를 만들어 봐!", R.get("craft", Rect2()), false)
 
 func _walk_explore(m, ev) -> void:
@@ -449,11 +449,11 @@ func _forge_steps(m, v) -> void:
 		if v.forge_tab != "upgrade": _do("먼저 강화 탭을 눌러 봐!", _row(v, "forgetab:upgrade"), false);return
 		sub = 3
 	match sub:
-		3: _say("낚싯대를 강화하면 줄이 덜 끊기고\n센 물고기도 잡기 쉬워져! 단계·성공률·비용이 보여.", pn)
-		4: _say("비늘과 비늘조각이 들어가. 높은 단계는\n실패하면 내려갈 수 있어. 보호권도 있어!", pn)
+		3: _say("낚싯대를 강화하면 줄이 덜 끊기고\n센 물고기도 잡기 쉬워져!", pn)
+		4: _say("높은 단계는 실패하면 내려가!\n보호권이 있으면 막아 줘.", pn)
 		5:
 			var b: Rect2 = _row(v, "forge")
-			if b.size == Vector2.ZERO: _say("비늘이 모자라면 낚시로 모아 와!\n모이면 여기서 강화하기를 눌러.", pn)
+			if b.size == Vector2.ZERO: _say("비늘이 모자라면 낚시로 모아 와!\n모이면 강화하기를 눌러.", pn)
 			else: _do("강화하기를 눌러 봐!", b, true)
 		_: soft = true   # 강화하는 동안은 막지 않는다. 상점을 닫으면 가이드 책 안내
 
@@ -491,7 +491,7 @@ func _pet_steps(m, v) -> void:
 		if h.tab != "gacha": _do("뽑기 탭을 눌러 봐!", R.get("tab:gacha", Rect2()), false);return
 		sub = 3
 	match sub:
-		3: _say("진주 10개로 펫을 한 번 뽑을 수 있어!\n뽑은 펫은 조개에서 진주를 캐 줘.", R.get("pull", Rect2()).merge(R.get("pull10", Rect2())))
+		3: _say("진주 10개로 펫을 한 번 뽑을 수 있어!\n뽑은 펫은 진주를 캐 줘.", R.get("pull", Rect2()).merge(R.get("pull10", Rect2())))
 		4: _say("무엇이 나오는지 궁금하면\n확률을 눌러 확인해 봐!", R.get("odds", Rect2()))
 		5:
 			if m.pearl >= 10:
