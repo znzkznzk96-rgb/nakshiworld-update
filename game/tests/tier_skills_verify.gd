@@ -42,7 +42,7 @@ func _init():
   if int(e.uid)==3:times.append(snappedf(float(e.time),.1))
  check(times==[3.0,10.0,17.0],'seconds not attack count '+str(times))
  # New encounter starts clocks fresh.
- m.spawn_enemy();check(float(m.battle.enemy_ready)==1.5,'reset enemy schedule')
+ m.spawn_enemy();check(float(m.battle.enemy_ready)==2.25,'reset enemy schedule')
  # Stats scale actual skill damage.
  var a=setup(0,3);var b=setup(0,3)
  b.battle.fighters[2].atk*=2

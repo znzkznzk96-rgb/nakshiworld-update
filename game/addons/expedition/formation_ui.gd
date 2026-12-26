@@ -19,6 +19,7 @@ func draw(owner,m,y:float,bottom:float)->void:
  var green:=Color("39715c")
  label(m,"출전 편성",Vector2(20,y+10),10)
  label(m,"%d / 3"%data.team.size(),Vector2(238,y+10),9,green,true,30)
+ label(m,data.form_text(data.formation()),Vector2(143,y+10),8,Color("a8671c"),true,150)
  y+=18
  var names:Array=["전열","중열","후열"]
  var chip:Array=[Color("b3402f"),Color("c8962b"),Color("3f78c4")]
@@ -189,7 +190,13 @@ func comparison(m,cards:bool):
   label(m,"→",Vector2(o.x+60,ry+10),9,muted,true,12)
  m._ui_texture_rect(v.textures["role_"+nrole],Rect2(o.x+69,ry,12,12))
  label(m,v.ROLES[nrole],Vector2(o.x+83,ry+10),9,SoldierCard.ROLE_INK[nrole],false,28)
- label(m,"역할이 바뀌어요" if orole!="" and orole!=nrole else ("같은 역할이에요" if orole!="" else "빈 자리에 배치해요"),Vector2(o.x+128,ry+10),8,muted,false,104)
+ var next:Array=data.team.duplicate();var at:int=next.find(v.formation_uid)
+ if v.formation_target<next.size():
+  if at>=0:next[at]=next[v.formation_target]
+  next[v.formation_target]=v.formation_uid
+ elif at<0:next.append(v.formation_uid)
+ var form:String=data.form_text(data.formation(next))
+ label(m,form if form!="" else ("같은 역할이에요" if orole==nrole else ("역할이 바뀌어요" if orole!="" else "빈 자리에 배치해요")),Vector2(o.x+114,ry+10),8,muted,false,122)
  for i in 2:
   var bx:=Rect2(o.x+10+i*118,o.y+231,108,52)
   var good_box:bool=i==1

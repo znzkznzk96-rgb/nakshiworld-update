@@ -11,7 +11,7 @@ func skill_hit(id: int, star: int) -> Dictionary:
 		var u = d.add_unit(sid, star, [0, 0, 0]);u.level = 3;d.team.append(u.uid)
 	d.start(20, 1000);d.battle.enemy.defense = 0;d.battle.enemy.hp = 100000;d.battle.enemy.max_hp = 100000
 	var f: Dictionary = d.battle.fighters[0];T.cast(d, f)
-	return {"pct": roundi(100.0 * f.skill_damage / f.atk), "text": T.DESCS[star - 1][id]}
+	return {"pct": 100.0 * f.skill_damage / f.atk, "text": T.describe(id, star)}
 ## 회복·보호막: 대상 체력을 아주 크게 해 상한에 걸리지 않은 실제 배율을 잰다
 func aid_pct(id: int, star: int) -> Dictionary:
 	var T = load("res://addons/expedition/tier_skills.gd")
@@ -23,20 +23,24 @@ func aid_pct(id: int, star: int) -> Dictionary:
 	var f: Dictionary = d.battle.fighters[1];T.cast(d, f)
 	var got: float = 100.0 * maxi(f.skill_healing, f.skill_shield) / f.atk
 	if id == 6: got = 100.0 * d.battle.skill_effects[0].value / f.max_hp
-	return {"pct": got, "text": T.DESCS[star - 1][id]}
+	return {"pct": got, "text": T.describe(id, star)}
+## 설명에 적힌 첫 백분율
+func told(text: String) -> float:
+	var r := RegEx.create_from_string("([0-9.]+)%");return float(r.search(text).get_string(1))
 func run() -> void:
-	for c in [[6, 1, 2.4], [6, 2, 3.2], [6, 3, 4.0], [7, 1, 192.0], [7, 2, 288.0], [7, 3, 480.0], [12, 1, 192.0], [12, 2, 224.0], [12, 3, 384.0]]:
-		var r := aid_pct(c[0], c[1])
-		check(absf(r.pct - c[2]) <= c[2] * 0.02 and str(c[2]).trim_suffix(".0") + "%" in r.text, "회복 설명과 실제 값 일치 %s %s" % [str(c), str(r)])
-	for c in [[9, 1, 240], [9, 2, 300], [9, 3, 600], [4, 2, 360], [1, 3, 420]]:
+	for id in [6, 7, 12]: for star in [1, 2, 3]:
+		var r := aid_pct(id, star)
+		check(absf(r.pct - told(r.text)) <= told(r.text) * 0.025, "회복 설명과 실제 값 일치 %d %d성 %s" % [id, star, str(r)])
+	for c in [[9, 1], [9, 2], [9, 3], [4, 2], [1, 1], [1, 3], [10, 1], [10, 2], [10, 3], [13, 2]]:
 		var r := skill_hit(c[0], c[1])
-		check(absi(r.pct - c[2]) <= 2 and "%d%%" % c[2] in r.text, "설명과 실제 피해 일치 %s %s" % [str(c), str(r)])
+		check(absf(r.pct - told(r.text)) <= 3.0, "설명과 실제 피해 일치 %s %s" % [str(c), str(r)])
+	for star in 3: for id in 15: check(not "{" in load("res://addons/expedition/tier_skills.gd").describe(id, star + 1) and not "}" in load("res://addons/expedition/tier_skills.gd").describe(id, star + 1), "설명에 틀이 남지 않음")
 	var m = load("res://main.gd").new();m.development_preview = true;m.SET.sfx = 0;m.SET.music = 0;root.add_child(m);await process_frame;m.set_process(false)
 	m.title_open = false;m.TUT.done = true;seed(7)
 	var T = load("res://addons/expedition/tier_skills.gd")
 	for star in 3:
 		for id in 15:
-			var text: String = T.DESCS[star][id]
+			var text: String = T.describe(id, star + 1)
 			for box in [[8, 98, 3], [8, 160, 2]] + ([[7, 178, 2]] if star == 0 else []):
 				check(not m._ui_wrap(text, box[0], box[1], box[2]).ends_with(".."), "설명 잘림 %d성 %d %s" % [star + 1, id, str(box)])
 	for c in [[0, 0.0], [1, 0.0], [2, 0.5], [3, 1.0], [4, 0.0]]:

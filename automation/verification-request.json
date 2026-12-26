@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "2b33a19ddc32db92df4b3de5ee9ada8da5021abe",
-  "reason": "2.36 공개용 전체 확인 (날씨·이벤트·겨루기 반전·안내 최신화)",
-  "requested_at": "2026-12-26T06:41:13.683684+00:00"
+  "source_before_request": "d24476aaa8808272ab258b08e9247650c97f39dc",
+  "reason": "2.37 탐험 전투 연출·밸런스·보상",
+  "requested_at": "2026-12-26T08:28:29.675417+00:00"
 }

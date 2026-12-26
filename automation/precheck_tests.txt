@@ -124,3 +124,5 @@ fight_text_overlap_verify
 weather_verify
 fight_twist_verify
 guide_sections_verify
+battle_stage_verify
+expedition_tune_verify

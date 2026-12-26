@@ -10,7 +10,7 @@ LITE=[C('8a6a2a',205),C('e0b860',235),C('fff2a8',250),C('fffbe0'),C('ffffff')]
 DARK=[C('2a0f55',220),C('6a35b8',240),C('a070e0',252),C('dcb6ff'),C('ffffff')]
 RED=[C('4a0616',225),C('b3122e',245),C('ff4a48',252),C('ffb0a0'),C('ffffff')]
 FIRE=[C('5a1204',215),C('d8380c',240),C('ff8a1e',252),C('ffd860'),C('ffffff')]
-ROCK=[C('2c2018'),C('6b4a2c'),C('a27a48'),C('d8b070'),C('fff0c0')]
+ROCK=[C('1b1e2a'),C('4a5268'),C('77829a'),C('aeb9cc'),C('f2f7ff')]
 MOON=[C('1d2a66',220),C('4c6ad8',240),C('9fc0ff',252),C('e4f0ff'),C('ffffff')]
 DUST=[C('4a4038',150),C('8f8272',220),C('b9ab98',235),C('ddd2c0',245),C('fff8ea')]
 FIVE=[WATER,ELEC,POIS,LITE,DARK]
@@ -31,7 +31,7 @@ def put(a,k,pal,al=None):
 def slash(pal,w=88,h=88,n=6,seed=3):
     R=np.random.default_rng(seed);y,x=yx(w,h);cx,cy=30.,44.;D=np.hypot(x-cx,(y-cy)*.96);A=np.arctan2(y-cy,x-cx);B=bay(w,h);F=[];bits=[(R.uniform(-1.2,1.3),R.uniform(.2,1.2)) for _ in range(22)]
     for f in range(n):
-        a=zero(w,h);head=[-.55,.62,1.30,1.46,1.5,1.5][f];tail=[-1.62,-1.60,-1.28,-.62,.10,.74][f];T=[9,19,17,11,6.5,3.2][f];R0=[39,42,43,44,45,46][f]
+        a=zero(w,h);head=[-.55,.62,1.30,1.46,1.5,1.5][f];tail=[-1.62,-1.60,-1.28,-.62,.10,.74][f];T=[9,19,17,11,6.5,3.2][f];R0=[37,39,40,41,42,43][f]
         s=(A-tail)/(head-tail);th=T*np.clip(s,0,1)**.85*np.clip((1-s)*7,0,1)**.5;d=R0-D;m=(s>0)&(s<1)&(d>0)&(d<th)&(th>.6);q=d/np.maximum(th,.01)
         k=np.zeros((h,w),int);k[m]=2;k[m&(q<.62)]=3;k[m&(q<[.45,.40,.30,.24,.18,.1][f])]=4;k[m&(q>.80)]=1;k[m&(q>.72)&(B>.62-.1*f)]=0
         if f>2:k[m&(((A*9+f*1.7)%2.1)<.34*(f-2))]=0
@@ -165,7 +165,7 @@ def aura(pal,w=80,h=88,n=8,seed=29):
     R=np.random.default_rng(seed);y,x=yx(w,h);B=bay(w,h);W=[(R.uniform(.10,.34),R.uniform(.06,.20),int(R.integers(1,4)),R.uniform(0,6.28),R.uniform(.5,1.)) for _ in range(9)];F=[]
     for f in range(n):
         t=f/n*6.2832;N=sum(c*np.sin(kx*x*(1 if i%2 else -1)+ky*y+m*t+p) for i,(kx,ky,m,p,c) in enumerate(W))/3.2;u=(x-40)/34.;H=78*np.clip(1-np.abs(u)**2.1,0,1)**.75;v=(84-y)/np.maximum(H,1)
-        I=1-v*1.05+N*.42*(v+.25);k=np.zeros((h,w),int);ok=(np.abs(u)<1)&(y<85);k[ok&(I>.16)]=1;k[ok&(I>.34)]=2;k[ok&(I>.62)]=3;k[ok&(I>.98)]=4;k[(k==1)&(B>.6)]=0;F.append(tidy(put(zero(w,h),k,pal)))
+        base=np.clip(1-((y-58)/27.)**2,0,1)**.5;ok=(np.abs(u)<np.where(y>58,base,1.))&(y<85);I=1-v*1.05+N*.42*(v+.25)-np.clip((y-66)/18.,0,1)*.34;k=np.zeros((h,w),int);k[ok&(I>.16)]=1;k[ok&(I>.34)]=2;k[ok&(I>.60)]=3;k[ok&(I>1.02)]=4;k[(k==1)&(B>.6)]=0;k[(k>0)&(y>70)&(B<(y-70)/19.)]=0;F.append(tidy(put(zero(w,h),k,pal)))
     return F
 # ── 오른쪽으로 덮치는 큰 물결. 바닥 y=104
 def wave(pal,w=168,h=112,n=11,seed=31):
@@ -183,13 +183,14 @@ def wave(pal,w=168,h=112,n=11,seed=31):
     return F
 # ── 땅에서 솟는 바위 벽. 바닥 (36, 82)
 def wall(pal,w=72,h=86,n=8,seed=37):
-    y,x=yx(w,h);R=np.random.default_rng(seed);S=[(14,15,46,-.10),(27,18,66,-.03),(41,19,74,.04),(55,15,54,.12),(36,13,34,0)];F=[];chips=[(R.uniform(-30,30),R.uniform(30,120),R.uniform(1,2.6)) for _ in range(24)]
+    y,x=yx(w,h);R=np.random.default_rng(seed);S=[(11,15,40,-.16,.5),(24,20,60,-.05,.42),(41,24,75,.03,.55),(58,17,50,.15,.45),(34,15,30,-.02,.5),(50,12,24,.05,.5)];F=[];chips=[(R.uniform(-30,30),R.uniform(30,120),R.uniform(1,2.6)) for _ in range(24)]
     for f in range(n):
         a=zero(w,h);g=[.30,.78,1.06,1.,1.,1.,1.,.9][f]
-        for cx,wd,H,tl in S:
-            H=H*g;v=(82-y)/H;c=cx+tl*(82-y);half=wd*.5*np.clip(1-v,0,1)**.62+1.2;m=(v>0)&(v<1)&(np.abs(x-c)<half);a[m]=pal[2];a[m&((x-c)<-half*.25)]=pal[3];a[m&((x-c)>half*.30)]=pal[1];a[m&(np.abs((x-c)+half*.25)<.8)]=pal[4];a[m&(((y+x*.6)%19)<1.2)]=pal[1];e=(v>-.0)&(v<1+1.6/H)&(np.abs(x-c)<half+1.3)&~m;a[e]=pal[0]
+        for cx,wd,H,tl,ap in S:
+            H=H*g;v=(82-y)/H;c=cx+tl*(82-y);L=c-wd*.5*np.where(v<.62,1-.10*v,(1-v)/.38*.94);r=c+wd*.5*np.where(v<.40+ap*.5,1-.16*v,np.clip((1-v)/(.60-ap*.5),0,1)*.92);m=(v>0)&(v<1)&(x>L)&(x<r);rd=c+(ap-.5)*wd*.9+np.where(v>.55,(v-.55)*wd*.35,0)      # 능선: 왼쪽 면은 밝고 오른쪽 면은 어둡다
+            a[m]=pal[2];a[m&(x<rd)]=pal[3];a[m&(x>rd+(r-rd)*.55)]=pal[1];a[m&(np.abs(x-rd)<.7)]=pal[4];a[m&(x<rd)&(np.abs(((x-c)*.9+(82-y))%23-4)<.8)&(v<.8)]=pal[2];a[m&(x>rd)&(np.abs(((x-c)*-.8+(82-y))%17-6)<.8)]=pal[1];e=(v>0)&(v<1+1.5/H)&(x>L-1.4)&(x<r+1.4)&~m;a[e]=pal[0]
         if f>=3:
-            z=np.abs((x*.7+y*.7)-(14+(f-3)*30))<1.6;a[z&(a[...,3]>0)&(a[...,0]>120)]=pal[4]
+            z=np.abs((x*.7+y*.7)-(14+(f-3)*30))<1.6;a[z&(a[...,3]>0)&(a[...,2]>110)]=pal[4]
         if f==7:a[(bay(w,h)<.55)]=0
         if f<3 or f==7:
             for vx,v,r in chips:
@@ -214,7 +215,7 @@ def leaf(pal,w=88,h=88,n=8,seed=41):
 def moon(pal,w=64,h=88,n=8,seed=43):
     y,x=yx(w,h);F=[];R=np.random.default_rng(seed);B=bay(w,h);st=[(R.uniform(-1.1,1.1),R.uniform(28,38)) for _ in range(9)]
     for f in range(n):
-        a=zero(w,h);g=[.55,1.08,1.03,1,1,1,1,1.06][f];D=np.hypot(x-14,(y-44)*.93);E=np.hypot(x-2,(y-44)*.93);m=(D<40*g)&(E>42*g);d=40*g-D;k=np.zeros((h,w),int);k[m]=2;k[m&(d<6)]=3;k[m&(d<2.6)]=4;k[m&(E-42*g<1.6)]=1;k[m&(np.abs((y-44)-(-34+((f-3)%4)*22))<3)&(B<.7)]=4
+        a=zero(w,h);g=[.55,1.08,1.03,1,1,1,1,1.06][f];D=np.hypot(x-14,(y-44)*.98);E=np.hypot(x-2,(y-44)*.98);m=(D<39*g)&(E>41*g);d=39*g-D;k=np.zeros((h,w),int);k[m]=2;k[m&(d<6)]=3;k[m&(d<2.6)]=4;k[m&(E-41*g<1.6)]=1;k[m&(np.abs((y-44)-(-34+((f-3)%4)*22))<3)&(B<.7)]=4
         if f==7:k[B<.6]=0
         put(a,k,pal);a=rim(a,pal,.8)
         for i,(an,r) in enumerate(st):
