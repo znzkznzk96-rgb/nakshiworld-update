@@ -558,10 +558,12 @@ func _draw_hut(m, h: float) -> void :
 	m.text_items = m.text_items.filter( func(it): return it[1].y < top)
 	if hut == null or not is_instance_valid(hut): return
 	var r: Rect2 = stage.fit(m, h, hut.PH)
-	if r.size.y < hut.PH: r = Rect2(8, top + 6.0, 254, hut.PH)      # 아주 낮은 화면은 천막 없이 창만
+	if r.size.y < hut.PH: r = Rect2(8, minf(top + 6.0, h - hut.PH - 4.0), 254, hut.PH)      # 낮은 화면은 천막 없이 창만. 맨 아래 칸 단추가 잘리지 않게 위로 올린다
 	stage.begin(self, m, h, r);stage.finish(m)
+	hut.dim = r.position.y < top - 10.0      # 위쪽 표시줄 자리까지 써야 하는 낮은 화면은 표시줄을 걷고 뒤를 어둡게 한다
+	if hut.dim: m.ui_commands = [];m.text_items = []
 	var drop: float = roundf(26.0 * (1.0 - stage._pop(clampf((m.ui_clock - stage.t0) / 0.34, 0.0, 1.0))))      # 들어설 때 아래에서 올라온다
-	hut.dim = false;hut.dim_margin = m.ox;hut.position.y = drop
+	hut.dim_margin = m.ox;hut.position.y = drop
 	hut.size = Vector2(m.VW, h)
 	hut.panel_y = r.position.y
 	hut.queue_redraw()
