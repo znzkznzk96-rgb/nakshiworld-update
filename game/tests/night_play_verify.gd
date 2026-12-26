@@ -8,6 +8,7 @@ func check(ok:bool,label:String):
 func _initialize():call_deferred("run")
 func run():
  var m=Probe.new();m.SET.music=0;m.SET.sfx=0;root.add_child(m);await process_frame;m.set_process(false);m.title_open=false;m.scene="fish"
+ m.headlamp_light.enabled=false      # 랜턴 빛은 그리는 중에만 부를 수 있다. 화면은 night_play_native_verify가 본다
  var saved:Dictionary=m.progression.serialize().duplicate(true);var gold:int=m.gold
  for region in [1,2]:
   m.active_region=region;m._layout();m.S={"phase":"idle"};m.environment.set_hour(12);m.ui_commands=[];m.night_play.draw(m)
