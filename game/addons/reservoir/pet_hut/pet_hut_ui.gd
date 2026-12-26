@@ -72,7 +72,6 @@ var show_odds := false
 var _grng := RandomNumberGenerator.new()
 var _slot: Control = null
 var _machine: SlotMachine = null
-var _holder: Control = null
 
 func _ready() -> void:
 	# main.gd의 글꼴 설정과 같게: 공유 리소스를 건드리지 않고 복사, 확대 보정 끄기, 갈무리 보조 글꼴
@@ -547,43 +546,37 @@ func _start_slot(k: String) -> void:
 		_slot.position = global_position
 	else:
 		add_child(_slot)
-	var top := roundf((size.y - SlotMachine.BODY_H) * 0.5 - SlotMachine.BODY_POS.y + 8.0)      # 기계를 화면 가운데에
-	var stage := SlotMachine.Stage.new();stage.size = size;stage.margin = dim_margin;stage.foot = top + SlotMachine.FOOT;_slot.add_child(stage);_slot.add_child(stage.front)
-	var holder := Control.new()
-	holder.position = Vector2(0, top)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_slot.add_child(holder)
-	_holder = holder
+	# 상자 그림의 도트 한 칸이 폰 3픽셀이 되게 놓는다. 발은 화면 높이의 4분의 3 자리
+	var k0 := SlotMachine.ART
 	_machine = SlotMachine.new()
-	_machine._font = _font;_machine.stage = stage;_machine.screen = Rect2(-dim_margin, -top, size.x + 2.0 * dim_margin, size.y)
+	_machine.scale = Vector2(k0, k0)
+	_machine.position = (Vector2(size.x * 0.5 - SlotMachine.BOX.x * 0.5 * k0, 0) / k0).round() * k0 + Vector2(0, (floorf(size.y) - SlotMachine.BOX.y) * k0)
+	_machine.view = Rect2((Vector2(-dim_margin, 0) - _machine.position) / k0, Vector2(size.x + 2.0 * dim_margin, size.y) / k0)
+	_machine._font = _font
+	_machine.fans = equipped.duplicate()
 	_machine.reveal_pet = k
 	_machine.reveal_note = "" if not _res.is_empty() else ("새 펫을 만났어요!" if last_new else ("중복 · 자동 분해로 조각 +%d" % _auto_frag if _auto_n > 0 else "중복 · %d마리째" % counts.get(k, 0)))
-	holder.add_child(_machine)
+	_slot.add_child(_machine)
 	_machine.finished.connect(_slot_done, CONNECT_ONE_SHOT)
 	var g := grade_of(k)
 	_machine.play(SlotMachine.make_grid(g, _grng, g == 6 and _grng.randf() < 0.25))
 
 func _slot_done(_info: Dictionary) -> void:
 	_slot.queue_free()
-	_slot = null; _machine = null; _holder = null
+	_slot = null; _machine = null
 	if not _res.is_empty(): _show_result()
 	queue_redraw()
 
-## 기계 그림 위에서 깜빡이는 전구 자리(automation/pet_art/ui.py가 찍어 준 값)
-const LIGHTS := [Vector2(78, 35), Vector2(82, 28), Vector2(88, 21), Vector2(95, 16), Vector2(102, 12), Vector2(111, 10), Vector2(119, 9), Vector2(127, 10), Vector2(136, 12), Vector2(143, 16), Vector2(150, 21), Vector2(155, 28), Vector2(160, 35), Vector2(83, 63), Vector2(155, 63), Vector2(83, 72), Vector2(155, 72), Vector2(83, 81), Vector2(155, 81), Vector2(83, 90), Vector2(155, 90), Vector2(83, 99), Vector2(155, 99), Vector2(83, 108), Vector2(155, 108), Vector2(83, 117), Vector2(155, 117)]
 func _draw_gacha_tab(body: Rect2) -> void:
 	if show_odds: _draw_odds(body); return
 	if not _res.is_empty(): _draw_result(body); return
 	var b := body.position
 	draw_texture(_u("gacha"), b)
-	for i in LIGHTS.size():
-		if (i + int(_clock * 5.0)) % 3 == 0:
-			var p: Vector2 = b + LIGHTS[i]
-			draw_rect(Rect2(p - Vector2(2, 1), Vector2(5, 3)), Color(1, 0.86, 0.45, 0.55))
-			draw_rect(Rect2(p - Vector2(1, 2), Vector2(3, 5)), Color(1, 0.86, 0.45, 0.55))
-			draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Color("fffbe0"))
+	for i in 2:      # 등불이 흔들린다
+		var k := 0.20 + 0.05 * sin(_clock * 7.0 + i * 2.0) + 0.03 * sin(_clock * 17.0 + i)
+		draw_texture_rect(_t("room/halo"), Rect2(b + [Vector2(42, 38), Vector2(196, 38)][i] - Vector2(36, 36), Vector2(72, 72)), false, Color(1.0, 0.74, 0.36, k))
 	draw_texture(_u("rim2"), b)
-	_shade_txt("펫 뽑기", b + Vector2(119, 47), 12, Color("ffe6a0"), true, 80)
+	_txt("펫 뽑기", b + Vector2(119, 22), 12, Color("4a2810"), true, 80)
 	_btn("odds", Rect2(b.x + 9, b.y + 9, 48, 23), "확률", "blue")
 	_chip(Rect2(b.x + 238 - 9 - 62, b.y + 10, 62, 18), "%d" % pearl_total)
 	# SS 확정까지

@@ -5,8 +5,7 @@ import sys,pathlib,math
 HERE=pathlib.Path(__file__).resolve();sys.path.insert(0,str(HERE.parent))
 import mine as M              # 도트 크기 4로 붓을 켠다
 from mine import *
-import slot as T
-from slot import gold,rrect,bevel,lacquer,jewel,hue,WARM
+from trim import gold,jewel,hue,WARM
 from PIL import Image,ImageDraw
 OUT=HERE.parents[2]/'game/art/pet_hut/ui';OUT.mkdir(parents=True,exist_ok=True)
 PET=HERE.parents[2]/'game/art/pet_hut/pets'
@@ -44,15 +43,31 @@ CARD=[dict(rim=('e4e8f0','98a2b2','4a5262'),a='66707e',b='2a303a',glow='c8d4e4',
  dict(rim=('f0d8ff','a868e4','481c84'),a='7c48c0',b='28104c',glow='e4c4ff',gem='cc8cff'),
  dict(rim=('fff8c8','f4b83c','94500e'),a='d09028',b='5c3008',glow='fff0a0',gem='ffd84c'),
  dict(rim=('ffe0c8','f05c48','7c1020'),a='cc3c3c',b='4c0a18',glow='ffc0a0',gem='ff8070'),
- dict(rim=('fff0ff','ff9ae4','6a2a9c'),a='7a3cb0',b='14062c',glow='ffd0f8',gem='ffe07a'),
+ dict(rim=('fff6d0','f0c04c','7a4a10'),a='2c3f82',b='0a0f28',glow='7a98dc',gem='ffe07a'),
  dict(rim=('8c8078','605650','342c2a'),a='4a433e',b='221d1b',glow='5c544e',gem='6c625a')]
+def deco(F,k,x,yy,w,ph,m):
+    """높은 등급의 뒤 그림: A 작은 별, S 마름모 점무늬, SS 아래에서 일렁이는 불꽃, SSS 밤하늘. 한 점에서 퍼지는 빛살은 쓰지 않는다(욱일기 연상)"""
+    p=CARD[k];xi=np.floor(x+w/2).astype(int);yi=np.floor(yy).astype(int);far=np.hypot(x/(w*.5),(yy-ph*.52)/(ph*.56));r=np.random.default_rng(k*7+w)
+    def plus(n,c,s,lo=.45):
+        nonlocal F
+        for _ in range(n):
+            px,py=int(r.integers(5,w-5)),int(r.integers(5,max(6,ph-12)))
+            if math.hypot((px-w/2)/(w*.5),(py-ph*.52)/(ph*.56))<lo or (px<w*.62 and py<20):continue      # 등급 글자 옆에 별이 붙으면 A+처럼 읽힌다
+            q=((np.abs(xi-px)<=s)&(yi==py))|((np.abs(yi-py)<=s)&(xi==px));F=np.where((q&m)[...,None],C(c),F)
+    if k==3:plus(w*ph//420,p['glow'],1);plus(w*ph//500,p['glow'],0)
+    if k==4:u=(xi+(yi//6%2)*6)%12;q=(yi%6<3)&(np.abs(u-6)+np.abs(yi%6-1)<=1)&(far>.66)&(yy<ph-6)&~((xi<w*.62)&(yi<20));F=np.where((q&m)[...,None],C(p['glow']),F)
+    if k==5:
+        t=ph*.20+ph*.09*np.sin(xi*.55)+ph*.07*np.sin(xi*1.31+1)+ph*.05*np.sin(xi*.21);q=yy>ph-t;F=np.where((q&m)[...,None],C(p['a'])*.35+C('ff8a4c')*.65,F);q=yy>ph-t*.55;F=np.where((q&m)[...,None],C('ffc878'),F)
+        for _ in range(w//7):px,py=int(r.integers(5,w-5)),int(ph-r.uniform(.25,.9)*ph);F=F if px<w*.62 and py<20 else np.where(((np.abs(xi-px)+np.abs(yi-py)<=0)&m)[...,None],C('ffc878'),F)
+    if k==6:plus(w*ph//130,'ffffff',0,.2);plus(w*ph//520,'ffe27a',1,.5);plus(w*ph//2600,'fff6c8',2,.6)
+    return F
 def card(w,h,k,name_h=15,big=False):
     """펫 카드: 등급 빛깔 쇠테, 뒤에서 비치는 빛, 받침, 이름표. k=7은 아직 못 만난 펫"""
     p=CARD[k];o=np.zeros((h,w,4),np.uint8);d,x,y=dist(w,h,5);m=d>0;o[m]=(*u8('140a10'),255);b=np.tile(B4,(h//4+1,w//4+1))[:h,:w]
     r=(d>1)&(d<=3.2);t=np.clip(.5+y/h*1.3+x/w*.5,0,1);A=np.where((t<.5)[...,None],C(p['rim'][0])*(1-2*t[...,None])+C(p['rim'][1])*2*t[...,None],C(p['rim'][1])*(2-2*t[...,None])+C(p['rim'][2])*(2*t[...,None]-1))
-    if k==6:hu=(x/w+y/h+1)%1;A=A*.45+np.stack([np.interp(hu,[0,.25,.5,.75,1],[C(q)[j] for q in ('ffe27a','ff8ac8','a88aff','6ae4ff','ffe27a')]) for j in range(3)],-1)*.62
+    if k==6:hu=(x/w+y/h+1)%1;A=A*.62+np.stack([np.interp(hu,[0,.25,.5,.75,1],[C(q)[j] for q in ('ffe27a','ff9a8a','ffe27a','7ae8e0','ffe27a')]) for j in range(3)],-1)*.45
     o[r,:3]=(np.clip(A[r],0,1)*255).astype(np.uint8);o[(d>3.2)&(d<=4.2)]=(*u8(hue(p['b'],.5)),255)
-    f=d>4.2;ph=h-name_h-4;yy=y+h/2;cy=ph*.52;g=np.clip(1-np.hypot(x/(w*.52),(yy-cy)/(ph*.60)),0,1);an=np.arctan2(yy-cy,x);ray=(np.cos(an*(10 if k<5 else 14)+.3)>.25)*(.30 if 3<=k<7 else .0)*np.clip(g*1.6,0,1);v=np.clip(np.round((g*1.05+ray)*6+b*1.)/6,0,1);F=mixc(p['b'],p['a'],np.clip(v*1.4,0,1))*(1-(v>.72)[...,None]*0)+0;F=np.where((v>.70)[...,None],C(p['a'])*(1-.45)+C(p['glow'])*.45,F);o[f,:3]=(np.clip(F[f],0,1)*255).astype(np.uint8);o[f,3]=255
+    f=d>4.2;ph=h-name_h-4;yy=y+h/2;cy=ph*.52;g=np.clip(1-np.hypot(x/(w*.52),(yy-cy)/(ph*.60)),0,1);v=np.clip(np.round(g*1.12*6+b*1.)/6,0,1);F=mixc(p['b'],p['a'],np.clip(v*1.4,0,1))*(1-(v>.72)[...,None]*0)+0;F=np.where((v>.62)[...,None],C(p['a'])*.84+C(p['glow'])*.16,F);F=np.where((v>.88)[...,None],C(p['a'])*.68+C(p['glow'])*.32,F);F=deco(F,k,x,yy,w,ph,f);o[f,:3]=(np.clip(F[f],0,1)*255).astype(np.uint8);o[f,3]=255
     fy=ph-7;e=(x/(w*.36))**2+((yy-fy)/4.6)**2;q=f&(e<1);o[q,:3]=(mixc(hue(p['a'],1.15),hue(p['b'],1.1),np.clip(e,0,1))[q]*255).clip(0,255).astype(np.uint8);q=f&(e>=1)&(((x/(w*.36))**2+((yy-fy-3)/4.6)**2)<1)&(yy>fy);o[q]=(*u8(hue(p['b'],.55)),255);q=f&(e<1)&(e>.80);o[q]=(*u8(hue(p['rim'][1],.95)),255)
     n=(yy>=h-name_h-3.5)&(d>2.2);o[n]=(*u8('140a10'),255);n=(yy>=h-name_h-2.5)&(yy<h-3.2)&(d>3.0);tt=np.clip((yy-h+name_h+2.5)/name_h,0,1);o[n,:3]=((mixc('fff4d8','ecd2a0',np.round(tt*4)/4) if k<7 else mixc('6a605a','4c443f',tt))[n]*255).astype(np.uint8)
     # 귀퉁이 장식
@@ -66,8 +81,8 @@ def card(w,h,k,name_h=15,big=False):
             for gx in (3.4,w-3.4):gem(gx,3.4,2.8)
     return o
 def hero(k,w=238,h=140):
-    """펫을 크게 보는 자리: 등급 빛살과 둥근 단"""
-    p=CARD[k];y,x=np.mgrid[0:h,0:w]+.5;b=np.tile(B4,(h//4+1,w//4+1))[:h,:w];cx,cy=w/2,h*.50;an=np.arctan2(y-cy,x-cx);r=np.hypot(x-cx,(y-cy)*1.1);g=np.clip(1-r/(w*.50),0,1);ray=(np.cos(an*16+.2)>.1)*(.22 if k<7 else 0)*np.clip(g*2,0,1);v=np.clip(np.round((g*1.0+ray)*8+b)/8,0,1);F=mixc(p['b'],p['a'],np.clip(v*1.35,0,1));F=np.where((v>.78)[...,None],C(p['a'])*.5+C(p['glow'])*.5,F);o=np.zeros((h,w,4),np.uint8);d,_,_=dist(w,h,4)
+    """펫을 크게 보는 자리: 등급 빛깔과 둥근 단"""
+    p=CARD[k];y,x=np.mgrid[0:h,0:w]+.5;b=np.tile(B4,(h//4+1,w//4+1))[:h,:w];cx,cy=w/2,h*.50;r=np.hypot(x-cx,(y-cy)*1.1);g=np.clip(1-r/(w*.50),0,1);v=np.clip(np.round(g*1.08*8+b)/8,0,1);F=mixc(p['b'],p['a'],np.clip(v*1.35,0,1));F=np.where((v>.66)[...,None],C(p['a'])*.84+C(p['glow'])*.16,F);F=np.where((v>.88)[...,None],C(p['a'])*.68+C(p['glow'])*.32,F);F=deco(F,k,x-w/2,y,w,h,np.ones((h,w),bool));o=np.zeros((h,w,4),np.uint8);d,_,_=dist(w,h,4)
     fy=h-22
     for q,rr,c in ((9,80,hue(p['b'],.55)),(4,80,hue(p['rim'][1],.85)),(0,80,None),(-3,66,None)):
         e=((x-cx)/rr)**2+((y-fy-q)/(13*rr/80))**2<1
@@ -80,6 +95,16 @@ def cards():
     png(np.concatenate([card(44,57,k,13) for k in range(8)],1),str(OUT/'mini.png'))
     for k in range(8):png(hero(k),str(OUT/('hero_%d.png'%k)))
 # ── 아래 칸 단추와 아이콘
+def CHEST():
+    """뽑기 상자의 작은 그림(24×22): 놋쇠 뚜껑, 카드 여섯 장, 손잡이"""
+    P=dict(k='1c0e10',b='f6cf6a',B='bf8532',w='8a4a26',W='5a2b16',l='b4693a',c='fff0cc',r='f0484c',R='a82030');P.update({'1':'4a90e4','2':'ffc23c','3':'4ab86c','4':'e85a48','5':'8a62d8','6':'9aa6b8'})
+    M_=['......kkkkkkkkkk........','....kkbbbbbbbbbbkk......','...kbbBwwwwwwwwBbbk.....','..kbBwwllllllllwwBbk....','..kbBwwwwwwwwwwwwBbk....','..kbBWWWWkkkkWWWWBbk.kk.','.kbbbbbbbkbbkbbbbbbbkrrk','.kBBBBBBBkbbkBBBBBBBkrRk','..kkkkkkkkkkkkkkkkkk.kk.','..kwkccccccccccccckk.kb.','..kwkc111c222c333ckk.kb.','..kwkc111c222c333ckk.kb.','..kwkccccccccccccckk.kb.','..kwkc444c555c666ckkkbb.','..kwkc444c555c666ckkbBk.','..kwkccccccccccccckkkkk.','.kbbkkkkkkkkkkkkkkbbk...','.kbBwwllwkBBkwllwwBbk...','.kkwwwwwwkBkkwwwwwwkk...','.kbbWWWWWWWWWWWWWWbbk...','.kBBkkkkkkkkkkkkkkBBk...','..kk..............kk....']
+    o=np.zeros((22,24,4),np.uint8)
+    for y,r_ in enumerate(M_):
+        assert len(r_)==24,(y,len(r_))
+        for x,c in enumerate(r_):
+            if c!='.':o[y,x]=(*u8(P[c]),255)
+    return o
 def icon(k):
     g=G(48,44);x,y=24.,24.
     if k==0:      # 발자국과 진주
@@ -89,10 +114,7 @@ def icon(k):
         for a,c0,c1,z,dx in ((-.22,'5aa4f0','1c4a9c',0,-7),(.14,'ffd860','c07820',6,6)):
             ca,sa=math.cos(a),math.sin(a);P=[(x+dx+px*ca-py*sa,y+px*sa+py*ca) for px,py in ((-10,-15),(10,-15),(10,15),(-10,15))];r=g.poly(P);g.put(r,'fff4dc',(0,-.1,1),z,1,0,line=1.);P=[(x+dx+px*ca-py*sa,y+px*sa+py*ca) for px,py in ((-7.4,-12.4),(7.4,-12.4),(7.4,6),(-7.4,6))];r=g.poly(P);g.put(r,mixc(c0,c1,np.clip((r.Y-y+12)/20,0,1)),(0,-.1,1),z+1,1,0,line=.6)
             for a_,b_,p_,q_ in ((0,-1.4,3.4,2.8),(-4.2,-5.2,1.7,2.),(0,-7.4,1.7,2.),(4.2,-5.2,1.7,2.)):c=g.box(x+dx+a_-p_-1,y+b_-q_-1,x+dx+a_+p_+1,y+b_+q_+1);g.put(c.sub(((c.X-x-dx-a_)/p_)**2+((c.Y-y-b_)/q_)**2<1),'fffae8',(0,-.2,1),z+2,1,0)
-    elif k==2:    # 뽑기 기계
-        T.scallop(g,x-2,17,3,14,5,0,'ff7a7a','a01838','ffd65c',-1.35,1.35,3,1.2);lacquer(g,[(9,15),(35,15),(36,40),(8,40)],2,4,'e04050','8c1430');r=g.box(12,18,32,30);g.put(r,'fff4dc',(0,0,1),4,1,0,line=.8)
-        for i,c in enumerate(('ff5a5a','4ac878','ffb83c')):q=g.box(12+i*6.8,19,18+i*6.8,29);d=np.hypot(q.X-15.2-i*6.8,q.Y-24);g.put(q.sub(d<2.9),c,((q.X-15.2-i*6.8)/4,(q.Y-24)/4,.7),6,1,0)
-        gold(g,g.box(6,39,38,43),(0,-.3,.9),6,5);t=tube(g,[(37,30,1.8),(42,16,1.6)],1);g.put(t[0],'ffe9b0',round_n(t[2],t[3],t[4]),6,1,0,line=1.);jewel(g,42.4,13,4.4,'ff4c50',8,1.,False)
+    elif k==2:return CHEST()    # 뽑기 상자
     elif k==3:    # 설계도 두루마리
         r=g.poly([(9,10),(39,10),(39,34),(9,34)]);gr=(np.abs(((r.X-9)/6)%1-.5)>.40)|(np.abs(((r.Y-10)/6)%1-.5)>.40);g.put(r,np.where(gr[...,None],C('6cb4f0'),C('2c6cc0')),(0,-.1,1),1,1,0,line=1.)
         for a,b,p,q in ((24,24,5.4,4.4),(17.4,17.6,2.4,2.9),(24,14.8,2.4,2.9),(30.6,17.6,2.4,2.9)):c=g.box(a-p-2,b-q-2,a+p+2,b+q+2);d=((c.X-a)/p)**2+((c.Y-b)/q)**2;g.put(c.sub(d<1),'f4fcff',(0,0,1),2,1,0)
@@ -148,30 +170,7 @@ def blueprint():
         k=f.name[:-9]
         if k.split('_')[0] in ('d','c','b') or k.endswith('_fx'):continue
         a=np.array(Image.open(f).convert('RGBA'));s=a.shape[0];a=a[:,:s];m=a[...,3]>0;L_=a[...,:3].astype(np.float32).mean(-1);ys,xs=np.nonzero(m);a=a[ys.min():ys.max()+1,xs.min():xs.max()+1];m=a[...,3]>0;L_=a[...,:3].astype(np.float32).mean(-1);z=3 if max(m.shape[0]/112,m.shape[1]/106)*3<=1 else 2;up=np.kron(m,np.ones((z,z),bool));lu=np.kron(L_,np.ones((z,z)));K3=np.ones((3,3),np.uint8);out=up&~(cv2.erode(np.pad(up,1).astype(np.uint8),K3)[1:-1,1:-1]>0);ct=np.zeros_like(m);ct[:,1:]|=(L_[:,:-1]-L_[:,1:]>44)&m[:,:-1];ct[1:]|=(L_[:-1]-L_[1:]>44)&m[:-1];ct[:,:-1]|=(L_[:,1:]-L_[:,:-1]>44)&m[:,1:];ct[:-1]|=(L_[1:]-L_[:-1]>44)&m[1:];dk=np.kron(m&((L_<46)|ct),np.ones((z,z),bool));ins=dk&~(cv2.erode(np.pad(dk,1).astype(np.uint8),K3)[1:-1,1:-1]>0)&(cv2.erode(np.pad(up,1).astype(np.uint8),np.ones((5,5),np.uint8))[1:-1,1:-1]>0);o=np.zeros((*up.shape,4),np.uint8);hat=up&(((np.mgrid[0:up.shape[0],0:up.shape[1]].sum(0))%6)==0);o[up]=(140,196,240,46);o[hat]=(170,214,250,90);o[ins]=(190,226,255,200);o[out]=(244,252,255,255);png(o,str(OUT/('line_%s.png'%k)))
-def gacha():
-    """뽑기 칸의 그림: 막이 열린 무대 위 기계(뽑을 때 나오는 것과 같은 그림을 줄여 찍는다)"""
-    W_,H_=560,438;foot=412;base=np.repeat(grad_y(H_*S,[(0,'2a6ea8'),(H_,'10245c')])[:,None],W_*S,1).astype(np.float32);Y,X=np.mgrid[0:H_*S,0:W_*S].astype(np.float32);X/=S;Y/=S;cx,cy=280.,200.;an=np.arctan2(Y-cy,X-cx);rr=np.hypot(X-cx,Y-cy);k=(np.sin(an*16)>.1)*np.clip(1-rr/420,0,1)*.40;base=base*(1-k[...,None])+C('ffe9a0')*k[...,None]
-    def lay(g,e,sc,ox,oy,**kw):
-        """크게 그린 판을 줄여 얹는다"""
-        im=shade(g,e,ka=.72,shadow_len=18,**kw).astype(np.float32);a=(g.Z>-9e5).astype(np.float32);M_=np.float32([[sc,0,ox*S],[0,sc,oy*S]]);im=cv2.warpAffine(im*a[...,None],M_,(W_*S,H_*S),flags=cv2.INTER_AREA if sc<1 else cv2.INTER_LINEAR);a=cv2.warpAffine(a,M_,(W_*S,H_*S),flags=cv2.INTER_LINEAR);return im,a
-    global B_
-    B_=base
-    def on(im,a):global B_;B_=B_*(1-a[...,None])+im
-    # 큰 조개, 바닥, 기계, 막은 slot.py의 그림을 그대로 쓴다(도트로 줄이기 전)
-    keep=T.cut;box={};T.cut=lambda g,e=WARM,k=90,**kw:box.update(g=g,e=e) or np.zeros((4,4,4),np.uint8)
-    T.shell_back();gs,es=box['g'],box['e'];on(*lay(gs,es,.62,280-420*.62,foot-60-436*.62))
-    T.stage();gs,es=box['g'],box['e'];on(*lay(gs,es,.70,280-360*.70,foot-70*.70))
-    g=T.body();im,a=lay(g,WARM,.50,280-271.5*.50,foot-710*.50);on(im,a);g=T.lever(0);on(*lay(g,WARM,.50,280+(456-271.5)*.50,foot-(710-200)*.50))
-    T.drape();gs,es=box['g'],box['e'];d,a=lay(gs,es,.60,-26,-190);on(d,a);on(d[:,::-1],a[:,::-1]);T.valance();gs,es=box['g'],box['e'];on(*lay(gs,es,.78,0,12));T.cut=keep
-    im=B_[:,(W_*S-238*4)//2:(W_*S-238*4)//2+238*4];im=cv2.resize(im[:186*4+(H_*S-186*4)][-186*4:],(238,186),interpolation=cv2.INTER_AREA);o=quant(crisp(im),120);o=np.dstack([(np.clip(o,0,1)*255+.5).astype(np.uint8),np.full((186,238),255,np.uint8)])
-    off=((W_*S-238*4)//2,H_*S-186*4);at=lambda ux,uy:(((280+(ux-271.5)*.50)*S-off[0])/4,((foot+(uy-710)*.50)*S-off[1])/4);x0,y0=at(T.WX0,T.WY0);x1,y1=at(T.WX1,T.WY1);x0,y0,x1,y1=[int(round(v)) for v in (x0,y0,x1,y1)];print('window',x0,y0,x1,y1,'sign',at(271.5,188));w,h=x1-x0,y1-y0;yy,xx=np.mgrid[0:h,0:w]+.5;v=yy/h*2-1;cu=np.sqrt(np.clip(1-(v*.95)**2,0,1));A=mixc('6a4a4a','fff3da',np.clip(np.round(cu*7)/7*1.1-.1,0,1));c=(xx/w*3)%1;A=np.where(((c<.05)|(c>.95))[...,None],A*.72,A);o[y0:y1,x0:x1,:3]=(A*255).astype(np.uint8)
-    # 릴 그림
-    rows=(('A','S','B'),('SSS','SSS','SSS'),('D','SS','C'));cw,ch=w/3,h/3
-    for r in range(3):
-        for q in range(3):
-            i=Image.open(HERE.parents[2]/('game/art/pet_hut/slot/sym_%s.png'%rows[r][q])).convert('RGBA');a=np.array(i).astype(np.float32)/255;sz=int(ch-1);al=cv2.resize(a[...,3],(sz,sz),interpolation=cv2.INTER_AREA);rgb=cv2.resize(a[...,:3]*a[...,3:],(sz,sz),interpolation=cv2.INTER_AREA)/np.maximum(al,1e-3)[...,None];ox,oy=int(x0+q*cw+(cw-sz)/2),int(y0+r*ch+(ch-sz)/2);m=al>.45;reg=o[oy:oy+sz,ox:ox+sz];k=1. if r==1 else .80;reg[m,:3]=(np.clip(rgb[m]*k,0,1)*255).astype(np.uint8)
-    png(o,str(OUT/'gacha.png'));print('BULB',[tuple(round(v,1) for v in at(*q)) for q in T.BULB])
 if __name__=='__main__':
     w=sys.argv[1:]
-    for n,f in (('frames',frames),('cards',cards),('nav',nav),('rim',lambda:(scene_rim(),scene_rim(186,'rim2'))),('small',small),('blueprint',blueprint),('gacha',gacha)):
+    for n,f in (('frames',frames),('cards',cards),('nav',nav),('rim',lambda:(scene_rim(),scene_rim(186,'rim2'))),('small',small),('blueprint',blueprint)):
         if not w or n in w:f()

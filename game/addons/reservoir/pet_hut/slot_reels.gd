@@ -36,10 +36,10 @@ var _strips: Array[Node2D] = []
 var _tweens: Array[Tween] = []
 var _result: Array = []
 var _stopped_count := 0
-var _blur: Array[Texture2D] = []
-## 창 유리 느낌(반사 줄무늬 + 위아래 어두운 띠). 코드로 그려서 이미지 생성이 필요 없다.
-@export var glass := true
-var _glass: Control
+## 도는 동안 쓰는, 세로로 번진 심볼 그림(symbols와 같은 순서)
+var blurs: Array[Texture2D] = []
+## 창 위아래의 그늘 그림. 비우면 그리지 않는다.
+var glass: Texture2D
 ## 당기기 전에 창에 서 있는 심볼[행][열]. 돌 때도 이 심볼에서 출발한다. 비우면 빈 창.
 var idle: Array = []
 
@@ -47,13 +47,12 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(cell_size.x * reels, cell_size.y * rows)
 	size = custom_minimum_size
 	clip_contents = true
-	if glass:
-		_glass = Control.new()
-		_glass.size = size
-		_glass.z_index = 10
-		_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_glass.draw.connect(_draw_glass)
-		add_child(_glass)
+	if glass != null:
+		var shade := Sprite2D.new()
+		shade.texture = glass
+		shade.centered = false
+		shade.z_index = 10
+		add_child(shade)
 	if not idle.is_empty():
 		for c in reels:
 			var strip := Node2D.new()
@@ -71,9 +70,6 @@ func spin(result: Array, fake_col: Array = []) -> void:
 	spinning = true
 	_result = result
 	_stopped_count = 0
-	if _blur.is_empty():      # 도는 동안 쓰는 세로로 번진 그림(automation/pet_art/slot.py)
-		for i in symbols.size():
-			var t := AtlasTexture.new();t.atlas = load("res://art/pet_hut/slot2/sym_blur.png");t.region = Rect2(i * 48, 0, 48, 48);_blur.append(t)
 	for s in _strips:
 		s.queue_free()
 	_strips.clear()
@@ -114,14 +110,14 @@ func spin(result: Array, fake_col: Array = []) -> void:
 			tw.tween_property(strip, "position:y", -H * 0.9, duration * 0.85).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			tw.tween_callback(tension.emit.bind("edge"))
 			tw.tween_interval(0.33)
-			tw.tween_property(strip, "position:y", 8.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(strip, "position:y", H * 0.2, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			tw.tween_property(strip, "position:y", 0.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 		elif last and last_mode == "over":
 			tw.tween_property(strip, "position:y", -H * 3.0, duration * 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			tw.tween_property(strip, "position:y", -H, 0.16).set_trans(Tween.TRANS_LINEAR)
 			tw.tween_callback(tension.emit.bind("over"))
 			tw.tween_interval(0.3)
-			tw.tween_property(strip, "position:y", 11.0, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(strip, "position:y", H * 0.27, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			tw.tween_property(strip, "position:y", 0.0, 0.14).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		elif fake:
 			_final_y[c] = rows * H
@@ -131,7 +127,7 @@ func spin(result: Array, fake_col: Array = []) -> void:
 			tw.tween_callback(fake_flip.emit)
 			tw.tween_property(strip, "position:y", rows * H, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		else:
-			tw.tween_property(strip, "position:y", 6.0, duration - 0.16 + (0.1 if last and last_mode == "slight" else 0.0)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(strip, "position:y", H * 0.15, duration - 0.16 + (0.1 if last and last_mode == "slight" else 0.0)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			tw.tween_property(strip, "position:y", 0.0, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.finished.connect(_on_reel_done.bind(c))
 		_tweens.append(tw)
@@ -149,7 +145,7 @@ func skip() -> void:
 
 func _add_symbol(strip: Node2D, idx: int, row_index: int, blurred := false) -> void:
 	var sp := Sprite2D.new()
-	sp.texture = _blur[idx] if blurred else symbols[idx]
+	sp.texture = blurs[idx] if blurred else symbols[idx]
 	sp.centered = true
 	sp.scale = Vector2(symbol_scale, symbol_scale)
 	sp.position = Vector2(cell_size.x * 0.5, cell_size.y * (row_index + 0.5))
@@ -162,11 +158,9 @@ func _on_reel_done(c: int) -> void:
 		spinning = false
 		spin_finished.emit(_result)
 
-## 창 유리: 위아래로 말려 들어가는 그늘과 비스듬한 빛. 그림 1픽셀(폰 3픽셀) 계단으로만 그린다.
-func _draw_glass() -> void:
-	var u := symbol_scale;var w := int(size.x / u);var h := int(size.y / u)
-	for i in 7:
-		var a := 0.42 * pow(1.0 - i / 7.0, 1.6)
-		_glass.draw_rect(Rect2(0, i * 3 * u, w * u, 3 * u), Color(0.16, 0.06, 0.10, a));_glass.draw_rect(Rect2(0, (h - (i + 1) * 3) * u, w * u, 3 * u), Color(0.16, 0.06, 0.10, a))
-	for y in h:
-		var x1 := int(w * 0.30 - y * 0.55);_glass.draw_rect(Rect2(x1 * u, y * u, 9 * u, u), Color(1, 1, 1, 0.20));_glass.draw_rect(Rect2((x1 + 14) * u, y * u, 3 * u, u), Color(1, 1, 1, 0.14))
+## 릴 바탕: 크림색 종이 띠 세 줄
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("3a2010"))
+	for c in reels:
+		var x := c * cell_size.x
+		draw_rect(Rect2(x, 0, cell_size.x - 1, size.y), Color("f2dfb4"));draw_rect(Rect2(x, 0, 1, size.y), Color("fff4d4"));draw_rect(Rect2(x + cell_size.x - 2, 0, 1, size.y), Color("c9a468"))
