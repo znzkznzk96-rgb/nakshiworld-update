@@ -245,7 +245,7 @@ static func _star(m, p: Vector2, c: Color, s: float) -> void:
 	p = p.round();m._ui_rect(Rect2(p - Vector2(s, 0), Vector2(s * 2 + 1, 1)), c);m._ui_rect(Rect2(p - Vector2(0, s), Vector2(1, s * 2 + 1)), c)
 func _bubble(m, at: Vector2) -> void:
 	var t: float = m.ui_clock - say_t;var hold := 2.6 + say.length() * 0.06
-	if say == "" or t < 0.0 or t > hold: return
+	if say == "" or t < 0.0 or t > hold or not opened.is_empty(): return      # 창이 떠 있으면 글씨가 가려지므로 말도 멈춘다
 	var open := _pop(clampf(t / 0.18, 0.0, 1.0)) * clampf((hold - t) / 0.14, 0.0, 1.0);var full: String = m._ui_wrap(say, 9, minf(138.0, 258.0 - at.x), 2);var lines := full.split("\n");var w := 0.0
 	for l in lines: w = maxf(w, m._text_w(l, 9))
 	var box := Rect2(at, Vector2(w + 14.0, 9.0 + lines.size() * 12.0));var mid := Vector2(box.position.x, box.get_center().y);var r := Rect2((mid + (box.position - mid) * open).round(), (box.size * open).round())
