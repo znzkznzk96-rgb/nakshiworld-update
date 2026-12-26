@@ -38,9 +38,6 @@ static func configure(m) -> void:
  m.S.slackMul=pow(gap,GAP_STRENGTH[area])
  m.S.progress_loss_factor=pow(resistance,-.75)
  m.S.progress_bonus_factor=minf(1.5,m.S.reelMul)
-static func warning_floor(m) -> void:
- if m.active_region in [2,3,4,5] and not m.S.get("tutFish",false) and m.S.beh in ["tell","nose","rise","turn"]:
-  m.S.bt=maxf(m.S.bt,.55);m.S.warningDuration=m.S.bt
 static func base_reel_power(tier:int,area:int) -> float:
  return rod_power(tier) if area in [1,2,3,4,5] else 1.0+.12*tier
 static func upgrade_labels(level:int,area:int) -> Array:

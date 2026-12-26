@@ -10,7 +10,7 @@ func _initialize()->void:call_deferred("run")
 func prepare(m,b:String)->void:
  m.active_region=0;m.start_wait();m.S.grade=0;m.S.star=0;m.S.sp=0;m.start_fight();m.S.tut=false;m.S.lesson="";m.S.chaos=0;m.S.beh=b;m.S.bt=1;m.S.dist=20;m.S.tension=20;m.S.spike=0;m.S.spikeWarn=0;m.S.holdT=0;m.clock=10;m.holding=false;m.fight_telegraph.note_behavior(m)
 func run()->void:
- var m=Probe.new();m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false);m.TUT.done=true;m.title_open=false;m.lesson_open=false;m.trans={};m.development_preview=true
+ var m=Probe.new();m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false);m.TUT.done=true;m.TUT.seen=m.BOOK_KEYS.duplicate();m.title_open=false;m.lesson_open=false;m.trans={};m.development_preview=true
  var f=m.fight_telegraph
  for pair in [["tell","right"],["nose","down"],["rise","up"],["turn","left"]]:
   prepare(m,pair[0])
@@ -22,14 +22,14 @@ func run()->void:
   check(not f.sample(m).get("shape","") in ["right","left","up","down"],"warning vanishes at actual execution")
  prepare(m,"tell");m.S.fakeTell=true;m.S.bt=0;m.update_fight(.01)
  check(m.S.beh=="swim" and f.sample(m).shape=="cancel","fake warning breaks apart only on actual cancellation")
- prepare(m,"run");m.active_region=2;m.S.chain=true;m.S.bt=0;m.update_fight(.01)
+ prepare(m,"run");m.active_region=2;m.S.combo=["run"];m.S.bt=0;m.update_fight(.01)
  check(m.S.beh=="tell" and f.ring(m).is_empty(),"chain cannot show safe reeling ring")
  prepare(m,"rest");m.active_region=2;m.S.fakeRest=true;m.S.bt=0;m.update_fight(.01)
  check(m.S.beh=="tell" and f.ring(m).is_empty(),"fake rest retracts safe signal when next warning starts")
  prepare(m,"swim");m.S.spikeWarn=f.SPIKE_WARNING;m.S.bt=10
  check(f.sample(m).shape=="bolt" and is_zero_approx(f.sample(m).progress),"spike warning starts empty")
- m.update_fight(.175);check(is_equal_approx(f.sample(m).progress,.5) and m.S.spike==0,"spike damage not active during warning")
- m.update_fight(.175);check(m.S.spike==.25 and m.S.spikeWarn==0 and f.sample(m).is_empty(),"spike executes exactly after meter fills")
+ m.update_fight(.275);check(is_equal_approx(f.sample(m).progress,.5) and m.S.spike==0,"spike damage not active during warning")
+ m.update_fight(.275);check(m.S.spike==.25 and m.S.spikeWarn==0 and f.sample(m).is_empty(),"spike executes exactly after meter fills")
  prepare(m,"rise");m.S.spikeWarn=.2;m.update_fight(.01)
  check(m.S.spikeWarn==0 and f.sample(m).shape=="up","critical action warnings never hidden by queued spike")
  for b in ["swim","rest","run","dive","jump","charge","sulk","circle","thrash","skim","clone"]:
@@ -48,7 +48,7 @@ func run()->void:
   m.S.circA=a;check(f.can_reel(m)==(sin(a)>0),"circle signal follows actual pull multiplier phase")
  prepare(m,"thrash")
  for a in [0.0,.1,.3,.5,.8]:
-  m.S.thT=a;check(f.can_reel(m)==(sin(a*(9+4*m.S.F))<=.4),"thrash follows actual strong/weak threshold")
+  m.S.thT=a;check(f.can_reel(m)==(not m.moves.thrashing(m.S)),"thrash follows actual strong/weak threshold")
  prepare(m,"run");m.S.beh="rest";f.note_behavior(m)
  var cash:int=m.gold;var distance:float=m.S.dist;var count:int=f.success_count
  check(not f.on_press(m,false),"already held input never gets timing success")

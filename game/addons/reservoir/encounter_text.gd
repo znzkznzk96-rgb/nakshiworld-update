@@ -30,12 +30,17 @@ func title(m,d: Dictionary,age: float,y: float) -> void:
 		m._text(glyph,Vector2(x,y)+step.offset,d.size,color,false,width+3,true)
 		x+=width
 	debug={"title":value,"level":d.level,"age":age,"text_only":true,"bounds":Rect2(135-total*.5,y-22,total,30)}
+## 출현 글자가 떠 있는 동안 그 아래 끝. 겨루기 글은 이보다 위로 올라가지 않는다
+func floor_y(m) -> float:
+	var d: Dictionary=descriptor(int(m.S.get("grade",0)));var age: float=m.clock-float(m.S.get("encounter_at",-9.0))
+	return -INF if d.level==0 or age>=d.duration else m.top_y+[0,176,186,194,204][d.level]
 func draw(m) -> void:
 	if m.scene!="fish" or m.title_open or m.lesson_open or m.S.get("owner",false):return
 	if m.S.phase not in ["pre","fight"] or m.S.get("judge","MISS")=="MISS":return
 	var d: Dictionary=descriptor(int(m.S.get("grade",0)))
 	var age: float=m.clock-float(m.S.get("encounter_at",m.clock- float(m.S.get("t",0))))
 	if d.level==0 or age>=d.duration:return
+	if m.S.phase=="fight" and m.S.has("tensionHud") and minf(m.S.tensionHud.y-3.0,m.fight_telegraph.icon_bounds.position.y if m.fight_telegraph.icon_bounds.size.x>0 else INF)+m.oy<floor_y(m):return   # 물고기가 튀어 올라 안내판이 닿으면 비켜 준다
 	var y: float=clampf(m.top_y+166,m.top_y+135,m.get_viewport_rect().size.y-160)
 	if d.level<2:title(m,d,age,y);return
 	var show: float=smoothstep(0,.12,age)*(1-smoothstep(d.duration-.3,d.duration,age))

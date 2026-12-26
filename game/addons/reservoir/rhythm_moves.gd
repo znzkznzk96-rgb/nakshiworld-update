@@ -27,15 +27,29 @@ func image(name: String) -> Texture2D:
 	if not tex.has(name): tex[name] = load(ART + name + ".png")
 	return tex[name]
 
-func elapsed(m) -> float: return TOTAL - float(m.S.get("bt", TOTAL))
-func target(i: int) -> float: return LEAD + i * BEAT_SEC
+# 단계별 박자. 2단계는 다섯 번을 빠르게, 3단계는 여섯 번을 엇박으로 두드린다
+const GAPS := [[0.75, 0.75, 0.75], [0.6, 0.6, 0.6, 0.6], [0.72, 0.45, 0.45, 0.72, 0.45]]
+# 단계별 연타. 2단계부터 중간에 빨갛게 "멈춰!"가 뜬다. 멈추는 자리는 채운 정도로 정해져 있다
+const STOPS := [[], [0.5], [0.33, 0.7]]
+const STOP_SEC := 0.8
+func tier(m) -> int: return clampi(int(m.S.get("tier", 1)), 1, 3)
+func total(m) -> float: return target(m, count(m) - 1) + 0.45
+func count(m) -> int: return GAPS[tier(m) - 1].size() + 1
+func elapsed(m) -> float: return total(m) - float(m.S.get("bt", total(m)))
+func target(m, i: int) -> float:
+	var at := LEAD
+	for k in i: at += GAPS[tier(m) - 1][k]
+	return at
+func gap(m, i: int) -> float: return BEAT_SEC if i <= 0 else GAPS[tier(m) - 1][i - 1]
+func storm_total(m) -> float: return STORM_TOTAL + (STOP_SEC + 0.25) * STOPS[tier(m) - 1].size()
+func storm_elapsed(m) -> float: return storm_total(m) - float(m.S.get("bt", storm_total(m)))
 
 func start(m) -> void:
-	m.S.beh = "beat";m.S.bt = TOTAL;m.S.beatJ = [0, 0, 0, 0];m.S.beatBonus = false
+	m.S.beh = "beat";m.S.bt = total(m);m.S.beatJ = [];m.S.beatJ.resize(count(m));m.S.beatJ.fill(0);m.S.beatBonus = false
 	flashes.clear();m.buzz([30, 30, 30])
 
 func start_storm(m) -> void:
-	m.S.beh = "storm";m.S.bt = STORM_TOTAL;m.S.stormG = 0.0;m.S.stormCombo = 0;m.S.stormBest = 0
+	m.S.beh = "storm";m.S.bt = storm_total(m);m.S.stormStop = 0.0;m.S.stormStops = STOPS[tier(m) - 1].duplicate();m.S.stormG = 0.0;m.S.stormCombo = 0;m.S.stormBest = 0
 	m.S.stormLast = -9.0;m.S.stormClk = m.clock;m.S.stormDone = false;m.S.stormDownAt = -9.0
 	flashes.clear();numfx.clear();m.buzz([30, 30, 30])
 
@@ -57,9 +71,10 @@ func judge(m, i: int, kind: int) -> void:
 
 func update_storm(m) -> void:
 	var dt: float = clampf(m.clock - float(m.S.stormClk), 0.0, 0.1);m.S.stormClk = m.clock
-	var e: float = STORM_TOTAL - float(m.S.get("bt", STORM_TOTAL))
+	var e: float = storm_total(m) - float(m.S.get("bt", storm_total(m)))
 	if e < STORM_LEAD: return
 	if not m.S.stormDone:
+		if float(m.S.stormStop) > 0.0: m.S.stormStop = maxf(0.0, float(m.S.stormStop) - dt);m.S.stormLast = m.clock;return
 		if m.clock - float(m.S.stormLast) > 0.25: m.S.stormG = maxf(0.0, float(m.S.stormG) - 0.35 * dt)
 		if m.clock - float(m.S.stormLast) > STORM_GAP: m.S.stormCombo = 0
 		if m.S.stormG >= 1.0:
@@ -67,19 +82,23 @@ func update_storm(m) -> void:
 			m.S.dist = minf(100.0, m.S.dist + 8.0 * float(m.S.get("progress_bonus_factor", 1.0)));m.S.tension = maxf(0.0, m.S.tension - 15.0)
 			m.S.stormDownAt = m.clock;m.shake_t = 0.2
 			m.show_toast("폭풍 연타! +8", Color("ffd166"), true);m.play("record", 0.8, 1.4);m.buzz([40, 30, 60])
-		elif e > STORM_TOTAL - 0.12:
+		elif e > storm_total(m) - 0.12:
 			m.S.stormDone = true;m.S.tension += 8.0;m.buzz([90])
 
 func press_storm(m) -> bool:
-	var e: float = STORM_TOTAL - float(m.S.get("bt", STORM_TOTAL))
+	var e: float = storm_total(m) - float(m.S.get("bt", storm_total(m)))
 	if e < STORM_LEAD - 0.15 or m.S.stormDone: return false
 	var bonus: float = float(m.S.get("progress_bonus_factor", 1.0))
+	if float(m.S.stormStop) > 0.0:      # 멈추라는데 두드리면 줄이 팽팽해진다. 뜨자마자 눌린 손은 봐준다
+		if float(m.S.stormStop) < STOP_SEC - 0.35: m.S.tension += 7.0;m.S.stormG = maxf(0.0, float(m.S.stormG) - 0.04);m.S.stormCombo = 0;m.buzz([90])
+		return true
 	m.S.stormCombo = (int(m.S.stormCombo) + 1) if m.clock - float(m.S.stormLast) <= STORM_GAP else 1
 	m.S.stormBest = maxi(int(m.S.stormBest), int(m.S.stormCombo))
 	var cb: int = int(m.S.stormCombo)
 	if cb == 5 or cb == 10 or cb == 15:
 		m.shake_t = 0.12;m.play("record", 0.8, 1.2 + 0.1 * (cb / 5));m.buzz([35])
 	m.S.stormLast = m.clock;m.S.stormG = minf(1.0, float(m.S.stormG) + 1.0 / STORM_TAPS)
+	if not m.S.stormStops.is_empty() and float(m.S.stormG) >= m.S.stormStops[0]: m.S.stormStops.pop_front();m.S.stormStop = STOP_SEC;m.buzz([160]);m.shake_t = 0.1
 	m.S.dist = minf(100.0, m.S.dist + 0.35 * bonus);m.S.tension = maxf(0.0, m.S.tension - 1.0)
 	flashes.append({"at": m.clock, "kind": 1, "i": 0});numfx.append({"at": m.clock, "big": int(m.S.stormCombo) % 5 == 0 and int(m.S.stormCombo) > 0});m.play("record", 0.3, 0.9 + 0.03 * minf(20.0, float(m.S.stormCombo)))
 	return true
@@ -90,9 +109,9 @@ func update(m) -> void:
 	if str(m.S.get("beh", "")) != "beat": return
 	var e: float = elapsed(m)
 	var J: Array = m.S.beatJ
-	for i in COUNT:
-		if J[i] == 0 and e > target(i) + GOOD: judge(m, i, 3)
-	if not m.S.get("beatBonus", false) and e > target(COUNT - 1) + GOOD:
+	for i in J.size():
+		if J[i] == 0 and e > target(m, i) + GOOD: judge(m, i, 3)
+	if not m.S.get("beatBonus", false) and e > target(m, J.size() - 1) + GOOD:
 		m.S.beatBonus = true
 		var all_hit := true
 		for v in J: if v == 0 or v == 3: all_hit = false
@@ -105,9 +124,9 @@ func on_press(m, fresh: bool) -> bool:
 	if not fresh or str(m.S.get("beh", "")) != "beat": return false
 	var e: float = elapsed(m)
 	var best := -1;var best_d := 99.0
-	for i in COUNT:
+	for i in m.S.beatJ.size():
 		if m.S.beatJ[i] != 0: continue
-		var d := absf(e - target(i))
+		var d := absf(e - target(m, i))
 		if d < best_d: best_d = d;best = i
 	if best < 0 or best_d > GOOD: return false
 	judge(m, best, 1 if best_d <= PERFECT else 2)
@@ -115,11 +134,14 @@ func on_press(m, fresh: bool) -> bool:
 
 # 현재 보여줄 박자 번호 (아직 판정 전인 가장 앞 박자)
 func current(m) -> int:
-	for i in COUNT:
-		if m.S.beatJ[i] == 0 and elapsed(m) <= target(i) + GOOD: return i
+	for i in m.S.beatJ.size():
+		if m.S.beatJ[i] == 0 and elapsed(m) <= target(m, i) + GOOD: return i
 	return -1
 
-const NUM_POS := Vector2(218.0, 128.0)
+## 연타 횟수가 앉는 자리: 물고기 안내판 바로 위(눈이 물고기에서 멀어지지 않게)
+func num_pos(m) -> Vector2:
+	var hud: Vector2 = m.S.get("tensionHud", Vector2(113, m.WATER));var plate: Rect2 = m.fight_telegraph.icon_bounds
+	return Vector2(clampf(hud.x + 22.0, 34.0, m.VW - 34.0), (minf(hud.y - 3.0, plate.position.y) if plate.size.x > 0.0 else hud.y - 3.0) - 37.0)
 var numfx: Array = []
 var demo_mode := false   # 도감 카드에서는 월드 오프셋(oy)을 쓰지 않는다
 func _oy(m) -> float: return 0.0 if demo_mode else float(m.oy)
@@ -194,23 +216,18 @@ func draw_down_arrows(m) -> void:
 			m._fish_effect_rect(Rect2(Vector2(hud.x + 48.0 + dx, y + absf(dx) * -1.0 + 2.0).round(), Vector2.ONE), Color(LIME, a))
 	if age < 0.25: m._fish_effect_rect(Rect2((hud + Vector2(24, 3)).round() - Vector2(8, 0), Vector2(16, 1)), Color(1, 1, 1, 0.8 * (1.0 - age / 0.25)))
 
-func draw_storm(m, center: Vector2) -> void:
-	var e: float = STORM_TOTAL - float(m.S.get("bt", STORM_TOTAL))
-	var g: float = float(m.S.stormG)
+func draw_storm(m, center: Vector2) -> void:      # "연타!"·"멈춰!" 글자는 fight_telegraph의 안내판이 맡는다
 	draw_down_arrows(m)
-	if e >= STORM_LEAD and not m.S.stormDone:
-		var bob: float = roundf(sin(m.clock * 14.0))
-		m._text("연타!", center + Vector2(0, -52.0 + bob + _oy(m)), 13, LIME, true, 80, true)
-	var combo: int = int(m.S.stormCombo)
+	var combo: int = int(m.S.stormCombo);var spot: Vector2 = num_pos(m)
 	if combo >= 2:
 		var pop: float = 1.0 + 0.45 * maxf(0.0, 1.0 - (m.clock - float(m.S.stormLast)) / 0.12)
-		draw_number(m, combo, NUM_POS.x, NUM_POS.y - 6.0 * (pop - 1.0), 0.9 * pop)
+		draw_number(m, combo, spot.x, spot.y - 16.0 * (pop - 1.0), 0.9 * pop)
 	var nk: Array = []
 	for f in numfx:
 		var age: float = m.clock - float(f.at)
 		if age > 0.95: continue
 		nk.append(f)
-		var nc: Vector2 = NUM_POS + Vector2(0, 18)
+		var nc: Vector2 = spot + Vector2(0, 18)
 		if age < 0.27:
 			var off := Vector2(sin(float(f.at) * 77.0), cos(float(f.at) * 41.0)) * 18.0
 			draw_fx(m, "hit-spark", nc + off, age, 4, 136, 80, 16, 0.8)
@@ -232,13 +249,13 @@ func draw(m, center: Vector2) -> void:
 	var e: float = elapsed(m)
 	var i: int = current(m)
 	if i >= 0:
-		var p: float = clampf((e - (target(i) - BEAT_SEC)) / BEAT_SEC, 0.0, 1.0)
+		var p: float = clampf((e - (target(m, i) - gap(m, i))) / gap(m, i), 0.0, 1.0)
 		draw_shrink_ring(m, center, p)
 		draw_target(m, center)
 	# 박자 칸: 판정 결과를 보여준다
 	var cell := image("gauge_cell")
-	var base := center + Vector2(-34, 52)
-	for k in COUNT:
+	var base := center + Vector2(-11.0 * m.S.beatJ.size() + 3.0, 52)
+	for k in m.S.beatJ.size():
 		var v: int = m.S.beatJ[k]
 		var col := Color(1, 1, 1, 0.22)
 		if v == 1: col = Color(1, 1, 1, 1)
@@ -257,20 +274,18 @@ func draw(m, center: Vector2) -> void:
 	flashes = keep
 
 # 몸짓 도감 카드용 데모: 같은 그리기 함수를 쓰되 시간만 카드 프레임에서 가져온다
-func draw_demo(m, beh: String, frame: Dictionary, fish: Vector2, box: Vector2) -> void:
+func draw_demo(m, beh: String, e: float, fish: Vector2, box: Vector2) -> void:
 	demo_mode = true
-	var e: float = float(frame.k) * 3.2
 	if beh == "beat":
-		var t: float = e - LEAD
-		if t >= 0.0:
-			var ph: float = fposmod(t, BEAT_SEC)
-			var p: float = ph / BEAT_SEC
-			draw_shrink_ring(m, fish, p)
+		var i := 0
+		while i < count(m) and e > target(m, i): i += 1
+		if i < count(m):
+			draw_shrink_ring(m, fish, clampf((e - (target(m, i) - gap(m, i))) / gap(m, i), 0.0, 1.0))
 			draw_target(m, fish)
-			if t >= BEAT_SEC: draw_fx(m, "crit-hit", fish, ph, 5, 216, 136, 28, 0.5)
+		if i > 0: draw_fx(m, "crit-hit", fish, e - target(m, i - 1), 5, 216, 136, 28, 0.5)
 	else:
 		var t: float = e - STORM_LEAD
-		if t >= 0.0:
+		if t >= 0.0 and float(m.S.get("stormStop", 0.0)) <= 0.0:
 			var n: int = int(t * 7.0) + 1
 			var since: float = fposmod(t * 7.0, 1.0) / 7.0
 			var pop: float = 1.0 + 0.45 * maxf(0.0, 1.0 - since / 0.12)

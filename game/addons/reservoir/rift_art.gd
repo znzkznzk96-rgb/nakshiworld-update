@@ -7,6 +7,7 @@ const WATER_Y := 1314.0
 const SAND_Y := 2420.0
 var catalog: Array=[]
 var atlases: Dictionary={}
+var shades: Dictionary={}
 # 60..79 균열해협, 80..99 심해 사무실(art/office), 100..119 우주 바다(art/space). 사무실 종은 승인 프레임 수(8~16)가 종마다 달라 entry.frames만큼만 돈다.
 func setup() -> void:
 	if not catalog.is_empty():return
@@ -19,6 +20,13 @@ func entry(sp: int) -> Dictionary:
 func texture(sp: int) -> Texture2D:
 	if not atlases.has(sp):atlases[sp]=load(("res://art/rift/%02d.png"%(sp-59)) if sp<80 else ("res://art/office/%02d.png"%(sp-79)) if sp<100 else ("res://art/space/%02d.png"%(sp-99)))
 	return atlases[sp]
+## 잔상에 쓰는 흰 그림자. 처음 쓸 때 한 번만 만든다
+func silhouette(sp: int) -> Texture2D:
+	if not shades.has(sp):
+		var ink:Image=texture(sp).get_image();if ink.is_compressed():ink.decompress()
+		ink.convert(Image.FORMAT_RGBA8);var white:=Image.create(ink.get_width(),ink.get_height(),false,Image.FORMAT_RGBA8);white.fill(Color.WHITE)
+		var out:=Image.create(ink.get_width(),ink.get_height(),false,Image.FORMAT_RGBA8);out.blit_rect_mask(white,ink,Rect2i(Vector2i.ZERO,ink.get_size()),Vector2i.ZERO);shades[sp]=ImageTexture.create_from_image(out)
+	return shades[sp]
 func frame_index(sp: int, seconds: float) -> int:return posmod(floori(seconds*float(entry(sp).fps)),int(entry(sp).get("frames",16)))
 func source_rect(sp: int, seconds: float) -> Rect2:
 	var e:=entry(sp);var i:=frame_index(sp,seconds);var size:=Vector2(e.canvas[0],e.canvas[1]);var u:Array=e.used_union
@@ -30,11 +38,11 @@ func snapped_length(sp: int, length: float) -> float:
 	var snapped:=floorf(px_scale+0.52) if px_scale>=1.0 else (0.5 if px_scale<0.75 else 1.0)
 	if sp<80:snapped=minf(snapped,1.0)
 	return src.size.x*snapped*0.5
-func draw(m, sp: int, center: Vector2, length: float, seconds: float, face: float=1.0, revealed: bool=true, alpha: float=1.0, grade: int=0, tilt: float=0.0) -> Vector2:
+func draw(m, sp: int, center: Vector2, length: float, seconds: float, face: float=1.0, revealed: bool=true, alpha: float=1.0, grade: int=0, tilt: float=0.0, pose: Dictionary={}) -> Vector2:
 	var tex:=texture(sp);var src:=source_rect(sp,seconds)
 	# 화면은 게임 해상도의 2배: 원본 픽셀의 정수 배율로 내려 맞춰 확대 뭉개짐을 막는다 (덜 확대 방향)
 	length=snapped_length(sp,length)
-	var size:=src.size*(length/src.size.x)
+	var size:=src.size*(length/src.size.x);tilt*=face      # 왼쪽을 볼 때도 머리를 숙이면 아래를 본다
 	# Fixed union crop and scale across all 16 frames; never per-frame auto-fit.
 	var points:=PackedVector2Array()
 	for v in [Vector2(-.5,-.5),Vector2(.5,-.5),Vector2(.5,.5),Vector2(-.5,.5)]:
@@ -42,8 +50,9 @@ func draw(m, sp: int, center: Vector2, length: float, seconds: float, face: floa
 	var ts:=tex.get_size()
 	var uv:=PackedVector2Array([src.position/ts,Vector2(src.end.x,src.position.y)/ts,src.end/ts,Vector2(src.position.x,src.end.y)/ts])
 	var quad:Array=[points,uv]
-	if revealed:m._draw_pixel_halo([quad],tex,grade,seconds*1000.0)
-	m._fish_quad(quad,Color(1,1,1,alpha) if revealed else Color(.025,.02,.07,alpha),tex)
+	if alpha>=1.0 and m.aura.get("tex")==tex:m.aura.quads=[quad]
+	if revealed:m._draw_pixel_halo([quad],tex,grade,m.fclock*1000.0)
+	m._fish_quad(quad,Color(pose.get("tint",Color.WHITE),alpha) if revealed else Color(.025,.02,.07,alpha),tex)
 	return center+Vector2(.45*length*face,0).rotated(tilt)
 func ui_draw(m,sp: int,box: Rect2) -> Rect2:
 	var src:=source_rect(sp,0);var size:=src.size*minf(box.size.x/src.size.x,box.size.y/src.size.y)

@@ -133,7 +133,6 @@ func setup() -> void :
 	if coop: await Engine.get_main_loop().process_frame
 	var keeper_ids: = {"chief": 4, "k_up": 1, "k_bait": 0, "k_aqua": 3, "k_museum": 5, "k_work": 1, "res1": 0, "res2": 1}
 	for n in keeper_ids: tex[n] = people_frames[keeper_ids[n]][1]
-	tex.chief = visitors.textures[6].idle
 	for n in ["rod", "float", "hook", "line", "reel", "worm", "stringer", "bucket", "net", "ice", "hammer", "boat", "hall", "book", "coin"]:
 		tool_icons[n] = load("res://art/tools_clean/%s_24.png" % n)
 	if coop: await Engine.get_main_loop().process_frame
@@ -258,7 +257,7 @@ func map_origin(m, h: float) -> Vector2:
 
 func _sprite(m, n: String, p: Vector2, w: float = -1.0) -> void :
 	var t: Texture2D = tex[n]
-	if n == "chief": p.y += t.get_height() - float(visitors.textures[6].frames[0].foot)
+	if n == "chief": p.y += 1      # 그림 아래 한 칸이 비어 있다
 	var sz: Vector2 = t.get_size() if w < 0 else t.get_size() * (w / t.get_width())
 	var rect: = Rect2((p - Vector2(sz.x / 2, sz.y)).round(), sz.round())
 	if n in ["market", "tackle", "forge", "aquarium", "hall", "museum", "pet", "tree", "bench"]:

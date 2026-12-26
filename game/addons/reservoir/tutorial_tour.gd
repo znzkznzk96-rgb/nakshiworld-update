@@ -1,23 +1,23 @@
 extends RefCounted
-# 첫 플레이 튜토리얼(5단계): 마을 둘러보기 → 미끼 받기 → 낚시터 가기 → 첫 낚시 → 판매·도감.
-# 컷신의 흰 고양이가 한 줄 말풍선으로 안내하고, 눌러야 할 버튼만 밝게 비추고(스포트라이트) 그 버튼만 눌리게 한다.
-# 진행은 TUT.tour(0~4, DONE)에 저장돼 앱을 껐다 켜도 이어진다. 끝나거나 건너뛰면 우편 선물(TUT.tour_mail).
+# 첫 플레이 튜토리얼(v2.35, 5장): 첫 낚시 → 마을 구경 → 물고기 팔기 → 낚시 상점 → 도감.
+# 컷신이 끝나면 바로 호숫가에서 시작해 1분 안에 첫 물고기를 낚는다. 말은 짧게, 직접 해 보는 순서로 둔다.
+# 흰 고양이가 말풍선으로 안내하고, 눌러야 할 곳만 조여 드는 구멍으로 비춘다. 진행은 TUT.tour(0~4, DONE)에 저장된다. 끝나거나 건너뛰면 우편 선물(TUT.tour_mail).
 const DONE := 99
 const STEPS := 5
+const CHAPTERS := ["첫 낚시", "마을 구경", "물고기 팔기", "낚시 상점", "도감"]
+const SWEEP := [[1, "어시장", "잡은 물고기를 팔아요"], [2, "낚시 상점", "장비와 미끼를 사요"], [3, "대장간", "낚싯대를 강화해요"], [4, "수족관", "쉬는 동안 비늘을 벌어요"], [7, "펫 오두막", "함께 다닐 친구를 만나요"]]
+const SWEEP_SECONDS := 1.7
+const NAVY := Color("101b36")
+const GOLD := Color("e8b54a")
+const CREAM := Color("fff2d2")
+# 말 속에서 금색으로 짚어 줄 낱말
+const KEYWORDS := ["낚시 상점", "어시장", "수족관", "대장간", "펫 오두막", "메뉴", "도감", "낚시터", "마을", "비늘조각", "비늘", "미끼", "찌", "장비 파츠", "모두 팔기", "보관통에 넣기", "가이드 책", "우편함", "몸짓 도감", "퀘스트", "탐험", "연성", "어혼", "병사", "강화", "진주", "합성", "포획 로봇", "각성", "노란 문", "물 어혼", "전기 어혼", "날치 검객", "떼", "감아"]
 const PORTRAITS := {"idle": preload("res://art/tutorial/cat_idle.png"), "happy": preload("res://art/tutorial/cat_happy.png"), "wow": preload("res://art/tutorial/cat_wow.png")}
 const PAW := preload("res://art/tutorial/paw.png")   # PixelLab 고양이 앞발(아래를 가리킴)
 const POP_COLORS := [Color("ffd166"), Color("ff8fab"), Color("8be0c8"), Color("9fd3ff"), Color("ffffff")]
 const BUILD_UP := 2      # village.gd BUILD 낚시 상점
 const BUILD_WORK := 1    # village.gd BUILD 어시장
 const BAIT_GIFT := 3
-const PART_LINES := [   # 장비 탭 파츠 설명(찌·바늘·줄·릴·주인 물고기)
-	"찌는 ★2 물고기가 입질하게 해 줘!\n비늘로 살 수 있어.",
-	"바늘은 ★3 물고기! 찌를 먼저\n장착해야 살 수 있어.",
-	"줄은 ★4 물고기! 앞의 파츠도\n전부 장착해야 해.",
-	"릴은 마지막 파츠야! 다 갖추면\n주인 물고기에 도전할 수 있어.",
-	"주인은 낚시터마다 있는 대물이야.\n잡아서 번들에 내면 큰 보상을 받아!",
-]
-
 var target := Rect2()        # 지금 눌러야 할 곳(없으면 자유롭게 조작)
 var sub := -1                # 낚시 상점 설명 순서(-1이면 아직 정하지 않음)
 var explain := false         # 설명 쪽: 앞발 없이 밝게만 보여 주고, "다음"을 눌러야 넘어간다
@@ -35,9 +35,18 @@ var centered_work := false
 var step_t := 0.0
 var rects := {}
 var overlay: Node2D
-const BAND_H := 62.0
-var end_t := -1.0         # 끝 인사 띠를 보여 주기 시작한 때
-const END_LINE := "이제 혼자서도 괜찮겠다냥! 완료 선물은 우편함에 넣어 뒀어."
+const BAND_H := 68.0
+var hole := Rect2()      # 조여 드는 구멍
+var seen_line := ""
+var line_t := 0.0
+var near_y := -1.0            # 낚는 동안 찌·물고기를 따라다니는 말풍선의 높이
+var real_t := -1.0            # 첫 실전이 시작된 때
+var paint_t := 0.0
+var blips := 0
+var chap_t := -9.0
+var sweep := -1.0
+var end_t := -1.0         # 완료 카드를 보여 주기 시작한 때
+const END_SECONDS := 7.0
 var force := false        # 검사용: PC에서도 시작
 var hint := ""             # 지금 보여 주는 중간 안내 키(강제 아님, 한 번만)
 var hint_t := 0.0
@@ -53,9 +62,14 @@ const HINTS := {
 	"mail": ["우편함에 완료 선물이 왔어! 눌러서 받아 봐.", "mail"],
 	"moves": ["만난 몸짓은 메뉴 → 설정 → 몸짓 도감에서 다시 볼 수 있어.", "menu"],
 	"guide": ["궁금한 건 가이드 책에 다 있어. 언제든 눌러 봐!", "guide"],
+	"quest": ["퀘스트를 하나 깼네! 눌러서 보상을 받아 가.", "quest"],
+	"spots": ["새 낚시터를 열 수 있어! 메뉴에서 낚시터로 가 봐.", "menu"],
+	"robot": ["대장간에서 포획 로봇을 만들 수 있게 됐어! 물고기를 대신 잡아 줘.", "robot"],
+	"awaken": ["3성 +3 병사는 각성할 수 있어! 메뉴 → 연성 → 병사에서 봐.", "menu"],
+	"rooms": ["낚시터 맨 끝에 이상한 노란 문이 떠올랐어. 들어가 볼래?", "menu"],
 }
 ## 순서대로 조건이 되면 하나씩. 아래 WALKS에 있는 것은 실제 화면을 따라가며 짚어 주는 안내(누르는 건 막지 않고 단계가 따라간다)
-const HINT_ORDER := ["mail", "moves", "aqua", "forge", "alch", "explore", "soldier_up", "merge", "pet", "guide"]
+const HINT_ORDER := ["mail", "quest", "moves", "spots", "robot", "awaken", "rooms", "aqua", "forge", "alch", "explore", "soldier_up", "merge", "pet", "guide"]
 const WALKS := ["aqua", "forge", "alch", "explore", "soldier_up", "merge", "pet"]
 ## 건물 안내: [건물 번호, 건물 앞에서 가리킬 말]. 안에서의 단계는 _forge_steps/_aqua_steps/_pet_steps
 const BLD_WALKS := {
@@ -75,19 +89,23 @@ func setup(m) -> void:
 	# 컷신과 같이 폰에서만 시작한다. PC 실행·검사 장면은 새 저장이어도 끼어들지 않는다(보려면 --tour)
 	var enabled: bool = OS.has_feature("mobile") or "--tour" in OS.get_cmdline_user_args() or force
 	if not m.TUT.has("tour") and enabled:
-		m.TUT.tour = 0 if m.intro_new_player else DONE
+		m.TUT.tour = 0 if m.intro_new_player else DONE;m.TUT.tour_v = 2
 		if not m.intro_new_player: m.TUT.tour_mail = true
 		m._save_tut()
+	elif active(m) and int(m.TUT.get("tour_v", 1)) < 2:      # 옛 순서로 하다 만 저장: 한 일은 건너뛴다
+		m.TUT.tour = 3 if m.TUT.get("tour_sold", false) else (1 if m.TUT.get("tour_caught", false) else 0);m.TUT.tour_v = 2;m._save_tut()
 	m.mailbox.tour_mail = bool(m.TUT.get("tour_mail", false))
 
+## 타이틀에서 시작을 누르면 갈 곳: 첫 낚시를 아직 안 했으면 바로 호숫가
+func home(m) -> String: return "fish" if active(m) and step(m) == 0 and not m.TUT.get("tour_caught", false) else "village"
+
 func _go(m, i: int) -> void:
-	m.TUT.tour = i;m._save_tut();step_t = m.ui_clock;sub = -1
-	if i == 0: cam0 = m.V.camera_x
-	if i == 4: gold0 = m.gold
+	m.TUT.tour = i;m._save_tut();step_t = m.ui_clock;sub = -1;sweep = -1.0;chap_t = -9.0
+	if i == 2: gold0 = m.gold
 
 func _finish(m) -> void:
 	m.TUT.tour = DONE;m.TUT.tour_mail = true;m._save_tut()
-	m.mailbox.tour_mail = true;target = Rect2();line = "";confirm = false;end_t = m.ui_clock
+	m.mailbox.tour_mail = true;target = Rect2();line = "";confirm = false;end_t = m.ui_clock;m.audio_feedback.sound(m, "record", -5.0, 1.0)
 
 func _pop(m, text: String) -> void:
 	pop_t = m.ui_clock;pop_text = text;face = "happy"
@@ -129,117 +147,102 @@ func update(m, _dt: float) -> void:
 	if _blocked(m): line = "";return
 	if m.ui_clock - pop_t > 1.4: face = "idle"
 	var v = m.V
+	if chap_t < 0.0 and not m.lesson_open: chap_t = m.ui_clock
 	match step(m):
-		0:   # 마을 둘러보기: 좌우로 밀면 끝
-			if m.scene != "village" or v.shop != "": return
-			if step_t <= 0.0: _go(m, 0)
-			var sx: float = _building(m, BUILD_UP).get_center().x
-			var near: bool = sx > 60.0 and sx < 210.0
-			line = "여기가 낚시월드 마을이야. 화면을 좌우로 밀며\n둘러보다가 '낚시 상점'까지 가 봐!" if absf(v.camera_x - cam0) < 60.0 else "좋아! 계속 밀어서 낚시 상점이\n화면 가운데 올 때까지 가 보자."
-			if near and absf(v.camera_x - cam0) > 60.0:
-				m.audio_feedback.sound(m, "click", -8.0, 1.5);face = "happy";_go(m, 1)
-		1:   # 낚시 상점에서 미끼 선물 받기
-			if m.scene != "village": return
-			if v.shop == "":
-				if sub < 0 and m.TUT.get("tour_bait", false): sub = 12 + INTRO
-				if sub >= 12 + INTRO: _go(m, 2);return
-				if sub < 7 + INTRO: sub = 0
-				line = "낚시 상점에 가 보자. 하나씩 알려 줄게!";target = _building(m, BUILD_UP)
-			elif v.shop == "up":
-				if sub < 0: sub = 12 + INTRO if m.TUT.get("tour_bait", false) else 0
-				_shop_up(m, v)
-			else: target = v.rects.get("close", Rect2());line = "앗, 여긴 아니야. 닫고 낚시 상점으로 가자."
-		2:   # 메뉴 → 낚시터 → 첫 낚시터 들어가기
-			if m.scene == "fish": _go(m, 3);return
-			if m.scene == "spots":
-				line = "낚시터마다 사는 물고기가 달라.\n첫 번째 낚시터로 들어가자!";target = m.spots.rects.get("enter", Rect2());return
-			if v.shop != "": target = v.rects.get("close", Rect2());line = "상점을 닫고 낚시터로 가자.";return
-			line = "메뉴를 열어 낚시터로 가 보자!" if not m.menu_open else "낚시터를 눌러!"
-			target = _menu_item(m, 0)
-		3:   # 첫 낚시: 기존 연습 붕어. 낚시 조작은 막지 않는다
-			if m.scene != "fish": return
-			if m.lesson_open: line = "";return
-			match m.S.phase:
-				"idle":
-					if m.TUT.get("tour_caught", false): _go(m, 4);return
-					line = "화면을 눌러 낚싯대를 던져 봐!"
-				"wait", "pre", "hook": line = "찌가 쏙 들어가면 바로 눌러!"
-				"fight", "catch": line = ""
-				"fail": line = "괜찮아, 다시 던져 보자!";face = "wow"
-				"result":
-					if m.S.get("ok", false):
-						if not m.TUT.get("tour_caught", false):
-							m.TUT.tour_caught = true;m._save_tut();_pop(m, "첫 낚시 성공!")
-						line = "잡았다! '보관통에 넣기'를 눌러 챙기자.";target = m.ui_rects.get("keep", Rect2())
-		4:   # 마을로 → 어시장에서 팔기 → 도감 열기
+		0: _step_fish(m)
+		1: _step_village(m, v)
+		2: _step_sell(m, v)
+		3: _step_shop(m, v)
+		4:   # 도감 열어 보기
 			if m.personal_dex.opened:
 				if finish_t < 0.0: finish_t = m.ui_clock;_pop(m, "도감 등록!")
-				line = "방금 잡은 물고기가 도감에 올라갔어!"
-				if m.ui_clock - finish_t > 2.2: _finish(m)
+				line = "방금 잡은 물고기가 도감에 올라갔어!\n하나씩 채워 보자."
+				if m.ui_clock - finish_t > 2.6: m.personal_dex.opened = false;_finish(m)
 				return
-			if m.scene == "fish":
-				line = "이제 마을로 돌아가서 팔아 보자." if not m.menu_open else "마을을 눌러!"
-				target = _menu_item(m, 0) if m.S.phase in ["idle", "result"] else Rect2();return
-			if m.scene != "village": return
-			if not m.TUT.get("tour_sold", false):
-				if m.gold > gold0 or m.bag.is_empty(): m.TUT.tour_sold = true;m._save_tut();face = "happy"
-				elif not v.commerce.pending.is_empty(): line = "확인을 누르면 팔려!";return
-				elif v.shop == "work":
-					line = "'모두 팔기'를 눌러!"
-					for row in v.rects.get("rows", []):
-						if row[1] == "sellall": target = row[0]
-					return
-				elif v.shop != "": target = v.rects.get("close", Rect2());line = "여긴 아니야. 어시장으로 가자.";return
-				else:
-					if not centered_work: centered_work = true;_center_on(m, BUILD_WORK)
-					line = "어시장에서 물고기를 팔면\n비늘(돈)이 모여!";target = _building(m, BUILD_WORK);return
-			if v.shop != "": line = "판매 완료! 상점을 닫자.";target = v.rects.get("close", Rect2());return
-			line = "도감은 잡은 물고기를 모아 보는\n기록장이야. 열어 보자!" if not m.menu_open else "도감을 눌러!"
+			if m.scene != "village": line = "마을로 돌아가자!";target = _menu_item(m, 0);return
+			if v.shop != "": line = "가게를 닫고 나가자.";target = v.rects.get("close", Rect2());return
+			line = "잡은 물고기는 도감에 모여.\n메뉴에서 열어 보자!" if not m.menu_open else "도감을 눌러!"
 			target = _menu_item(m, 2)
 
-## 낚시 상점: 장비 탭 → 파츠 하나씩 → 주인 물고기 → 미끼 탭(선물) → 어혼 탭 → 팔기 탭 → 닫기. 설명 쪽은 "다음"으로 넘긴다.
-func _part_rect(v, slot: int) -> Rect2:
-	return v.rects.get("part:%d" % slot, Rect2())
+## 1장. 던지기 → 챔질 → 겨루기 → 챙기기
+func _step_fish(m) -> void:
+	if m.scene == "spots": line = "첫 번째 낚시터로 들어가자!";target = m.spots.rects.get("enter", Rect2());return
+	if m.scene != "fish":
+		if m.V.shop != "": target = m.V.rects.get("close", Rect2());line = "가게를 닫고 낚시터로 가자.";return
+		line = "메뉴를 열어 낚시터로 가 보자!" if not m.menu_open else "낚시터를 눌러!";target = _menu_item(m, 0);return
+	if m.lesson_open: return
+	match m.S.phase:
+		"idle":
+			if m.TUT.get("tour_caught", false): _go(m, 1);return
+			if sub < 0: sub = 0
+			if sub == 0: _say("안녕! 난 호숫가 고양이야.\n낚시는 내가 알려 줄게!", Rect2());face = "happy"
+			else: line = "화면을 아무 데나 톡 눌러서\n낚싯대를 던져 봐!"
+		"cast", "wait": line = "찌를 잘 봐. 쏙 들어가면\n바로 눌러!"
+		"hook": line = "별이 가운데 왔을 때\n한 번 더 눌러!"
+		"fight":
+			if not m.S.get("tut", false):      # 실전에서는 잠깐만 말하고 비켜 준다(물고기 옆 글자가 이어서 알려 준다)
+				if real_t < 0.0: real_t = m.ui_clock
+				if m.ui_clock - real_t < 3.5: line = "이제 실전이야! 글자를 보면서\n끝까지 감아 올려 보자!";face = "happy" if m.S.dist > 60 else "idle"
+				return
+			real_t = -1.0
+			line = {"swim": "꾹 눌러서 감아! 게이지가\n빨개지면 잠깐 놓아 줘.", "tell": "몸을 움츠리면 곧 튀어 나가!\n바로 손을 떼.", "run": "떼고 버텨! 지금 감으면\n줄이 끊어져.", "rest": "지쳤다! 지금이야,\n꾹 눌러 감아!"}.get(m.S.beh, "");face = "wow" if m.S.beh in ["tell", "run"] else "idle"
+		"fail": line = "괜찮아, 누구나 놓쳐.\n다시 던져 보자!";face = "wow"
+		"result":
+			if not m.S.get("ok", false): return
+			if not m.TUT.get("tour_caught", false): m.TUT.tour_caught = true;m._save_tut();_pop(m, "첫 낚시 성공!")
+			line = "해냈다! 여기를 눌러\n챙겨 가자.";target = m.ui_rects.get("keep", Rect2())
 
+## 2장. 카메라가 건물을 차례로 훑으며 이름을 알려 준다
+func _step_village(m, v) -> void:
+	if m.scene == "spots": line = "마을로 가자!";target = m.spots.rects.get("back", m.spots.rects.get("village", Rect2()));return
+	if m.scene != "village":
+		line = "이제 마을로 가서 팔아 보자." if not m.menu_open else "마을을 눌러!"
+		target = _menu_item(m, 0) if m.S.phase in ["idle", "result"] else Rect2();return
+	if v.shop != "": target = v.rects.get("close", Rect2());line = "먼저 마을부터 둘러보자.";return
+	if sub < 0: sub = 0
+	if sub == 0: _say("여기가 낚시월드 마을이야!\n어떤 곳이 있는지 보여 줄게.", Rect2());sweep = -1.0;cam0 = v.camera_x;return
+	if sub > SWEEP.size(): _go(m, 2);return
+	if sweep < 0.0: sweep = m.ui_clock;cam0 = v.camera_x
+	var t: float = (m.ui_clock - sweep) / SWEEP_SECONDS;var to: float = v.BUILD[SWEEP[sub - 1][0]][2].get_center().x - 135.0
+	v.camera_x = lerpf(cam0, to, smoothstep(0.0, 1.0, minf(1.0, t * 2.2)));v.clamp_camera(m);v.velocity = 0
+	if t >= 1.0: sub += 1;sweep = -1.0;m.audio_feedback.sound(m, "click", -14.0, 1.2 + 0.08 * sub)
+
+## 3장. 어시장에서 모두 팔기
+func _step_sell(m, v) -> void:
+	if m.scene != "village": line = "마을로 돌아가서 팔아 보자." if not m.menu_open else "마을을 눌러!";target = _menu_item(m, 0);return
+	if m.gold > gold0 or m.bag.is_empty():
+		if not m.TUT.get("tour_sold", false): m.TUT.tour_sold = true;m._save_tut();_pop(m, "첫 비늘을 벌었다!")
+		if v.shop == "": _go(m, 3);return
+		line = "비늘로 장비를 사고 낚싯대도\n강화할 수 있어. 가게를 닫자!";target = v.rects.get("close", Rect2());return
+	if not v.commerce.pending.is_empty(): line = "확인을 누르면 팔려!";return
+	if v.shop == "work": line = "'모두 팔기'를 눌러!";target = _row(v, "sellall");return
+	if v.shop != "": target = v.rects.get("close", Rect2());line = "여긴 아니야. 어시장으로 가자.";return
+	if not centered_work: centered_work = true;_center_on(m, BUILD_WORK)
+	line = "어시장에 물고기를 팔면\n비늘을 받아. 들어가 보자!";target = _building(m, BUILD_WORK)
+
+## 4장. 파츠 한 마디, 미끼 선물
+func _step_shop(m, v) -> void:
+	if m.scene != "village": line = "마을로 가자!";target = _menu_item(m, 0);return
+	if v.shop == "":
+		if sub >= 2 or m.TUT.get("tour_bait", false): _go(m, 4);return
+		if sub < 0: _center_on(m, BUILD_UP)
+		sub = 0;line = "이번엔 낚시 상점이야.\n선물도 하나 줄게!";target = _building(m, BUILD_UP);return
+	if v.shop != "up": target = v.rects.get("close", Rect2());line = "여긴 아니야. 닫고 낚시 상점으로 가자.";return
+	if sub <= 0:
+		if _need_tab(v, "sell", "장비 탭을 눌러 봐!"): return
+		sub = 0;_say("★2부터는 장비 파츠가 필요해.\n찌부터 사면 돼!", _part_rect(v, 0))
+	elif sub == 1:
+		if _need_tab(v, "bait", "이제 미끼 탭을 눌러 봐!"): return
+		if not m.TUT.get("tour_bait", false):
+			m.bait += BAIT_GIFT;m.TUT.tour_bait = true;m._save_tut();m._save_game();_pop(m, "미끼 %d개 선물!" % BAIT_GIFT)
+		_say("미끼를 쓰면 입질이 빨라져.\n낚시할 때 저절로 쓰여!", v.rects.get("baitcell:0", Rect2()))
+	else: line = "좋아! 가게를 닫고 나가자.";target = v.rects.get("close", Rect2())
+
+func _part_rect(v, slot: int) -> Rect2: return v.rects.get("part:%d" % slot, Rect2())
 func _need_tab(v, key: String, ask: String) -> bool:
 	if v.tab == key: return false
 	line = ask;target = _row(v, "tab:" + key)
 	return true
-
-## 상점 앞 설명 쪽 수: 별 등급 → 처음엔 ★1만 → 파츠는 비늘로 산다. 개념을 먼저 말한 뒤 파츠를 짚는다.
-const INTRO := 3
-const INTRO_LINES := [
-	"물고기는 ★1~★5 등급이 있어.\n별이 높을수록 힘이 세고 비싸!",
-	"처음엔 ★1 물고기만 낚여.\n★2부터는 장비 파츠가 필요해!",
-	"파츠는 비늘로 사. 비늘은\n물고기를 팔면 모이는 돈이야!",
-]
-
-func _shop_up(m, v) -> void:
-	if sub <= 5 + INTRO and _need_tab(v, "sell", "먼저 장비 탭을 눌러 봐!"): return
-	if sub < INTRO:
-		line = INTRO_LINES[sub];target = _part_rect(v, 0);explain = true
-	elif sub == INTRO:
-		line = "자, 파츠를 하나씩 살펴보자!\n여긴 장비 탭이야.";target = _row(v, "tab:sell");explain = true
-	elif sub <= 5 + INTRO:
-		line = PART_LINES[sub - INTRO - 1];target = _part_rect(v, mini(sub - INTRO - 1, 3));explain = true
-	elif sub <= 7 + INTRO:
-		if _need_tab(v, "bait", "이제 미끼 탭을 눌러 봐!"): return
-		if sub == 6 + INTRO and not m.TUT.get("tour_bait", false):
-			m.bait += BAIT_GIFT;m.TUT.tour_bait = true;m._save_tut();m._save_game()
-			m.show_toast("고양이가 미끼 %d개를 줬어요!" % BAIT_GIFT, Color("ffd166"));face = "happy"
-		sub = 7 + INTRO
-		line = "미끼가 있으면 입질이 빨라져!\n%d개 선물이야." % BAIT_GIFT
-		target = v.rects.get("baitcell:0", Rect2());explain = true
-	elif sub <= 9 + INTRO:
-		if _need_tab(v, "pouches", "이번엔 어혼 탭을 눌러 봐!"): return
-		sub = 9 + INTRO
-		line = "병사는 탐험을 떠나 싸우는 동료야.\n어혼 주머니에서 병사 재료가 나와!";target = _row(v, "tab:pouches");explain = true
-	elif sub <= 11 + INTRO:
-		if _need_tab(v, "gear_sell", "마지막으로 팔기 탭을 눌러 봐!"): return
-		sub = 11 + INTRO
-		line = "팔기 탭에선 안 쓰는 장비를 팔아.\n물고기는 어시장에서 팔아!";target = _row(v, "tab:gear_sell");explain = true
-	else:
-		line = "다 봤어! 상점을 닫고 낚시터로 가자.";target = v.rects.get("close", Rect2())
 
 ## ───────── 화면을 따라가는 안내(walk) ─────────
 ## 한 단계 = 지금 화면 상태를 보고 line/target을 정한다. 설명 쪽(explain)은 "다음"으로, 행동 쪽은 칸을 누르거나 상태가 바뀌면 넘어간다.
@@ -252,6 +255,7 @@ func _gate_press(m, pos: Vector2) -> bool:
 func _gate_calc(m, pos: Vector2) -> bool:
 	if rects.get("skip", Rect2()).grow(4).has_point(pos): _walk_end(m);m.audio_feedback.sound(m, "click", -8.0);return true
 	if explain:
+		if not _typed(m): line_t = -9.0;return true
 		sub += 1;face = "idle";m.audio_feedback.sound(m, "click", -8.0, 1.3)   # 설명 쪽은 어디를 눌러도 다음으로
 		return true
 	if soft or target.size == Vector2.ZERO: return false
@@ -526,6 +530,13 @@ func _hint_ready(m, k: String) -> bool:
 		"soldier_up": return ex.soldiers.size() >= 3 and "explore" in m.TUT.get("hints", []) and not ex.active() and ex.soldiers.any(func(u): return int(u.level) < 3)
 		"merge": return _can_merge(ex)
 		"guide": return m.TUT.get("hints", []).size() >= 3
+		"quest": return m.quest_panel.quests.claimable(m) > 0
+		"spots":
+			for n in range(1, 6):
+				if not m.region_shop.is_unlocked(n): return n in m.progression.available_regions and m.region_shop.is_unlocked(n - 1) and m.progression.licensed(n) and m.gold >= int(m.region_shop.SPOTS.PRICES[n])
+		"robot": return not m.capture_robot.owned and m.capture_robot.can_level(m, 1)
+		"awaken": return ex.soldiers.any(func(u): return int(u.star) == 3 and int(u.get("level", 0)) == 3 and int(u.get("awaken", 0)) == 0)
+		"rooms": return m.rooms.unlocked(m)
 	return false
 
 func _can_merge(ex) -> bool:
@@ -541,6 +552,8 @@ func _hint_target(m, what) -> Rect2:
 	match what:
 		"mail": return m.mailbox.button
 		"guide": return m.guide.button
+		"quest": return m.quest_panel.button
+		"robot": return _building(m, 3)
 		"menu": return m.ui_rects.get("menu", Rect2())
 	return Rect2()
 
@@ -552,7 +565,7 @@ func _update_hint(m) -> void:
 	if hint != "":
 		if not free_view or m.ui_clock - hint_t > 6.0: hint = ""
 		return
-	if not free_view or finish_t > 0 or (end_t > 0 and m.ui_clock - end_t < 3.5): return
+	if not free_view or finish_t > 0 or (end_t > 0 and m.ui_clock - end_t < END_SECONDS): return
 	var seen: Array = m.TUT.get("hints", [])
 	for k in HINT_ORDER:
 		if k in seen or not _hint_ready(m, k): continue
@@ -581,6 +594,9 @@ func _paint_hint(m, h: float) -> void:
 
 ## 누른 곳이 지금 단계에서 허용되는지. true면 게임은 그 입력을 무시한다.
 func intercept(m, p: Vector2) -> bool:
+	if end_t > 0 and m.ui_clock - end_t < END_SECONDS:
+		if m.ui_clock - end_t > 0.8: end_t = -9.0;m.audio_feedback.sound(m, "click", -8.0)
+		return true
 	if hint != "": hint = ""   # 한 줄 안내는 아무 곳이나 누르면 닫히고, 누른 입력은 그대로 게임으로 간다
 	if walk != "": return false if _blocked(m) else _gate_press(m, p)
 	if not active(m) or _blocked(m): return false
@@ -589,9 +605,11 @@ func intercept(m, p: Vector2) -> bool:
 		elif rects.get("no", Rect2()).has_point(p): confirm = false
 		return true
 	if rects.get("skip", Rect2()).grow(4).has_point(p): confirm = true;m.audio_feedback.sound(m, "click", -8.0);return true
+	if step(m) == 1 and sub > 0 and m.scene == "village" and m.V.shop == "": sub += 1;sweep = -1.0;m.audio_feedback.sound(m, "click", -10.0, 1.3);return true      # 둘러보기는 눌러서 빨리 넘긴다
+	if step(m) == 0 and sub < 0 and m.scene == "fish" and m.S.get("phase", "") == "idle" and not m.TUT.get("tour_caught", false): return true      # 첫인사보다 먼저 던져지지 않게
 	if explain:
-		if rects.get("next", Rect2()).grow(4).has_point(p): sub += 1;face = "idle";m.audio_feedback.sound(m, "click", -8.0, 1.3)
-		else: bounce_t = m.ui_clock;m.audio_feedback.sound(m, "click", -12.0, 0.8)
+		if not _typed(m): line_t = -9.0      # 글자가 다 나오기 전이면 먼저 다 보여 준다
+		else: sub += 1;face = "idle";m.audio_feedback.sound(m, "click", -8.0, 1.3)
 		return true
 	if m.lesson_open or target.size == Vector2.ZERO: return false
 	if target.grow(4).has_point(p): return false
@@ -610,57 +628,104 @@ func draw(m, h: float) -> void:
 	rects.skip = Rect2();rects.next = Rect2()
 	if (active(m) or walk != "") and not _blocked(m) and not m.lesson_open: _paint(m, h)
 	elif hint != "": _paint_hint(m, h)
-	elif end_t > 0 and m.ui_clock - end_t < 3.5 and not _blocked(m):
-		line = END_LINE;face = "happy";_bubble(m, h);line = ""
+	elif end_t > 0 and m.ui_clock - end_t < END_SECONDS and not _blocked(m): _paint_end(m, h)
+	else: seen_line = ""
+	if active(m) and not _blocked(m) and not m.lesson_open: _paint_chapter(m, h)
 	if m.ui_clock - pop_t < 1.4: _paint_pop(m, h)
+	paint_t = m.ui_clock
 	overlay.commands = m.ui_commands;overlay.items = m.text_items;overlay.queue_redraw()
 	m.ui_commands = saved_cmd;m.text_items = saved_txt
 
+func _pace(m) -> float: return 95.0 if m.S.get("phase", "") == "fight" else 40.0      # 겨루는 중에는 말이 빨라야 한다
+func _typed(m) -> bool: return (m.ui_clock - line_t) * _pace(m) >= line.length()
+
 func _paint(m, h: float) -> void:
-	var t: float = m.ui_clock;var x0: float = -m.ox;var w: float = m.VW + 2 * m.ox
-	var dim := Color(0.02, 0.03, 0.06, 0.74)
+	var t: float = m.ui_clock;var x0: float = -m.ox;var w: float = m.VW + 2 * m.ox;var dt: float = clampf(t - paint_t, 0.0, 0.1)
 	if target.size != Vector2.ZERO:
-		var r := target.grow(3)
-		m._ui_rect(Rect2(x0, 0, w, r.position.y), dim)
-		m._ui_rect(Rect2(x0, r.end.y, w, h - r.end.y), dim)
-		m._ui_rect(Rect2(x0, r.position.y, r.position.x - x0, r.size.y), dim)
-		m._ui_rect(Rect2(r.end.x, r.position.y, x0 + w - r.end.x, r.size.y), dim)
-		var b: float = 1.0 + (2.0 if t - bounce_t < 0.25 else 0.0)
-		var a: float = 0.55 + 0.45 * sin(t * 6.0)
-		var o := r.grow(roundf(b))
-		var c := Color(1, 0.88, 0.45, a)
-		m._ui_rect(r, Color(1, 0.96, 0.78, 0.07 + 0.06 * a))   # 안쪽은 밝게
-		var hl := o.grow(2);var hc := Color(1, 0.85, 0.4, 0.3 * a)   # 바깥 은은한 빛
-		m._ui_rect(Rect2(hl.position, Vector2(hl.size.x, 2)), hc);m._ui_rect(Rect2(hl.position.x, hl.end.y - 2, hl.size.x, 2), hc)
-		m._ui_rect(Rect2(hl.position, Vector2(2, hl.size.y)), hc);m._ui_rect(Rect2(hl.end.x - 2, hl.position.y, 2, hl.size.y), hc)
-		m._ui_rect(Rect2(o.position, Vector2(o.size.x, 2)), c);m._ui_rect(Rect2(o.position.x, o.end.y - 2, o.size.x, 2), c)
-		m._ui_rect(Rect2(o.position, Vector2(2, o.size.y)), c);m._ui_rect(Rect2(o.end.x - 2, o.position.y, 2, o.size.y), c)
+		var want := target.grow(3)
+		if hole.size == Vector2.ZERO: hole = Rect2(x0 - 30, -30, w + 60, h + 60)      # 화면 밖에서부터 조여 든다
+		var k: float = 1.0 - exp( - dt * 10.0)
+		hole = Rect2(hole.position.lerp(want.position, k), hole.size.lerp(want.size, k))
+		if hole.position.distance_to(want.position) + hole.size.distance_to(want.size) < 1.0: hole = want
+		var r := Rect2(hole.position.round(), hole.size.round());var dim := Color(0.02, 0.03, 0.08, 0.66)
+		m._ui_rect(Rect2(x0, 0, w, maxf(0.0, r.position.y)), dim);m._ui_rect(Rect2(x0, r.end.y, w, maxf(0.0, h - r.end.y)), dim)
+		m._ui_rect(Rect2(x0, r.position.y, maxf(0.0, r.position.x - x0), r.size.y), dim);m._ui_rect(Rect2(r.end.x, r.position.y, maxf(0.0, x0 + w - r.end.x), r.size.y), dim)
+		# 네 귀퉁이 꺾쇠가 숨 쉬듯 조였다 풀린다. 다른 곳을 누르면 크게 튄다
+		var out: float = roundf(2.0 + 1.6 * sin(t * 5.0) + (5.0 if t - bounce_t < 0.18 else 0.0));var o := r.grow(out);var arm: float = minf(12.0, minf(r.size.x, r.size.y) * 0.5)
+		for cx in [0, 1]:
+			for cy in [0, 1]:
+				var c := Vector2(o.end.x if cx else o.position.x, o.end.y if cy else o.position.y);var sx: float = -1.0 if cx else 1.0;var sy: float = -1.0 if cy else 1.0
+				for pass_i in 2:
+					var g: float = 1.0 - pass_i;var ink: Color = Color("3a2208") if pass_i == 0 else Color("ffd34e")
+					m._ui_rect(Rect2(Vector2(minf(c.x, c.x + sx * arm), minf(c.y, c.y + sy * 3.0)), Vector2(arm, 3)).grow(g), ink);m._ui_rect(Rect2(Vector2(minf(c.x, c.x + sx * 3.0), minf(c.y, c.y + sy * arm)), Vector2(3, arm)).grow(g), ink)
 		# 앞발은 칸의 오른쪽 위 모서리 바깥에서 비스듬히 찌른다(간판·글자를 가리지 않게). 화면 끝이면 뒤집는다
 		var pr: Rect2 = point.grow(3) if point.size != Vector2.ZERO else r
-		var fx: bool = pr.end.x > 236.0            # 오른쪽에 자리가 없으면 왼쪽 위에서
-		var fy: bool = pr.position.y < m.top_y + 34   # 위에 자리가 없으면 아래에서
-		var corner := Vector2(pr.position.x + 3 if fx else pr.end.x - 3, pr.end.y - 3 if fy else pr.position.y + 3)
-		var dir := Vector2(-1.0 if fx else 1.0, 1.0 if fy else -1.0)   # 모서리에서 앞발 쪽으로
-		# 둥실 떠다니다가 1.4초마다 톡 찌르고, 찌른 모서리에 반짝 물결
-		var ph: float = fposmod(t, 1.4)
-		var d: float = 5.0 + 2.5 * sin(t * 3.0)
+		var fx: bool = pr.end.x > 236.0;var fy: bool = pr.position.y < m.top_y + 34
+		var corner := Vector2(pr.position.x + 3 if fx else pr.end.x - 3, pr.end.y - 3 if fy else pr.position.y + 3);var dir := Vector2(-1.0 if fx else 1.0, 1.0 if fy else -1.0)
+		var ph: float = fposmod(t, 1.4);var d: float = 5.0 + 2.5 * sin(t * 3.0)
 		if ph > 1.1: d = lerpf(d, -1.0, sin((ph - 1.1) / 0.3 * PI))
 		if ph > 1.2:
-			var k: float = (ph - 1.2) / 0.2;var rc := Color(1, 0.95, 0.7, 0.85 * (1.0 - k));var q: float = roundf(3 + 7 * k)
-			for v in [Vector2(-q, 0), Vector2(q, 0), Vector2(0, -q), Vector2(0, q)]:
-				m._ui_rect(Rect2((corner + v).round() - Vector2(1, 1), Vector2(2, 2)), rc)
-		if not explain: _finger(m, corner + (dir * d).round(), fx, fy)
-	elif explain:
-		m._ui_rect(Rect2(x0, 0, w, h), dim)   # 짚을 칸이 따로 없는 설명 쪽도 화면을 어둡게(고양이 말풍선만 밝게)
-	elif step(m) == 0:
-		# 좌우로 밀기: 양쪽 도트 화살표가 바깥으로 들썩이고, 앞발이 그 사이를 오간다
-		var cyy: float = roundf(h * 0.5);var pu: float = roundf(absf(sin(t * 3.0)) * 3.0)
-		_arrow(m, Vector2(16 - pu, cyy), -1);_arrow(m, Vector2(254 + pu, cyy), 1)
-		var sx: float = 135.0 + roundf(sin(t * 2.2) * 50.0)
-		_finger(m, Vector2(sx, cyy + 6), sin(t * 2.2 + 1.57) < 0.0, false)
+			var u: float = (ph - 1.2) / 0.2;var q: float = roundf(3 + 7 * u)
+			for v in [Vector2(-q, 0), Vector2(q, 0), Vector2(0, -q), Vector2(0, q)]: m._ui_rect(Rect2((corner + v).round() - Vector2(1, 1), Vector2(2, 2)), Color(1, 0.95, 0.7, 0.85 * (1.0 - u)))
+		if not explain and hole == want: _finger(m, corner + (dir * d).round(), fx, fy)
+	else:
+		hole = Rect2()
+		if explain: m._ui_rect(Rect2(x0, 0, w, h), Color(0.02, 0.03, 0.08, 0.42))
+		elif active(m) and step(m) == 0 and m.scene == "fish" and m.S.phase == "idle" and sub > 0:      # 던지기: 물 위를 톡 누르는 앞발
+			var ph: float = fposmod(t, 1.2);var at := Vector2(170, roundf(h * 0.62));_finger(m, at + Vector2(6, -6) * (1.0 - smoothstep(0.7, 0.9, ph) + smoothstep(1.0, 1.2, ph)), false, false)
+			if ph > 0.9:
+				var q: float = roundf(4 + 40 * (ph - 0.9));for a in 12: m._ui_rect(Rect2((at + Vector2(cos(a * TAU / 12), sin(a * TAU / 12) * 0.6) * q).round(), Vector2(2, 2)), Color(1, 0.95, 0.7, 1.0 - (ph - 0.9) / 0.3))
+	if active(m) and step(m) == 1 and sub >= 1 and sub <= SWEEP.size() and m.scene == "village" and m.V.shop == "": _paint_sweep(m, h);return
 	if line != "": _bubble(m, h)
-	else: rects.skip = Rect2()
+	else: rects.skip = Rect2();seen_line = ""
 	if confirm: _confirm(m, h)
+
+## 건물 이름표: 건물 위에 뚝 떨어져 붙는다
+func _paint_sweep(m, h: float) -> void:
+	var row: Array = SWEEP[sub - 1];var b: Rect2 = _building(m, row[0]);var t: float = m.ui_clock - sweep if sweep > 0.0 else 0.0
+	for i in 2: m._ui_rect(Rect2(-m.ox, (0.0 if i == 0 else h - 46.0 * minf(1.0, t * 4.0 + sub)), m.VW + 2 * m.ox, 46.0 * minf(1.0, t * 4.0 + sub)), Color(0.02, 0.03, 0.08, 0.9))
+	var drop: float = clampf((t - 0.35) / 0.22, 0.0, 1.0)
+	if drop > 0.0:
+		var y: float = clampf(b.position.y - 30, m.top_y + 60, h * 0.6) - 26.0 * (1.0 - drop) * (1.0 - drop);var wide: float = maxf(m._text_w(row[1], 14), m._text_w(row[2], 10)) + 24;var r := Rect2(roundf(clampf(b.get_center().x - wide * 0.5, 6, 264 - wide)), roundf(y - 40), wide, 40)
+		_plate(m, r);m._text(row[1], Vector2(r.get_center().x, r.position.y + 17), 14, Color("ffd977"), true, wide, true);m._text(row[2], Vector2(r.get_center().x, r.position.y + 32), 10, CREAM, true, wide)
+		for j in 6: m._ui_rect(Rect2(roundf(b.get_center().x) - 5 + j, r.end.y + 1 + j, 11 - j * 2, 1), GOLD)
+	m._text("톡 누르면 다음", Vector2(135, h - m.bot_pad - 16), 10, Color(1, 1, 1, 0.75), true)
+
+func _plate(m, r: Rect2) -> void:
+	r = Rect2(r.position.round(), r.size.round())
+	m._ui_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(0, 0, 0, 0.4));m._ui_rect(r.grow(1), Color("060b1a"));m._ui_rect(r, GOLD);m._ui_rect(r.grow(-1), NAVY);m._ui_rect(Rect2(r.position + Vector2(1, 1), Vector2(r.size.x - 2, 2)), Color("24386a"))
+	for p in [r.position, Vector2(r.end.x - 4, r.position.y), Vector2(r.position.x, r.end.y - 4), r.end - Vector2(4, 4)]: m._ui_rect(Rect2(p, Vector2(4, 4)), GOLD);m._ui_rect(Rect2(p + Vector2(1, 1), Vector2(2, 2)), Color("fff3c4"))
+
+## 장이 바뀔 때 가운데를 가로지르는 띠
+func _paint_chapter(m, h: float) -> void:
+	var t: float = m.ui_clock - chap_t
+	if chap_t < 0.0 or t > 2.0: return
+	var open: float = smoothstep(0.0, 0.22, t) * (1.0 - smoothstep(1.7, 2.0, t));var tall: float = roundf(46.0 * open);var y: float = roundf(h * 0.30);var x0: float = -m.ox;var w: float = m.VW + 2 * m.ox
+	if tall < 4: return
+	m._ui_rect(Rect2(x0, y - tall * 0.5, w, tall), Color(NAVY, 0.94));m._ui_rect(Rect2(x0, y - tall * 0.5, w, 2), GOLD);m._ui_rect(Rect2(x0, y + tall * 0.5 - 2, w, 2), GOLD)
+	if open < 0.9: return
+	var slide: float = roundf(26.0 * pow(1.0 - clampf((t - 0.18) / 0.3, 0, 1), 3.0) - 5.0 * clampf(t - 0.5, 0, 2))
+	m._text("%d장" % (step(m) + 1), Vector2(135 - slide, y - 6), 10, Color("ffd977"), true);m._text(CHAPTERS[step(m)], Vector2(135 + slide, y + 13), 16, CREAM, true, 220, true)
+
+## 끝: 완료 도장과 선물
+func _paint_end(m, h: float) -> void:
+	var t: float = m.ui_clock - end_t;m._ui_rect(Rect2(-m.ox, 0, m.VW + 2 * m.ox, h), Color(0.02, 0.03, 0.08, 0.62 * minf(1.0, t * 4.0)))
+	var r := Rect2(26, roundf(h * 0.5 - 98), 218, 176);var u: float = clampf(t / 0.22, 0.0, 1.0)
+	if u < 1.0: _plate(m, Rect2(r.get_center() - r.size * u * 0.5, r.size * u));return
+	_plate(m, r)
+	m._ui_texture_rect(PORTRAITS.happy, Rect2(135 - 36, r.position.y - 44 + roundf(absf(sin(t * 4.0)) * -4.0), 72, 72))
+	var stamp: float = clampf((t - 0.35) / 0.14, 0.0, 1.0)
+	if stamp > 0.0: m._outline_text("튜토리얼 완료!", Vector2(135, r.position.y + 50), Color("ffd34e"), Color("3a2208"), lerpf(2.0, 1.25, stamp))
+	m._text("이제 혼자서도 문제없겠다!", Vector2(135, r.position.y + 72), 12, CREAM, true, 200)
+	var gifts := [["비늘", "+100"], ["진주", "+10"], ["비늘조각", "+3"]]
+	for i in 3:
+		if t < 0.7 + i * 0.18: continue
+		var c := Rect2(r.position.x + 12 + i * 66, r.position.y + 88, 62, 36);m._ui_rect(c, GOLD);m._ui_rect(c.grow(-1), Color("1b2b56"));m._text(gifts[i][0], Vector2(c.get_center().x, c.position.y + 14), 10, Color("b9c8ee"), true);m._text(gifts[i][1], Vector2(c.get_center().x, c.position.y + 29), 12, Color("ffd977"), true)
+	m._text("선물은 우편함에 넣어 뒀어요", Vector2(135, r.position.y + 142), 10, Color("b9c8ee"), true, 200)
+	if t > 1.0: m._text("톡 누르면 시작", Vector2(135, r.end.y - 12), 10, Color(1, 0.92, 0.6, 0.6 + 0.4 * sin(t * 5.0)), true)
+	for i in 34:      # 색종이
+		var fall: float = fposmod(t * (0.28 + 0.06 * (i % 5)) + i * 0.137, 1.0);var p := Vector2(12 + fposmod(i * 47.3, 246) + sin(t * 2.0 + i) * 7.0, -8 + fall * (h * 0.75))
+		var c: Color = POP_COLORS[i % POP_COLORS.size()];c.a = 1.0 - fall * fall;m._ui_rect(Rect2(p.round(), Vector2(3, 2) if int(t * 6.0 + i) % 2 else Vector2(2, 3)), c)
 
 ## 앞발 그림(↙로 찌름)의 발끝이 tip에 닿게 그린다. fx/fy면 좌우/상하로 뒤집는다
 const PAW_TIP := Vector2(2, 23)
@@ -670,16 +735,18 @@ func _finger(m, tip: Vector2, fx: bool, fy: bool) -> void:
 	var p := (tip - off).round()
 	m._ui_texture_rect(PAW, Rect2(p.x + (sz.x if fx else 0.0), p.y + (sz.y if fy else 0.0), -sz.x if fx else sz.x, -sz.y if fy else sz.y))
 
-## 도트 화살표(◀/▶): 크림색 몸통에 진한 갈색 테두리. c는 뾰족한 끝
-func _arrow(m, c: Vector2, side: int) -> void:
-	for j in 11:   # 테두리 삼각형
-		m._ui_rect(Rect2(c.x - j * side, c.y - j, 1, j * 2 + 1), Color("2a1610"))
-	for j in 8:   # 안쪽
-		m._ui_rect(Rect2(c.x - (j + 2) * side, c.y - j, 1, j * 2 + 1), Color("fff4dc"))
-
 func _band_top(m, h: float) -> bool:
-	if m.scene == "fish" and m.S.phase in ["wait", "pre", "hook"]: return true
 	return target.size != Vector2.ZERO and target.grow(4).end.y > _band_y(m, h)
+
+## 낚는 동안에는 찌·챔질 막대·물고기 바로 아래에 붙어 다닌다. 눈이 위아래로 오가지 않게
+func _near_y(m, h: float) -> float:
+	var sea: float = m.WATER + m.oy;var y: float = sea + 60.0
+	if m.S.phase == "hook": y = sea + 112.0
+	elif m.S.phase == "fight": y = maxf(m.S.get("fy", 0.0) + m.oy + 44.0, y)
+	y = minf(y, maxf(m.uw_bot + m.oy + 69.0, h - 68.0 - m.bot_pad) - BAND_H - 6.0)      # 아래 장비 칸은 가리지 않는다
+	if near_y < 0.0 or m.S.phase == "hook": near_y = y
+	elif absf(y - near_y) > 12.0: near_y = lerpf(near_y, y, 1.0 - exp( - clampf(m.ui_clock - paint_t, 0.0, 0.1) * 4.0))      # 작은 흔들림은 따라가지 않아 글이 읽힌다
+	return near_y
 
 ## 아래 띠 윗선: 얇은 띠를 하단 메뉴 줄 바로 위에 얹는다(메뉴 줄은 어둡게만 가린다)
 func _band_y(m, h: float) -> float:
@@ -688,59 +755,46 @@ func _band_y(m, h: float) -> float:
 	if menu.size != Vector2.ZERO and menu.position.y - 6 < y + BAND_H: y = menu.position.y - 6 - BAND_H
 	return roundf(y)
 
+## 말풍선: 남색 판에 고양이 얼굴이 위로 삐죽 나오고, 글자가 또박또박 찍힌다
 func _bubble(m, h: float) -> void:
-	var x0: float = -m.ox;var w: float = m.VW + 2 * m.ox
-	var top: bool = _band_top(m, h)
-	var by: float = _band_y(m, h)
-	var band := Rect2(x0, by, w, BAND_H)
-	var cy: float = by   # 내용 윗선
-	var near := not top
-	var bottom_edge: float = by + BAND_H   # 건너뛰기를 붙일 띠 아랫선
-	if not top and target.size == Vector2.ZERO:   # 강조 칸이 없을 때도 띠 아래 메뉴 줄은 어둡게
-		m._ui_rect(Rect2(x0, by + BAND_H, w, h - by - BAND_H), Color(0.02, 0.03, 0.06, 0.74))
-	if top:
-		# 눌러야 할 곳이 아래쪽이면 맨 위로 보내지 않고 그 바로 위에 띄운 뒤 꼬리로 가리킨다
-		var ay: float = roundf(target.grow(4).position.y - PAW.get_height() - 10 - BAND_H)   # 띠와 칸 사이에 앞발
-		if target.size != Vector2.ZERO and ay > m.top_y + 70 and not (m.scene == "fish" and m.S.phase in ["wait", "pre", "hook"]):
-			band = Rect2(x0, ay, w, BAND_H);cy = ay;near = true;bottom_edge = cy + BAND_H   # 칸 바로 위에 띄운다
-		else:
-			band = Rect2(x0, 0, w, m.top_y + BAND_H + 4);cy = m.top_y + 2;bottom_edge = cy + BAND_H
-	_tip_box(m, band.grow_individual(4, 2 if not top else 4, 4, 4 if not top else 0) if not near else band.grow_individual(4, 0, 4, 0))
-	var tex: Texture2D = PORTRAITS.get(face, PORTRAITS.idle)
-	var hop: float = -2.0 if m.ui_clock - pop_t < 0.3 else 0.0
-	m._ui_texture_rect(tex, Rect2(6, cy + 5 + hop, 48, 48))   # 고양이 몸통이 띠 세로 가운데
+	if line != seen_line: seen_line = line;line_t = m.ui_clock;blips = 0
+	var y: float = _band_y(m, h) - 4.0;var fishing: bool = m.scene == "fish" and m.S.phase in ["cast", "wait", "pre", "hook", "fight"] and target.size == Vector2.ZERO
+	if fishing: y = _near_y(m, h)
+	else: near_y = -1.0
+	if not fishing and _band_top(m, h):
+		var ay: float = roundf(target.grow(4).position.y - PAW.get_height() - 16 - BAND_H)      # 눌러야 할 곳이 아래쪽이면 그 바로 위에 띄운다
+		y = ay if target.size != Vector2.ZERO and ay > m.top_y + 60 else m.top_y + 26.0
+	var enter: float = 1.0 - pow(1.0 - clampf((m.ui_clock - line_t) / 0.18, 0.0, 1.0), 3.0)
+	var r := Rect2(8, roundf(y), 254, BAND_H);_plate(m, r)
+	var talk: bool = not _typed(m);var hop: float = roundf(-3.0 * absf(sin(m.ui_clock * 11.0))) if talk else 0.0
+	m._ui_texture_rect(PORTRAITS.get(face, PORTRAITS.idle), Rect2(r.position.x + 1, r.end.y - 73 + hop, 72, 72))
+	var tag := Rect2(r.position.x + 74, r.position.y - 9, 46, 16);m._ui_rect(tag.grow(1), Color("060b1a"));m._ui_rect(tag, GOLD);m._text("고양이", tag.get_center() + Vector2(0, 4), 10, Color("3a2208"), true, 44)
+	var shown: int = int((m.ui_clock - line_t) * _pace(m))
+	if talk and shown / 4 > blips: blips = shown / 4;m.audio_feedback.sound(m, "click", -24.0, 1.25 + 0.08 * (blips % 2))
+	var text: String = m._ui_wrap(line, 12, 172, 3);var rows: PackedStringArray = text.split("\n");var ty: float = r.position.y + (34 if rows.size() == 1 else (26 if rows.size() == 2 else 21)) - (3 if explain or active(m) else 0)
+	for part in rows:
+		_say_row(m, part.left(maxi(0, shown)), part, Vector2(r.position.x + 78, ty));shown -= part.length();ty += 15.0
 	if active(m) or walk != "":
-		var cur: int = step(m) if active(m) else -1   # 진행 점은 글자와 겹치지 않게 띠 맨 아래 줄 가운데에 둔다
-		for i in (STEPS if active(m) else 0):
-			m._ui_rect(Rect2(139 + i * 9, bottom_edge - 17, 5, 5), Color("e0a93a") if i < cur else (Color("17525a") if i == cur else Color(0.09, 0.32, 0.35, 0.3)))
-		rects.skip = Rect2(196, bottom_edge - 28, 66, 20)   # 늘 띠 오른쪽 아래 같은 자리(누르는 칸은 넉넉히, 그림은 글자만)
+		if active(m):
+			for i in STEPS: m._ui_rect(Rect2(r.position.x + 128 + i * 9, r.position.y - 5, 6, 6), Color("060b1a"));m._ui_rect(Rect2(r.position.x + 129 + i * 9, r.position.y - 4, 4, 4), Color("ffd34e") if i <= step(m) else Color("40507e"))
+		if fishing and m.S.phase in ["hook", "fight"]: return      # 손가락이 닿는 자리라 겨루는 동안에는 건너뛰기를 숨긴다
+		rects.skip = Rect2(r.end.x - 62, r.position.y - 13, 56, 18);m._ui_rect(rects.skip.grow_individual(0, -2, 0, -1), Color("060b1a"));m._text("건너뛰기", rects.skip.get_center() + Vector2(0, 4), 10, Color("9fb0dc"), true, 56)
 		if explain:
-			rects.next = Rect2(196, bottom_edge - 25, 66, 18);rects.skip = Rect2(60, bottom_edge - 25, 66, 18)
-			var nb: Rect2 = rects.next.grow_individual(-2, -1, -2, -1)
-			m._ui_rect(Rect2(nb.position.x + 2, nb.position.y, nb.size.x - 4, nb.size.y), Color("17525a"));m._ui_rect(Rect2(nb.position.x, nb.position.y + 2, nb.size.x, nb.size.y - 4), Color("17525a"))
-			m._ui_rect(Rect2(nb.position.x + 2, nb.position.y + 2, nb.size.x - 4, nb.size.y - 4), Color("ffd166") if sin(m.ui_clock * 6.0) > -0.3 else Color("ffe9a0"))
-			m._text("다음 >", rects.next.get_center() + Vector2(0, 4), 10, Color("17323a"), true, 56)
-			m._text("건너뛰기", Vector2(rects.skip.get_center().x, bottom_edge - 12), 10, Color("3f7f86"), true, 66)
-		else: m._text("건너뛰기 >", Vector2(rects.skip.get_center().x, bottom_edge - 13), 10, Color("3f7f86"), true, 66)
-	var txt: String = m._ui_wrap(line, 10, 200, 2)
-	var up: float = 6.0 if explain else 0.0   # 아래 "다음"·"건너뛰기" 줄과 겹치지 않게 글자를 조금 올린다
-	m._text(txt, Vector2(160, cy + (26 if "\n" in txt else 35) - up), 10, Color("12373c"), true, 200)   # 글자도 세로 가운데
-
-## 고양이 말풍선: 상점·메뉴의 갈색·크림색과 겹치지 않게 민트색 도트 틀(굵은 진청록 테두리 + 금색 윗줄)
-func _tip_box(m, r: Rect2) -> void:
-	var bd := Color("17525a");var fill := Color("e3f6ee")
-	m._ui_rect(Rect2(r.position.x + 3, r.position.y, r.size.x - 6, r.size.y), bd);m._ui_rect(Rect2(r.position.x, r.position.y + 3, r.size.x, r.size.y - 6), bd)
-	m._ui_rect(Rect2(r.position.x + 1, r.position.y + 1, r.size.x - 2, r.size.y - 2), bd)
-	m._ui_rect(Rect2(r.position.x + 5, r.position.y + 3, r.size.x - 10, r.size.y - 6), fill);m._ui_rect(Rect2(r.position.x + 3, r.position.y + 5, r.size.x - 6, r.size.y - 10), fill)
-	m._ui_rect(Rect2(r.position.x + 6, r.position.y + 3, r.size.x - 12, 2), Color("ffd166"))
-	m._ui_rect(Rect2(r.position.x + 6, r.end.y - 5, r.size.x - 12, 2), Color("b5dccd"))
+			rects.next = Rect2(r.end.x - 50, r.end.y - 18, 44, 15)
+			if not talk: m._text("다음 >", rects.next.get_center() + Vector2(roundf(sin(m.ui_clock * 6.0) * 1.5), 4), 10, Color("ffd977"), true, 50)
+## 한 줄. 중요한 낱말은 금색으로 덧쓴다
+func _say_row(m, shown: String, full: String, at: Vector2) -> void:
+	m._text(shown, at, 12, CREAM)
+	for word in KEYWORDS:
+		var i: int = full.find(word)
+		if i >= 0 and shown.length() >= i + word.length(): m._text(word, at + Vector2(m._text_w(full.left(i), 12), 0), 12, Color("ffd34e"))
 
 func _confirm(m, h: float) -> void:
 	m._ui_rect(Rect2(-m.ox, 0, m.VW + 2 * m.ox, h), Color(0.02, 0.03, 0.06, 0.6))
 	var r := Rect2(35, h * 0.5 - 70, 200, 130)
-	m._ui_style_box(m.sb_panel, r)
-	m._text("튜토리얼을 건너뛸까요?", Vector2(135, r.position.y + 30), 12, Color("382619"), true, 180)
-	m._text("완료 선물은 우편함으로 보내 드려요", Vector2(135, r.position.y + 56), 9, Color("68533d"), true, 180)
+	_plate(m, r)
+	m._text("튜토리얼을 건너뛸까요?", Vector2(135, r.position.y + 32), 12, CREAM, true, 180)
+	m._text("완료 선물은 우편함으로 보내 드려요", Vector2(135, r.position.y + 58), 10, Color("b9c8ee"), true, 180)
 	rects.no = Rect2(48, r.end.y - 45, 82, 30);rects.yes = Rect2(140, r.end.y - 45, 82, 30)
 	m._ui_style_box(m.sb_btn, rects.no);m._text("계속하기", rects.no.get_center() + Vector2(0, 4), 10, Color("513b29"), true, 76)
 	m._ui_style_box(m.sb_btn, rects.yes);m._text("건너뛰기", rects.yes.get_center() + Vector2(0, 4), 10, Color("513b29"), true, 76)

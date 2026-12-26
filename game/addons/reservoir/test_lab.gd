@@ -3,7 +3,7 @@ extends RefCounted
 # 열려 있는 동안 저장하지 않고(development_preview), 닫으면 원래 상태로 되돌린다.
 const CATALOG = preload("res://addons/reservoir/regional_catalog.gd")
 const SETTINGS = preload("res://addons/reservoir/settings65.gd")
-const MOVES: = [["tell", "질주"], ["turn", "돌진"], ["nose", "잠수"], ["rise", "점프"], ["sulk", "버티기"], ["circle", "맴돌기"], ["thrash", "몸부림"], ["skim", "수면"], ["clone", "분신"], ["beat", "박자"], ["storm", "폭풍"], ["spike", "충격"]]
+const MOVES: = [["run", "돌진"], ["charge", "역돌진"], ["dive", "잠수"], ["jump", "점프"], ["sulk", "버티기"], ["circle", "맴돌기"], ["thrash", "몸부림"], ["skim", "수면"], ["shake", "도리질"], ["hop", "연속점프"], ["sand", "모래"], ["feint", "속임수"], ["gather", "기모으기"], ["tug", "힘겨루기"], ["clone", "분신"], ["beat", "박자"], ["storm", "연타"], ["spike", "급당김"], ["tired", "기진맥진"]]
 const HOURS: = [["아침", 8.0], ["낮", 13.0], ["저녁", 18.5], ["밤", 23.0]]
 const INK: = Color("382619")
 const ROW: = 18.0
@@ -53,20 +53,10 @@ func summon(m) -> void:
 # 고른 몸짓을 바로 시작한다 (전조가 있는 몸짓은 전조부터)
 func force(m, beh: String) -> void:
 	if m.S.get("phase", "") != "fight": return
-	m.S.fakeTell = false;m.S.fakeRest = false;m.S.chain = false;m.S.spikeWarn = 0.0;m.S.spike = 0.0
-	match beh:
-		"tell": m.S.beh = "tell";m.S.bt = 0.7
-		"turn": m.S.beh = "turn";m.S.bt = 0.45
-		"nose": m.S.beh = "nose";m.S.bt = 0.6;m.S.diveDir = -1 if randf() < 0.5 else 1
-		"rise": m.S.beh = "rise";m.S.bt = 0.6
-		"sulk", "circle", "thrash", "skim": m._start_early_extra(beh)
-		"clone":
-			m.S.beh = "clone";m.S.bt = 2.4;m.S.cloneT = 0.0;m.S.cloneReal = randi() % 3
-			m.S.cloneSub = "run";m.S.cloneSw = 0.7
-		"beat": m.rhythm.start(m)
-		"storm": m.rhythm.start_storm(m)
-		"spike": m.S.beh = "swim";m.S.bt = 2.0;m.S.spikeWarn = m.fight_telegraph.SPIKE_WARNING
-	m.S.warningDuration = m.S.bt
+	m.S.fakeTell = false;m.S.fakeRest = false;m.S.spikeWarn = 0.0;m.S.spike = 0.0
+	if beh == "spike": m.moves.idle(m, "swim", 2.0);m.S.spikeWarn = m.fight_telegraph.SPIKE_WARNING
+	elif beh == "tired": m.S.mo = m.moves.MAX;m.S.landUntil = 0.0;m.moves.open(m, 1.0)
+	else: m.moves.begin(m, beh)
 	m.holding = false
 
 # 매 프레임: 장력·거리를 안전 범위에 가둬 몸짓만 계속 볼 수 있게 한다
@@ -80,8 +70,8 @@ func on_fail(m, text: String) -> void:
 func on_catch(m) -> void:
 	m.show_toast("성공 · 기록 안 함", Color("b8f5a0"));remove(m)
 
-func next_loop(m) -> bool:
-	if not (active and loop_on and m.S.get("phase", "") == "fight"): return false
+func next_loop(m, ended: String) -> bool:   # 빈틈까지 다 보여 준 뒤 같은 몸짓을 다시 시작한다
+	if not (active and loop_on and m.S.get("phase", "") == "fight" and ended in ["swim", "rest", "tired"]): return false
 	force(m, MOVES[move_i][0]);return true
 
 func _btn(m, r: Rect2, label: String, id: String, on: bool = false) -> void:

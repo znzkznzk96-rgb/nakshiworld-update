@@ -6,15 +6,11 @@ func _initialize() -> void: call_deferred("run")
 func run() -> void:
 	var m = load("res://main.gd").new()
 	m.SET.sfx=0;m.SET.music=0;m.title_open=false;root.add_child(m);await process_frame;m.set_process(false);m.title_open=false
-	# 2x demonstration speed: airborne does not instruct tap; only landing does.
-	for elapsed in [1.7,2.1,2.9,3.39]:
-		var frame = m.lesson_frame("jump",elapsed)
-		check(frame.beh == "jump" and "탭" not in frame.cue, "airborne release at %f" % elapsed)
-	check(m.lesson_frame("jump",3.41).cue == "착수! 지금 탭", "landing starts tap window")
-	check(m.lesson_frame("jump",6.61).cue == "다시 감기", "landing window ends")
-	check("손 떼기" in m.lesson_frame("tell",1.2).cue, "release during crouch telegraph")
-	check("지금 감기" in m.lesson_frame("skim",2.81).cue, "skim stopped bonus")
-	check(m.lesson_frame("jump",5.5).beh == "land", "landing remains slow for reading")
+	# 도감: 공중에서는 떼고 착수에서 누르며, 전조 때 손을 바꾸는 순간이 보인다
+	var B = m.BOOK
+	for k in [0.2,0.5,0.9]: check(not B.pressed({"beh":"jump","k":k,"at":1.2*k,"span":1.2,"index":2,"loop":0}), "airborne release")
+	check(B.pressed({"beh":"land","k":.4,"at":.2,"span":.5,"index":3,"loop":0}), "landing tap")
+	check(B.pressed({"beh":"tell","k":.5,"at":.45,"span":.9,"index":1,"loop":0}) and not B.pressed({"beh":"tell","k":.9,"at":.81,"span":.9,"index":1,"loop":0}), "release during crouch telegraph")
 	check(m.measurement_tick(12.5)=="12.5" and m.measurement_tick(50)=="50", "numeric ruler labels")
 	for sp in m.FISH_NAME.size():
 		var u: Rect2 = Rect2(m.fish_used[sp])

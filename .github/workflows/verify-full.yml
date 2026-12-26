@@ -200,6 +200,9 @@ jobs:
           git fetch --depth=1 origin 594cd461f6c57e0dd0746e422d36f737cea240ef
           git show 594cd461f6c57e0dd0746e422d36f737cea240ef:game/village.gd > "$before/village.gd"
           git show 594cd461f6c57e0dd0746e422d36f737cea240ef:game/addons/reservoir/village_life.gd > "$before/addons/reservoir/village_life.gd"
+          # 옛 village.gd는 2.34까지의 마을 사람 코드와 짝이다(2.35에서 사람 그림을 통일하며 구조가 바뀜)
+          git fetch --depth=1 origin c429b8a5cb809f26fcbf69848d03b7d9e5bc6e49
+          git show c429b8a5cb809f26fcbf69848d03b7d9e5bc6e49:game/addons/reservoir/visitors.gd > "$before/addons/reservoir/visitors.gd"
           curl -fL --retry 2 https://github.com/znzkznzk96-rgb/nakshiworld-update/releases/download/v1.38/game-source.zip -o "$RUNNER_TEMP/village-history.zip"
           echo "a77b058de362121a4f669ef715b7e4e57bb4a34467908f0f8086ddb1700f2aca  $RUNNER_TEMP/village-history.zip" | sha256sum -c -
           for icon in art/village/i_soul.png art/tools_clean/soul_24.png; do

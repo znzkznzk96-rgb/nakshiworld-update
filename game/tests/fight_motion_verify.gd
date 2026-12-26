@@ -33,6 +33,20 @@ func run() -> void:
 		check(turns(xs) <= (4 if b == "run" else 0), "%s 앞뒤로 떨지 않음 %d" % [b, turns(xs)])
 		if b in ["run", "charge"]: check(ahead > back * 4.0, "%s 머리 쪽으로 헤엄 %.0f:%.0f" % [b, ahead, back])
 		for k in range(1, flip_at.size()): check(flip_at[k] - flip_at[k - 1] > 0.6, "%s 금방 다시 뒤집히지 않음" % b)
+	# 몸짓을 하는 동안 그림이 눌려 줄어들지 않는다: 보이는 몸길이가 제 길이에서 크게 모자라지 않아야 한다
+	m.TUT.seen = m.BOOK_KEYS.duplicate();m.TUT.tiers = {}
+	for fish in [[0, 0], [8, 0], [50, 2], [65, 3], [85, 4], [112, 5]]:
+		var low := 1.0;var where := "";var sum := 0.0;var count := 0
+		for key in m.moves.UNLOCK:
+			start(m);m.S.sp = fish[0];m.S.F = 0.0;m.S.combo = [];m.moves.begin(m, key);var length := 0.0
+			for i in 170:
+				m.lesson_open = false;m.S.dist = 30.0;m.S.tension = 40.0;m.S.slack = 0.0;m.S.combo = [];m.holding = m.moves.want(m.S) == "hold";m._process(1.0 / 60.0);m.queue_redraw();await process_frame
+				if m.S.get("phase", "") != "fight": break
+				if not m.motion.rig.shape.has("L"): continue
+				length = m.motion.rig.shape.L;var see: float = m.motion.rig.shown(m.motion.rig.bones(Vector2.ZERO, length, m.motion.rig.shape.hw), length);sum += see;count += 1
+				if see < low: low = see;where = key
+		print("  물고기 %d 보이는 몸길이: 가장 짧을 때 %.2f (%s) 평균 %.2f · %d장면" % [fish[0], low, where, sum / maxi(1, count), count])
+		check(count > 1500 and low > 0.66 and sum / maxi(1, count) > 0.88, "물고기 %d 몸이 눌려 보이지 않음 %.2f %s" % [fish[0], low, where])
 	for rate in [0.0, 1.0, 4.0]:   # 계속 누르기, 1초에 한 번, 네 번
 		start(m);var body: Array = []
 		for i in 360:

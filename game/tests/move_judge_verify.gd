@@ -20,15 +20,11 @@ func run() -> void:
 	# 스턴은 시간이 지나면 풀리고, 몸짓이 끝나야만 다음 몸짓이 나온다
 	for i in 130: m.S.bt = maxf(m.S.bt, 0.5);m.update_fight(1.0 / 60.0)
 	check(m.S.stunT == 0.0, "stun expires")
-	# 최소 간격: 4·5번은 몸짓 직후 반드시 swim 휴식, 1~3번은 영향 없음
-	for region in [2, 3, 4]:
-		var gaps: int = 0;var runs: int = 0
-		for trial in 60:
-			fresh(m, region);m.S.beh = "run";m.S.bt = 0.0;m.S.needGap = true
-			m.next_behavior();runs += 1
-			if m.S.beh == "swim" and m.S.bt >= m.MOVE_GAP_MIN[region] - 0.001: gaps += 1
-		if region >= 3: check(gaps == runs, "gap enforced region %d (%d/%d)" % [region, gaps, runs])
-		else: check(gaps < runs, "no forced gap region %d" % region)
-	fresh(m, 4);m.S.needGap = false;m.next_behavior();check(m.S.get("needGap", false) == (m.S.beh in m.ACTION_BEH), "needGap follows action")
+	# 몸짓과 몸짓 사이에는 어느 낚시터든 빈틈과 대기가 있다
+	for region in 6:
+		for trial in 20:
+			fresh(m, region);m.S.beh = "run";m.S.bt = 0.0;m.S.chain = false;m.S.mo = 0;m.moves.finish(m)
+			check(m.S.beh == "rest" and m.S.bt >= 0.85, "opening after action %d" % region);m.moves.finish(m)
+			check(m.S.beh in ["swim", "rest"] and m.S.bt >= 0.45, "idle before next move %d" % region)
 	print("MOVE_JUDGE_VERIFY failures=", fails)
 	m.audio_feedback.dispose();m.queue_free();await process_frame;quit()

@@ -4,9 +4,14 @@ extends Node2D
 
 
 var fight_telegraph = preload("res://addons/reservoir/fight_telegraph.gd").new()
+const BOOK = preload("res://addons/reservoir/move_book.gd")
+const BOOK_KEYS: = BOOK.KEYS
+var book = BOOK.new()   # 몸짓 도감
+var moves = preload("res://addons/reservoir/moves.gd").new()   # 물고기 몸짓의 규칙(전조·동작·빈틈·기세·솜씨)
+var lantern = preload("res://addons/reservoir/lantern.gd").new()   # 저녁부터 비추는 안전모 랜턴 빛
+var motion = preload("res://addons/reservoir/fish_motion.gd").new()   # 겨루는 물고기의 탄력·잔상·물살
 var lesson_telegraph = preload("res://addons/reservoir/fight_telegraph.gd").new()
 var rhythm = preload("res://addons/reservoir/rhythm_moves.gd").new()
-const RHYTHM_CHANCE: = [0.0, 0.0, 0.12, 0.18, 0.24]
 
 const VW: = 270
 const TOP: = 22
@@ -196,7 +201,7 @@ var TUT: = {"done": false, "seen": []}
 var lesson_open: = false
 var lesson_key: = ""
 var lesson_after: = ""
-const SKIP_RECT: = Rect2(85, 450, 100, 22)
+const SKIP_RECT: = Rect2(75, 536, 120, 24)
 var pearl: = 0
 var pet_hut: = {}
 func pet_fx(name: String) -> float: return PetEffects.value(pet_hut, name)
@@ -207,6 +212,7 @@ var star_hist: = []
 var judge_col: = Color(1, 0.95, 0.6)
 var hitstop: = 0.0
 var shake_t: = 0.0
+var quake := Vector2.ZERO      # 이번 프레임의 화면 흔들림
 # 6번 낚시터 ★4+ 입질 연출: 낚시꾼은 급히 작아지고 입질 그림자는 커진다.
 var angler_zoom: = 1.0
 var bite_big: = 1.0
@@ -709,13 +715,15 @@ func hook_tap() -> void :
 		buzz([80, 50, 80, 50, 260] if S.grade == 4 else [60, 40, 130]);shake_t = maxf(shake_t, 0.45 if S.grade == 4 else 0.2)
 
 func start_fight() -> void :
-	fight_telegraph.reset();rhythm.reset()
+	fight_telegraph.reset();rhythm.reset();motion.reset()
 	if not S.has("encounter_at"): S.encounter_at = clock
+	if rift_art.has_species(int(S.sp)): rift_art.silhouette(int(S.sp))   # 잔상 그림을 미리 만들어 둔다
 	S.merge({"phase": "fight", "dist": 0.0, "tension": 30.0, "slack": 0.0, "beh": "swim", "bt": 1.0, "jumpT": 0.0, 
 		"jumpUsed": false, "landUntil": 0.0, "fx": 230.0, "fy": WATER + 200.0, "spike": 0.0, "spikeWarn":0.0, "noise": 1.0,
 		"chain": false, "fakeRest": false, "fakeTell": false, "pose": {}, "swimPh": 0.0, "dartV": 0.0, "dartX": 0.0, 
-		"dartUntil": 0.0, "dartDir": 1, "dartSp": 1.0, "faceS": -1.0, "head": -1.0, "headAt": -1000.0, "headV": 0.0, "lastX": 230.0, "coil": 0.0, "circA": 0.0, "orbit": 0.0, "dispY": -1.0, "diveOff": 0.0, "diveDX": 0.0, 
+		"dartUntil": 0.0, "dartDir": 1, "dartSp": 1.0, "head": -1.0, "headAt": -1000.0, "headV": 0.0, "lastX": 230.0, "coil": 0.0, "circA": 0.0, "orbit": 0.0, "dispY": -1.0, "diveOff": 0.0, "diveDX": 0.0, 
 		"chargeX": 0.0, "cloneT": 0.0, "cloneSub": "run", "cloneSw": 0.0, "cloneReal": 1, "diveDir": 1}, true)
+	moves.reset(self)
 	S.rod = rod_lv;S.line = 0;S.locMul = 1.0
 	S.hypno = 0.0
 	if not S.get("tutFish",false) and not S.get("owner",false) and int(S.star)<4 and randf()<pet_fx("hypnosis")*(2.0 if pet_missed else 1.0):
@@ -755,7 +763,7 @@ func show_judge(t: String) -> void :
 
 # 몸짓에 맞춰 누른 타이밍 판정: 일찍 맞출수록 GREAT < PERFECT < EXCELLENT. 진행도 보너스와 (PERFECT 이상) 스턴을 준다.
 const MOVE_JUDGE: = [["GREAT", Color("b8f5a0"), 0.0], ["PERFECT", Color("ffe9a0"), 1.2], ["EXCELLENT", Color("ffb3ea"), 2.0]]
-const MOVE_JUDGE_GAIN: = {"landing": [6.0, 9.0, 12.0], "skim": [4.0, 6.0, 8.0], "resume": [0.0, 2.0, 4.0]}
+const MOVE_JUDGE_GAIN: = {"landing": [6.0, 9.0, 12.0], "skim": [4.0, 6.0, 8.0], "resume": [0.0, 2.0, 4.0], "react": [1.5, 3.0, 4.5]}
 
 func move_judge_tier(remaining: float) -> int:
 	return 2 if remaining >= 0.7 else (1 if remaining >= 0.35 else 0)
@@ -768,20 +776,23 @@ func move_judge(tier: int, kind: String) -> void:
 	for i in 6 + tier * 6:
 		var a: = randf() * TAU
 		parts.append({"kind": "burst", "p": c, "v": Vector2(cos(a) * randf_range(30, 70), sin(a) * randf_range(20, 50)), "life": 0.5, "max": 0.5, "col": j[1] if i % 3 else Color.WHITE, "ph": 0.0, "sz": 2})
-	if j[2] > 0.0 and not S.tut:
+	moves.note(self, tier, kind == "resume");motion.hit(self, tier)
+	if j[2] > 0.0 and kind != "react" and not S.tut:
 		S.stunT = j[2]
 		if S.beh in ["swim", "rest"]: S.beh = "rest";S.bt = maxf(S.bt, j[2]);S.fakeRest = false
 		buzz([30, 40, 30, 40, 60]);shake_t = maxf(shake_t, 0.12 + 0.06 * tier)
 
 func _draw_stun(_c: Vector2, _body_length: float) -> void:
-	if float(S.get("stunT", 0.0)) <= 0.0: return
-	var head: Vector2 = S.get("mouth", _c)
-	for i in 3:   # 머리 위를 도는 어지러움 별
-		var a: float = clock * 6.0 + i * TAU / 3.0
-		var p: = Vector2(head.x + 6.0 + cos(a) * 11.0, head.y - 16.0 + sin(a) * 4.0).round()
-		_ui_rect(Rect2(p + Vector2(-2, oy - 2), Vector2(5, 5)), Color("ffe066"))
-		_ui_rect(Rect2(p + Vector2(-1, oy - 1), Vector2(3, 3)), Color.WHITE)
+	if float(S.get("stunT", 0.0)) <= 0.0 and S.get("beh", "") != "tired": return
+	var c: Vector2 = S.get("tensionHud", _c) + Vector2(22.0, 20.0 + oy)
+	for i in 3:   # 머리 위를 도는 어지러움 별. 뒤로 돌아가면 작아진다
+		var a: float = clock * 5.0 + i * TAU / 3.0;var dot: float = 0.75 if sin(a) > -0.3 else 0.5;var p: Vector2 = ((c + Vector2(cos(a) * 17.0, sin(a) * 2.5)) * 4.0).round() / 4.0
+		for y in STAR_DOTS.size():
+			for x in 7: if STAR_DOTS[y][x] != ".": _ui_rect(Rect2(p + (Vector2(x, y) - Vector2(3, 3)) * dot, Vector2(dot, dot)), Color("fff3b0") if STAR_DOTS[y][x] == "2" else Color("ffc93d"))
+const STAR_DOTS: = ["...1...", "...1...", "1112111", ".12221.", ".11211.", ".11.11.", ".1...1."]
 
+## 바닥 자리(물 좌표). 아래 장비 칸 바로 위가 바닥으로 보인다
+func bed_y() -> float: return uw_bot - 3.0 if ui_demo else maxf(uw_bot + oy + 29.0, get_viewport_rect().size.y - 108.0 - bot_pad) + 38.0 - oy
 func show_toast(t: String, col: = Color.WHITE, action_text: bool = false) -> void :
 	if scene=="village" and V.shop not in ["","museum"] and not action_text:
 		V.commerce.report(self,t);return
@@ -810,153 +821,17 @@ func move_intensity() -> float: return 1.0 if S.get("tutFish", false) else MOVE_
 
 func vib_run() -> Array: return [160 + int(140 * S.grade / 4.0)]
 
-const MOVE_GAP_MIN: = [0.0, 0.0, 0.0, 1.0, 0.8]   # 높은 낚시터도 몸짓과 몸짓 사이 최소 휴식
-const ACTION_BEH: = ["tell", "nose", "rise", "turn", "sulk", "circle", "thrash", "skim", "clone", "beat", "storm"]
-
-func next_behavior() -> void :
-	if lab.next_loop(self): return
-	if S.get("needGap", false) and MOVE_GAP_MIN[clampi(active_region, 0, 4)] > 0.0 and not S.get("tutFish", false):
-		S.needGap = false;S.beh = "swim";S.bt = MOVE_GAP_MIN[clampi(active_region, 0, 4)];S.fakeTell = false;S.fakeRest = false;S.chain = false
-		fight_telegraph.note_behavior(self);return
-	var g: int = S.grade
-	var c: float = S.chaos
-	var r: = randf()
-	var pRun: = 0.25 + 0.05 * g
-	var pJump: = 0.12
-	var pDive: = 0.08 + 0.02 * g
-	var pRest: = 0.25
-	var x: = randf()
-	var streak: int = S.get("runStreak", 0)
-	if streak >= 2: r = pRun + randf() * (1.0 - pRun)
-	var last: String = S.get("lastBeh", "")
-	if (last == "turn" and x < 0.12) or (last == "clone" and x >= 0.12 and x < 0.22): x = 0.53 + randf() * 0.47
-	for zone in [["sulk", 0.22, 0.3], ["circle", 0.3, 0.38], ["thrash", 0.38, 0.46], ["skim", 0.46, 0.53]]:
-		if last == zone[0] and x >= zone[1] and x < zone[2]: x = 0.53 + randf() * 0.47
-	_next_behavior_pick(g, c, r, x, pRun, pJump, pDive, pRest)
-	S.runStreak = streak + 1 if S.beh == "tell" else 0
-	if S.beh != "swim": S.lastBeh = S.beh
-	S.needGap = S.beh in ACTION_BEH
-	FISHING_DIFFICULTY.warning_floor(self)
-	fight_telegraph.note_behavior(self)
-
-# Early waters teach a small, species-stable vocabulary; grade changes force, not moves.
-func early_action_pool(region: int, species: int, star: int) -> Array:
-	var base: Array = ["tell", "turn", "rise"]
-	var local_id: int = posmod(species, 20)
-	var first: int = local_id % 3
-	var pool: Array = [base[first]]
-	if star >= 2 or (star == 1 and local_id % 2 == 1): pool.append(base[(first + 1) % 3])
-	if star >= 4: pool = base.duplicate()
-	if region == 1 and (local_id % 4 == 0 or star >= 3):
-		if pool.size() >= 2: pool[pool.size() - 1] = "nose"
-		else: pool[0] = "nose"
-	return pool
-
-func action_warning_seconds() -> float:
-	return maxf(clampf(1.1 - 0.05 * float(S.grade) - 0.025 * float(S.star), 0.8, 1.1) / move_intensity(), 0.6)
-
-# 초반 낚시터도 몸짓이 단조롭지 않게: 별이 높을수록 버티기·맴돌기·몸부림·수면 질주를 약하게 섞는다
-func early_extra_pool(region: int, star: int) -> Array:
-	var pool: Array = []
-	if star >= 1 or region >= 1: pool.append("sulk")
-	if star >= 2 or (region >= 1 and star >= 1): pool.append("circle")
-	if region >= 1 and star >= 2: pool.append("thrash")
-	if region >= 1 and star >= 3: pool.append("skim")
-	return pool
-
-func _start_early_extra(name: String) -> void:
-	var k: float = clampf(move_intensity(), 0.7, 1.0)
-	S.beh = name
-	match name:
-		"sulk": S.bt = randf_range(1.6, 2.4) * k;S.holdT = 0.0;buzz([200, 80, 200])
-		"circle": S.bt = randf_range(2.2, 3.0) * k;S.circA = 0.0;buzz([40, 60, 40, 60, 40])
-		"thrash": S.bt = randf_range(1.4, 2.0) * k;S.thT = 0.0;buzz([60, 30, 60, 30, 60])
-		"skim": S.bt = randf_range(0.9, 1.3);S.skimDir = -1 if randf() < 0.5 else 1
-
-func _early_behavior_pick() -> void:
-	S.fakeTell = false;S.fakeRest = false;S.chain = false
-	var roll: float = randf()
-	if roll < 0.22:
-		S.beh = "rest";S.bt = randf_range(1.0, 1.8)
-	elif roll < 0.40:
-		S.beh = "swim";S.bt = randf_range(0.8, 1.8)
-	else:
-		var extras: Array = early_extra_pool(active_region, int(S.star))
-		if not extras.is_empty() and not S.get("tutFish", false) and not S.get("tut", false) and randf() < 0.35:
-			_start_early_extra(extras[randi() % extras.size()]);return
-		var pool: Array = early_action_pool(active_region, int(S.sp), int(S.star))
-		S.beh = pool[randi() % pool.size()];S.bt = action_warning_seconds()
-		S.warningDuration = S.bt
-		if S.beh == "tell": buzz([25, 45, 25])
-		elif S.beh == "turn": buzz([220])
-		elif S.beh == "rise": buzz([20, 30, 20, 30, 20])
-		elif S.beh == "nose": S.diveDir = -1 if randf() < 0.5 else 1;buzz([35, 35, 90])
-
 func tension_line_color(value: float) -> Color:
 	var v: float = clampf(value, 0, 100)
 	if v < 40: return Color.WHITE.lerp(Color("ffb36a"), v / 40.0)
 	if v < 65: return Color("ffb36a").lerp(Color("ff4438"), (v - 40) / 25.0)
 	return Color("ff4438").lerp(Color("ff122e"), clampf((v - 65) / 20.0, 0, 1))
 
-func _next_behavior_pick(g: int, c: float, r: float, x: float, pRun: float, pJump: float, pDive: float, pRest: float) -> void :
-	if active_region <= 1:
-		_early_behavior_pick();return
-	if active_region >= 2 and not S.get("tutFish", false) and x >= 0.53 and x < 0.53 + RHYTHM_CHANCE[clampi(active_region, 0, 4)]:
-		if randf() < 0.5: rhythm.start(self)
-		else: rhythm.start_storm(self)
-		return
-	if g >= 3 and active_region >= 3 and x < 0.12:
-		S.beh = "turn";S.bt = 0.45;buzz([220]);return
-	if g == 4 and active_region >= 4 and x < 0.22:
-		S.beh = "clone";S.bt = 2.4;S.cloneT = 0.0;S.cloneReal = randi() % 3
-		S.cloneSub = "run" if randf() < 0.5 else "rest";S.cloneSw = randf_range(0.6, 0.9);buzz([30, 30, 30, 30, 30]);return
-	if g >= 1 and x >= 0.22 and x < 0.3:
-		S.beh = "sulk";S.bt = randf_range(2.0, 3.0);S.holdT = 0.0;buzz([200, 80, 200]);return
-	if g >= 2 and x >= 0.3 and x < 0.38:
-		S.beh = "circle";S.bt = randf_range(2.6, 3.4);S.circA = 0.0;buzz([40, 60, 40, 60, 40]);return
-	if g >= 2 and active_region >= 3 and x >= 0.38 and x < 0.46:
-		S.beh = "thrash";S.bt = randf_range(1.6, 2.4);S.thT = 0.0;buzz([60, 30, 60, 30, 60, 30, 60]);return
-	if g >= 3 and active_region >= 3 and x >= 0.46 and x < 0.53:
-		S.beh = "skim";S.bt = randf_range(1.0, 1.5);S.skimDir = -1 if randf() < 0.5 else 1;return
-	if r < pRun:
-		S.beh = "tell";S.bt = max(0.4, (0.4 if g >= 3 else 0.7) * randf_range(1.0 - 0.5 * c, 1.0));S.fakeTell = randf() < 0.35 * c;buzz([25, 45, 25])
-	elif r < pRun + pJump:
-		S.beh = "rise";S.bt = 0.6;buzz([20, 30, 20, 30, 20])
-	elif r < pRun + pJump + pDive:
-		S.beh = "nose";S.bt = max(0.4, 0.6 * randf_range(1.0 - 0.4 * c, 1.0));S.diveDir = -1 if randf() < 0.5 else 1;buzz([35, 35, 90])
-	elif r < pRun + pJump + pDive + pRest:
-		S.beh = "rest";S.fakeRest = randf() < 0.5 * c;S.bt = randf_range(1.0, 1.8) * (randf_range(0.3, 0.6) if S.fakeRest else 1.0)
-	else:
-		S.beh = "swim";S.bt = randf_range(0.8, 1.8)
-
-
-
-
-const LESSON: = {
-	"swim": {"t": "헤엄", "hand": ["hold", "꾹 누르기"], "text": "꼬리를 천천히 흔들 땐 그냥 감으면 돼요.", "anim": [["swim", 1.2]]}, 
-	"tell": {"t": "웅크림 → 돌진", "hand": ["rel", "손 떼기"], "text": "몸을 C자로 말면 곧 돌진해요. 웅크리는 순간 미리 손을 떼요.", "anim": [["swim", 0.5], ["tell", 0.9], ["run", 1.1], ["rest", 0.5]]}, 
-	"rest": {"t": "축 늘어짐", "hand": ["hold", "꾹 누르기"], "text": "지쳐서 라임 원이 뜨면 기회! 새로 누르면 흰빛과 소리가 나고, 계속 감으면 돼요.", "anim": [["rest", 1.4]]},
-	"jump": {"t": "솟구침 → 점프", "hand": ["rel", "손 떼기 → 떨어질 때 탭"], "text": "머리를 들고 솟구치면 곧 점프해요. 손을 떼고, 물에 떨어지는 순간 탭!", "anim": [["rise", 0.8], ["jump", 0.9], ["land", 0.4], ["rest", 0.6]]}, 
-	"spike": {"t": "급당김", "hand": ["rel", "잠깐 손 떼기"], "text": "코랄 번개가 차오르면 급당김이 와요. 손을 뗐다가 멈추면 다시 감아요.", "anim": [["swim", 0.7], ["spike_warn", 0.35], ["spike", 0.25], ["rest", 0.5]]},
-	"charge": {"t": "몸 돌림 → 역돌진", "hand": ["hold", "꾹 누르기"], "text": "나를 향해 몸을 돌리면 내 쪽으로 돌진해요. 줄이 느슨해지니까 손을 떼지 말고 꾹 감아요.", "anim": [["turn", 0.7], ["charge", 1.0]], "face": -1}, 
-	"dive": {"t": "머리 숙임 → 잠수", "hand": ["rel", "짧게 손 떼기"], "text": "머리를 숙이고 꼬리를 치켜들면 곧 아래로 파고들어요. 손을 떼되, 너무 오래 떼면 거리를 잃어요.", "anim": [["nose", 0.7], ["dive", 1.0], ["rest", 0.5]]},
-	"clone": {"t": "분신", "hand": ["look", "줄 따라 보기"], "text": "그림자가 셋으로 갈라져요. 줄이 이어진 놈의 몸짓만 보고 판단해요.", "anim": [["clone", 2.0]]}, 
-	"sulk": {"t": "버티기", "hand": ["pump", "짧게 감았다 떼기"], "text": "바닥에 딱 붙어 버텨요. 계속 감으면 텐션만 올라요. 톡톡 짧게 감았다 떼기를 반복해요.", "anim": [["sulk", 2.0]]}, 
-	"circle": {"t": "맴돌기", "hand": ["hold", "다가올 때만 감기"], "text": "원을 그리며 돌아요. 나한테 다가올 때 감고, 멀어질 땐 손을 떼요.", "anim": [["circle", 2.4]]}, 
-	"thrash": {"t": "몸부림", "hand": ["pump", "출렁일 때 떼기"], "text": "제자리에서 몸을 마구 비틀어요. 크게 비틀 때마다 잠깐 떼고, 사이사이 감아요.", "anim": [["thrash", 1.8]]}, 
-	"skim": {"t": "수면 질주", "hand": ["rel", "떼기 → 멈추면 감기"], "text": "수면으로 올라와 물보라를 끌며 달려요. 손을 떼고, 물보라가 멈추는 순간 감으면 보너스!", "anim": [["skim", 1.4], ["rest", 0.4]]}, 
-	"beat": {"t": "박자 두드리기", "hand": ["tap", "링이 모일 때 탭"], "text": "파란 링이 뜨면 박자 시작! 링이 과녁에 닿는 순간 탭. 4번 다 맞추면 보너스!", "anim": [["beat", 1.6]]},
-	"storm": {"t": "폭풍 연타", "hand": ["tap", "연타!"], "text": "파란 표시가 뜨면 연타 시간! 2.6초 안에 14번 이상 두드리면 성공이에요.", "anim": [["storm", 1.6]]},
-}
 const TUT_STEPS: = [
 	{"key": "swim", "ask": "헤엄칠 땐 꾹 눌러 감기", "need": 1}, 
-	{"key": "tell", "ask": "웅크리면 바로 손 떼기", "practice": [["swim", [1.0, 2.0]], ["tell", 0.7], ["run", 1.0]], "need": 2}, 
-	{"key": "rest", "ask": "늘어지면 꾹 감기", "practice": [["swim", [0.8, 1.6]], ["rest", 1.6]], "need": 2}, 
+	{"key": "tell", "ask": "움츠리면 바로 손 떼기", "practice": [["swim", [1.0, 2.0]], ["tell", 1.1], ["run", 1.1]], "need": 2}, 
+	{"key": "rest", "ask": "지치면 꾹 감기", "practice": [["swim", [0.8, 1.6]], ["rest", 1.6]], "need": 2}, 
 ]
-const POP_IN: = 0.2
-const POP_COLORS: = [Color("ffd166"), Color("ff8fab"), Color("8be0c8"), Color("9fd3ff"), Color("ffffff")]
-const LESSON_OF: = {"rise": "jump", "nose": "dive", "turn": "charge", "clone": "clone", "sulk": "sulk", "circle": "circle", "thrash": "thrash", "skim": "skim", "beat": "beat", "storm": "storm"}
-
 
 func _load_set() -> void :
 	if FileAccess.file_exists("user://settings.json"):
@@ -1052,29 +927,7 @@ func _slider_set(x: float) -> void :
 	SET[slider_kind] = clampf((x - tr.position.x - 8) / (tr.size.x - 16), 0.0, 1.0)
 
 
-const BOOK_KEYS: = ["swim", "tell", "rest", "jump", "spike", "dive", "charge", "clone", "sulk", "circle", "thrash", "skim", "beat", "storm"]
-
-func _draw_book() -> void :
-	var h: = get_viewport_rect().size.y
-	_ui_rect(Rect2( - ox, 0, VW + 2 * ox, h), Color(0.04, 0.06, 0.1, 0.6))
-	var r: = Rect2(20, roundf(h * 0.42) - 168, 230, 336)
-	_ui_style_box(sb_panel, r)
-	var n: = 0
-	for k in BOOK_KEYS: if k in TUT.seen: n += 1
-	preload("res://addons/reservoir/ui_theme.gd").title(self, r, "몸짓 도감 %d/%d" % [n, BOOK_KEYS.size()])
-	var cr: = Rect2(r.end.x - 36, r.position.y + 11, 22, 23)
-	_ui_texture(icons["close"], cr.position)
-	var rects: = {}
-	for i in BOOK_KEYS.size():
-		var k: String = BOOK_KEYS[i]
-		var b: = Rect2(36 + (i % 2) * 102, r.position.y + 50 + int(i / 2) * 34, 96, 30)
-		var seen: bool = k in TUT.seen
-		if seen: _ui_style_box(sb_btn, b)
-		else: _ui_style_box(sb_chip, b)
-		_text(LESSON[k].t if seen else "???", Vector2(b.get_center().x, b.position.y + 19), 9, Color("382619") if seen else Color("8a7a66"), true, 88)
-		if seen: rects[k] = b
-	_text("본 몸짓을 누르면 다시 볼 수 있어요", Vector2(VW / 2.0, r.end.y - 22), 9, Color("5a3e28"), true)
-	set_rects = {"close": cr.grow(6), "panel": r, "book": rects}
+func _draw_book() -> void : book.draw_list(self)
 
 func _settings_press(pos: Vector2) -> void :
 	if set_view == "main":
@@ -1086,7 +939,9 @@ func _settings_press(pos: Vector2) -> void :
 		return
 	if set_rects.get("license", Rect2()).has_point(pos): set_view = "license";font_license_page = 0;return
 	if set_rects.is_empty(): return
-	if lesson_open and lesson_after == "book": close_card(true);return
+	if lesson_open and lesson_after == "book":
+		if not book.press(self, pos): close_card(true)
+		return
 	if set_view == "book":
 		if set_rects.close.has_point(pos) or not set_rects.panel.has_point(pos): set_view = "main";return
 		for k in set_rects.book:
@@ -1131,7 +986,7 @@ func next_seq() -> void :
 	if T.si >= T.seq.size(): seq_end();return
 	var b: String = T.seq[T.si][0]
 	var d = T.seq[T.si][1]
-	S.beh = b;T.sbt = randf_range(d[0], d[1]) if d is Array else float(d)
+	S.beh = b;T.sbt = randf_range(d[0], d[1]) if d is Array else float(d);S.bt = T.sbt;S.warningDuration = T.sbt
 	_practice_card(b)
 	if b == "tell": buzz([25, 45, 25])
 	if b == "run":
@@ -1160,7 +1015,7 @@ func start_practice() -> void :
 ## 연습 중 이번 단계에서 배울 몸짓이 처음 나온 순간에만 그 카드 1장을 띄운다(닫으면 그 자리에서 이어짐)
 func _practice_card(b: String) -> void :
 	var T: Dictionary = S.tutState
-	if b != tut_step().key: return
+	if b != tut_step().key or tour.active(self): return   # 첫 튜토리얼에서는 고양이가 말로 알려 주므로 카드를 띄우지 않는다
 	var shown: Array = T.get("shown", [])
 	if b in shown: return
 	shown.append(b);T.shown = shown
@@ -1190,7 +1045,7 @@ func tut_update(dt: float) -> bool:
 		if T.holdAcc >= 1.5: show_toast("좋아요!");step_done()
 		return true
 	if T.mode == "practice" and S.beh == "rest" and holding: T.holdAcc += dt
-	T.sbt -= dt
+	T.sbt -= dt;S.bt = maxf(0.0, T.sbt)
 	if T.sbt <= 0: next_seq()
 	return T.mode == "practice"
 
@@ -1203,7 +1058,7 @@ func skip_tut() -> void :
 	close_card(true)
 
 func open_card(key: String, after: String) -> void :
-	lesson_open = true;lesson_key = key;lesson_after = after;holding = false;lesson_clock = ui_clock;lesson_telegraph.reset_demo()
+	lesson_open = true;lesson_key = key;lesson_after = after;holding = false;lesson_clock = ui_clock;lesson_telegraph.reset();book.key = "";book.tier = int(S.get("tier", 1)) if after != "book" and book.TIERS.has(key) and S.get("phase", "") == "fight" else 1
 	if after != "book": audio_feedback.sound(self, "click", -6.0, 1.8)
 
 func close_card(skip_after: = false) -> void :
@@ -1222,116 +1077,11 @@ func time_scale() -> float:
 	return 1.0
 
 
-func lesson_step_duration(key: String, step: Array) -> float:
-	return float(step[1]) * (8.0 if key == "jump" and step[0] == "land" else 2.0)
-
-func lesson_frame(key: String, elapsed: float) -> Dictionary:
-	var sequence: Array = LESSON[key].anim
-	var total := 0.0
-	for step in sequence: total += lesson_step_duration(key, step)
-	var remaining := fposmod(elapsed, total)
-	var index := 0
-	while index < sequence.size()-1 and remaining >= lesson_step_duration(key, sequence[index]):
-		remaining -= lesson_step_duration(key, sequence[index]);index += 1
-	var beh: String = sequence[index][0]
-	var k: float = remaining / (lesson_step_duration(key, sequence[index]))
-	var cue: String = LESSON[key].hand[1]
-	if key == "jump": cue = "착수! 지금 탭" if beh == "land" else ("다시 감기" if beh == "rest" else "공중에서는 손 떼기" if beh == "jump" else "전조 · 미리 손 떼기")
-	elif key == "tell": cue = "웅크림 · 지금 손 떼기" if beh == "tell" else ("돌진 중 · 손 떼기" if beh == "run" else "꾹 눌러 감기")
-	elif key == "skim": cue = "멈춤! 지금 감기" if beh == "rest" else "물보라 동안 손 떼기"
-	elif key == "spike": cue = "번개 전조 · 미리 떼기" if beh=="spike_warn" else ("급당김! 잠깐 떼기" if beh == "spike" else "꾹 눌러 감기")
-	elif key == "circle": cue = "다가오는 중 · 감기" if sin(k * TAU) > 0 else "멀어지는 중 · 떼기"
-	elif key == "thrash": cue = "크게 비틀 때 · 떼기" if sin(remaining / 2.0 * 9.0) > 0.4 else "사이사이 · 감기"
-	elif key == "dive": cue = "머리 숙임 · 미리 떼기" if beh == "nose" else "잠수 중 · 손 떼기"
-	elif key == "beat": cue = "파란 표시 · 준비" if k < 0.28 else "링이 닿을 때 탭"
-	elif key == "storm": cue = "파란 표시 · 준비" if k < 0.22 else "연타! 연타!"
-	elif key == "charge": cue = "몸 돌림 · 계속 감기" if beh == "turn" else "다가오는 중 · 꾹 감기"
-	return {"beh": beh, "k": k, "cue": cue, "motion_time": k * float(sequence[index][1]),"step_duration":lesson_step_duration(key,sequence[index]),"step_elapsed":remaining,"index":index,"loop":floori(elapsed/total)}
-
-func _draw_lesson_card(t: float) -> void :
-	var saved_mouth:Vector2=fish_mouth
-	ui_demo = true
-	var L: Dictionary = LESSON[lesson_key]
-	var h: = get_viewport_rect().size.y
-	_ui_rect(Rect2( - ox, 0, VW + 2 * ox, h), Color(0.04, 0.06, 0.1, 0.55))
-	var card: = Rect2(20, 150, 230, 330 if (lesson_after == "practice" or S.get("tut", false)) and not tour.active(self) else 300)   # 건너뛰기 버튼 자리는 옛 연습 튜토리얼에서만
-	text_items = text_items.filter(func(it): return it[1].y < card.position.y - 4 or it[1].y > card.end.y + 14)   # 뒤 글자(등급 표시 등)가 카드 위로 비치지 않게
-	var pop_t: = ui_clock - lesson_clock
-	if lesson_after != "book" and pop_t < POP_IN:   # 팡: 작게 시작해 살짝 커졌다가 제자리(정수 도트 크기)
-		var pk: = pop_t / POP_IN
-		var s: = lerpf(0.3, 1.12, pk / 0.75) if pk < 0.75 else lerpf(1.12, 1.0, (pk - 0.75) / 0.25)
-		var sz: = (card.size * s).round()
-		_ui_style_box(sb_panel, Rect2((card.get_center() - sz / 2.0).round(), sz))
-		ui_demo = false;fish_mouth = saved_mouth;return
-	_ui_style_box(sb_panel, card)
-
-	var bx: = 45.0
-	var by: = 166.0
-	_ui_rect(Rect2(bx, by, 180, 94), Color("2a5c76"))
-	_ui_rect(Rect2(bx, by, 180, 32), Color("3d7d97"))
-	_ui_rect(Rect2(bx, by + 32, 180, 1), Color(1, 1, 1, 0.5))
-	var frame := lesson_frame(lesson_key, ui_clock - lesson_clock)
-	var beh: String = frame.beh
-	var k: float = frame.k
-	t = frame.motion_time * 1000.0
-	var demo_sp: int = int(S.get("sp", 1))
-	var demo_used:Rect2i=fish_used[demo_sp]
-	var demo_length:float=minf(_fish_display_length(0,2.2,false,demo_sp),minf(64,24.0*demo_used.size.x/maxf(1,demo_used.size.y)))
-	var x: = bx + 90.0
-	var y: = by + 50.0
-	if beh == "rise": y = by + 62 - 30 * k * k
-	if beh == "jump": y = by + 32 - sin(k * PI) * 19
-	if beh == "land":
-		y = by + 32 + k * 20
-		for j in 5: _ui_rect(Rect2(bx + 70 + j * 10, by + 31 - sin(k * PI) * 5, 3, 2), Color("d9faff"))
-	if beh == "run": x = bx + 48 + k * 95
-	if beh == "charge": x = bx + 112 - 50 * k
-	if beh == "nose": y = by + 42
-	if beh == "dive": y = by + 42 + 28 * k;x = bx + 90 + 22 * k
-	if beh == "sulk": y = by + 70
-	if beh == "circle": x = bx + 90 + cos(k * TAU) * 40;y = by + 48 + sin(k * TAU) * 16
-	if beh == "thrash": x = bx + 90 + sin(t / 30.0) * 2
-	if beh == "skim":
-		y = by + 36;x = bx + 30 + 120 * k
-		for j in 4: _ui_rect(Rect2(int(x - 18 - j * 7), by + 30 - (j % 2) * 2, 3, 2), Color(0.9, 0.97, 1, 0.8))
-	var face: float = 1.0 if beh in ["run", "skim"] else -1.0
-	if beh == "circle": face = -1.0 if sin(k * TAU) > 0 else 1.0
-	if beh == "skim": face = 1.0
-	if beh == "clone":
-		var sp: = minf(1.0, k * 4)
-		var pos: = [[bx + 50, by + 36], [bx + 90, by + 54], [bx + 132, by + 42]]
-		_line(Vector2(bx + 176, by + 1), Vector2(bx + 90 + 42 * sp, by + 54 - 12 * sp), Color(1, 1, 1, 0.8))
-		for j in 3:
-			var p: = Vector2(bx + 90 + (pos[j][0] - bx - 90) * sp, by + 54 + (pos[j][1] - by - 54) * sp)
-			_shadow_fish(p, 0, 0, t + j * 137, "run" if j == 2 else "rest", false, 2.0, {}, t / 1000.0 * TAU * 2, demo_sp, -1.0, 1.0,demo_length)
-	else:
-		_shadow_fish(Vector2(x, y), 0, 0, t, "swim" if beh in ["spike","spike_warn","beat","storm"] else ("rest" if beh == "land" else beh), beh == "spike", 2.2, {}, t / 1000.0 * TAU * (3.0 if beh == "run" else 1.2), demo_sp, face, 1.0,demo_length)
-	lesson_telegraph.draw_lesson(self,lesson_key,frame,Vector2(bx+82,by+4),fish_mouth)
-	if beh in ["beat", "storm"]: rhythm.draw_demo(self, beh, frame, Vector2(x, y), Vector2(bx, by))
-	fish_mouth=saved_mouth
-	_text(L.t, Vector2(VW / 2.0, 280), 12, Color("382619"), true, 200)
-	var hc:Color=lesson_telegraph.demo_last.cue.get("color",lesson_telegraph.BLUE if beh in ["beat","storm"] else (lesson_telegraph.CORAL if beh in ["run","dive","jump","spike"] else (lesson_telegraph.VIOLET if beh=="clone" else lesson_telegraph.LIME)))
-	var hw: = ceilf(_text_w(frame.cue, 9)) + 24
-	sb_chip.modulate_color = hc.lerp(Color.WHITE, 0.35)
-	_ui_style_box(sb_chip, Rect2(VW / 2.0 - hw / 2, 288, hw, 25))
-	sb_chip.modulate_color = Color.WHITE
-	_text(frame.cue, Vector2(VW / 2.0, 304), 9, Color("3a2414"), true, hw)
-	_text(_ui_wrap(L.text, 11, 196, 3), Vector2(VW / 2.0, 330), 11, Color("382619"), true, 196)
-	_text(_ui_wrap(LESSON_EXTRA.get(lesson_key, "몸짓의 예고를 보고 손을 바꿔 보세요."), 10, 198, 3), Vector2(135, 389), 10, Color("68533d"), true, 198)
-	_text("아무 곳이나 탭하면 계속", Vector2(VW / 2.0, 432), 9, Color("5a3e28"), true)
+func _draw_lesson_card(_t: float) -> void :
+	book.draw(self, ui_clock - lesson_clock)
 	if S.get("tut", false) and not tour.active(self):   # 기본 튜토리얼 중에는 안내 띠의 건너뛰기 하나만 쓴다
 		_ui_style_box(sb_btn, SKIP_RECT)
-		_text("튜토리얼 건너뛰기", Vector2(VW / 2.0, SKIP_RECT.position.y + 15), 9, Color("3a2414"), true)
-	if lesson_after != "book" and pop_t < POP_IN + 0.6:   # 카드 가장자리에서 도트 조각이 톡톡 터져 나감
-		var bt: = pop_t - POP_IN * 0.6
-		for i in 22:
-			var a: = TAU * i / 22.0 + 0.3 * sin(i * 7.0)
-			var sp: = 70.0 + 50.0 * fposmod(i * 0.618, 1.0)
-			var p: = card.get_center() + Vector2(cos(a) * card.size.x * 0.5, sin(a) * card.size.y * 0.5) + Vector2(cos(a), sin(a)) * sp * bt + Vector2(0, 90.0 * bt * bt)
-			var col: Color = POP_COLORS[i % POP_COLORS.size()]
-			col.a = clampf(1.0 - bt / 0.6, 0.0, 1.0)
-			if bt > 0.0: _ui_rect(Rect2(p.round(), Vector2(2, 2) if i % 3 else Vector2(3, 3)), col)
-	ui_demo = false
+		_text("튜토리얼 건너뛰기", Vector2(VW / 2.0, SKIP_RECT.position.y + 15), 10, Color("3a2414"), true)
 
 func shock_amount(k: float) -> float:
 	var cut: = 1.0
@@ -1347,72 +1097,40 @@ func update_fight(dt: float) -> void :
 		if not tut_update(dt): return
 	else: S.bt -= dt
 	if not S.tut and S.bt <= 0:
-		var ended: String = S.beh
-		if S.beh == "tell":
-			if S.fakeTell: S.beh = "swim";S.bt = randf_range(0.6, 1.2)
-			else:
-				S.beh = "run";S.bt = randf_range(0.9, 1.8) * (1 + 0.08 * S.grade) * (1 + 0.4 * S.chaos * randf()) * move_intensity();S.chain = active_region > 1 and randf() < 0.4 * S.chaos;buzz(vib_run())
-				if holding: S.tension += shock_amount(1.0);buzz([80, 30, 220]);play("drag", 2.0, 0.6)
-		elif S.beh == "turn": S.beh = "charge";S.bt = randf_range(1.5, 2.1) * move_intensity();buzz(vib_run())
-		elif S.beh == "nose":
-			S.beh = "dive";S.bt = randf_range(1.05, 1.65) * (1 + 0.1 * S.grade) * move_intensity();buzz([110, 40, 140])
-			if holding: S.tension += shock_amount(0.6);buzz([80, 30, 220])
-		elif S.beh == "rise": S.beh = "jump";S.bt = 1.2;S.jumpDuration = 1.2;S.jumpUsed = false;S.jumpT = 0.0
-		elif S.beh == "jump":
-			S.landUntil = clock + 0.5
-			# Preserve the existing landing tap; do not overlap its window with a new attack.
-			S.beh = "rest";S.bt = 0.5;S.fakeRest = false
-		elif S.beh == "run" and S.chain and S.get("runStreak", 0) < 2: S.chain = false;S.runStreak = S.get("runStreak", 0) + 1;S.beh = "tell";S.bt = 0.4;S.fakeTell = false;buzz([25, 45, 25])
-		elif S.beh == "rest" and S.fakeRest: S.fakeRest = false;S.beh = "tell";S.bt = 0.4;S.fakeTell = false;buzz([25, 45, 25])
-		else:
-			if S.beh == "skim": S.skimEnd = clock + 0.4;S.skimUsed = holding
-			next_behavior()
-		if LESSON_OF.has(S.beh) and not (LESSON_OF[S.beh] in TUT.seen): first_lesson(LESSON_OF[S.beh])
+		moves.finish(self)
+		var lesson: String = moves.lesson_key(S.beh)
+		if BOOK.DATA.has(lesson) and not (lesson in TUT.seen) and not S.get("tutFish", false): first_lesson(lesson)
 	fight_telegraph.note_behavior(self)
-	if S.beh == "clone":
-		S.cloneT += dt;S.cloneSw -= dt
-		if S.cloneSw <= 0: S.cloneSub = "rest" if S.cloneSub == "run" else "run";S.cloneSw = randf_range(0.6, 0.9)
+	var bm: float = moves.update(self, dt)
 	rhythm.update(self)
 	var c: float = S.chaos
 	S.noise = max(0.7, min(1 + 0.6 * c, S.noise + randf_range(-1, 1) * c * 3 * dt))
-	if str(S.beh) in ["tell","rise","jump","nose","dive","turn","charge","clone","beat","storm"] and float(S.get("spikeWarn",0))>0: S.spikeWarn=0.0
+	if S.beh in moves.QUIET or moves.is_warning(S.beh): S.spikeWarn=0.0
 	if float(S.get("spikeWarn",0))>0:
 		S.spikeWarn=maxf(0,float(S.spikeWarn)-dt)
 		if S.spikeWarn<=0:
 			S.spike=0.25;buzz([40 + int(60 * S.grade / 4.0)])
 	elif S.spike > 0:
 		S.spike -= dt
-	elif active_region > 1 and c > 0 and not S.tut and not (S.beh in ["rest", "tell", "rise", "jump", "nose", "dive", "turn", "charge", "clone", "beat", "storm"]) and randf() < c * 0.35 * dt:
+	elif active_region > 1 and c > 0 and not S.tut and not (S.beh in moves.QUIET) and not moves.is_warning(S.beh) and S.bt > fight_telegraph.SPIKE_WARNING + 0.3 and randf() < c * 0.35 * dt:
 		S.spikeWarn=fight_telegraph.SPIKE_WARNING
 		if not ("spike" in TUT.seen): first_lesson("spike")
-	var bmt: = {"swim": 1.0, "tell": 1.0, "run": 2.2, "rest": 0.35, "rise": 1.0, "jump": 0.0, "nose": 1.0, "dive": 2.0, "turn": 1.0, "charge": 0.3, 
-		"sulk": 3.0, "circle": 1.0, "thrash": 1.0, "skim": 2.4, "beat": 0.8, "storm": 0.8}
-	var bm: float = bmt[S.cloneSub if S.beh == "clone" else S.beh]
-	S.holdT = S.get("holdT", 0.0) + dt if holding else 0.0
-	if S.beh == "circle":
-		S.circA += dt * (2.2 + 1.2 * S.F)
-		bm = 0.5 if sin(S.circA) > 0 else 2.4
-	if S.beh == "thrash":
-		S.thT += dt
-		var pk: = sin(S.thT * (9.0 + 4.0 * S.F))
-		bm = 3.2 if pk > 0.4 else 0.4
-		if pk > 0.4 and S.get("thPk", false) == false: buzz([50]);S.thPk = true
-		elif pk <= 0.4: S.thPk = false
 	var pull: float = PULL[S.star] * S.locMul * (1 + 0.12 * S.grade) * bm * S.noise * (1.8 if S.spike > 0 else 1.0)
-	if holding:
-		S.tension += (pull * 20 - 12) * S.tensionMul * dt
+	if S.beh == "tug": pass   # 힘겨루기의 장력과 거리는 moves.gd가 정한다
+	elif holding:
+		S.tension += (pull * 20 - 12) * S.tensionMul * (moves.edge(self) if pull * 20 > 12 else 1.0) * dt
 		if S.beh in ["run", "dive"]:
 			S.tension += maxf(0.0, pull * 20 - 12) * 0.25 * S.tensionMul * dt
-		S.dist += max(3.0, 16 - pull * 3.5) * S.reelMul * dt
+		S.dist += max(3.0, 16 - pull * 3.5) * moves.REEL[clampi(active_region, 0, 5)] * S.reelMul * (1.0 + 0.04 * int(S.get("mo", 0))) * dt
 		if S.beh == "sulk" and S.holdT < 0.45:
 			S.dist += 11 * S.reelMul * dt;S.tension -= (pull * 10) * S.tensionMul * dt
 		if S.beh == "charge": S.dist += 10 * S.reelMul * dt;S.tension -= 20 * dt
-		if S.beh == "jump" and S.jumpT > 0.25: S.tension += 105 * S.tensionMul * S.locMul * dt
+		if S.beh == "jump" and S.jumpT > 0.25: S.tension += [80, 95, 105][clampi(int(S.get("tier", 1)), 1, 3) - 1] * S.tensionMul * S.locMul * dt
 		S.slack = 0.0
 	else:
 		S.tension -= 40 * dt
-		S.dist -= pull * 2 * dt * float(S.get("progress_loss_factor",1.0))
-		S.slack += dt * (2.5 if S.beh == "charge" else (0.5 if S.beh == "skim" else 1.0)) * float(S.get("slackMul", 1.0))
+		S.dist -= pull * 2 * dt * float(S.get("progress_loss_factor",1.0)) * (0.4 if S.get("linked", false) else 1.0)
+		S.slack += dt * float(moves.SLACK.get(S.beh, 1.0)) * float(S.get("slackMul", 1.0))
 	if S.get("skimEnd", 0.0) > 0 and clock <= S.skimEnd and holding and not S.get("skimUsed", true):
 		S.skimUsed = true;move_judge(move_judge_tier((S.skimEnd - clock) / 0.4), "skim")
 	fight_telegraph.observe(self)
@@ -1427,7 +1145,7 @@ func update_fight(dt: float) -> void :
 	if lab.active: lab.guard_fight(self)
 	if S.tension >= 100:
 		play("snap");buzz([200, 60, 300])
-		fail("점프할 때 감고 있어서 바늘이 털렸어요" if S.beh == "jump" else "줄이 끊어졌어요. 돌진할 땐 손을 떼세요", "shake" if S.beh == "jump" else ("tear" if int(S.star) >= 3 else "snap"))
+		fail({"jump": "점프할 때 감고 있어서 바늘이 털렸어요", "hop": "튀어 오를 때 감고 있어서 바늘이 털렸어요", "gather": "모은 힘이 터질 때 손을 못 뗐어요", "sulk": "버틸 땐 짧게 톡톡 감아야 해요", "thrash": "몸부림칠 땐 손을 떼세요", "circle": "멀어질 땐 손을 떼세요"}.get(S.beh, "줄이 끊어졌어요. 돌진할 땐 손을 떼세요"), "shake" if S.beh in ["jump", "hop"] else ("tear" if int(S.star) >= 3 else "snap"))
 		return
 	if S.slack > 4:
 		play("plop")
@@ -1471,6 +1189,9 @@ func start_catch() -> void :
 		pearl += pearls
 		if expedition.data.on_capture(int(S.sp)): show_toast("어혼 주머니 +1 · 진주 +%d" % pearls if pearls > 0 else "어혼 주머니 +1 · 가방 인벤토리에서 열기",Color("91e8dc"))
 		elif pearls > 0: show_toast("진주 +%d" % pearls,Color("fff0f5"))
+	S.rank = moves.rank(self);S.rankGold = 0
+	if first_capture and S.rank != "" and not rooms.active and not S.get("tutFish", false) and not S.get("owner", false) and not lab.active:   # 솜씨 보너스는 한 번만, 그 자리에서 받는다
+		S.rankGold = roundi(fish_price(int(S.sp), int(S.star), int(S.grade), float(S.lf)) * float(moves.RANKS[S.rank]));gold += S.rankGold
 	if first_capture: personal_dex.observe(int(S.sp),int(S.grade),float(S.len),float(S.weight),Time.get_date_string_from_system())
 	if S.newRec:
 		REC[fish_key(int(S.sp))] = S.len;_save_rec()
@@ -1604,6 +1325,7 @@ func press(pos: = Vector2.ZERO) -> void :
 		"wait":
 			if clock >= S.biteAt and clock <= S.realUntil:
 				start_hook(clock <= S.biteAt + QUICK_HOOK_WINDOW)
+			elif clock < S.biteAt and tour.active(self) and tour.step(self) == 0: holding = false   # 첫 낚시에서는 일찍 눌러도 봐준다
 			else: holding = false;fail("너무 일찍 챘어요. 물고기가 도망갔어요" if clock < S.biteAt else "", "early")
 		"hook":
 			hook_tap()
@@ -1616,6 +1338,7 @@ func press(pos: = Vector2.ZERO) -> void :
 				if S.newRec and not S.recFx: S.recFx = true;play("record");buzz([40, 40, 40, 40, 160])
 				show_result(true)
 		"fight":
+			moves.on_press(self, fresh_press, pos)
 			fight_telegraph.on_press(self,fresh_press)
 			rhythm.on_press(self,fresh_press)
 			if S.landUntil > 0 and clock <= S.landUntil and not S.jumpUsed:
@@ -1631,7 +1354,8 @@ func _process(dt: float) -> void :
 	bite_big = lerpf(bite_big, 3.4 if space_bite else 1.0, minf(1.0, dt * (14.0 if space_bite else 7.0)))
 	if absf(angler_zoom - 1.0) < 0.002: angler_zoom = 1.0
 	if absf(bite_big - 1.0) < 0.002: bite_big = 1.0
-	position = Vector2(ox, 0) + (Vector2(randi_range(-2, 2), randi_range(-1, 1)) if shake_t > 0 else Vector2.ZERO)
+	quake = Vector2(randi_range(-2, 2), randi_range(-1, 1)) if shake_t > 0 else Vector2.ZERO
+	position = Vector2(ox, 0) + quake
 	ui_clock += dt
 	spend_fx.update(self, dt)
 	audio_feedback.update(self,dt)
@@ -1725,6 +1449,7 @@ func _draw() -> void :
 	aura = {}
 	aura_cue_context={}
 	fish_grade_aura.begin_frame()
+	angler_scene.clear_stage(self)
 	if is_instance_valid(title_screen.root): title_screen.root.visible = title_open or title_screen.leaving
 	if title_open or title_screen.leaving:
 		title_screen.draw_ui(self, h);_fx_draw(t);_draw_trans(h)
@@ -1797,7 +1522,7 @@ func _draw_overlays(t: float, h: float) -> void :
 	tour.draw(self, h)
 	spend_fx.apply(self)
 	if text_layer:
-		text_layer.position.x = ox
+		text_layer.position = Vector2(ox, 0) + quake   # 물고기도 이 층에 있으므로 화면 흔들림을 같이 받는다
 		text_layer.items = text_items
 		text_layer.commands = ui_commands
 		text_layer.queue_redraw()
@@ -1808,7 +1533,7 @@ const TR_HOLD: = 0.45
 const TR_OPEN: = 0.5
 const TR_TIPS: = ["수족관 물고기는 쉬는 동안에도 돈을 벌어요", "파츠를 달수록 귀한 물고기가 물어요", "손질하면 비늘조각을 얻어요", "미끼가 없으면 큰 물고기는 잘 안 물어요", "보관통이 차면 마을로!"]
 func start_trans(to: String) -> void :
-	if not trans.is_empty() or to == scene: return
+	if not trans.is_empty() or (to == scene and not title_screen.leaving): return   # 타이틀에서는 같은 장면으로도 넘어가야 한다
 	trans = {"t": 0.0, "to": to, "done": false, "tip": TR_TIPS[randi() % TR_TIPS.size()]}
 	menu_open = false;holding = false;play("ui", -5.0)
 
@@ -1881,13 +1606,13 @@ func _draw_ambience(t: float) -> void :
 			var fy: = 185.0 + 10 * sin(t / 700.0 + i * 2)
 			draw_rect(Rect2(int(fx), int(fy), 1, 1), Color(1, 0.98, 0.6))
 
-func _line(a: Vector2, b: Vector2, col: Color, sag: = 0.0) -> void :
-	var pts: = PackedVector2Array()
+func _line(a: Vector2, b: Vector2, col: Color, sag: = 0.0, twang: = 0.0) -> void :
+	var pts: = PackedVector2Array();var side: Vector2 = (b - a).normalized().orthogonal() * sin(clock * 95.0) * 3.2 * twang   # 당겨진 줄이 튕겨 떤다
 	for i in 13:
 		var u: = i / 12.0
 		var p: = a.lerp(b, u)
 		p.y += sag * 4 * u * (1 - u)
-		pts.append(p)
+		pts.append(p + side * sin(u * TAU * 1.5))
 	if ui_demo:
 		for i in range(1, pts.size()): _ui_line(pts[i - 1], pts[i], col, 1.0)
 	else:
@@ -2079,15 +1804,21 @@ func pose_for(beh: String, star: int, fz: float) -> Dictionary:
 		"turn": p.merge({"freq": 1.5, "amp": 0.02, "curl": -0.2, "stretch": 0.92, "tailAmp": 0.3}, true)
 		"run", "charge": p.merge({"freq": 4.2, "amp": 0.11 * (1 + 0.3 * fz), "stretch": 1.25, "tailAmp": 1.8}, true)
 		"rest": p.merge({"freq": 0.3, "amp": 0.02, "curl": 0.4, "tailAmp": 0.3}, true)
-		"jump": p.merge({"freq": 1.8 + 1.5 * fz, "amp": 0.1, "tilt": -0.5}, true)
+		"jump": p.merge({"freq": 1.8 + 1.5 * fz, "amp": 0.1}, true)
 		"rise": p.merge({"freq": 3.4, "amp": 0.1, "tilt": -0.55, "tailAmp": 1.5}, true)
 		"nose": p.merge({"freq": 3.0, "amp": 0.06, "tilt": 0.55, "curl": 0.15, "tailAmp": 1.3}, true)
 		"dive": p.merge({"freq": 4.4, "amp": 0.1, "tilt": 0.75, "stretch": 1.15, "tailAmp": 1.7}, true)
 		"sulk": p.merge({"freq": 0.6, "amp": 0.04, "tilt": 0.15, "tailAmp": 0.6}, true)
 		"circle": p.merge({"freq": 3.2, "amp": 0.09, "curl": 0.25, "tailAmp": 1.3}, true)
 		"thrash": p.merge({"freq": 7.0, "amp": 0.16, "curl": 0.0, "tailAmp": 2.0}, true)
-		"skim": p.merge({"freq": 5.0, "amp": 0.12, "stretch": 1.2, "tailAmp": 1.9}, true)
-	if beh != "rest": p.freq *= (1 + 0.4 * fz) * (1 - 0.25 * star / 4.0)
+		"skim", "w_skim": p.merge({"freq": 5.0, "amp": 0.12, "stretch": 1.2, "tailAmp": 1.9}, true)
+		"feint": p.merge({"freq": 2.0, "amp": 0.025, "curl": -0.85, "tailAmp": 0.35}, true)
+		"hop": p.merge({"freq": 3.4, "amp": 0.11, "tailAmp": 1.6}, true)
+		"w_thrash", "shake", "w_shake": p.merge({"freq": 3.6, "amp": 0.12, "tailAmp": 1.7}, true)
+		"w_sulk", "w_sand", "tug", "w_tug": p.merge({"freq": 2.8, "amp": 0.09, "tailAmp": 1.5}, true)
+		"gather", "w_gather": p.merge({"freq": 1.2, "amp": 0.03, "curl": -0.3, "tailAmp": 0.5}, true)
+		"tired": p.merge({"freq": 0.4, "amp": 0.03, "curl": 0.5, "tailAmp": 0.4}, true)
+	if beh not in ["rest", "tired"]: p.freq *= (1 + 0.4 * fz) * (1 - 0.25 * star / 4.0)
 	return p
 
 var _last_draw_t: = -1.0
@@ -2103,24 +1834,24 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	S.fx += (tx - S.fx) * _ease(5.0 + 7.0 * near, dtd);S.fy += (ty - S.fy) * _ease(5.0 + 7.0 * near, dtd)
 	if run:
 		var heavy: float = S.star / 4.0
-		var A: float = (18 + 45 * F + 15 * heavy) * S.pRange * 1.5 * move_visual()
+		var A: float = (44 + 40 * F + 12 * heavy) * S.pRange * 1.5 * move_visual()
 
 
 		if S.dartUntil == 0.0 or t > S.dartUntil:
 			S.dartDir = 1 if S.dartUntil == 0.0 or S.dartDir < 0 else -1   # 첫 질주는 예고 화살표대로 오른쪽
-			S.dartSp = (1.5 + 2.4 * F) * (1 - 0.25 * heavy) * S.pSpeed * randf_range(0.85, 1.15) * 1.5 * move_visual()
-			S.dartStart = t;S.glide = (220.0 - 150.0 * F) * (1 + 0.4 * heavy)
+			S.dartSp = (3.4 + 2.4 * F) * (1 - 0.2 * heavy) * S.pSpeed * randf_range(0.85, 1.15) * 1.5 * move_visual()
+			S.dartStart = t;S.glide = (110.0 - 60.0 * F) * (1 + 0.4 * heavy)
 			# 속도가 다 붙기 전에 돌아서면 제자리에서 앞뒤로 떠는 것처럼 보인다
-			S.dartUntil = t + S.glide + (520.0 - 330.0 * F) * (1 + 0.3 * heavy) + randf_range(350, 750) * S.pTurn
+			S.dartUntil = t + S.glide + (260.0 - 130.0 * F) * (1 + 0.3 * heavy) + randf_range(350, 750) * S.pTurn
 		var since: float = t - S.get("dartStart", t)
 		var glide: float = S.get("glide", 0.0)
 		var tv: = 0.0
 		if since >= glide:
-			var acc_ms: = (520.0 - 330.0 * F) * (1 + 0.3 * heavy)
+			var acc_ms: = (260.0 - 130.0 * F) * (1 + 0.3 * heavy)
 			var ramp: = smoothstep(0.0, acc_ms, since - glide)
 			var beat: = maxf(0.0, sin((since - glide) / (70.0 - 30.0 * F)))
 			tv = S.dartDir * S.dartSp * ramp * (0.8 + 0.35 * beat)
-		var rate: = (3.0 + 5.0 * F) if absf(tv) > absf(S.dartV) else (1.6 + 2.4 * F)
+		var rate: = (9.0 + 5.0 * F) if absf(tv) > absf(S.dartV) else (4.0 + 2.4 * F)
 		S.dartV += (tv - S.dartV) * _ease(rate, dtd)
 		S.turnK = 1.0 - clampf(since / maxf(glide, 1.0), 0.0, 1.0) if glide > 0 else 0.0
 		var wall: float = maxf(1.0, minf(A, 252.0 - S.fx if S.dartV > 0 else S.fx - 33.0))
@@ -2131,37 +1862,46 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 		S.dartV += ( - S.dartX * 0.02 - S.dartV) * _ease(5.0, dtd)   # 제자리로 한 번에 돌아온다(되튐 없음)
 		S.dartX += S.dartV * dtd * 60;S.dartUntil = 0.0;S.turnK = 0.0
 	S.dartX = clamp(S.dartX, 33 - S.fx, 252 - S.fx)
-	S.chargeX = max(-100.0 * move_visual(), S.chargeX - 105.0 * move_visual() * dtd) if S.beh == "charge" else S.chargeX * exp(-3.0 * dtd)
+	S.chargeX = lerpf(S.chargeX, -96.0 * move_visual(), _ease(2.6, dtd)) if S.beh == "charge" else S.chargeX * exp(-3.0 * dtd)
 	var fx: float = clamp(S.fx + S.dartX + S.chargeX, 33, 252)
 	var cl: bool = S.beh == "clone"
-	var spread: float = min(1.0, S.cloneT / 0.3) if cl else 0.0
+	var spread: float = min(1.0, S.cloneT / 0.3) * absf(clampf(float(S.get("mixT", 9.0)) / (moves.MIX * 0.5) - 1.0, -1.0, 1.0)) if cl else 0.0   # 자리를 바꿀 때 한가운데로 모였다 흩어진다
 	var CX: = [-45.0, 0.0, 45.0]
 	var CY: = [-36.0, 0.0, 36.0]
 	if cl: fx = clamp(fx, 95, 175) + CX[S.cloneReal] * spread
 	var fy: float = S.fy + (CY[S.cloneReal] * spread if cl else 0.0)
 	if S.beh == "rise":
 		var k: float = min(1.0, 1 - S.bt / maxf(0.01, float(S.get("warningDuration", 0.6))))
-		fy = fy + (WATER + 16 - fy) * k * k
+		fy = lerpf(fy, WATER + 10.0, k * k)
 		_ripple(S.fx + S.dartX, 4 + 14 * k, 0.25 + 0.5 * k)
-		for i in 4: draw_rect(Rect2(int(S.fx + S.dartX - 6 + i * 4), int(fy - 10 - fmod(t / 30 + i * 7, 16)), 2, 2), Color(0.8, 0.92, 1, 0.8))
-	S.diveOff += (((27 + 42 * F) * move_visual() if S.beh == "dive" else (6.0 if S.beh == "nose" else (60.0 if S.beh == "sulk" else 0.0))) - S.diveOff) * _ease(3 + 4 * F if S.beh == "dive" else 2.5, dtd)
-	S.diveDX += (((S.diveDir) * (15 + 22 * F) * move_visual() if S.beh == "dive" else 0.0) - S.diveDX) * _ease(2.5 + 3 * F if S.beh == "dive" else 1.2, dtd)
+	if S.beh in ["w_hop", "w_skim"]: fy = lerpf(fy, WATER + 18.0, smoothstep(0.0, 1.0, motion.ready(S)));_ripple(S.fx + S.dartX, 6 + 12 * motion.ready(S), 0.5 * motion.ready(S))
+	S.diveOff += (((58 + 42 * F) * move_visual() if S.beh == "dive" else (6.0 if S.beh == "nose" else 0.0)) - S.diveOff) * _ease(5 + 4 * F if S.beh == "dive" else 3.0, dtd)
+	S.diveDX += (((S.diveDir) * (30 + 22 * F) * move_visual() if S.beh == "dive" else 0.0) - S.diveDX) * _ease(2.5 + 3 * F if S.beh == "dive" else 1.2, dtd)
 	fx = clamp(fx + S.diveDX, 33, 252);fy = min(uw_bot - 10, fy + S.diveOff)
-	if S.beh == "jump": fy = WATER - sin(min(1.0, S.jumpT / float(S.get("jumpDuration", 1.2))) * PI) * (24 + 15 * S.star / 4.0 + 36 * F) * minf(move_visual(), 1.4)
+	if S.beh == "jump": fy = WATER - sin(min(1.0, S.jumpT / float(S.get("jumpDuration", 1.2))) * PI) * pow(float(S.get("jumpDuration", 1.2)) / 1.2, 1.4) * (42 + 10 * S.star / 4.0 + 30 * F) * minf(move_visual(), 1.3)
 	S.orbit = lerpf(S.orbit, 1.0 if S.beh == "circle" else 0.0, _ease(4.0, dtd))
 	if S.orbit > 0.01:   # 맴돌기 시작과 끝에 순간이동하지 않게 반지름이 서서히 커졌다 줄어든다
-		var R: float = (30.0 + 30.0 * F) * move_visual() * S.orbit
+		var R: float = (30.0 + 30.0 * F) * move_visual() * S.orbit;S.orbR = R
 		fx = clamp(fx + cos(S.circA) * R, 33, 252);fy += sin(S.circA) * R * 0.45
+	S.sandK = move_toward(float(S.get("sandK", 0.0)), 1.0 if S.beh == "sand" else 0.0, dtd * 2.6)
+	S.bedK = move_toward(float(S.get("bedK", 0.0)), 1.0 if S.beh in ["sulk", "sand"] else (0.75 * motion.ready(S) if S.beh in ["w_sulk", "w_sand"] else 0.0), dtd * 2.6)
+	fy = lerpf(fy, bed_y() - float(motion.rig.shape.get("hw", 8.0)) * 0.8, smoothstep(0.0, 1.0, S.bedK))   # 바닥에 배를 대는 몸짓은 바닥까지 내려간다
+	if S.sandK > 0.0:   # 모래에 숨었다가 반짝이는 자리로 옮겨 나온다
+		S.sandX = lerpf(float(S.get("sandX", 0.0)), float(S.saX) if S.saT > S.saAt - 0.2 else 0.0, _ease(16.0, dtd));fx = clamp(fx + S.sandX * S.sandK, 33, 252)
+	if S.beh == "hop":   # 물수제비처럼 세 번 튄다. 떨어지는 순간이 탭할 때다
+		var hop_u: float = clampf(S.hopT / moves.hop_beats(S)[-1], 0.0, 1.0);var hop_p: float = moves.hop_step(S, S.hopT).y
+		fx = clamp(fx + S.skimDir * 74.0 * hop_u, 40, 236);fy = WATER + 9 - sin(hop_p * PI) * (32 + 16 * F)
+	elif S.get("hopT", 0.0) > 0.0 and S.beh != "hop": S.dartX += clampf(S.skimDir * 74.0, 40.0 - fx, 236.0 - fx);S.hopT = 0.0;fx = clamp(S.fx + S.dartX, 33, 252)
 	if S.beh == "skim":
 		S.dartX = clamp(S.dartX + S.skimDir * (2.2 + 2.0 * F) * move_visual() * dtd * 60, 33 - S.fx, 252 - S.fx)
 		fx = clamp(S.fx + S.dartX, 33, 252);fy = WATER + 12
 		if parts.size() < 90 and randf() < 0.7: parts.append({"kind": "drop", "p": Vector2(fx - S.skimDir * 10, WATER - 1), "v": Vector2( - S.skimDir * randf_range(10, 40), randf_range(-60, -25)), "life": 0.5, "max": 0.5, "col": Color(0.9, 0.97, 1.0), "ph": 0.0, "sz": 1})
 		_ripple(fx - S.skimDir * 6, 8, 0.5)
 	if run: fy -= sin(S.get("turnK", 0.0) * PI) * (5.0 - 2.0 * F)
-	if near > 0 and S.beh != "jump":
-		fx = lerpf(fx, S.fx, near);fy = lerpf(fy, S.fy, near)
-	if S.beh == "jump" or S.dispY < 0: S.dispY = fy
-	else: S.dispY += (fy - S.dispY) * _ease(6 + 6 * F, dtd)
+	if near > 0 and S.beh not in ["jump", "hop", "skim", "sand", "w_sand", "sulk", "w_sulk"]:   # 가까이 끌려와도 몸짓이 죽지 않게 절반만 붙든다
+		fx = lerpf(fx, S.fx, near * 0.5);fy = lerpf(fy, S.fy, near * 0.5)
+	if S.beh in ["jump", "hop"] or S.dispY < 0: S.dispY = fy
+	else: S.dispY += (fy - S.dispY) * _ease(26.0 if S.beh == "rise" else 6 + 6 * F, dtd)
 	fy = S.dispY
 	var tens: float = min(1.0, S.tension / 100.0)
 	var sag: = 60.0 if (S.beh == "charge" and not holding) else 0.0
@@ -2169,31 +1909,22 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 
 	var dx: = fx
 	var dy: = fy
-	S.coil = lerpf(S.coil, -6.0 if S.beh == "tell" else 0.0, _ease(3.0 if S.beh == "tell" else 9.0, dtd))   # 질주 예고: 몸을 뒤로 당겼다가 튀어 나간다
-	dx += S.coil;dy += sin(t / 560.0) * 1.2
+	if S.orbit > 0.01: S.eye = Vector2(dx, dy) - Vector2(cos(S.circA), sin(S.circA) * 0.45) * float(S.orbR) * (1.0 - maxf(0.0, near) * 0.5)
 	# 헤엄칠 때는 가는 쪽으로 머리를 두고, 가만히 있을 때는 줄이 당기는 왼쪽을 본다
 	S.headV = lerpf(S.headV, (dx - S.lastX) / maxf(dtd, 0.001), _ease(16.0, dtd));S.lastX = dx
 	var face: float = -1.0
 	if run: face = float(S.dartDir)
 	elif S.beh == "dive": face = float(S.diveDir)
-	elif S.beh == "skim": face = float(S.skimDir)
+	elif S.beh in ["skim", "hop"]: face = float(S.skimDir)
 	elif S.beh == "circle": face = -1.0 if sin(S.circA) >= 0.0 else 1.0
-	elif not cl and absf(S.headV) > 35.0: face = signf(S.headV)
+	elif not cl and S.beh in ["swim", "rest", "charge"] and absf(S.headV) > 35.0: face = signf(S.headV)
 	elif S.beh == "turn": face = 1.0 if S.bt > 0.3 else -1.0   # 돌아섰다가 나를 향해 몸을 돌리면 곧 돌진한다(몸짓 도감 설명대로)
 	if face != S.head and t - S.headAt > 350.0: S.head = face;S.headAt = t
-	if S.beh == "thrash": dx += sin(t / 90.0) * move_visual();dy += cos(t / 70.0) * 1.5 * move_visual()
 	if S.spike > 0: dx += sin(t / 12.0) * 3;dy += cos(t / 15.0) * 2
 	var scale: float = _fight_fish_scale(S.lf)
 	var body_length: float = _fight_body_length(int(S.sp), float(S.lf), int(S.star))
 	var cue_origin:Vector2=Vector2(dx-CX[S.cloneReal]*spread,dy-CY[S.cloneReal]*spread) if cl else Vector2(dx,dy)
-	aura_cue_context={"center":cue_origin,"group":cl,"hud":_fish_tension_position(Vector2(dx,dy),scale,dtd,body_length)}
-	if cl:
-		for k in 3:
-			if k != S.cloneReal:
-				_shadow_fish(Vector2(dx + (CX[k] - CX[S.cloneReal]) * spread, dy + (CY[k] - CY[S.cloneReal]) * spread + sin(t / 300.0 + k) * 3), 
-					S.star, S.grade, t + k * 137, "rest" if S.cloneSub == "run" else "run", false, scale, {}, t / 1000.0 * TAU * 2, S.sp, 1.0, 1.0, body_length)
-	S.faceS += (S.head - S.faceS) * _ease(7 + 12 * F, dtd)
-	var fs: float = -1.0 if S.faceS < 0 else 1.0
+	var fs: float = S.head
 	var tgt: = pose_for(S.cloneSub if cl else S.beh, S.star, F)
 	if run:
 		var spd: = clampf(absf(S.dartV) / maxf(S.dartSp, 0.1), 0.0, 1.0)
@@ -2203,22 +1934,36 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	var bl: = _ease(4 + 10 * F, dtd)
 	for key in tgt: S.pose[key] += (tgt[key] - S.pose[key]) * bl
 	S.swimPh += dtd * TAU * S.pose.freq
-	var shake: = Vector2.ZERO
-	if S.spike > 0 and S.grade >= 3: shake = Vector2(randi_range(-1, 1) * (S.grade - 2), randi_range(-1, 1))
-	if S.beh == "storm" and clock - float(S.get("stormLast", -9.0)) < 0.08: shake += Vector2(randi_range(-2, 2), randi_range(-1, 1))
-	_shadow_fish(Vector2(dx, dy) + shake, S.star, S.grade, t, S.cloneSub if cl else S.beh, S.spike > 0, scale, S.pose, S.swimPh, S.sp, fs, 1.0, body_length)
+	var body: Dictionary = motion.step(self, dtd, Vector2(dx, dy), fs)
+	aura_cue_context={"center":cue_origin,"group":cl,"hud":_fish_tension_position(cue_origin - Vector2(0, 36.0 * spread) if cl else Vector2(dx,dy),scale,dtd,body_length)}
+	S.swimT = float(S.get("swimT", 0.0)) + dtd * (0.5 + 0.6 * minf(S.pose.freq, 3.0))
+	var pose: Dictionary = {"rig": body.rig, "swim": S.swimT, "tint": body.tint}
+	var shake: Vector2 = body.at
+	if S.spike > 0 and S.grade >= 3: shake += Vector2(randi_range(-1, 1) * (S.grade - 2), randi_range(-1, 1))
+	if S.beh == "storm" and float(S.get("stormStop", 0.0)) <= 0.0 and clock - float(S.get("stormLast", -9.0)) < 0.08: shake += Vector2(randi_range(-2, 2), randi_range(-1, 1))
+	var at: Vector2 = Vector2(dx, dy) + shake
+	motion.draw_behind(self, at, fs)
+	if cl:
+		for k in 3:
+			if k != S.cloneReal:
+				_shadow_fish(Vector2(dx + (CX[k] - CX[S.cloneReal]) * spread, dy + (CY[k] - CY[S.cloneReal]) * spread + sin(t / 300.0 + k) * 3), S.star, S.grade, t + k * 137, "", false, scale, {"rig": motion.twin, "swim": S.swimT + k * 0.3, "shift": k * 1.7}, 0.0, S.sp, fs, 1.0, body_length)
+	_shadow_fish(at, S.star, S.grade, t, S.cloneSub if cl else S.beh, S.spike > 0, scale, pose, S.swimPh, S.sp, fs, 1.0, body_length)
+	motion.draw_front(self, at)
 	S.mouth = fish_mouth
 	var line_tip: Vector2 = tip
 	if tens >= 0.85: line_tip.x += sin(t * 0.045) * 0.65
-	_line(line_tip, fish_mouth, line_col, sag)
+	_line(line_tip, fish_mouth, line_col, sag, motion.twang)
 	S.lastF = {"p": Vector2(dx, dy) + shake, "scale": scale, "body_length": body_length, "face": fs, "pose": S.pose.duplicate(), "phase": S.swimPh}
-	_draw_fish_tension(Vector2(dx, dy), scale, dtd, body_length)
+	rhythm.draw(self, cue_origin)   # 고리가 게이지와 안내판을 덮지 않게 먼저 그린다
+	_draw_fish_tension(cue_origin - Vector2(0, 36.0 * spread) if cl else Vector2(dx, dy), scale, dtd, body_length)   # 분신일 때는 셋 위에 둔다(게이지가 진짜를 알려 주지 않게)
 	_draw_stun(Vector2(dx, dy), body_length)
-	var cue_center:Vector2=Vector2(dx-CX[S.cloneReal]*spread,dy-CY[S.cloneReal]*spread) if cl else Vector2(dx,dy)
-	fight_telegraph.draw(self,cue_center,body_length,cl)
-	S.cueC=cue_center
-	rhythm.draw(self,cue_center)
+	fight_telegraph.draw(self,cue_origin,body_length,cl)
+	S.cueC=cue_origin
 	if S.beh == "jump": _ripple(S.fx, 14, 0.6)
+	for rp in ripples:
+		var age: float = clock - rp.t0
+		if age >= 0 and age < rp.dur: _ripple(rp.x, rp.w0 + age * rp.spd, rp.a * (1.0 - age / rp.dur))
+	if S.landUntil > 0 and S.landUntil - clock > 0.47 and S.get("landFx", 0.0) != S.landUntil: S.landFx = S.landUntil;motion.splash(self, at.x, 1.2);shake_t = maxf(shake_t, 0.1)
 	if S.landUntil > 0 and clock <= S.landUntil and not S.jumpUsed:
 		var k2: float = 1 - (S.landUntil - clock) / 0.5
 		_ripple(S.fx, 12 + 20 * k2, 0.9 - 0.6 * k2)
@@ -2228,13 +1973,14 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 func _shadow_fish(c: Vector2, star: int, grade: int, t: float, beh: String, spike: bool, scale: float, pose: Dictionary, phase: float, sp: int, face: float, alpha: float, body_length: float = -1.0) -> void :
 	var revealed: bool = alpha >= 1.0 or (S.phase == "pre" and S.get("judge", "MISS") != "MISS")
 	var L: float = body_length if body_length > 0.0 else _fish_display_length(star, scale, alpha < 1.0, sp)
+	if pose.has("rig"): _rigged_fish(c, L, sp, pose, grade, t, beh, face);return
 	if rift_art.has_species(sp):
 		if alpha>=1.0:
 			var points:Array=[]
-			for j in 13: points.append(c+Vector2((0.45-0.9*j/12.0)*L*face,0).rotated(float(pose.get("tilt",0.0))))
+			for j in 13: points.append(c+Vector2((0.45-0.9*j/12.0)*L*face,0).rotated(float(pose.get("tilt",0.0))*face))
 			var source:Rect2=rift_art.source_rect(sp,t/1000.0)
-			aura={"L":L,"g":grade,"c":c,"pts":points,"face":face,"hw":source.size.y/source.size.x*L*.5}
-		var mouth:Vector2=rift_art.draw(self,sp,c,L,t/1000.0,face,revealed,alpha,grade,float(pose.get("tilt",0.0)))
+			aura={"L":L,"g":grade,"c":c,"pts":points,"face":face,"hw":source.size.y/source.size.x*L*.5,"tex":rift_art.texture(sp)}
+		var mouth:Vector2=rift_art.draw(self,sp,c,L,float(pose.get("swim",t/1000.0)),face,revealed,alpha,grade,float(pose.get("tilt",0.0)),pose)
 		if alpha>=1.0:fish_mouth=mouth
 		return
 	# Keep subpixel motion: final display rasterizes the fish, not the 270px world.
@@ -2317,7 +2063,7 @@ func _shadow_fish(c: Vector2, star: int, grade: int, t: float, beh: String, spik
 				var pp: = PackedVector2Array()
 				for q in qd[0]: pp.append(q + d)
 				_fish_quad([pp, qd[1]], Color(0.78, 0.88, 0.96, clampf(alpha, 0.6, 0.88)), tex)
-	var col: = Color(1, 1, 1, alpha) if revealed else Color(0.025, 0.055, 0.09, maxf(0.86, alpha))
+	var col: = Color(pose.get("tint", Color.WHITE), alpha) if revealed else Color(0.025, 0.055, 0.09, maxf(0.86, alpha))
 	var body: Texture2D = fish_tex[sp] if revealed else tex
 	for qd in quads: _fish_quad(qd, col, body)
 	if alpha >= 1.0 and (beh == "run" or beh == "charge"):
@@ -2326,6 +2072,26 @@ func _shadow_fish(c: Vector2, star: int, grade: int, t: float, beh: String, spik
 	if alpha >= 1.0 and beh == "rest":
 		for i in 3: _fish_effect_rect(Rect2(int(hx + 2 + i * 2), int(hy - 6 - fmod(t / 40.0 + i * 9, 22)), 2, 2), Color(0.75, 0.9, 1, 0.7))
 
+
+## 겨루는 물고기: 뼈대(fish_rig.gd)를 따라 그림을 마디마다 잘라 붙인다
+func _rigged_fish(c: Vector2, length: float, sp: int, pose: Dictionary, grade: int, t: float, beh: String, face: float) -> void :
+	var rig = pose.rig;var body: Texture2D;var shade: Texture2D;var us: Array = [];var from: Rect2;var shift: float = float(pose.get("shift", 0.0))
+	if rift_art.has_species(sp):
+		body = rift_art.texture(sp);shade = body;from = rift_art.source_rect(sp, float(pose.get("swim", 0.0)));length = rift_art.snapped_length(sp, length)
+		for i in rig.N + 1: us.append((from.position.x + from.size.x * i / rig.N) / body.get_width())
+	else:
+		body = fish_tex[sp];shade = fish_silhouette(sp);from = Rect2(fish_used[sp])
+		for i in rig.N + 1: us.append(_fish_texture_u(sp, float(i) / rig.N))
+	var half: float = maxf(3.5, length * from.size.y / from.size.x * 0.5);rig.phase += shift
+	var bones: Dictionary = rig.bones(c, length, half);rig.phase -= shift
+	var quads: Array = rig.strips(bones, us, from.position.y / body.get_height(), from.end.y / body.get_height());var mesh: Array = rig.mesh(bones, quads, pose.get("tint", Color.WHITE), 0.0 if ui_demo else oy)
+	fish_mouth = (bones.pts[0] as Vector2).lerp(bones.pts[1], 0.35)
+	aura = {"quads": quads, "pts": bones.pts, "L": length, "g": grade, "tex": shade, "face": face, "c": bones.pts[5], "hw": half, "behavior": beh}
+	rig.shape = {"mesh": mesh, "sp": sp, "tail": bones.pts[rig.N], "L": length, "hw": half, "up": 0.0, "down": 0.0}
+	for q in quads:
+		for p in q[0]: rig.shape.up = maxf(rig.shape.up, c.y - p.y);rig.shape.down = maxf(rig.shape.down, p.y - c.y)
+	_draw_pixel_halo(quads, shade, grade, t)
+	ui_commands.append(["triangles", mesh[0], mesh[1], mesh[2], mesh[3], body])
 
 func _fish_quad(qd: Array, color: Color, tex: Texture2D) -> void :
 	if bite_preview.collecting:
@@ -2345,11 +2111,11 @@ func _fish_quad(qd: Array, color: Color, tex: Texture2D) -> void :
 # Body is drawn last; no colored overlay obscures the fish.
 func _draw_pixel_halo(quads: Array, tex: Texture2D, grade: int, t: float) -> void:
 	if grade <= 0:return
-	fish_grade_aura.queue(self,quads,grade,t)
+	fish_grade_aura.queue(self,quads,tex,grade,t)
 
 func _draw_action_wake(c: Vector2, length: float, hw: float, face: float, beh: String, t: float) -> void:
 	var force: float = _water_force(beh)
-	if beh in ["rest","sulk","hanging"]: return
+	if beh in ["rest","sulk","hanging","tired","sand","hop"]: return
 	# Short broken arcs remain outside the silhouette, never a solid glowing disc.
 	var arcs: int = 3 if force >= 2.0 else 2
 	for j in arcs:
@@ -2364,7 +2130,7 @@ func _draw_action_wake(c: Vector2, length: float, hw: float, face: float, beh: S
 			_fish_effect_rect(Rect2(point.round(), Vector2(2, 1)), Color(0.61, 0.89, 1.0, (1.0 - phase) * 0.38))
 
 func _water_force(beh: String) -> float:
-	return float({"rest": 0.25, "sulk": 0.35, "tell": 0.6, "rise": 0.8, "nose": 0.8, "turn": 1.1, "circle": 1.5, "dive": 2.0, "run": 2.2, "charge": 2.4, "thrash": 2.8, "skim": 2.0, "jump": 0.0}.get(beh, 0.7))
+	return float({"rest": 0.25, "sulk": 0.35, "tell": 0.6, "rise": 0.8, "nose": 0.8, "turn": 1.1, "circle": 1.5, "dive": 2.0, "run": 2.2, "charge": 2.4, "thrash": 2.8, "skim": 2.0, "jump": 0.0, "hop": 1.0, "tug": 1.8, "shake": 1.9, "gather": 0.5, "tired": 0.2}.get(beh, 0.7))
 
 func _spawn_action_water(dt: float) -> void:
 	var beh: String = S.get("cloneSub", "swim") if S.beh == "clone" else S.beh
@@ -2396,7 +2162,7 @@ func _exit_tree() -> void :
 	environment.valley.dispose();environment.tile.dispose();environment.rift.dispose();environment.office.dispose()
 	environment.dispose()
 	audio_feedback.dispose()
-	title_screen.dispose()
+	title_screen.dispose();lantern.dispose()
 	if environment.layer:
 		environment.layer.environment = null
 		environment.layer.game = null
@@ -2820,13 +2586,17 @@ func _draw_ui(t: float, h: float) -> void :
 		bait_picker.draw_button(self,y0)
 	if S.phase in ["idle", "result"] and not title_open: _draw_menu(y0)
 	if S.phase == "fight":
-
-		if msg != "" and not lesson_open:   # 몸짓 카드가 떠 있는 동안은 아래 안내 칩을 숨긴다(카드 밑으로 삐져나오지 않게)
+		var plate: Rect2 = fight_telegraph.icon_bounds;var gauge_y: float = float(S.get("tensionHud", Vector2(0, WATER)).y)
+		seat_top = (minf(gauge_y - 3.0, plate.position.y - 1.0) if plate.size.x > 0.0 else gauge_y - 3.0) + oy
+		if S.beh == "storm" and int(S.get("stormCombo", 0)) >= 2: seat_top -= 38.0   # 연타 횟수가 안내판 위에 앉는다
+		seat_roof = maxf(top_y + 70.0, encounter.floor_y(self))
+		seat_low = S.get("lastF", {}).get("p", Vector2(0, WATER + 60.0)).y + motion.keel + 10.0 + oy
+		if msg != "" and not lesson_open and not tour.active(self):   # 몸짓 카드가 떠 있는 동안은 아래 안내 칩을 숨긴다(카드 밑으로 삐져나오지 않게)
 			# 아래 슬롯 쪽에 박아두면 물고기에서 멀어서, 물고기 위 말풍선으로 띄운다
 			var bc: Vector2 = S.get("cueC", Vector2(VW / 2.0, y0 - 80.0))
 			var bw: float = clampf(_text_w(msg, 9) + 18.0, 138.0, VW - 12.0)
 			var bub_x: float = clampf(bc.x - bw * 0.5, 6.0, VW - bw - 6.0)
-			var bub_y: float = clampf(bc.y + oy - 108.0, top_y + 70.0, y0 - 60.0)
+			var bub_y: float = _seat(22.0)
 			_ui_style_box(sb_chip, Rect2(bub_x, bub_y, bw, 22))
 			_text(msg, Vector2(bub_x + bw * 0.5, bub_y + 11), 9, Color("382619"), true, bw - 10.0)
 	elif S.phase == "idle" and not menu_open:
@@ -2834,7 +2604,7 @@ func _draw_ui(t: float, h: float) -> void :
 		var prompt_y := clampf(oy + 150.0, top_y + (156.0 if owner_ui.visible(self) else 125.0), h * 0.41)
 		_text("탭해서 캐스팅 하기", Vector2(135, prompt_y), 14, Color(1.0, 0.96, 0.83, alpha), true, 246, true)
 	elif S.phase in ["wait", "hook", "pre"] and msg != "" and not menu_open:
-		_text(msg, Vector2(135, top_y + (156.0 if owner_ui.visible(self) else 112.0)), 11, Color("fff3d7"), true, 246, true)
+		if not tour.active(self): _text(msg, Vector2(135, WATER + oy + 58.0), 11, Color("fff3d7"), true, 246, true)   # 찌 바로 아래. 눈이 위아래로 오가지 않게
 	if S.phase == "catch": _draw_catch(t)
 	if S.phase == "result":
 		_draw_result(t)
@@ -2862,7 +2632,8 @@ func _draw_notes() -> void :
 		_ui_style_box(sb_chip, box)
 		_text(body, Vector2(135, tip_y + 21 if lines == 1 else tip_y + 19), 12, Color("513b29"), true, 218)
 	if judge_t > 0 and not lesson_open:
-		_judge_text(judge_txt, Vector2(VW / 2.0, WATER - 40 + oy), judge_col)
+		if S.phase == "fight" and S.has("tensionHud"): _text(judge_txt, Vector2(clampf(S.tensionHud.x + 22, _text_w(judge_txt, 20) * 0.5 + 3.0, VW - _text_w(judge_txt, 20) * 0.5 - 3.0), _seat(20.0) + 16.0 - 3.0 * (1.0 - judge_t)), 20, judge_col, true, 242, true)
+		else: _judge_text(judge_txt, Vector2(VW / 2.0, WATER - 40) + Vector2(0, oy - 6.0 * (1.0 - judge_t)), judge_col)
 	if toast_t > 0 and not lesson_open and S.phase != "catch" and not (_overlay_panel_open() and not toast_action):
 		if scene == "village" and V.shop == "" and not toast_action:
 			var notice_rect: Rect2 = _village_toast_rect()
@@ -2876,20 +2647,26 @@ func _draw_notes() -> void :
 			var elapsed: float = 1.2 - toast_t
 			var enter: float = clampf(elapsed / 0.16, 0.0, 1.0)
 			var leave: float = clampf((elapsed - 0.8) / 0.4, 0.0, 1.0)
-			var y: float = clampf(WATER - 62 + oy, top_y + 88, get_viewport_rect().size.y - 130)
+			var y: float = _seat(26.0) + 19.0 if S.phase == "fight" and S.has("tensionHud") else clampf(WATER - 62 + oy, top_y + 88, get_viewport_rect().size.y - 130)
 			y += 8.0 * pow(1.0 - enter, 3.0) - 10.0 * leave
 			var color: = Color(toast_col, toast_col.a * minf(1.0, elapsed / 0.06) * (1.0 - leave))
 			_text(toast_txt, Vector2(VW / 2.0, roundf(y)), 14, color, true, 242, true)
 		else:
-			_judge_text(toast_txt, Vector2(VW / 2.0, WATER - 62 + oy), Color(toast_col.r, toast_col.g, toast_col.b, min(1.0, toast_t * 2)), toast_t / 1.2)
+			var y: float = WATER - 62.0 + oy
+			if S.phase == "fight" and S.has("tensionHud"): y = _seat(33.0 if _ui_wrap(toast_txt, 12, 210, 2).split("\n").size() == 1 else 49.0) + 23.0   # 겨루는 동안에는 물고기 안내판 바로 위
+			_judge_text(toast_txt, Vector2(VW / 2.0, y), Color(toast_col.r, toast_col.g, toast_col.b, min(1.0, toast_t * 2)), toast_t / 1.2)
+
+## 겨루는 중에 뜨는 글의 자리(화면 좌표의 위쪽 끝). 안내판 위로 차례로 쌓고, 위가 모자라면 물고기 아래로 내려간다
+var seat_top: = 0.0
+var seat_low: = 0.0
+var seat_roof: = 0.0
+func _seat(height: float) -> float:
+	if seat_top - height - 2.0 >= seat_roof: seat_top -= height + 2.0;return seat_top
+	seat_low += height + 2.0;return seat_low - height - 2.0
 
 func _tension_anchor(fish_pos: Vector2, scale: float, body_length: float = -1.0) -> Vector2:
 	var length: float = body_length if body_length > 0.0 else _fish_display_length(S.star, scale, false,int(S.get("sp",0)))
-	var offset: = maxf(20.0, length * 0.66 + 9.0)
-	var sp: int = int(S.get("sp", 0))
-	if rift_art.has_species(sp):   # 길고 납작한 큰 물고기는 몸길이가 아니라 실제 그림 높이를 기준으로 머리 위에 붙인다
-		var src: Rect2 = rift_art.source_rect(sp, 0.0)
-		offset = maxf(20.0, rift_art.snapped_length(sp, length) * src.size.y / src.size.x * 0.5 + 14.0)
+	var offset: = maxf(29.0, (motion.crest if motion.crest > 0.0 else length * 0.4) + 24.0)
 	return Vector2(clampf(fish_pos.x - 22.0, 4.0, VW - 48.0), maxf(top_y + 66.0 - oy, fish_pos.y - offset))
 
 func _fish_tension_position(fish_pos: Vector2, scale: float, dt: float, body_length: float = -1.0) -> Vector2:
@@ -2927,6 +2704,18 @@ func _draw_fish_tension(fish_pos: Vector2, scale: float, dt: float, body_length:
 	for threshold in [0.4, 0.65, 0.85]:
 		var x: = p.x + 1 + roundf(42 * threshold)
 		_ui_rect(Rect2(x, p.y + 5, 1, 2), Color("172724"))
+	var mo: int = int(S.get("mo", 0))
+	for i in moves.MAX if not S.get("tut", false) else 0:   # 기세 여섯 칸. 다 차면 번쩍인다
+		var cell: = Rect2(p.x + 1 + i * 7, p.y + 11, 6, 3)
+		var lit: Color = Color("ffd24a").lerp(Color("ff7a3c"), i / 5.0) if i < mo else Color("33404a")
+		if mo >= moves.MAX and fposmod(clock * 5.0, 1.0) < 0.5: lit = Color("fff6c8")
+		if clock - float(S.get("slipAt", -9.0)) < 0.25: lit = Color("ff5a50")
+		_ui_rect(cell.grow(1), Color("101c1e"));_ui_rect(cell, lit)
+	if S.beh in ["tug", "w_tug"]:   # 초록 칸 안에 장력을 붙들어 둔다
+		var mid: float = moves.tug_center(S);var wide: float = moves.tug_half(S)
+		var zone: = Rect2(p.x + 1 + 42 * (mid - wide) / 100.0, p.y - 2, 42 * wide * 2 / 100.0, 12)
+		_ui_rect(zone, Color(0.55, 1.0, 0.45, 0.45));_ui_rect(Rect2(zone.position, Vector2(1, 12)), Color("d8ff9a"));_ui_rect(Rect2(zone.end.x - 1, zone.position.y, 1, 12), Color("d8ff9a"))
+		_ui_rect(Rect2(p.x + 1 + fill - 1, p.y - 3, 2, 14), Color.WHITE)
 	if v > 0.85:
 		_ui_rect(r.grow(1), Color(1, 0.28, 0.18, 0.65 + 0.3 * sin(anim_t * 9)), false, 1)
 		_ui_rect(Rect2(p.x + clampf(fill, 1, 42), p.y - 1, 1, 10), Color("fff0ce"))
@@ -2965,6 +2754,7 @@ func _draw_result(t: float) -> void :
 	if S.newRec:
 		var bob: = int(sin(t / 120.0) * 1.5)
 		_outline_text("최대어 갱신!", Vector2(VW / 2.0, r.position.y - (17 if grand else 9) + bob), Color("ffe066"), Color("3a2414"), 1.0)
+	if S.get("rank", "") != "" and not S.get("tutFish", false): _draw_rank(r)
 	if rooms.active: rooms.ui.draw_result(self, rooms, r);return
 
 	var sh: bool = S.weight > bag_cap() - bag_weight()
@@ -2983,6 +2773,17 @@ func _draw_result(t: float) -> void :
 	_text("어깨에 메기" if sh else "보관통에 넣기", Vector2(74, by + 20), 11, Color("382619"), true)
 	_text("놓아주기", Vector2(196, by + 20), 11, Color("382619"), true)
 
+
+## 솜씨 등급 도장. 결과 창 오른쪽 위에 쿵 찍힌다
+func _draw_rank(r: Rect2) -> void:
+	var u: float = clampf((result_t - 0.25) / 0.16, 0.0, 1.0)
+	if u <= 0.0: return
+	var ink: Color = {"S": Color("ff9d2e"), "A": Color("e2557a"), "B": Color("4f93d8"), "C": Color("8a7a66")}[S.rank]
+	var c: = Vector2(r.end.x - 34, r.position.y + 66);var big: float = lerpf(1.9, 1.0, u)
+	_ui_circle(c, 17 * big, Color(ink.darkened(0.45), u));_ui_circle(c, 15 * big, Color(ink, u));_ui_circle(c, 12 * big, Color(Color("fff3d6"), u))
+	_outline_text(S.rank, c + Vector2(0, 7), ink, Color("fff3d6"), 1.2)
+	_text("솜씨", c + Vector2(0, 27), 10, Color("5a3e28"), true)
+	if int(S.get("rankGold", 0)) > 0: _text("보너스 +%s" % V.bundle_preview._amount(int(S.rankGold)), c + Vector2(-8, 40), 10, Color("b0620c"), true, 90)
 
 func _outline_text(s: String, pos: Vector2, col: Color, oc: Color, sc: float) -> void :
 	var f: Font = fonts[3]
@@ -3373,7 +3174,7 @@ func _shot_mode() -> void :
 	if state == "small_wait":
 		TUT.done = true;start_wait();S.star = 0;S.size = 0;S.sp = 2;S.biteAt = clock + 0.7;S.realUntil = clock + 9;S.fakes = []
 	if state == "normal_fight":
-		TUT.done = true;start_wait();S.sp = 2;S.star = 0;S.grade = 0;S.lf = 0.8;S.size = 0;S.judge = "GREAT";S.len = 4.0;start_fight();S.dist = 35.0;S.faceS = -1.0;S.fx = 156.0;S.fy = WATER + 95;S.dispY = WATER + 95
+		TUT.done = true;start_wait();S.sp = 2;S.star = 0;S.grade = 0;S.lf = 0.8;S.size = 0;S.judge = "GREAT";S.len = 4.0;start_fight();S.dist = 35.0;S.fx = 156.0;S.fy = WATER + 95;S.dispY = WATER + 95
 	if "--env-time" in args: environment.elapsed = float(args[args.find("--env-time") + 1]);environment.valley.elapsed=environment.elapsed;environment.update(0)
 	if state == "market":
 		market_sell = false
@@ -3681,22 +3482,6 @@ func _load_catch_counts(d: Dictionary) -> void :
 		for g in 5: values[g] = maxi(values[g], confirmed[name][g])
 		catch_counts[name] = values
 
-const LESSON_EXTRA := {
- "swim": "꾹 누르면 줄을 감아 물고기가 가까워져요. 대신 장력 게이지가 차올라요! 100%가 되면 줄이 끊겨요. 손을 떼면 다시 내려가요.",
- "tell": "몸짓 전의 작은 변화를 보세요. 다음 움직임을 예고해요.",
- "rest": "쉬는 동안이 기회예요. 누르고 감아 거리를 줄여요.",
- "jump": "수면으로 오르면 손을 떼세요. 착수 순간의 탭을 노려요.",
- "spike": "코랄 번개가 차오르면 급당김이 와요. 손을 떼 줄을 풀어 주세요.",
- "dive": "머리를 숙이면 잠수 예고예요. 장력이 높으면 즉시 풀어요.",
- "charge": "나를 향해 돌진하면 줄이 느슨해져요. 꾹 눌러 감아 주세요.",
- "clone": "여럿처럼 보여도 낚싯줄이 이어진 물고기가 진짜예요.",
- "sulk": "바닥에서 버티면 조급하게 감지 말고 장력을 살펴요.",
- "circle": "원을 도는 동안 장력이 오르내려요. 짧게 감고 풀어요.",
- "thrash": "몸을 세게 털 때는 손을 떼고, 멎은 뒤 다시 감아요.",
- "skim": "수면을 빠르게 가로지르면 장력부터 확인하고 대응해요.",
- "beat": "링이 줄어드는 속도만 보면 돼요. 완벽하게 맞출수록 장력이 크게 내려가요.",
- "storm": "탭 간격이 0.5초를 넘기면 콤보가 끊겨요. 리듬을 유지하세요."
-}
 
 func _fade_ui(first_command: int, first_text: int, alpha: float) -> void:
 	for i in range(first_text, text_items.size()): text_items[i][6].a *= alpha

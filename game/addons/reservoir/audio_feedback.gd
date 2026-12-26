@@ -2,7 +2,7 @@ extends RefCounted
 # Audio players are children of the game; no reference cycle back to the game.
 const ROOT = "res://sfx/refresh65/"
 const PATTERNS = {"tell":[45],"run":[100,45,150],"turn":[45],"charge":[100,45,110],"rise":[65],"jump":[95],"land":[170],"nose":[50],"dive":[90,60,100],"thrash":[55,40,75,40,55],"skim":[70,45,70],"spike":[140],"circle":[40],"clone":[50,60,50],"sulk":[65],"swim":[25],"rest":[]}
-const SOUNDS = {"tell":"tension","run":"swim","turn":"swim","charge":"swim","rise":"water","jump":"splash","land":"splash","nose":"bubbles","dive":"bubbles","thrash":"water","skim":"swim","spike":"tension","circle":"swim","clone":"bubbles","sulk":"tension","swim":"swim"}
+const SOUNDS = {"tell":"tension","run":"swim","turn":"swim","charge":"swim","rise":"water","jump":"splash","land":"splash","nose":"bubbles","dive":"bubbles","thrash":"water","skim":"swim","spike":"tension","circle":"swim","clone":"bubbles","sulk":"tension","swim":"swim","w_sulk":"bubbles","w_circle":"bubbles","w_thrash":"tension","w_skim":"water","w_clone":"bubbles","w_hop":"water","w_gather":"tension","w_tug":"tension","w_shake":"tension","w_sand":"bubbles","hop":"splash","tug":"swim","sand":"water","feint":"tension","gather":"bubbles"}
 var streams: Dictionary = {}
 var pool: Array = []
 var village_music: AudioStreamPlayer
@@ -78,7 +78,7 @@ func sound(m, name: String, db: float = -8.0, pitch: float = 1.0) -> void:
 			p.pitch_scale=clampf(pitch,0.7,1.35);p.play();return
 func action(m, key: String, demo: bool = false) -> void:
 	var size: float = clampf(float(m.S.get("lf",1.0)),0.6,1.6)
-	if SOUNDS.has(key): sound(m,SOUNDS[key],-13.0 if key in ["tell","swim","circle","nose"] else -7.0,1.1-size*0.12+randf_range(-0.04,0.04))
+	if SOUNDS.has(key): sound(m,SOUNDS[key],-13.0 if key in ["tell","swim","circle","nose","feint"] or key.begins_with("w_") else -7.0,1.1-size*0.12+randf_range(-0.04,0.04))
 	if PATTERNS.has(key) and not PATTERNS[key].is_empty(): m.buzz(PATTERNS[key])
 	event_age=0.0
 func update(m,dt: float) -> void:
@@ -87,7 +87,7 @@ func update(m,dt: float) -> void:
 	update_village(m,dt)
 	update_place(m,dt)
 	update_shower(m)
-	var title: bool = m.title_open or m.title_screen.leaving
+	var title: bool = (m.title_open or m.title_screen.leaving) and not (m.title_screen.hurry and m.title_screen.elapsed < -0.3)      # 켜기 화면이 걷히기 전에는 조용히
 	title_gain=move_toward(title_gain,1.0 if title else 0.0,dt*1.5)
 	if title_gain>0.001:
 		var now: float=m.title_screen.elapsed;var quiet: float=m.title_screen.quiet
@@ -111,7 +111,7 @@ func update(m,dt: float) -> void:
 		update_storm(m)
 		state="";return
 	if m.lesson_open:
-		var frame: Dictionary=m.lesson_frame(m.lesson_key,m.ui_clock-m.lesson_clock)
+		var frame: Dictionary=m.book.frame(m.lesson_key,(m.ui_clock-m.lesson_clock)*m.book.SPEED)
 		var key: String=m.lesson_key+":"+frame.beh
 		if key!=lesson_stage: lesson_stage=key;action(m,frame.beh,true)
 		return

@@ -18,7 +18,7 @@ func run():
 	for f in 400:
 		var e:float=R.elapsed(m)
 		for i in 4:
-			if i!=2 and not tapped[i] and e>=R.target(i)+(0.0 if i<3 else 0.05):tapped[i]=true;R.on_press(m,true)
+			if i!=2 and not tapped[i] and e>=R.target(m,i)+(0.0 if i<3 else 0.05):tapped[i]=true;R.on_press(m,true)
 		if taken<shots.size() and e>=shots[taken]:
 			print("shot e=",e," cur=",R.current(m)," J=",m.S.beatJ," beh=",m.S.beh);m.queue_redraw();await capture(out.path_join("beat-%02d.png"%taken));taken+=1
 		m.clock+=dt;m.update_fight(dt);m.holding=true

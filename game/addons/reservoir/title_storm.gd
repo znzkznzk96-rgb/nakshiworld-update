@@ -8,6 +8,7 @@ const CYCLE: = 4.6
 const STRIKES: = [0.40, 0.75, 1.20]
 const POWER: = [0.22, 0.32, 1.0]
 const PRELUDE: = 4.6      # 이음 장면 길이
+const CALM: = -3.7      # 먹구름이 오기 직전의 달밤
 const FAR_FLASH: = -1.5   # 이음 장면에서 멀리 번쩍하는 때
 const TIPS: = [167, 174, 145, 110]      # 큰 번개 네 가지가 그림에서 끝나는 가로 자리(바다에 꽂히는 곳)
 var root: Node2D
@@ -16,7 +17,11 @@ var screen: Sprite2D
 var logo: Sprite2D
 var boat: Sprite2D
 var parts: = {}
-var elapsed: = 0.0
+var elapsed: = 0.0      # 이야기가 흐르는 시각: 번개·먹구름·물고기
+var drift: = 0.0      # 물결·비·등불은 elapsed+drift(flow)로 움직인다. 켜기 화면에서 이야기만 멈춰 세우고 물결은 계속 흐르게 한다
+var flow: = 0.0
+var hold: = false      # 달밤에 머문다(켜기 화면)
+var hurry: = false      # 켜기 화면에서 이어진 타이틀: 먹구름이 빨리 몰려오고 로고는 이미 떠 있다
 var leaving: = false
 var again: = false
 var quiet: = -6.0      # 타이틀 소리를 낮추는 만큼(dB). 컷신에서 이어질 때는 컷신 크기에서 시작해 천천히 여기까지 내려온다
@@ -67,7 +72,7 @@ func dispose() -> void :
 	if is_instance_valid(root): root.queue_free()
 ## 컷신이 끝난 다음: 검은 화면에서 달밤으로 밝아지며 시작한다
 func arrive(m) -> void :
-	elapsed = -PRELUDE;again = not m.title_open;m.title_open = true;quiet = 0.0;drawn = 0;update(m, 0);m.queue_redraw()
+	elapsed = -PRELUDE;again = not m.title_open;m.title_open = true;quiet = 0.0;drawn = 0;hurry = false;update(m, 0);m.queue_redraw()
 func storm(time: float) -> float: return smoothstep(-2.9, -0.4, time)
 func rainy(time: float) -> float: return smoothstep(-1.7, 0.5, time)
 ## 번개의 세기. pulse 번쩍임, glow 남는 빛, reveal 물고기가 보이는 정도, shade 그림자만 보이는 순간, eye 눈빛
@@ -94,9 +99,9 @@ func flash_at(time: float) -> Dictionary:
 	return result
 ## 물마루가 뾰족한 물결. sea.gdshader의 lift와 같은 식이라 배가 물결을 그대로 탄다
 func _peak(a: float) -> float: return 1.0 - 2.0 * pow(absf(sin(PI * pow(fposmod(a / TAU, 1.0), 1.45))), .80)
-func wave_y(x: float, time: float) -> float:
-	var a: float = (x + time * 32.0) * TAU / 150.0 + 2.1 * 3.0;var g: float = 1.0 + .34 * sin(x * .012 + time * .31 + 5.1)
-	return 7.0 - 14.0 * lerpf(.16, 1.0, storm(time)) * g * (.66 * _peak(a) + .22 * _peak(a * 1.83 + time * .8 + 1.7) + .12 * sin(a * 4.7 - time * 2.1))
+func wave_y(x: float, _time: float) -> float:
+	var time: float = flow;var a: float = (x + time * 32.0) * TAU / 150.0 + 2.1 * 3.0;var g: float = 1.0 + .34 * sin(x * .012 + time * .31 + 5.1)
+	return 7.0 - 14.0 * lerpf(.16, 1.0, storm(elapsed)) * g * (.66 * _peak(a) + .22 * _peak(a * 1.83 + time * .8 + 1.7) + .12 * sin(a * 4.7 - time * 2.1))
 func logo_pose(time: float) -> Vector2:
 	var intro: float = clampf(time / 1.2, 0, 1)
 	var scale: float = 1.0 + 0.72 * pow(1 - intro, 3)
@@ -114,7 +119,12 @@ func bolt_x(cycle: int, i: int) -> float: return roundf([60.0, 80.0, 118.0, 50.0
 func hit_x(cycle: int) -> float:
 	var tip: int = TIPS[int(_luck(cycle, 32) * 4)];return bolt_x(cycle, 2) - 150 + (300 - tip if _luck(cycle, 22) > .5 else tip)
 func update(m, dt: float) -> void :
-	elapsed += dt
+	var lead = m.get_tree().root.get_meta("boot_title") if m.is_inside_tree() and m.get_tree().root.has_meta("boot_title") else null
+	if lead != null and lead != self: elapsed = lead.elapsed;drift = lead.drift;hurry = true      # 켜기 화면이 겹쳐 사라질 때까지 같은 순간을 그린다
+	else:
+		var step: float = 0.0 if hold and elapsed >= CALM else (3.4 if hurry and elapsed < 0.0 and elapsed >= CALM else 1.0)
+		elapsed += dt * step;drift += dt * (1.0 - step)
+	flow = elapsed + drift
 	if not is_instance_valid(root): return
 	root.visible = m.title_open or leaving
 	if not root.visible: return
@@ -127,15 +137,15 @@ func update(m, dt: float) -> void :
 	last_flash = flash_at(elapsed)
 	if elapsed > 6.0: quiet = move_toward(quiet, -6.0, dt * .33)
 	var f: = last_flash;var calm: float = 1.0 - storm(elapsed);var deep: float = maxf(f.glow, f.reveal * .5);var bx: = Vector2(bolt_x(f.cycle, maxi(0, f.event)) if elapsed >= 0 else 70.0, 30)
-	var rough: float = lerpf(.16, 1.0, 1.0 - calm);var x: float = roundf(180 + sin(elapsed * .8) * 5.0)
+	var rough: float = lerpf(.16, 1.0, 1.0 - calm);var x: float = roundf(180 + sin(flow * .8) * 5.0)
 	boat.position = Vector2(x, roundf(water + wave_y(x, elapsed) - 15));boat.rotation = snappedf(clampf(atan((wave_y(x + 26, elapsed) - wave_y(x - 26, elapsed)) / 52.0) * .9, -.24, .24), .03)
 	boat.modulate = Color(.80, .84, .96).lerp(Color(1.25, 1.3, 1.4), f.glow).lerp(Color(.92, .98, 1.15), calm * .6)
 	var lamp: float = x - 41.0
-	parts.sky.scale = Vector2(W, water + 12);_tune("sky", {"size": parts.sky.scale, "calm": calm, "flash": f.glow, "bolt": bx, "time": elapsed})
+	parts.sky.scale = Vector2(W, water + 12);_tune("sky", {"size": parts.sky.scale, "calm": calm, "flash": f.glow, "bolt": bx, "time": flow})
 	parts.moon.visible = elapsed < -.5;parts.moon.position = Vector2(4, roundf(water * .43) - 176);parts.moon.modulate.a = 1.0 - smoothstep(-2.4, -.9, elapsed)
 	for k in 2:      # 먹구름은 위에서 밀려 내려와 하늘을 덮는다
 		var name: String = "cloud%d" % (k + 1);var down: float = 1.0 - pow(1.0 - clampf((elapsed + 3.7 - k * .5) / 2.9, 0, 1), 3.0)
-		parts[name].position.y = roundf(lerpf(-190.0, 0.0, down));_tune(name, {"shift": elapsed * [5.0, 10.0][k], "flash": f.glow * [1.0, .8][k] + f.pulse * .35, "bolt": bx, "calm": calm * .8, "origin": parts[name].position})
+		parts[name].position.y = roundf(lerpf(-190.0, 0.0, down));_tune(name, {"shift": flow * [5.0, 10.0][k], "flash": f.glow * [1.0, .8][k] + f.pulse * .35, "bolt": bx, "calm": calm * .8, "origin": parts[name].position})
 	for i in 4:
 		var bolt: Sprite2D = parts["bolt%d" % i];var age: float = fposmod(elapsed, CYCLE) - (STRIKES[i] if i < 3 else STRIKES[2] + .13)
 		if drawn <= 4: age = 9.0      # 첫 번개에서 멈칫하지 않게 셰이더를 미리 한 번 그려 둔다(이때는 아무것도 안 보인다)
@@ -144,18 +154,18 @@ func update(m, dt: float) -> void :
 		var c: int = f.cycle;bolt.flip_h = _luck(c, 20 + i) > .5;bolt.scale.y = maxf(1.0, (water - 6.0) / 303.0) if i == 2 else 1.0;bolt.position = Vector2(bolt_x(c, i) - 150, roundf(water - 6.0 - 303.0 * bolt.scale.y) if i == 2 else water - 300.0);_tune(bolt.name, {"cell": float(int(_luck(c, 30 + i) * 4) if i == 2 else 4 + int(_luck(c, 30 + i) * 2)), "age": age, "power": [.55, .7, 1.0, .8][i]})
 	parts.far.position.y = water - 224;_tune("far", {"flash": f.glow, "bolt": bx, "calm": calm, "origin": parts.far.position})
 	var low: float = tall - water
-	parts.abyss.position.y = water;parts.abyss.scale = Vector2(W, low);_tune("abyss", {"span": low, "time": elapsed, "flash": deep, "calm": calm, "bolt": bx.x, "lamp": lamp, "glim": lamp_light()})
+	parts.abyss.position.y = water;parts.abyss.scale = Vector2(W, low);_tune("abyss", {"span": low, "time": flow, "flash": deep, "calm": calm, "bolt": bx.x, "lamp": lamp, "glim": lamp_light()})
 	parts.giant.position.y = water + 16;_tune("giant", {"time": elapsed, "flash": f.reveal, "front": f.front, "shade": f.shade, "eye": f.eye, "sink": low - 160.0 - m.bot_pad * W / 270.0})
 	parts.wall.position.y = minf(water, tall - 660) if low > 660 else water
 	parts.weed1.position = Vector2(6, water + 238);parts.weed2.position = Vector2(286, water + 184)
 	for name in ["wall", "weed1", "weed2"]: _tune(name, {"flash": maxf(f.glow, f.reveal * .8), "bolt": Vector2(180, water), "calm": calm * .7, "origin": parts[name].position})
-	for name in ["sea_back", "sea_front"]: parts[name].position.y = water - 80;parts[name].scale = Vector2(W, 160);_tune(name, {"time": elapsed, "rough": rough, "flash": f.glow, "bolt": hit_x(f.cycle) if f.event == 2 else bx.x, "calm": calm, "lamp": lamp, "glim": lamp_light()})
-	parts.rain.scale = Vector2(W, water + 14);_tune("rain", {"size": parts.rain.scale, "time": elapsed, "amount": rainy(elapsed), "flash": f.glow, "lamp": lamp, "lamp_y": boat.position.y - 12})
+	for name in ["sea_back", "sea_front"]: parts[name].position.y = water - 80;parts[name].scale = Vector2(W, 160);_tune(name, {"time": flow, "rough": rough, "flash": f.glow, "bolt": hit_x(f.cycle) if f.event == 2 else bx.x, "calm": calm, "lamp": lamp, "glim": lamp_light()})
+	parts.rain.scale = Vector2(W, water + 14);_tune("rain", {"size": parts.rain.scale, "time": flow, "amount": rainy(elapsed), "flash": f.glow, "lamp": lamp, "lamp_y": boat.position.y - 12})
 	var kick: float = maxf(0.0, 1.0 - f.age / .38) if f.event == 2 else 0.0      # 큰 번개에 화면이 흔들린다
 	screen.region_rect = Rect2(-roundf(sin(f.age * 95.0) * 2.4 * kick), -roundf(cos(f.age * 71.0) * 1.8 * kick), W, tall)      # 화면째 밀면 가장자리가 빈다. 읽는 자리만 옮기면 끝 칸이 이어져 보인다
-	var land: = logo_pose(elapsed)
+	var land: = Vector2(1, 0) if hurry and elapsed < 1.2 else logo_pose(elapsed)
 	logo.scale = Vector2.ONE * (.25 * land.x);logo.position = Vector2(135, maxf(m.top_y + 66, h * 0.155));logo.rotation = land.y
-	logo.modulate = Color(1, 1, 1, smoothstep(0, 0.4, elapsed))
+	logo.modulate = Color(1, 1, 1, smoothstep(-PRELUDE, CALM, elapsed) if hurry else smoothstep(0, 0.4, elapsed))
 	root.queue_redraw()
 	for name in ["hit", "life", "deep", "line", "veil"]: parts[name].queue_redraw()
 func press(m, p: Vector2) -> void :
@@ -163,8 +173,9 @@ func press(m, p: Vector2) -> void :
 	if not button_enabled(elapsed): return
 	if rects.get("start", Rect2()).grow(4).has_point(p):
 		m.title_open = false;m.holding = false;m.play("ui", -6)
-		leaving = m.scene != "village" and not again;again = false      # 설정에서 다시 봤으면 있던 자리로 돌아간다
-		if leaving: m.start_trans("village")
+		var to: String = m.tour.home(m) if m.get("tour") != null else "village"      # 처음 온 사람은 컷신에서 이어 바로 호숫가로
+		leaving = not again;again = false      # 설정에서 다시 봤으면 있던 자리로 돌아간다
+		if leaving: m.start_trans(to)
 		else: root.hide()
 ## 번개가 바다에 꽂힌 자리의 빛과 솟구치는 물방울
 func _hit(n: Node2D) -> void :
@@ -222,14 +233,14 @@ func _deep(n: Node2D) -> void :
 ## 배의 등불. 번개가 치기 직전에는 꺼질 듯 깜빡인다
 func lamp_light() -> float:
 	var near: float = smoothstep(3.9, 4.5, fposmod(elapsed, CYCLE)) if elapsed > 0 else 0.0
-	return (.90 + .10 * sin(elapsed * 9.0) * sin(elapsed * 5.3)) * (1.0 - near * (.62 if _luck(int(elapsed * 14.0), 3) < .45 else .15))
+	return (.90 + .10 * sin(flow * 9.0) * sin(flow * 5.3)) * (1.0 - near * (.62 if _luck(int(elapsed * 14.0), 3) < .45 else .15))
 ## 낚싯대 끝에서 캄캄한 물속으로 내린 줄과 작은 미끼, 배의 등불
 func _line(n: Node2D) -> void :
 	var halo: Texture2D = parts.glow.texture;var lamp: Vector2 = (boat.position + Vector2(-39.5, -8).rotated(boat.rotation)).round()
 	n.draw_texture(halo, lamp - Vector2(48, 48), Color(1, .60, .20, .56 * lamp_light()))
-	var tip: Vector2 = boat.position + Vector2(50, -23).rotated(boat.rotation);var bait: = Vector2(tip.x + 5 + sin(elapsed * .9) * 6.0, water + 76 + sin(elapsed * 1.1) * 4.0);var last: = tip.round()
+	var tip: Vector2 = boat.position + Vector2(50, -23).rotated(boat.rotation);var bait: = Vector2(tip.x + 5 + sin(flow * .9) * 6.0, water + 76 + sin(flow * 1.1) * 4.0);var last: = tip.round()
 	for i in range(1, 19):
-		var u: = i / 18.0;var p: = (tip.lerp(bait, u) + Vector2(sin(u * PI) * (5.0 + sin(elapsed * 1.3) * 3.0), 0)).round();n.draw_line(last + Vector2(.5, .5), p + Vector2(.5, .5), Color(.80, .90, .95, .6 if p.y < water + 8 else .32), 1);last = p
+		var u: = i / 18.0;var p: = (tip.lerp(bait, u) + Vector2(sin(u * PI) * (5.0 + sin(flow * 1.3) * 3.0), 0)).round();n.draw_line(last + Vector2(.5, .5), p + Vector2(.5, .5), Color(.80, .90, .95, .6 if p.y < water + 8 else .32), 1);last = p
 	bait = bait.round();n.draw_texture_rect(halo, Rect2(bait - Vector2(31, 30), Vector2(64, 64)), false, Color(1, .70, .32, .42))
 	n.draw_rect(Rect2(bait + Vector2(-1, 0), Vector2(3, 2)), Color(1, .36, .26));n.draw_rect(Rect2(bait + Vector2(-1, 2), Vector2(3, 2)), Color(1, .95, .82));n.draw_rect(Rect2(bait + Vector2(0, 4), Vector2(1, 2)), Color(.72, .82, .88))
 func paint(kind: String, n: Node2D) -> void :

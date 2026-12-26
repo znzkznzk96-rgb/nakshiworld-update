@@ -1,0 +1,418 @@
+extends SceneTree
+# args: seed out days read_dt mode(0 똑똑/1 정석) budget_share buy_pouch(0/1) exped(0/1)
+class Q extends "res://addons/reservoir/quests.gd":
+	var day:=1
+	func today()->String:return "d%d"%day
+	func _week_index()->int:return int((day-1)/7)
+	func _anchor()->int:return 1
+class Sim extends "res://main.gd":
+	var owner_wins:=0
+	var skill_gold:=0
+	var rec_mul:=1.0
+	func pond_recovery()->float:return super()*rec_mul
+	var owner_tries:=0
+	var pouch_fish:=0
+	func _save_game()->bool:return true
+	func play(_n:String,_v:=0.0,_p:=1.0)->void:pass
+	func buzz(_p)->void:pass
+	func first_lesson(k:String)->void:_seen(k)
+	func show_toast(_t:String,_c:=Color.WHITE,_a:=false)->void:pass
+	func fail(_t:String,_k:="")->void:
+		S.lostAt=S.get("beh","");S.lostWhy=_k
+		if S.get("owner",false):owner_tries+=1
+		_settle_owner(false);S.phase="fail"
+	func start_catch()->void:
+		if S.get("owner",false):owner_tries+=1;owner_wins+=1
+		else:
+			if int(S.star)<4 and int(S.grade)<4 and randf()<pet_fx("upgrade"):S.grade=int(S.grade)+1
+		_settle_owner(true)
+		var name:String=fish_key(int(S.sp));var counts:Array=catch_counts.get(name,[0,0,0,0,0]);counts[int(S.grade)]+=1;catch_counts[name]=counts
+		var seen:Array=DEX.get(name,[])
+		if not S.grade in seen:seen.append(S.grade)
+		DEX[name]=seen
+		S.weight=W_BASE[S.star]*pow(S.lf,3)*W_GRADE[S.grade]
+		if expedition.data.on_capture(int(S.sp)):pouch_fish+=1
+		var rk:String=moves.rank(self);S.rk=rk
+		if rk!="" and not S.get("owner",false):var b:int=roundi(fish_price(int(S.sp),int(S.star),int(S.grade),float(S.lf))*float(moves.RANKS[rk]));gold+=b;skill_gold+=b
+		S.phase="caught"
+var m;var D;var qs;var read_dt:=0.3;var elapsed:=0.0;var stime:=0.0;var day:=1;var bank:=0.0
+var inc:={"fish":0,"aqua":0,"robot":0,"exp":0,"bundle":0};var out_g:={"fac":0,"pouch":0,"train":0,"awaken":0,"unlock":0}
+var pearl_in:={"quest":0,"exp":0,"pet":0,"bundle":0};var pearl_out:={"awaken":0,"pet":0}
+var budget:=0.0;var share:=0.25;var buyp:=true;var exped:=true;var mode:=0
+var targets:=[];var pipe;var busy:=-1.0;var run_res:={};var failed_sig:="";var cache:={};var region:=0;var done_marks:={};var fd
+var lag:=0.0;var maxr:=4;var gapx:=1.0;var attempts:=0;var caught:=0;var bought_pouch:=0;var spent_forge:=0;var pets:={};var pulls:=0;var pity:=0;var pet_bank:=0.0;var exp_runs:=0;var exp_loss:=0;var exp_idle:=0.0
+const PN=["d","c","b","a","s","ss","sss"]
+func mark(k:String)->void:
+	if done_marks.has(k):return
+	done_marks[k]=snappedf(elapsed/3600,0.01)
+	fd.store_line(JSON.stringify({"mark":k,"h":elapsed/3600,"day":day,"gold":m.gold}));fd.flush()
+func _initialize():call_deferred("run")
+func advance(sec:float):
+	var left=sec
+	while left>0:
+		var dt=minf(left,1.0)
+		m.pond_stock=minf(m.pond_max(),m.pond_stock+m.pond_recovery()*dt/3600.0)
+		m.capture_robot.update(m,dt)
+		bank+=m.aqua_rate()*dt/60.0;var g:=int(bank);m.gold+=g;inc.aqua+=g;bank-=g
+		left-=dt
+	elapsed+=sec;stime+=sec
+	if exped:expedition_step(sec)
+func clean_ok(f)->bool:
+	var rod:int=m.rod_lv;var goal:int=ceili(m.V.enhancement.LIMIT[rod]/2.0)
+	return m.forge_lv<goal and m.souls<m.V.enhancement.soul_cost(rod,m.forge_lv)*3 and int(f.star)<=1 and int(f.grade)<=2
+func team_ready()->bool:
+	if not exped:return false
+	var n:=0
+	for u in D.soldiers:if int(u.star)==3 and int(u.level)==3 and int(u.id) in targets:n+=1
+	return n>=3
+func owner_need()->int:
+	var n:=0
+	for u in D.soldiers:if int(u.star)==3 and int(u.level)==3 and int(u.id) in targets and int(u.awaken)<3:n+=3
+	return n-m.owner_souls
+func process_bag(src:String):
+	for j in range(m.bag.size()-1,-1,-1):
+		var sp=int(m.bag[j].sp);var r:=int(sp/20)
+		for k in 3:
+			if m.progression.bundle_done(r,k):continue
+			var list=m.progression.MAIN_SPECIES[r] if k==0 else (m.progression.SUB_SPECIES[r] if k==1 else [r*20+19])
+			var idx=list.find(sp)
+			if idx>=0 and m.progression.donate_bundle(m,r,k,j,idx):
+				if m.progression.bundle_done(r,k):
+					var g0:int=m.gold;var p0:int=m.pearl;m.progression.claim_reward(m,r,k);inc.bundle+=m.gold-g0;pearl_in.bundle+=m.pearl-p0;mark("번들%d-%d"%[r+1,k])
+				break
+	for j in range(m.bag.size()-1,-1,-1):
+		var f=m.bag[j]
+		if int(f.sp)%20==19:
+			mark("주인%d"%(int(f.sp)/20+1))
+			if team_ready() and owner_need()>0:m.owner_souls+=1;m.souls+=20;m.bag.remove_at(j);continue
+		var pos=m.aqua.find(null)
+		if pos<0:
+			pos=0
+			for k in m.aqua.size():if m.aqua[k].price<m.aqua[pos].price:pos=k
+		if int(f.sp)%20==19:
+			for k in m.aqua.size():if m.aqua[k]!=null and m.aqua[k].sp==f.sp:pos=k
+		if m.aqua[pos]!=null and m.aqua[pos].price>=f.price:
+			if clean_ok(f):m.souls+=m.V.soul_of(f);m.bag.remove_at(j)
+			continue
+		if m.aqua[pos]!=null:m.V.aquarium.act(m.V,m,"take:%d"%pos)
+		if m.aqua[pos]==null:m.V.aquarium.act(m.V,m,"put:%d"%j)
+	var g1:int=m.gold;m.sell_all();inc[src]+=m.gold-g1
+	budget+=(m.gold-g1)*share
+func collect():
+	while not m.capture_robot.fish.is_empty():
+		var b=m.capture_robot.fish.size();m.capture_robot.transact(m,"collect");process_bag("robot")
+		if b==m.capture_robot.fish.size():break
+func buy(a:String):
+	var b=int(m.gold)
+	if a.begins_with("robot:"):m.capture_robot.transact(m,a.get_slice(":",1))
+	elif a in ["pondcap","pondregen","aexpand","boat"]:m.FACILITIES.purchase(m,a)
+	else:m.V._act(m,a)
+	if m.gold<b:out_g.fac+=b-m.gold
+func grow():
+	if m.bait<5 and m.gold>=50:buy("bait:0:10")
+	if not m.capture_robot.owned:buy("robot:buy")
+	var lastc:Array=[]
+	for it in 20:
+		var ch:Array=[]
+		for a in ["pondregen","pondcap","aexpand","boat"]:
+			if m.FACILITIES.unlocked(m,a):ch.append([m.FACILITIES.cost(m,a),a])
+		var r=m.capture_robot
+		if r.owned:
+			if r.speed<r.COSTS.size() and r.can_level(m,r.GATES[r.speed+1]) and r.RATES[r.speed+1]<=m.pond_recovery()*0.5:ch.append([r.COSTS[r.speed],"robot:speed"])
+			if r.precision<r.PREC_COST.size() and m.progression.licensed(r.PREC_GATES[r.precision]):ch.append([r.PREC_COST[r.precision],"robot:precision"])
+			if r.capacity<r.CAP_COST.size() and r.can_level(m,r.CAP_GATES[r.capacity]):ch.append([r.CAP_COST[r.capacity],"robot:capacity"])
+			if r.detector<r.DET_COST.size() and m.progression.licensed(r.DET_GATES[r.detector]):ch.append([r.DET_COST[r.detector],"robot:detector"])
+		if m.bag_lv<m.BAG_PRICE.size()-1 and m.bag_lv<region*3+1:ch.append([m.BAG_PRICE[m.bag_lv+1],"bag"])
+		if region<maxr:
+			var lim=m.spots.PRICES[region+1]*0.2
+			ch=ch.filter(func(c):return c[0]<=lim)
+		for slot in 4:
+			if m.region_shop.part_key(region,slot) not in m.parts_owned:ch.append([m.region_shop.price(m,region,slot),"rpart:%d:%d"%[region,slot]]);break
+		if m.rod_lv<region:ch.append([m.V.ROD_COST[m.rod_lv+1],"rod:%d"%(m.rod_lv+1)])
+		ch.sort_custom(func(a,b):return a[0]<b[0])
+		lastc=ch
+		if ch.is_empty() or m.gold<ch[0][0]+50:break
+		var b=m.gold;buy(ch[0][1])
+		if b==m.gold:break
+	if region==maxr and lastc.is_empty():mark("시설·장비 전부 최대")
+	if m.bait<10 and m.gold>=500:buy("bait:0:100")
+	var E=m.V.enhancement
+	for i in 5:
+		if m.forge_lv>=ceili(E.LIMIT[m.rod_lv]/2.0) or m.rod_lv<region:break
+		if m.gold<E.cost(m.forge_lv,m.rod_lv)*2 or not E.start(m):break
+		E.phase="";m.forge_pending={}
+	if region==maxr and m.rod_lv==4 and m.forge_lv>=8:mark("심해 낚싯대 +8")
+# ── 탐험 ──
+func sig(top:Array)->String:return str(top.map(func(u):return [u.id,u.star,u.level,u.awaken]))
+func roster()->Array:
+	var a:Array=D.soldiers.duplicate();var pw=func(u):return [0,1.0,1.7,2.6][int(u.star)]*D.TRAINING[int(u.level)]*D.AWAKEN_MULT[int(u.awaken)]
+	a.sort_custom(func(x,y):return pw.call(x)>pw.call(y))
+	if mode==0:return a.slice(0,8)
+	var c:={"defense":0,"attack":0,"support":0};var r:Array=[]
+	for u in a:
+		var ro=str(D.catalog.soldiers[int(u.id)].role)
+		if c[ro]<3:c[ro]+=1;r.append(u)
+	return r
+func ask(r:int,top:Array)->Dictionary:
+	var pa:float=m.pet_fx("atk");var pb:float=m.pet_fx("boss")
+	var k:="%d|%s|%s"%[r,sig(top),pa]
+	if cache.has(k):return cache[k]
+	var l:="%d %d %f %f %d"%[r,mode,pa,pb,top.size()]
+	for u in top:l+=" %d %d %d %d %d %d %d %d"%[u.id,u.star,u.level,u.awaken,u.rarity,u.iv[0],u.iv[1],u.iv[2]]
+	pipe.store_line(l);pipe.flush()
+	var a=pipe.get_line().split(" ");var res={"w":int(a[0]),"t":float(a[1]),"ok":int(a[2])>=0}
+	cache[k]=res;return res
+func expedition_step(sec:float):
+	if busy>0:
+		busy-=sec
+		if busy>0:return
+		if run_res.w:
+			var r:int=run_res.r;var first:bool=r not in D.completed
+			var g:int=D.FIRST_GOLD[r-1] if first else D.REPEAT_GOLD[r-1];var p:int=D.FIRST_PEARLS[r-1] if first else D.REPEAT_PEARLS[r-1]
+			m.gold+=g;inc.exp+=g;budget+=g*0.5;m.pearl+=p;pearl_in.exp+=p
+			if first:
+				D.completed.append(r);D.pouches+=D.FIRST_POUCHES[r-1];D.unlocked=mini(60,maxi(D.unlocked,r+1))
+				if r%5==0:mark("탐험 %d-%d"%[(r-1)/10+1,(r-1)%10+1])
+			elif randf()<float(D.BOSS_POUCH_CHANCE.get(r,0.0)):D.pouches+=1
+		else:exp_loss+=1
+	grow_soldiers()
+	if D.soldiers.size()<3:exp_idle+=sec;return
+	var top:=roster();var s:=sig(top);var nx:int=D.unlocked
+	var pick:={}
+	if nx not in D.completed and gate_open(nx):
+		var a:=ask(nx,top)
+		if not a.ok:exp_idle+=sec;return
+		if a.w:pick={"r":nx,"w":1,"t":a.t}
+		elif failed_sig!=s:failed_sig=s;pick={"r":nx,"w":0,"t":a.t}
+	if pick.is_empty():
+		if D.completed.is_empty():exp_idle+=sec;return
+		var best:=-1.0
+		var hi:int=D.completed.max()
+		for r in D.completed:
+			if hi>20 and r<21:continue
+			if hi>30 and r%10 not in [1,2,3,5,0]:continue
+			var a:=ask(r,top)
+			if not a.w:continue
+			var v:float=((D.REPEAT_PEARLS[r-1]*1e9+D.REPEAT_GOLD[r-1]))/(a.t+45)
+			if v>best:best=v;pick={"r":r,"w":1,"t":a.t}
+		if pick.is_empty():return
+	run_res=pick;busy=pick.t+30.0+randf_range(15,75)*gapx;lag+=15.0;exp_runs+=1;qs.runs+=1   # 회복 30초 + 다시 보내는 데 15초
+func gate_open(n:int)->bool:
+	var c:int=(n-1)/10
+	for x in D.completed:if x>c*10 and x<=c*10+10:return true
+	return m.progression.licensed(c)
+func pay(c:int,k:String):m.gold-=c;budget-=c;out_g[k]+=c
+func can(c:int)->bool:return m.gold>=c and budget>=c
+func buy_souls(el:int):
+	if D.pouches>0:
+		D.open_pouches(D.pouches);return
+	if buyp and can(5000):pay(5000,"pouch");D.pouches+=10;bought_pouch+=10;D.open_pouches(10)
+func train(u)->bool:
+	var c:Dictionary=D.training_cost(u.uid)
+	if c.is_empty():return false
+	if D.souls[c.element]<c.souls:
+		buy_souls(c.element);return false
+	if not can(c.gold):return false
+	if D.train(u.uid,m.gold).is_empty():return false
+	pay(c.gold,"train");return true
+func need(id:int,star:int,prot:Array)->bool:
+	if star==1:
+		var e:Array=D.catalog.soldiers[id].elements
+		if D.craft(int(e[0]),int(e[1])):D.pending={};return true
+		buy_souls(0)
+		if D.craft(int(e[0]),int(e[1])):D.pending={};return true
+		return false
+	var mats:Array=D.soldiers.filter(func(u):return int(u.star)==star-1 and u.uid not in prot)
+	var best:=0.0;var pa;var pb
+	for i in mats.size():for j in range(i+1,mats.size()):
+		var c:Array=[]
+		for x in D.catalog.soldiers[int(mats[i].id)].elements:for y in D.catalog.soldiers[int(mats[j].id)].elements:
+			var q:int=D.recipe(int(x),int(y))
+			if q not in c:c.append(q)
+		if id in c and 1.0/c.size()+0.001*(mats[i].level+mats[j].level)>best:best=1.0/c.size()+0.001*(mats[i].level+mats[j].level);pa=mats[i];pb=mats[j]
+	if best==0.0:return need(id,star-1,prot)
+	if int(pa.level)<3:return train(pa)
+	if int(pb.level)<3:return train(pb)
+	var q:Dictionary=D.merge_cost(pa.uid,pb.uid)
+	if m.gold<int(q.gold):return false
+	if D.begin_merge(pa.uid,pb.uid,m.gold).is_empty():
+		buy_souls(0);return false
+	pay(int(q.gold),"train");var bi:=0
+	for i in 3:if D.pending.ivs[i].reduce(func(a,b):return a+b)>D.pending.ivs[bi].reduce(func(a,b):return a+b):bi=i
+	D.finish_merge(bi);D.pending={};return true
+func grow_soldiers():
+	if D.pouches>0:D.open_pouches(D.pouches)
+	for it in 30:
+		# 슬롯별 최고 병사
+		var slot:Array=[];var used:Array=[]
+		for id in targets:
+			var b=null
+			for u in D.soldiers:
+				if int(u.id)==id and u.uid not in used and (b==null or [u.star,u.level]>[b.star,b.level] if b==null else int(u.star)*10+int(u.level)>int(b.star)*10+int(b.level)):b=u
+			slot.append(b)
+			if b!=null:used.append(b.uid)
+		var lo:=0;var lv:=999
+		for i in targets.size():
+			var x:int=-1 if slot[i]==null else int(slot[i].star)*10+int(slot[i].level)
+			if x<lv:lv=x;lo=i
+		if lv==33:
+			mark("3성+3 세 명");awaken_step(slot);return
+		var ok:=false
+		if slot[lo]==null:ok=need(targets[lo],1,used)
+		elif int(slot[lo].level)<3:ok=train(slot[lo])
+		else:
+			var prot:Array=used.duplicate()
+			ok=need(targets[lo],int(slot[lo].star)+1,prot.filter(func(x):return x!=slot[lo].uid))
+		if not ok:return
+	
+func awaken_step(slot:Array):
+	slot.sort_custom(func(a,b):return a.awaken<b.awaken)
+	for u in slot:
+		var c:Dictionary=D.awaken_cost(u.uid)
+		if c.is_empty():continue
+		if m.pearl>=c.pearls and m.gold>=c.gold and m.owner_souls>=c.owner and not D.awaken(u.uid,m.gold,m.pearl,m.owner_souls).is_empty():
+			pay(c.gold,"awaken");m.pearl-=c.pearls;pearl_out.awaken+=c.pearls;m.owner_souls-=c.owner
+			for a in [1,2,3]:if slot.all(func(v):return int(v.awaken)>=a):mark(["","각성1 세 명","각성2 세 명","초월 세 명"][a])
+		return
+# ── 진주·펫 ──
+func pearls():
+	var p0:int=m.pearl;qs.claim_all(m);pearl_in.quest+=m.pearl-p0
+	var aw_left:=0
+	for u in D.soldiers:if team_ready() and int(u.id) in targets and int(u.star)==3 and int(u.level)==3:aw_left+=3-int(u.awaken)
+	# 30회까지는 뽑기 먼저, 이후 각성 준비가 되면 각성 먼저, 다 끝나면 다시 뽑기
+	while m.pearl>=10 and (pulls<30 or (aw_left==0 and not team_ready()) or (team_ready() and aw_left==0) or not exped):pull()
+func pull():
+	m.pearl-=10;pearl_out.pet+=10;pulls+=1;pity+=1
+	var x:=randf()*100;var g:=0
+	for i in 7:
+		x-=[69.9,13.0,8.0,5.0,3.0,0.8,0.3][i]
+		if x<=0:g=i;break
+	if pity>=100 and g<5:g=5
+	if g>=5:pity=0;mark("첫 SS 이상 펫")
+	if g>=4:mark("첫 S 이상 펫")
+	var names:Array=PetHutUI.PETS.filter(func(n):return n.begins_with(PN[g]+"_"));var n:String=names.pick_random();pets[n]=int(pets.get(n,0))+1
+	var own:Array=pets.keys();own.sort_custom(func(a,b):return gr(a)>gr(b));own=own.slice(0,3)
+	m.pet_hut={"c":pets,"e":own,"l":own[0],"p":pulls}
+func gr(n:String)->int:return PN.find(n.get_slice("_",0))
+func pet_day(h:float):
+	for n in m.pet_hut.get("e",[]):pet_bank+=PetHutUI.RATE[gr(n)]*h
+	var k:=int(pet_bank);pet_bank-=k;m.pearl+=k;pearl_in.pet+=k
+var last:={}
+func day_log():
+	var a:=[0,0,0]
+	for u in D.soldiers:if int(u.star)==3:a[0]+=1
+	fd.store_line(JSON.stringify({"day":day,"h":elapsed/3600,"region":region+1,"gold":m.gold,"inc":inc.duplicate(),"out":out_g.duplicate(),"pin":pearl_in.duplicate(),"pout":pearl_out.duplicate(),"pearl":m.pearl,"caught":caught,"attempts":attempts,"owner":[m.owner_wins,m.owner_tries],"pouch":[m.pouch_fish,bought_pouch],"exp":[D.completed.size(),exp_runs,exp_loss,exp_idle],"s3":a[0],"team":roster().slice(0,3).map(func(u):return [u.id,u.star,u.level,u.awaken]),"dex":m.DEX.size(),"tl":tl,"pond":[m.pond_max(),m.pond_recovery()],"aqua":m.aqua_rate(),"rod":[m.rod_lv,m.forge_lv],"pulls":pulls,"lv":[m.aqua_lv,m.pond_regen_lv,m.pond_cap_lv,m.boat_lv,m.capture_robot.speed]}));fd.flush()
+
+var P:Dictionary;var known:={};var ev:=[];var fails:=0;var streak:=0;var worst:=0;var worst_at:="";var t_wait:=0.0;var t_fight:=0.0;var t_menu:=0.0;var dry:=0.0;var dry_max:=0.0;var dry_at:=0.0;var last_ev:=0.0;var lost_beh:={};var met:={};var ranks:={};var empty:=0.0;var species:=0;var first:={};var sess_quit:=0;var hand_miss:=0;var acts:=0;var region_t:={}
+var tl:={};var ups:=0;var gold_low:=0.0
+func note(k:String)->void:      # 새로운 일이 생긴 순간
+	var gap:float=elapsed-last_ev
+	if gap>dry_max:dry_max=gap;dry_at=last_ev
+	last_ev=elapsed
+	if not first.has(k):first[k]=snappedf(elapsed/60.0,.1)
+	ev.append([snappedf(elapsed/60.0,.1),k])
+func hand(see:Dictionary,t:float,rng:RandomNumberGenerator,st:Dictionary)->void:
+	var beh:String=str(see.get("cloneSub","rest")) if see.beh=="clone" else str(see.beh);var now:String=m.S.beh
+	if now!=st.was:
+		st.was=now;st.done=-1
+		if m.moves.is_warning(now) or now in ["beat","storm","feint","tired"]:
+			var k:String=m.moves.lesson_key(now);var n:int=known.get(k,0);known[k]=n+1;met[k]=int(met.get(k,0))+1;acts+=1
+			st.wrong=rng.randf()<P.miss+(0.55 if not P.cards else 0.28)*exp(-n/2.5)      # 처음 보는 몸짓은 자주 틀리고, 볼수록 익힌다
+			st.aim=[rng.randfn(P.lag*.12,P.lag*.3),rng.randfn(P.lag*.12,P.lag*.3),rng.randfn(P.lag*.12,P.lag*.3)]
+	var h:String=m.moves.want(see);var want:bool=h=="hold";var tap:=false;var lag2:float=P.lag
+	if h=="look" and beh in ["run","rest"]:want=beh=="rest"
+	if h=="pump":want=fmod(t,.55)<.25
+	if h=="mash" and fmod(t,maxf(.12,P.lag*.42))<1.0/30:tap=true
+	if st.wrong and h in ["hold","rel"]:want=not want
+	if now=="shake" and not m.S.shDone and int(m.S.shI)!=st.done and float(m.S.shT)>lag2+.14:
+		st.done=int(m.S.shI);_tap(m,Vector2(60 if (int(m.S.shSide)<0)!=(st.wrong and rng.randf()<.6) else 210,400))
+	if now=="sand" and int(m.S.saTap)==0 and float(m.S.saT)>float(m.S.saAt)+lag2+(.3 if st.wrong else 0.0):st.done=1;_tap(m,Vector2(135,400))
+	if now=="hop":
+		var i:int=int(m.moves.hop_step(m.S,float(m.S.hopT)).x)
+		if i<m.S.hopJ.size() and st.done<i and float(m.S.hopT)>m.moves.hop_beats(m.S)[i]+minf(st.aim[i%3],-.001)-(.25 if st.wrong else 0.0):st.done=i;_tap(m,Vector2(135,400))
+	if now=="gather":want=float(m.S.gaT)<m.moves.gather_end(m.S)+st.aim[0]+(.35 if st.wrong else 0.0)
+	if now=="beat":
+		want=false;tap=false;var i:int=m.rhythm.current(m)
+		if i>=0 and i!=st.done and m.rhythm.elapsed(m)>=m.rhythm.target(m,i)+rng.randfn(0,P.lag*.28):tap=true;st.done=i
+	if P.get("late",false) and now in ["tell","nose","rise","w_skim","w_thrash","turn"] and m.S.beh==now:want=(float(m.S.bt)<.1+absf(st.aim[0]))==(now=="turn")
+	if P.has("soft"):m.S.slackMul=float(P.soft) if now=="charge" else 1.0
+	if float(see.tension)>80:st.held=false
+	elif float(see.tension)<42:st.held=true
+	if not st.held and not beh in ["turn","charge","tug","gather"]:want=false
+	if float(see.slack)>2.6 and float(see.tension)<65 and beh!="jump":want=true
+	var press:bool=tap or (want and not m.holding);m.holding=want or tap
+	if press:
+		if not now in ["shake","sand","hop"]:_tap(m,Vector2(135,400))
+		m.fight_telegraph.on_press(m,true);m.rhythm.on_press(m,true)
+	if m.S.landUntil>0 and m.clock<=m.S.landUntil and not m.S.jumpUsed and m.clock>=m.S.landUntil-.5+P.lag*rng.randf_range(.6,1.4):
+		m.S.jumpUsed=true;if rng.randf()>P.miss:m.move_judge(m.move_judge_tier((m.S.landUntil-m.clock)/.5),"landing")
+	if tap:m.holding=false;m.S.slack=0.0
+func snap()->Array:return [m.DEX.size(),region,m.rod_lv,m.forge_lv,m.bag_lv,m.parts_owned.size(),D.soldiers.size(),D.completed.size(),pulls,m.capture_robot.owned]
+func run():
+	var A=OS.get_cmdline_user_args();P=JSON.parse_string(A[0]);var days:=int(P.days);read_dt=P.lag;mode=1;share=float(P.get("share",.25));buyp=P.get("pouch",true);exped=P.get("exped",false);maxr=5
+	targets=[11,0,7]
+	if exped:pipe=OS.execute_with_pipe("/home/claude/balsim/srv",[]).stdio
+	m=Sim.new();m.SET.sfx=0;m.SET.music=0;m.SET.vib=false;root.add_child(m);await process_frame;m.set_process(false)
+	m.title_open=false;m.lesson_open=false;m.trans={};m.scene="fish";m.TUT.done=true;m.gold=100;m.pearl=10;m.rec_mul=float(P.get("rec",1.0));m.progression.available_regions=range(maxr+1);m.SET.fight_hints=9
+	qs=Q.new();m.quest_panel.quests=qs;D=m.expedition.data;seed(int(P.seed));D.rng.seed=int(P.seed);var rng:=RandomNumberGenerator.new();rng.seed=int(P.seed)
+	if P.has("start"):      # 하던 사람
+		region=int(P.start);m.active_region=region;m.rod_lv=region;m.forge_lv=8;m.gold=int(3e6)
+		for r in range(1,region+1):if not m.region_shop.is_unlocked(r):m.region_shop.unlocked.append(r)
+		for r in region+1:for slot in 4:m.parts_owned.append(m.region_shop.part_key(r,slot))
+		for r in region:
+			m.progression.main_completed[r]=true;m.progression.certificates[r]=true
+			for k in 3:
+				m.progression.reward_claimed[m.progression.bundle_key(r,k)]=true
+				if k>0:m.progression.extra_completed[m.progression.bundle_key(r,k)]=true
+			for q in 18:m.DEX[m.fish_key(r*20+q)]=[0]
+		for k in ["run","jump","charge","sulk","circle","dive","thrash","skim","beat","storm","clone"]:known["tell" if k=="run" else k]=30
+	fd=FileAccess.open("user://ps.log",FileAccess.WRITE);qs.refresh(m)
+	var limit:float=float(P.minutes)*60
+	while day<=days:
+		var play:bool=not P.get("weekend",false) or day%7 in [6,0]
+		var before:=snap()
+		process_bag("fish");collect();grow();pearls()
+		if play and m.pond_stock<1.0:
+			var w:float=(1.0-m.pond_stock)*3600.0/m.pond_recovery()+0.001;empty+=w;m.capture_robot.enabled=false;advance(w);m.capture_robot.enabled=m.capture_robot.owned
+		if play:
+			var start=m.clock;m.start_cast();m.start_wait();var w0:float=m.S.biteAt-m.clock;m.clock=m.S.biteAt+P.lag*.7;t_wait+=w0+1.5;m.press(Vector2(160,300))
+			if m.S.phase=="hook":
+				m.S.pos=0.5+rng.randfn(0,P.lag*.16);m.hook_tap();m.start_fight();m.S.tut=false
+				var t:=0.0;var past:=[];var see:Dictionary={};var st:={"was":"","done":-1,"wrong":false,"held":true,"aim":[0.0,0.0,0.0]}
+				while m.S.phase=="fight" and t<180:
+					var c:Dictionary=m.S.duplicate();c.at=t;past.append(c)
+					while past.size()>1 and float(past[1].at)<=t-P.lag:see=past.pop_front()
+					if see.is_empty():see=past[0]
+					hand(see,t,rng,st);m.clock+=1.0/30;m.fclock=m.clock;t+=1.0/30;m.update_fight(1.0/30)
+				t_fight+=t
+				if m.S.phase=="fight":m.fail("timeout")
+			else:m.S.phase="fail";m.S.lostAt="챔질"
+			if m.S.phase=="caught":
+				caught+=1;streak=0;ranks[m.S.rk]=int(ranks.get(m.S.rk,0))+1;m.keep_fish()
+			else:
+				fails+=1;streak+=1;var k:String=str(m.S.get("lostAt","챔질"));lost_beh[k]=int(lost_beh.get(k,0))+1
+				if streak>worst:worst=streak;worst_at="낚시터%d %d분"%[region+1,int(elapsed/60)]
+			attempts+=1
+			var menu:float=6.0+float(P.get("slow",4.0));t_menu+=menu;advance(m.clock-start+menu+lag);lag=0.0;m.clock+=menu
+		for mark_m in [10,30,60,180]:
+			if elapsed>=mark_m*60 and not tl.has(str(mark_m)):tl[str(mark_m)]={"낚음":caught,"놓침":fails,"빈어장분":snappedf(empty/60,.1),"비늘":m.gold,"도감":m.DEX.size(),"새로움":ev.size()}
+		var after:=snap()
+		for i in after.size():
+			if after[i]!=before[i]:note(["새 물고기","새 낚시터","새 낚싯대","낚싯대 강화","가방","장비 파츠","새 병사","탐험 방","펫","포획 로봇"][i])
+		if region<maxr and m.progression.licensed(region+1) and m.gold>=m.spots.PRICES[region+1] and (not P.get("collector",false) or m.DEX.size()>=(region+1)*18):
+			var pr:int=m.spots.PRICES[region+1]
+			if m.region_shop.unlock(m,region+1):region+=1;m.active_region=region;out_g.unlock+=pr;note("새 낚시터");region_t[str(region+1)]="%d일차 %.1f시간"%[day,elapsed/3600]
+		var angry:bool=streak>=int(P.get("patience",99))
+		if not play or stime>=limit or angry:
+			if angry and play:sess_quit+=1;streak=0
+			process_bag("fish");collect();pearls();pet_day(stime/3600)
+			day+=1;stime=0;qs.day=day
+			var g:=int(m.aqua_rate()*m.AQUARIUM_OFFLINE_HOURS*60);m.gold+=g;inc.aqua+=g
+			m.pond_stock=minf(m.pond_max(),m.pond_stock+m.pond_recovery()*16);pet_day(12);busy=-1.0;qs.refresh(m)
+			if not play:advance(0.0)
+	note("끝")
+	var kinds:={};for e in ev:kinds[e[1]]=int(kinds.get(e[1],0))+1
+	print("손님 ",JSON.stringify({"name":P.name,"hours":snappedf(elapsed/3600,.1),"attempts":attempts,"caught":caught,"win":snappedf(100.0*caught/maxi(1,attempts),.1),"worst":[worst,worst_at],"quit":sess_quit,"region":region+1,"region_t":region_t,"dex":m.DEX.size(),"gold":m.gold,"inc":inc,"skill":m.skill_gold,"wait":snappedf(100*t_wait/maxf(1,elapsed),.1),"fight":snappedf(100*t_fight/maxf(1,elapsed),.1),"menu":snappedf(100*t_menu/maxf(1,elapsed),.1),"empty_min":snappedf(empty/60,.1),"dry":[snappedf(dry_max/60,.1),snappedf(dry_at/60,.1)],"ev":kinds,"ev30":ev.filter(func(e):return e[0]<=30).size(),"first":first,"lost":lost_beh,"met":met,"ranks":ranks,"moves":snappedf(float(acts)/maxi(1,attempts),.1),"soldiers":D.soldiers.size(),"rooms":D.completed.size(),"pulls":pulls,"tl":tl,"pond":[m.pond_max(),m.pond_recovery()],"aqua":m.aqua_rate(),"rod":[m.rod_lv,m.forge_lv]}))
+	quit(0)
+
+func _tap(m,pos:Vector2)->void:m.S.slack=0.0;m.moves.on_press(m,true,pos)      # 톡 누르는 순간에도 줄은 한 번 당겨진다

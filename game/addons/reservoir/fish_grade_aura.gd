@@ -1,20 +1,19 @@
 extends RefCounted
-# Presentation follows the same head-to-tail strips as the swimming body.
+# 물고기 등급 오라(v2.35). 몸 윤곽을 따라 일렁이는 도트 불꽃(fish_aura_flame.gdshader) 위에 등급마다 다른 조각을 얹는다.
+#   레어 물결과 물방울 · 유니크 결정 조각과 번개 · 전설 황금 불길과 불티 · 신화 오로라 자락과 도는 별
+# 불꽃은 물고기를 지금 몸짓 그대로 찍은 그림자(shadow)에서 피어나므로 꼬리를 치면 같이 휜다. 글자 층 뒤, 물고기 몸 뒤에 놓인다.
 const FLOOR_ALPHA=0.04
 const FEATHER=12.0
-var outlines := {}
-var outline := PackedVector2Array()
-var wake := PackedVector2Array()
-var stamps := PackedFloat64Array()
-var wake_key := ""
-var previous_behavior := ""
-var previous_facing := 0.0
-var previous_kick := -1
-var action_time := -100.0
-var action_origin := Vector2.ZERO
-var action_forward := Vector2.RIGHT
-const TILE_COUNT := 4
-const GLINT_COUNTS := [0,0,7,9,16]
+const DOT:=0.75      # 불꽃 도트 한 칸(폰 3픽셀)
+const ROOM:=Vector2i(336,240)      # 그림자를 찍는 자리(칸)
+const TILE_COUNT:=5
+const TILE:=11
+var shadow:SubViewport
+var caster:Node2D
+var room:SubViewport
+var burner:Sprite2D
+var flame:Sprite2D
+var surface:Node2D
 var atlas:Texture2D
 var points=PackedVector2Array()
 var uvs=PackedVector2Array()
@@ -25,15 +24,20 @@ var masking_enabled=true
 var cue_strength=0.0
 var cue_rect=Rect2()
 var last_visual_clock=-1.0
-var region_weights:Array=[]
-var surface:Node2D
-var gpu_mask=false
+var last_seen:=-9.0
+var drawn:=0      # 이번 화면에서 그림자를 찍은 물고기 수. 분신은 셋을 한 그림자에 모아 똑같이 타오르게 한다(진짜만 빛나면 답이 보인다)
+var corner:=Vector2.ZERO
+var idle:=9      # 오라 없이 지나간 화면 수. 몇 장 비었으면 다음에 다시 확 피어오른다
+var power:=1.0
+var surge:=0.0
 class AuraSurface extends Node2D:
 	var packet:Array=[]
 	func _draw():
 		if not packet.is_empty():RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),packet[0],packet[1],packet[2],packet[3],PackedInt32Array(),PackedFloat32Array(),packet[4].get_rid())
 func begin_frame():
+	idle+=1;drawn=0
 	if is_instance_valid(surface):surface.packet=[];surface.hide();surface.queue_redraw()
+	if is_instance_valid(flame):flame.hide()
 func _surface(m)->Node2D:
 	if is_instance_valid(surface):return surface
 	surface=AuraSurface.new();surface.name="FishAuraSurface";surface.show_behind_parent=true
@@ -63,324 +67,134 @@ static func mask_alpha(p:Vector2,regions:Array)->float:
 		factor=minf(factor,lerpf(FLOOR_ALPHA,1.0,smoothstep(2.0,FEATHER,Vector2(dx,dy).length())))
 	return factor
 
+# 도트 조각: 물방울, 결정, 불티, 네 갈래 별, 작은 별가루
 func _atlas()->Texture2D:
 	if atlas!=null:return atlas
-	# Native pixel silhouettes: bubble, scale, fry and four-point glint.
-	var tiles := [
-		["..2332..",".31..23.","31....13","2.....12","2.....12","31....13",".322223.","..2332.."],
-		["....2...","..2342..",".234432.","23433221",".232221.","..2211..","...11...","........"],
-		["........","...2....","3.23432.","23234413","12233332","1..2211.","....1...","........"],
-		["...1....","...2....","..232...",".234432.","..232...","...2....","...1....","........"]
-	]
-	var image := Image.create(8*TILE_COUNT,8,false,Image.FORMAT_RGBA8)
-	var ink := [Color.TRANSPARENT,Color(0.34,0.48,0.62,0.82),Color(0.63,0.78,0.89),Color(0.91,0.97,1),Color.WHITE]
+	var tiles:=[
+		["...33333...","..3.....3..",".3..44...3.","3..44.....3","3..4......3","3.........3","3........23","3.......2.3",".3.....2.3.","..3.....3..","...33333..."],
+		[".....4.....","....343....","....343....","...34432...","...34432...","..3443221..","..3443221..","...34321...","...34321...","....321....",".....1....."],
+		[".....3.....",".....3.....","....343....","....343....","...34443...","..3344433..","..3444443..","..2344432..","...23332...","....222....","..........."],
+		[".....3.....",".....3.....",".....4.....","....343....","...34443...","33444444433","...34443...","....343....",".....4.....",".....3.....",".....3....."],
+		["...........","...........","...........",".....2.....","....242....","...24442...","....242....",".....2.....","...........","...........","..........."]]
+	var image:=Image.create(TILE*TILE_COUNT,TILE,false,Image.FORMAT_RGBA8)
+	var ink:=[Color.TRANSPARENT,Color(.42,.42,.52,.85),Color(.66,.66,.74,.95),Color(.90,.90,.95),Color.WHITE]
 	for tile in tiles.size():
-		for y in 8:
-			for x in 8:
-				var tone: String = tiles[tile][y][x]
-				if tone != ".":
-					image.set_pixel(tile*8+x,y,ink[int(tone)])
+		for y in TILE:
+			for x in TILE:
+				var tone:String=tiles[tile][y][x]
+				if tone!=".":image.set_pixel(tile*TILE+x,y,ink[int(tone)])
 	atlas=ImageTexture.create_from_image(image)
 	return atlas
+## 조각 하나. 크기는 칸 배수로 맞춰 도트가 뭉개지지 않게 한다
+func _emit(at:Vector2,scale:float,tint:Color,kind:int)->void:
+	last_samples.append(at)
+	if tint.a<=.02:return
+	var size:=Vector2.ONE*TILE*DOT*maxf(.5,snappedf(scale,.5));var p:=((at-size*.5)/DOT).round()*DOT;var n:=points.size()
+	points.append_array(PackedVector2Array([p,p+Vector2(size.x,0),p+size,p+Vector2(0,size.y)]))
+	colors.append_array(PackedColorArray([tint,tint,tint,tint]))
+	var a:=float(kind)/TILE_COUNT;var b:=float(kind+1)/TILE_COUNT
+	uvs.append_array(PackedVector2Array([Vector2(a,0),Vector2(b,0),Vector2(b,1),Vector2(a,1)]))
+	indices.append_array(PackedInt32Array([n,n+1,n+2,n,n+2,n+3]))
+func _luck(a:int,b:int)->float:return fposmod(sin(a*127.1+b*311.7)*43758.5453,1.0)
+## 몸의 위(또는 아래) 가장자리. u=0 머리, 1 꼬리
+func _edge(quads:Array,u:float,upper:bool)->Vector2:
+	var strip:=clampi(floori(u*quads.size()),0,quads.size()-1);var v:PackedVector2Array=quads[strip][0];var f:=clampf(u*quads.size()-strip,0,1)
+	var a:=v[0].lerp(v[1],f);var b:=v[3].lerp(v[2],f)
+	return (a if (a.y<b.y)==upper else b).lerp((a+b)*.5,.22)
+func _pieces(grade:int,quads:Array,head:Vector2,tail:Vector2,flow:Vector2,length:float,half:float,t:float)->void:
+	var mid:=(head+tail)*.5;var forward:=(head-tail).normalized();var big:=clampf(length/70.0,.75,1.6)
+	match grade:
+		1:      # 물방울이 뒤로 흘러가며 커졌다 터진다
+			for k in 9:
+				var age:=fposmod(t*(.42+.18*_luck(k,1))+_luck(k,2),1.0);var at:=_edge(quads,.15+.8*_luck(k,3),k%3!=0)+flow*age*(20.0+16.0*_luck(k,4))*big+Vector2(sin(t*3.0+k*2.0)*2.0,0)
+				_emit(at,(.5 if _luck(k,5)<.55 else 1.0)*(1.0 if age<.92 else 1.5),Color(Color("8ff2ff"),smoothstep(0,.12,age)*(1.0-smoothstep(.86,1.0,age))),0)
+		2:      # 결정 조각이 몸 둘레를 돌고, 이따금 조각 사이로 번개가 튄다
+			var spots:Array=[]
+			for k in 6:
+				var a:=t*(.85+.12*(k%2))+k*TAU/6.0;var ring:=Vector2(cos(a)*(length*.62+4.0),sin(a)*(half+11.0*big))
+				var at:=mid+ring.rotated(forward.angle() if forward.x>=0 else forward.angle()+PI);spots.append(at)
+				_emit(at,1.0 if sin(a)>-.3 else .5,Color(Color("e58cff") if k%2==0 else Color("a86cff"),.62+.38*sin(a)),1)
+			var turn:=int(t*3.2);var hot:=fposmod(t*3.2,1.0)
+			if hot<.42:_spark(spots[turn%6],spots[(turn*2+1)%6],turn,Color("f6d2ff"),1.0-hot/.42)
+		3:      # 불티가 굽이쳐 오르고, 몸 위로 금빛 반짝임이 머리에서 꼬리로 훑는다
+			for k in 14:
+				var age:=fposmod(t*(.55+.30*_luck(k,1))+_luck(k,2),1.0);var at:=_edge(quads,.05+.95*_luck(k,3),k%4!=0)+flow*age*(30.0+26.0*_luck(k,4))*big+Vector2(sin(t*4.0+k*1.7+age*6.0)*(2.0+4.0*age),0)
+				_emit(at,1.0 if age<.35 and k%2==0 else .5,Color(Color("fff0a0").lerp(Color("ff7a1c"),age),smoothstep(0,.08,age)*(1.0-age*age)),2)
+			var sweep:=fposmod(t*.42,1.0)
+			if sweep<.6:_emit(_edge(quads,sweep/.6,true),1.0+.5*sin(PI*sweep/.6),Color(Color("fffbe0"),sin(PI*sweep/.6)),3)
+		4:      # 별 다섯이 몸 앞뒤로 돌고, 지나온 자리에 별가루가 남는다
+			for k in 5:
+				var a:=t*1.5+k*TAU/5.0;var tint:=Color.from_hsv(fposmod(k*.2+t*.10,1.0),.42,1.0)
+				for j in 5:
+					var w:=a-j*.17;var at:=mid+Vector2(cos(w)*(length*.60+9.0),sin(w)*(half*.7+12.0*big)+sin(w*2.0+t)*3.0)
+					_emit(at,(1.5 if sin(w)>0 else 1.0) if j==0 else .5,Color(tint,(1.0 if j==0 else .75-j*.15)*(.55+.45*(sin(w)*.5+.5))),3 if j==0 else 4)
+			for k in 10:
+				var age:=fposmod(t*(.35+.2*_luck(k,1))+_luck(k,2),1.0);var at:=_edge(quads,_luck(k,3),true)+flow*age*42.0*big+Vector2(sin(t*2.0+k)*5.0,0)
+				_emit(at,.5,Color(Color.from_hsv(fposmod(_luck(k,4)+t*.1,1.0),.35,1.0),sin(PI*age)),4)
+## 꺾인 도트 번개
+func _spark(a:Vector2,b:Vector2,seed:int,tint:Color,alpha:float)->void:
+	var steps:=maxi(4,int(a.distance_to(b)/5.0));var normal:=(b-a).normalized().orthogonal()
+	for i in steps+1:
+		var u:=float(i)/steps;_emit(a.lerp(b,u)+normal*(_luck(seed,i)-.5)*11.0*sin(PI*u),.5,Color(tint,alpha),4)
 
-func _sprite(m,p:Vector2,size:Vector2,col:Color,kind:int,regions:Array):
-	if col.a<=0.002:return
-	var rect=Rect2(p-size*0.5,size)
-	if gpu_mask:
-		var at=rect.position+Vector2(0,m.oy)
-		var first=points.size()
-		points.append_array(PackedVector2Array([at,at+Vector2(size.x,0),at+size,at+Vector2(0,size.y)]))
-		colors.append_array(PackedColorArray([col,col,col,col]))
-		var left=float(kind)/TILE_COUNT;var right=float(kind+1)/TILE_COUNT
-		uvs.append_array(PackedVector2Array([Vector2(left,0),Vector2(right,0),Vector2(right,1),Vector2(left,1)]))
-		indices.append_array(PackedInt32Array([first,first+1,first+2,first,first+2,first+3]))
-		return
-	var near=false
-	for r in regions:
-		if (r as Rect2).grow(FEATHER).intersects(rect):near=true
-	var steps=3 if near and masking_enabled and not gpu_mask else 1
-	for y in steps:
-		for x in steps:
-			var a=Vector2(float(x)/steps,float(y)/steps)
-			var b=a+Vector2.ONE/steps
-			var coords=[a,Vector2(b.x,a.y),b,Vector2(a.x,b.y)]
-			var first=points.size()
-			for uv in coords:
-				var at=rect.position+uv*size
-				var ink=col
-				if near and masking_enabled and not gpu_mask:
-					var attenuation=1.0
-					for z in regions.size():attenuation=minf(attenuation,lerpf(1.0,mask_alpha(at,[regions[z]]),float(region_weights[z])))
-					ink.a*=attenuation
-				colors.append(ink)
-				points.append(at+Vector2(0,0 if m.ui_demo else m.oy))
-				uvs.append(Vector2((kind+uv.x)/TILE_COUNT,uv.y))
-			indices.append_array(PackedInt32Array([first,first+1,first+2,first,first+2,first+3]))
-
-# Read each sprite once. Quantiles keep tall decorative fins from lifting the
-# whole aura away from the denser body pixels.
-func _outline(texture:Texture2D) -> PackedVector2Array:
-	var key := texture.get_instance_id()
-	if outlines.has(key): return outlines[key]
-	var image := texture.get_image()
-	var profile := PackedVector2Array()
-	var bounds := image.get_used_rect()
-	for x in image.get_width():
-		var rows := PackedInt32Array()
-		for y in range(bounds.position.y,bounds.end.y):
-			if image.get_pixel(x,y).a > 0.4: rows.append(y)
-		if rows.is_empty(): profile.append(Vector2(0.5,0.5))
-		else:
-			var last := rows.size()-1
-			profile.append((Vector2(rows[roundi(last*0.12)],rows[roundi(last*0.88)]+1)-Vector2.ONE*bounds.position.y)/maxf(1,bounds.size.y))
-	outlines[key]=profile
-	return profile
-
-func _remember(t:float,tail:Vector2,key:String,length:float):
-	var new_sequence := key != wake_key or (not stamps.is_empty() and (t < stamps[-1] or t-stamps[-1] > 0.25))
-	if new_sequence:
-		previous_behavior = ""
-		previous_facing = 0.0
-		action_time = -100.0
-	# A facing flip can move the tail across the fish during the same action.
-	if new_sequence or (not wake.is_empty() and wake[-1].distance_to(tail)>length*1.5):
-		stamps.clear()
-		wake.clear()
-	wake_key=key
-	if stamps.is_empty() or t-stamps[-1]>=0.022:
-		stamps.append(t)
-		wake.append(tail)
-		if stamps.size()>22:
-			stamps.remove_at(0)
-			wake.remove_at(0)
-
-func _past(t:float,tail:Vector2) -> Vector2:
-	if stamps.is_empty(): return tail
-	for i in range(stamps.size()-1,0,-1):
-		if stamps[i-1]<=t:
-			return wake[i-1].lerp(wake[i],clampf(inverse_lerp(stamps[i-1],stamps[i],t),0,1))
-	return wake[0]
-
-# Sample the moving top/bottom edge; beyond the tail continue its tangent.
-func _edge(quads:Array,u:float,upper:bool) -> Vector2:
-	var strip := clampi(floori(u*quads.size()),0,quads.size()-1)
-	var v:PackedVector2Array = quads[strip][0]
-	var f := u*quads.size()-strip
-	var a := v[0].lerp(v[1],f)
-	var b := v[3].lerp(v[2],f)
-	if outline.is_empty(): return a if (a.y < b.y) == upper else b
-	var uv:PackedVector2Array=quads[strip][1]
-	var x:=clampi(floori(lerpf(uv[0].x,uv[1].x,f)*outline.size()),0,outline.size()-1)
-	var limits:=outline[x]
-	return a.lerp(b,limits.x if (a.y < b.y) == upper else limits.y)
-
-func _emit(m,p:Vector2,size:Vector2,color:Color,kind:int,regions:Array):
-	last_samples.append(p)
-	_sprite(m,p,size,color,kind,regions)
-
-# Detached bubbles rise in the water while the fish continues swimming.
-func _water_particles(m,grade:int,quads:Array,tail:Vector2,forward:Vector2,unit:float,t:float,history:bool,regions:Array):
-	var count:int=[0,10,15,12,15][grade]
-	var tint:Color=[Color.WHITE,Color("08ddff"),Color("b039ff"),Color("ffba09"),Color("14ffd7")][grade]
-	for k in count:
-		var speed:=0.67+0.16*sin(k*3.87)
-		var age:=fposmod(t*speed+k*0.618,1.0)
-		var upper:=k%2==0
-		var anchor:=fposmod(k*0.3819+0.08,1.0)
-		var at:=_edge(quads,anchor,upper)
-		var offset:=Vector2(sin(k*1.9+age*4.0)*1.9,(-1.0 if upper else 1.0)*2.0-age*age*(8.0+4.0*sin(k)))*unit
-		at+=offset-forward*(age*age*(6.0+3.0*cos(k))*unit)
-		if history: at+=(_past(t-age*0.32,tail)-tail)*age
-		var radius:float=(3.0+2.4*fposmod(k*0.43,1.0)+0.9*age)*unit
-		var alpha:=pow(maxf(0.0,sin(PI*age)),0.55)
-		_emit(m,at,Vector2.ONE*radius,Color(tint,alpha*0.97),0,regions)
-		if grade == 1 and k % 3 == 0:
-			var wake_at := at - forward * (3.0 + age * 12.0) * unit
-			var bubble_size := (5.0 + 3.0 * age) * unit
-			_emit(m,wake_at,Vector2.ONE*bubble_size,Color(Color("24edff"),alpha),0,regions)
-			var small_at := wake_at - forward * bubble_size * 0.7 + Vector2.UP * age * 4.0 * unit
-			_emit(m,small_at,Vector2.ONE*bubble_size*0.49,Color(Color("85ffe3"),alpha),0,regions)
-		if grade>=2 and k%2==0:
-			# A detached scale flashes only while its broad face turns to the light.
-			var flip:=absf(sin(t*3.7+k*2.31))
-			var scale_at:=at-forward*2.8*unit+Vector2(0,2.2*unit)
-			var metal:Color=[Color.WHITE,Color.WHITE,Color("c02aff"),Color("ff9700"),Color.from_hsv(fposmod(0.47+k*0.16+t*0.08,1),0.92,1)][grade]
-			_emit(m,scale_at,Vector2(1.8+4.8*flip,4.8)*unit,Color(metal.lerp(Color.WHITE,pow(flip,8)*0.25),alpha),1,regions)
-
-# Offset the individual pulses so the school shimmers without flashing as a unit.
-func _glints(m,grade:int,quads:Array,tail:Vector2,forward:Vector2,unit:float,t:float,history:bool,regions:Array):
-	for k: int in GLINT_COUNTS[grade]:
-		var phase := fposmod(t*(0.82+0.12*cos(k*2.13))+k*0.618,1.0)
-		var pulse := pow(maxf(0.0,sin(PI*phase)),2.5)
-		var upper := k%2==0
-		var anchor := fposmod(k*0.382+0.18,1.0)
-		var at := _edge(quads,anchor,upper)
-		var drift := (3.2+4.5*fposmod(k*0.73,1.0)+phase*4.0)*unit
-		at += Vector2(0,-drift if upper else drift)-forward*phase*phase*unit*(5.0+k%5)
-		if history: at+=(_past(t-phase*0.27,tail)-tail)*phase
-		var tint := Color("dc42ff")
-		if grade==3: tint=Color("ffcc0a")
-		elif grade==4: tint=Color.from_hsv(fposmod(0.42+k*0.173,1.0),0.89,1)
-		var radius := (3.0+5.2*pulse)*unit
-		_emit(m,at,Vector2.ONE*radius,Color(tint.lerp(Color.WHITE,pulse*0.16),pulse),3,regions)
-
-func _action_motion(m, grade:int, quads:Array, tail:Vector2, forward:Vector2, unit:float, seconds:float, beat:float, regions:Array) -> float:
-	var behavior := str(m.aura.get("behavior",m.S.get("beh","")))
-	var dashing := behavior in ["run","charge"]
-	var was_dashing := previous_behavior in ["run","charge"]
-	var facing := signf(forward.x)
-	var turned := behavior == "turn" and previous_behavior != "turn"
-	var reversed := previous_facing * facing < 0 and behavior in ["circle","run","skim"]
-	var kick := floori(beat / TAU)
-	if grade == 1 and (dashing or behavior == "thrash") and (behavior != previous_behavior or kick != previous_kick) and seconds - action_time > 0.46:
-		action_time = seconds
-		action_origin = tail
-		action_forward = forward
-	elif grade in [2,4] and (turned or reversed) and seconds - action_time > 0.60:
-		action_time = seconds
-	elif grade == 3 and was_dashing and not dashing:
-		action_time = seconds
-		action_origin = tail
-		action_forward = forward
-	previous_behavior = behavior
-	previous_facing = facing
-	previous_kick = kick
-	var age := seconds - action_time
-	if grade == 3 and dashing:
-		for i in 6:
-			var lag := (i+1)*0.055
-			var trail_at := _past(seconds-lag,tail)
-			_emit(m,trail_at,Vector2(7.0-i*0.7,4.2-i*0.35)*unit,Color(Color("ffbd14"),0.92-i*0.12),1,regions)
-	if age < 0 or age >= 0.8:
-		return 0.0
-	if grade == 1:
-		var center := action_origin-action_forward*(3.0+age*9.0)*unit
-		if age < 0.22:
-			_emit(m,center,Vector2.ONE*(6.0+age*26.0)*unit,Color("40f5ff"),0,regions)
-		else:
-			var split := (age-0.22)/0.58
-			for i in 5:
-				var ray := Vector2.UP.rotated((i-2)*0.55)
-				_emit(m,center+ray*(3.0+split*13.0)*unit,Vector2.ONE*(4.3-split*2.0)*unit,Color(Color("62ffe2"),1.0-split),0,regions)
-	elif grade == 2:
-		for i in 8:
-			var u := i/7.0
-			var shine := maxf(0.0,1.0-absf(age-0.08-u*0.36)/0.105)
-			if shine > 0:
-				for upper in [true,false]:
-					_emit(m,_edge(quads,u,upper),Vector2(8,5)*unit,Color(Color("df4aff"),shine),1,regions)
-		if age >= 0.42:
-			var spread := (age-0.42)/0.38
-			for i in 4:
-				var dir := (-forward).rotated((i-1.5)*0.56)
-				_emit(m,tail+dir*(4+spread*16)*unit,Vector2.ONE*(6-spread*3)*unit,Color(Color("ee62ff"),1-spread),3,regions)
-	elif grade == 3:
-		var spread := age/0.8
-		for i in 9:
-			var ray := (-action_forward).rotated((i-4)*0.37)
-			var at := action_origin+ray*(2+sqrt(spread)*(10+i%3*5))*unit
-			_emit(m,at,Vector2.ONE*(5.5-spread*3)*unit,Color(Color("ffd534"),1-spread),3,regions)
-	elif grade == 4:
-		return sin(PI*clampf((age-0.08)/0.72,0.0,1.0))
-	return 0.0
-
-func queue(m,quads:Array,grade:int,t:float):
+func queue(m,quads:Array,texture:Texture2D,grade:int,t:float)->void:
+	var group:bool=str(m.S.get("beh",""))=="clone" and not m.aura_cue_context.is_empty()
 	points.clear();uvs.clear();colors.clear();indices.clear();last_samples.clear()
-	gpu_mask=not m.ui_demo and is_instance_valid(m.text_layer)
-	if grade<=0 or quads.is_empty():return
-	var context:Dictionary=m.aura_cue_context
-	var regions:Array=[]
-	region_weights.clear()
-	if not m.ui_demo and str(m.S.get("phase",""))=="fight" and not context.is_empty():
+	if grade<=0 or quads.is_empty() or m.ui_demo:return
+	var context:Dictionary=m.aura_cue_context;var hud:=Rect2(-999,-999,0,0)
+	if str(m.S.get("phase",""))=="fight" and not context.is_empty():
 		var layout:Dictionary=m.fight_telegraph.layout(m,context.center,float(m.aura.L),bool(context.group),context.hud)
-		var visual_dt=clampf(float(m.clock)-last_visual_clock,0.0,0.05) if last_visual_clock>=0 else 0.0
+		var step:=clampf(float(m.clock)-last_visual_clock,0.0,0.05) if last_visual_clock>=0 else 0.0
 		last_visual_clock=float(m.clock)
-		if layout.bounds.size.x>0:
-			cue_rect=layout.bounds.grow(2);cue_strength=1.0
-		else:cue_strength=maxf(0.0,cue_strength-visual_dt/0.16)
-		if cue_strength>0:
-			regions.append(cue_rect);region_weights.append(cue_strength)
-		regions.append(layout.hud);region_weights.append(1.0)
-	outline = _outline(m.aura.tex) if m.aura.has("tex") and not m.ui_demo else PackedVector2Array()
-	var head := (_edge(quads,0,true)+_edge(quads,0,false))*0.5
-	var tail := (_edge(quads,1,true)+_edge(quads,1,false))*0.5
-	var length := maxf(12.0,head.distance_to(tail))
-	var unit := clampf(length/42.0,0.75,2.0)
-	var forward := (head-tail).normalized()
-	var seconds := t*0.001
-	var remember_motion:bool=not m.ui_demo and not context.get("group",false)
-	if remember_motion: _remember(seconds,tail,str(m.S.get("sp",-1))+":"+str(grade),length)
-	var beat := float(m.aura.get("swim_phase",seconds*TAU))
-	var surge := 1.0 if str(m.aura.get("behavior","")) in ["run","charge","turn","thrash"] else 0.0
-	var fan := 0.0
-	if remember_motion and str(m.S.get("phase","")) == "fight":
-		fan = _action_motion(m,grade,quads,tail,forward,unit,seconds,beat,regions)
-	_water_particles(m,grade,quads,tail,forward,unit,seconds,remember_motion,regions)
-	_glints(m,grade,quads,tail,forward,unit,seconds,remember_motion,regions)
-	for side in 2:
-		var upper := side == 0
-		var normal := Vector2.UP if upper else Vector2.DOWN
-		var flow := fposmod(seconds*0.77 + side*0.43,1.0)
-		match grade:
-			1:
-				for k in 2:
-					var age := fposmod(seconds*0.85+k*0.51+side*0.83,1.0)
-					var at := _edge(quads,0.08+0.88*age,upper)
-					at += normal*(1.0+age*2.0)*unit + Vector2(0,-age*age*5)*unit
-					if remember_motion: at+=(_past(seconds-age*0.29,tail)-tail)*smoothstep(0.2,0.9,age)
-					var radius := (4.4+2.3*age)*unit
-					_emit(m,at,Vector2.ONE*radius,Color(Color("36efff"),pow(sin(PI*age),0.65)),0,regions)
-			2:
-				var u := 0.50+0.46*sin(seconds*2.6+side*PI)
-				var at := _edge(quads,u,upper)+normal*(2.4+2.0*sin(PI*u))*unit
-				if remember_motion: at+=(_past(seconds-0.08,tail)-tail)*u*0.36
-				var flip := absf(cos(seconds*4.4+side*2.1))
-				_emit(m,at,Vector2(2+8*flip,8)*unit,Color("b431ff").lerp(Color("f489ff"),pow(flip,5)),1,regions)
-			3:
-				for k in 5:
-					var u := flow-k*0.045
-					if u >= 0:
-						var at := _edge(quads,u,upper)+normal*(1.1+sin(PI*u))*unit
-						_emit(m,at,Vector2(5.8-k*0.65,3.4)*unit,Color(Color("ffe43d").lerp(Color("ff8a00"),k/5.0),sin(PI*flow)*(1-k*0.16)),1,regions)
-			4:
-				for k in 3:
-					var u := fposmod(flow+k/3.0,1.0)
-					var pearl := Color.from_hsv(fposmod(u*0.42+side*0.3+seconds*0.12,1.0),0.83,1)
-					_emit(m,_edge(quads,u,upper)+normal*1.6*unit,Vector2(4,2.8)*unit,Color(pearl,sin(PI*u)*0.86),1,regions)
-	if grade == 3:
-		for k in 6:
-			var age := fposmod(beat/TAU*0.5-k*0.158,1.0)
-			var travel := (1.0-pow(1.0-age,2))*length*(0.63+surge*0.24)
-			var at := tail-forward*travel + Vector2(0,(k-2.5)*sin(age*PI*0.85)*3.45-sin(age*TAU)*2.5)*unit
-			if remember_motion: at+=(_past(seconds-0.24*age,tail)-tail)*age*0.55
-			var flip := absf(cos(age*9+k))
-			_emit(m,at,Vector2(3+7*flip,7.5)*unit,Color(Color("ff8800").lerp(Color("ffe53d"),flip),sin(PI*age)),1,regions)
-	elif grade == 4:
-		for k in 5:
-			var orbit := seconds*(1.65+0.09*k)+k*TAU/5.0
-			var at := tail-forward*length*(0.13+0.33*cos(orbit)+k*0.078)
-			at.y += sin(orbit)*(7+k*0.8+surge*4)*unit
-			if remember_motion: at+=(_past(seconds-0.10-k*0.05,tail)-tail)*0.65
-			if fan > 0:
-				var slot := tail-forward*(16.0+3.0*absf(k-2))*unit+Vector2.DOWN*(k-2)*7.2*unit
-				at = at.lerp(slot,fan)
-			var hue := fposmod(0.48+k*0.23+0.09*sin(orbit),1.0)
-			var pearl := Color.from_hsv(hue,0.88,1).lerp(Color.WHITE,pow(absf(cos(orbit)),8)*0.22)
-			var size := Vector2(10.5+1.8*cos(beat+k)+k*0.4,6.8+k*0.24)*unit
-			if forward.x<0: size.x=-size.x
-			_emit(m,at,size,pearl,2,regions)
-	if not indices.is_empty():
-		if gpu_mask:
-			var target=_surface(m)
-			target.packet=[indices.duplicate(),points.duplicate(),colors.duplicate(),uvs.duplicate(),_atlas()]
-			var material:ShaderMaterial=target.material
-			var offset=Vector2(0,m.oy)
-			var cue=Rect2(cue_rect.position+offset,cue_rect.size)
-			var hud=Rect2()
-			if not regions.is_empty():hud=regions[-1];hud.position+=offset
-			material.set_shader_parameter("cue_rect",Vector4(cue.position.x,cue.position.y,cue.size.x,cue.size.y))
-			material.set_shader_parameter("hud_rect",Vector4(hud.position.x,hud.position.y,hud.size.x,hud.size.y))
-			material.set_shader_parameter("cue_strength",cue_strength if not regions.is_empty() else 0.0)
-			material.set_shader_parameter("enabled",1.0 if masking_enabled and not regions.is_empty() else 0.0)
-			target.show();target.queue_redraw()
-		else:m.ui_commands.append(["triangles",indices.duplicate(),points.duplicate(),colors.duplicate(),uvs.duplicate(),_atlas()])
+		if layout.bounds.size.x>0:cue_rect=layout.bounds.grow(2);cue_strength=1.0
+		else:cue_strength=maxf(0.0,cue_strength-step/0.16)
+		hud=layout.hud
+	else:cue_strength=0.0
+	var seconds:=t*0.001;var first:PackedVector2Array=quads[0][0];var last:PackedVector2Array=quads[-1][0]
+	var head:=(first[0]+first[3])*.5;var tail:=(last[1]+last[2])*.5;var forward:=(head-tail).normalized();var length:=maxf(12.0,head.distance_to(tail));var half:=0.0
+	var box:=Rect2(head,Vector2.ZERO)
+	for q in quads:
+		half=maxf(half,maxf(q[0][0].distance_to(q[0][3]),q[0][1].distance_to(q[0][2]))*.5)
+		for p in q[0]:box=box.expand(p)
+	# 처음 드러날 때 확 피어오르고, 돌진·몸부림칠 때 더 거세진다
+	if idle>4:power=0.0
+	idle=0
+	var dt:=clampf(seconds-last_seen,0.0,.05);last_seen=seconds;power=move_toward(power,1.0,dt*2.4)
+	surge=lerpf(surge,1.0 if str(m.aura.get("behavior",m.S.get("beh",""))) in ["run","charge","turn","thrash"] else 0.0,1.0-exp(-dt*6.0))
+	var flow:=(Vector2(0,-1.0)-forward*(.55+.55*surge)).normalized()
+	if not group:_pieces(grade,quads,head,tail,flow,length,half,seconds)
+	if not is_instance_valid(m.text_layer):return
+	var lift:=Vector2(0,m.oy);var blast:=power*(1.0+.35*sin(PI*power))
+	_stage(m)
+	# 그림자: 지금 몸짓의 물고기를 도트 칸에 맞춰 찍는다
+	var rid:=caster.get_canvas_item()
+	if drawn==0 or not group:
+		RenderingServer.canvas_item_clear(rid);corner=(((context.center if group else box.get_center())+flow*9.0)/DOT-Vector2(ROOM)*.5).round()
+	drawn+=1
+	for q in quads:
+		var pts:=PackedVector2Array()
+		for p in q[0]:pts.append(p/DOT-corner)
+		RenderingServer.canvas_item_add_triangle_array(rid,PackedInt32Array([0,1,2,0,2,3]),pts,PackedColorArray([Color.WHITE]),q[1],PackedInt32Array(),PackedFloat32Array(),texture.get_rid())
+	shadow.render_target_update_mode=SubViewport.UPDATE_ONCE;room.render_target_update_mode=SubViewport.UPDATE_ONCE
+	flame.position=corner*DOT+lift
+	var local:=func(r:Rect2)->Vector4:var p:=(r.position+lift-flame.position)/DOT;return Vector4(p.x,p.y,r.size.x/DOT,r.size.y/DOT)
+	var mat:ShaderMaterial=burner.material
+	for part in [["grade",grade],["time",seconds],["flow",flow],["surge",surge],["power",minf(1.25,blast)],["body",Vector2(length,half)/DOT],["cue_rect",local.call(cue_rect)],["hud_rect",local.call(hud)],["cue_strength",cue_strength if masking_enabled else 0.0]]:mat.set_shader_parameter(part[0],part[1])
+	flame.show()
+	if indices.is_empty():return
+	var target:=_surface(m);var moved:=points.duplicate()
+	for i in moved.size():moved[i]+=lift
+	target.packet=[indices.duplicate(),moved,colors.duplicate(),uvs.duplicate(),_atlas()]
+	var ink:ShaderMaterial=target.material;var cue:=Rect2(cue_rect.position+lift,cue_rect.size)
+	ink.set_shader_parameter("cue_rect",Vector4(cue.position.x,cue.position.y,cue.size.x,cue.size.y));ink.set_shader_parameter("hud_rect",Vector4(hud.position.x,hud.position.y+lift.y,hud.size.x,hud.size.y))
+	ink.set_shader_parameter("cue_strength",cue_strength);ink.set_shader_parameter("enabled",1.0 if masking_enabled else 0.0)
+	target.show();target.queue_redraw()
+func _stage(m)->void:
+	if is_instance_valid(flame):return
+	room=_room();shadow=_room();caster=Node2D.new();shadow.add_child(caster);room.add_child(shadow)      # 안쪽 방(그림자)이 바깥 방(불꽃)보다 먼저 그려진다
+	burner=Sprite2D.new();burner.texture=shadow.get_texture();burner.centered=false;burner.material=ShaderMaterial.new();burner.material.shader=load("res://addons/reservoir/fish_aura_flame.gdshader");burner.material.set_shader_parameter("mask",shadow.get_texture());room.add_child(burner)
+	flame=Sprite2D.new();flame.name="FishAuraFlame";flame.texture=room.get_texture();flame.centered=false;flame.scale=Vector2.ONE*DOT;flame.show_behind_parent=true;flame.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	m.text_layer.add_child(room);m.text_layer.add_child(flame)
+func _room()->SubViewport:
+	var v:=SubViewport.new();v.size=ROOM;v.transparent_bg=true;v.disable_3d=true;v.canvas_item_default_texture_filter=Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST;v.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	return v
