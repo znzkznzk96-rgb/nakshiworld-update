@@ -1209,6 +1209,7 @@ func start_catch() -> void :
 	S.phase = "catch";S.t = 0.0;S.recFx = false
 	S.netEnd = 16 * 0.13 + 0.6
 	S.catchEnd = S.netEnd + (4.4 - 0.7 if S.newRec else 3.8 - 0.7) - CATCH_MEASURE_SAVED
+	S.catchEnd += 1.1 if S.get("chest", false) else (0.5 if not S.extras.is_empty() else 0.0)   # 덤을 볼 틈
 	set_anim("net", false);play("splash_b");buzz([60, 60, 120]);msg = "잡았다!"
 	_save_game()
 	if S.grade == 4: hitstop = 0.5;shake_t = 0.5;buzz([120, 40, 120, 40, 300])
@@ -1546,7 +1547,7 @@ func _draw_overlays(t: float, h: float) -> void :
 const TR_CLOSE: = 0.45
 const TR_HOLD: = 0.45
 const TR_OPEN: = 0.5
-const TR_TIPS: = ["수족관 물고기는 쉬는 동안에도 돈을 벌어요", "파츠를 달수록 귀한 물고기가 물어요", "손질하면 비늘조각을 얻어요", "미끼가 없으면 큰 물고기는 잘 안 물어요", "보관통이 차면 마을로!"]
+const TR_TIPS: = ["수족관 물고기는 쉬는 동안에도 돈을 벌어요", "파츠를 달수록 귀한 물고기가 물어요", "손질하면 비늘조각을 얻어요", "미끼가 없으면 큰 물고기는 잘 안 물어요", "보관통이 차면 마을로!", "비가 오면 귀한 등급이, 강풍이 불면 높은 별이 잘 와요", "낚시터 오른쪽 위 작은 표를 누르면 날씨를 볼 수 있어요", "겨루다 보면 아주 가끔 뜻밖의 일이 벌어져요", "어류 박물관에서 번들을 채우면 다음 낚시터가 열려요", "퀘스트는 저절로 세어져요. 보상만 받아 가세요"]
 func start_trans(to: String) -> void :
 	if not trans.is_empty() or (to == scene and not title_screen.leaving): return   # 타이틀에서는 같은 장면으로도 넘어가야 한다
 	trans = {"t": 0.0, "to": to, "done": false, "tip": TR_TIPS[randi() % TR_TIPS.size()]}

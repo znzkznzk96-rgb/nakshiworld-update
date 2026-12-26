@@ -17,7 +17,7 @@ const EVENTS := {
 const FRAMES := {"whale": 10, "whale_swim": 10, "monster": 8, "catfish": 8, "tentacle": 10, "eye": 6, "eye_fire": 6, "eel": 10, "space_whale": 10, "ufo": 3, "carp": 6, "figure_1": 1, "figure_door": 1, "figure_room": 1, "giant_0": 5, "giant_1": 5, "giant_2": 5, "giant_3": 5,
 	"spill": 8, "rain": 1, "rain_near": 1, "ring": 6, "rainbow": 1, "leaf": 18, "drop": 4, "lantern": 4, "lantern_far": 4, "dolphin": 8, "burst_0": 14, "burst_1": 14, "burst_2": 14,
 	"caustic": 8, "mote": 12, "shard": 12, "bolt": 9, "meteor": 4, "minnow": 12,
-	"crest": 6, "plip": 5, "gust": 12, "paper": 8, "petal": 12, "flood": 8, "column": 8, "crash": 8, "ray": 1, "corona": 4, "umbrella": 1, "moon": 1, "dish": 4, "bank_0": 1, "bank_1": 1}
+	"crest": 6, "plip": 5, "gust": 12, "paper": 8, "petal": 12, "flood": 8, "column": 8, "crash": 8, "ray": 1, "corona": 4, "umbrella": 1, "moon": 1, "dish": 4, "bank_0": 1, "bank_1": 1, "stream": 6, "streak": 6}
 const BREACH := {2: Vector2(196, 308), 3: Vector2(196, 304), 5: Vector2(204, 388)}   # 고래가 뛰어오르는 자리
 const PANES := [Rect2(150, 213, 46, 35), Rect2(200, 213, 47, 35), Rect2(251, 213, 59, 35), Rect2(150, 252, 46, 54), Rect2(200, 252, 47, 54), Rect2(251, 252, 59, 54)]   # 사무실 창유리
 const METEOR_SKY := {0: Rect2(150, 34, 190, 62), 1: Rect2(120, 40, 230, 120), 2: Rect2(170, 40, 200, 150)}   # 별똥별이 나타나는 하늘

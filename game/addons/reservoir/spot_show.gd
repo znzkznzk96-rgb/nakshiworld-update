@@ -266,17 +266,19 @@ func _space(c: Canvas) -> void:
 			var beat := clock * 0.34 + i / 9.0;var u := beat - floorf(beat);var side := -1.0 if i % 2 else 1.0;haze(c, Vector2(41.0 + side * (13.0 + 26.0 * u), 325.0 - 12.0 * u), Vector2(18, 13) * (0.5 + 1.2 * u), Color(foam(), 0.42 * (1.0 - u) * minf(1.0, u * 6.0)))
 		for i in 70: _orbit(c, lerpf(1.26, 1.84, noise(i * 1.7)), noise(i) * TAU, [1, 2, 0, 1][i % 4] + (i % 3) * 4, 0.60 + 0.40 * sin(clock * (1.6 + noise(i)) + i * 2.4))
 		for i in 6:   # 꼬리를 끌며 도는 큰 알갱이
-			for q in range(64, -1, -1): _orbit(c, 1.32 + 0.092 * i, i * 1.13 - q * 0.010, 3 + (i % 3) * 4, 1.0 - q / 64.0)
+			_tail(c, 1.32 + 0.092 * i, i * 1.13, TRAIL[i % 3]);_orbit(c, 1.32 + 0.092 * i, i * 1.13, 3 + (i % 3) * 4, 1.0)
 const TRAIL := [Color("28a4ff"), Color("ff3f92"), Color("ffa414")]
 func _orbit(c: Canvas, far: float, from: float, index: int, seen: float) -> void:   # 안쪽일수록 빨리 돌고, 행성 뒤로 돌아가면 가려진다
 	var a := from + clock * 0.42 / pow(far, 1.5);var u := Vector2(cos(a) * far, sin(a) * far * 0.20);var p := Vector2(u.x * 0.9638 + u.y * 0.2667, -u.x * 0.2667 + u.y * 0.9638)
 	if u.y < 0.0 and p.length() < 1.02: return
-	var at := RING_AT + p * 78.0
-	if posmod(index, 4) == 3 and seen < 1.0:   # 꼬리: 밝은 고리 위에서도 보이게 짙은 색을 두른다
-		var ink: Color = TRAIL[index / 4]
-		if seen > 0.35: speck(c, at.x, at.y - 0.75, 1.0, 3.0, Color(ink.darkened(0.25), seen * 0.7))
-		speck(c, at.x, at.y, 1.0, 1.0, Color(ink.lightened(seen * 0.5), seen))
-	else: stamp(c, "mote", index, at - Vector2(3.375, 3.375), Color(1, 1, 1, seen))
+	stamp(c, "mote", index, RING_AT + p * 78.0 - Vector2(3.375, 3.375), Color(1, 1, 1, seen))
+## 큰 알갱이의 꼬리. 밝은 고리 위에서도 보이게 짙은 색을 두른다
+func _tail(c: Canvas, far: float, from: float, ink: Color) -> void:
+	var a := from + clock * 0.42 / pow(far, 1.5);var line := PackedVector2Array();var wide := PackedColorArray();var thin := PackedColorArray()
+	for q in 22:
+		var b := a - q * 0.030;var u := Vector2(cos(b) * far, sin(b) * far * 0.20);var p := Vector2(u.x * 0.9638 + u.y * 0.2667, -u.x * 0.2667 + u.y * 0.9638);var k := 1.0 - q / 21.0;var seen := 0.0 if u.y < 0.0 and p.length() < 1.02 else k      # 행성 뒤로 돌아가면 가려진다
+		line.append(RING_AT + p * 78.0);wide.append(Color(ink.darkened(0.25), seen * 0.7 * minf(1.0, k * 2.0)));thin.append(Color(ink.lightened(k * 0.5), seen))
+	c.draw_polyline_colors(line, wide, 2.25);c.draw_polyline_colors(line, thin, 0.75)
 var start_at := Vector2.ZERO
 func play(which: String) -> void:
 	super(which)

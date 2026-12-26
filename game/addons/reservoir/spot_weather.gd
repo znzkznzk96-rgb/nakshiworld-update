@@ -101,11 +101,8 @@ func _leak(c: Canvas, power: float) -> void:
 	for head in CEIL.size():
 		var from: Vector2 = CEIL[head];var on := lit(head, CEIL.size(), power * 1.4)
 		if on <= 0.0: continue
-		var foot := Vector2(from.x + sky.wind * 22.0, 384.0 + 12.0 * head);var wide := 3.4 + 1.2 * head      # 굵은 물줄기
-		for i in 58:
-			var s := i / 57.0;var p := from.lerp(foot, s);p.x = lerpf(from.x, foot.x, s * s) + sin(s * 9.0 - clock * 11.0 + head) * 0.8 * s
-			for q in 4:
-				var beam := fposmod(noise(q * 7 + head) * 5.0 + s * 4.0 - clock * (3.0 + q * 0.6), 1.0);speck(c, p.x + (q - 1.5) * wide * 0.32, p.y, 1.5, 6.0, Color(foam().lerp(Color("7cc4ee"), beam), on * (0.92 if beam < 0.75 else 0.45)))
+		var foot := Vector2(from.x + sky.wind * 22.0, 384.0 + 12.0 * head);var tall := foot.y - from.y      # 굵은 물줄기. 환풍기 바람에 비스듬히 밀린다
+		c.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2((foot.x - from.x) / tall, 1.0), Vector2(from.x - 3.75, from.y)));c.draw_texture_rect_region(sheet("stream"), Rect2(0, 0, 7.5, tall), Rect2((int(clock * 16.0) + head * 2) % 6 * 10, 0, 10, tall / 0.75), Color(foam(), on * 0.92));c.draw_set_transform_matrix(Transform2D.IDENTITY)
 		for i in 9:
 			var beat := clock * 2.6 + i / 9.0 + noise(i + head);var s := beat - floorf(beat);var vx := (noise(i * 2.0 + floorf(beat) + head) - 0.5) * 34.0;speck(c, foot.x + vx * s, foot.y - 13.0 * s * (1.0 - s) * 4.0 * (0.5 + noise(i)), 2.0, 2.0, Color(foam(), on))
 		stamp(c, "ring", int(fposmod(clock * 9.0 + head * 2, 6.0)), foot - Vector2(5.25, 3.0), Color(foam(), on));stamp(c, "ring", int(fposmod(clock * 9.0 + 3 + head, 6.0)), foot - Vector2(9.0, 2.0), Color(foam(), on * 0.8))
@@ -116,18 +113,14 @@ func _leak(c: Canvas, power: float) -> void:
 	_rings(c, 46, power, foam())
 ## 균열은 별 조각이, 우주는 별똥이 비처럼 내린다
 func _stars(c: Canvas, power: float) -> void:
-	var y := line();var fall := 150.0 if spot == 3 else 215.0;var lean: float = 0.32 + 0.6 * sky.wind
+	var tex := sheet("streak");var y := line();var fall := 150.0 if spot == 3 else 215.0;var lean: float = 0.32 + 0.6 * sky.wind
 	for i in int((74 if spot == 3 else 60) * power):
 		var fast := 0.7 + 0.6 * noise(i);var beat := clock * fall * fast / (y + 40.0) + noise(i * 1.3);var k := floorf(beat);var at := Vector2(noise(i * 2.1 + k) * 420.0 - 30.0, -20.0 + (beat - k) * (y + 40.0));at.x -= at.y * lean * 0.6
 		if at.y > y - 4.0: continue
-		if spot == 3:
-			for q in 5: speck(c, at.x + q * lean * 2.4, at.y - q * 4.0, 1.0, 3.0, Color([Color("d9b8ff"), Color("9be8ff")][i % 2], (0.75 - q * 0.14) * (0.5 + 0.5 * noise(i))))
-			if i % 3 == 0: stamp(c, "shard", posmod(int(clock * 9.0) + i, 6) + (i % 2) * 6, at - Vector2(3.0, 3.75))
-			else: stamp(c, "mote", 1 + (i % 2) * 4, at - Vector2(3.4, 3.4))
-		else:
-			var big := 1.0 if i % 3 else 2.0;var hue: Color = [Color("bfe6ff"), Color("ffe6b0"), Color("d8c8ff")][i % 3]
-			for q in 11: speck(c, at.x + q * lean * 2.6, at.y - q * 3.6, big if q < 6 else 1.0, 4.0, Color(hue, (1.0 - q * 0.088) * (0.55 + 0.45 * noise(i))))
-			if big > 1.0: c.draw_texture_rect(game.environment.glow, Rect2(at - Vector2(7, 7), Vector2(14, 14)), false, Color(hue, 0.5));stamp(c, "mote", 5, at - Vector2(3.0, 3.4))
+		var hue: int = i % 3 if spot == 5 else [0, 2][i % 2];var big := i % 3 == 0;var glow_ink: Color = [Color("bfe6ff"), Color("ffe6b0"), Color("d8c8ff")][hue]
+		c.draw_set_transform((at * 4.0).round() * 0.25, atan(lean * 0.6));c.draw_texture_rect_region(tex, Rect2(-1.875, -28.0, 3.75, 30.0), Rect2((hue + (0 if big else 3)) * 5, 0, 5, 40), Color(1, 1, 1, 0.55 + 0.45 * noise(i)));c.draw_set_transform(Vector2.ZERO)
+		if spot == 3 and big: stamp(c, "shard", posmod(int(clock * 9.0) + i, 6) + (i % 2) * 6, at - Vector2(3.0, 3.75))
+		elif big: c.draw_texture_rect(game.environment.glow, Rect2(at - Vector2(7, 7), Vector2(14, 14)), false, Color(glow_ink, 0.5))
 	_rings(c, 40, power, Color("d8c2ff") if spot == 3 else Color("cfe6ff"));_plips(c, power * 0.7, 1.0)
 
 # ── 바람
@@ -171,12 +164,16 @@ func _wind(c: Canvas, power: float) -> void:
 			for q in 7: speck(c, p.x - q * 2.4, p.y + q * 0.35, 3.0, 1.0, Color([Color("9ff3ff"), Color("c7a6ff"), Color("8dffc9")][i % 3], 0.75 - q * 0.10))
 			stamp(c, "mote", [1, 5, 9][i % 3], p - Vector2(3.4, 3.4))
 		else: stamp(c, kind[0], (int(clock * (9.0 + 5.0 * noise(i))) + i) % int(kind[1]) + int(kind[1]) * (i % (int(kind[2]) / int(kind[1]))), p, tint())
+## 세 겹 빛 장막. 한 겹을 한 번에 그린다
 func _aurora(c: Canvas, power: float) -> void:
+	var from := left() - 6.0
 	for band in 3:
-		for i in 74:
-			var x := left() - 6.0 + i * 3.75;var wave := sin(x * 0.021 + clock * 0.5 + band * 2.0) * 13.0 + sin(x * 0.053 - clock * 0.8 + band) * 6.0;var tall := 34.0 + 20.0 * sin(x * 0.07 + clock * 1.1 + band * 3.0) + 10.0 * noise(i + band * 80)
-			var ink: Color = [Color("4dffc3"), Color("6fb4ff"), Color("c58bff")][band]
-			for q in 5: c.draw_rect(Rect2(snappedf(x, 0.75), snappedf(176.0 + band * 26.0 + wave - tall * q / 5.0, 0.75), 3.0, tall / 5.0 + 0.75), Color(ink, power * 0.20 * (1.0 - q / 5.0) * (0.6 + 0.4 * sin(i * 0.6 + clock * 1.7))))
+		var points := PackedVector2Array();var colors := PackedColorArray();var order := PackedInt32Array();var ink: Color = [Color("4dffc3"), Color("6fb4ff"), Color("c58bff")][band]
+		for i in 38:
+			var x := from + i * 7.5;var y := 178.0 + band * 26.0 + sin(x * 0.021 + clock * 0.5 + band * 2.0) * 13.0 + sin(x * 0.053 - clock * 0.8 + band) * 6.0;var tall := 40.0 + 20.0 * sin(x * 0.07 + clock * 1.1 + band * 3.0) + 12.0 * noise(i + band * 80);var lit_up := power * 0.26 * (0.55 + 0.45 * sin(i * 1.2 + clock * 1.7));var n := i * 3
+			points.append_array(PackedVector2Array([Vector2(x, y - tall), Vector2(x, y), Vector2(x, y + 5.0)]));colors.append_array(PackedColorArray([Color(ink, 0.0), Color(ink, lit_up), Color(ink, 0.0)]))
+			if i > 0: order.append_array(PackedInt32Array([n - 3, n - 2, n, n - 2, n + 1, n, n - 2, n - 1, n + 1, n - 1, n + 2, n + 1]))
+		RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), order, points, colors)
 func _lightning(c: Canvas) -> void:
 	var b: float = sky.bolt;var hot := 1.0 if b < 0.07 or (b > 0.16 and b < 0.24) else maxf(0.0, 0.5 - b)
 	c.draw_rect(Rect2(-400, -400, 1200, line() + 400.0), Color(0.55, 0.66, 0.95, 0.42 * hot))

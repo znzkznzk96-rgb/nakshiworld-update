@@ -148,6 +148,41 @@ def umbrella():
     p=np.pad(m,1);e=m&~(p[:-2,1:-1]&p[2:,1:-1]&p[1:-1,:-2]&p[1:-1,2:]);a[e]=C('21521c')
     for i in range(10,22):px(a,14.5+(i>18),i,C('3f7a2a'));px(a,15.5+(i>18),i,C('21521c'))
     return [a]
+# ── 천장에서 새는 물줄기 [10×286, 6장]. 아래로 갈수록 갈라지고 물방울이 섞인다
+def stream(n=6):
+    F=[];h=286;r=np.random.default_rng(12);S=[(r.uniform(1.5,7.5),r.uniform(0,48),r.uniform(20,40)) for _ in range(26)]
+    for f in range(n):
+        a=blank(h,10)
+        for y in range(h):
+            wide=2.4+1.6*y/h;c=4.5+.7*math.sin(y*.05+f/n*6.2832)*y/h
+            for x in range(10):
+                d=abs(x+.5-c-.5)
+                if d<wide:
+                    k=(math.sin(x*2.1+y*.11-f/n*6.2832*2+math.sin(y*.07+x))*.5+.5);a[y,x]=FOAM[4] if k>.62 else (FOAM[3] if k>.34 else FOAM[2]);a[y,x,3]=235 if d<wide-.9 else 150
+        for x,p,L in S:
+            y0=int((p*6+f*48)%h)
+            for q in range(int(L)):
+                if y0+q<h:a[y0+q,int(x)]=FOAM[4] if q>L*.5 else FOAM[3]
+        for y in range(h-60,h):
+            for x in range(10):
+                if a[y,x,3]>0 and BAY[y%4,x%4]<(y-(h-60))/60*.45:a[y,x,3]=0
+        F.append(a)
+    return F
+# ── 비처럼 떨어지는 별똥 [5×40, 6장 = 굵은 것 셋(하늘·금·보라), 가는 것 셋]. 머리가 아래
+def streak():
+    F=[]
+    for big in (1,0):
+        for ink in ('bfe6ff','ffe6b0','d8c8ff'):
+            a=blank(40,5);c=C(ink)
+            for y in range(40):
+                k=(y/39.)**1.5
+                for x in range(5):
+                    d=abs(x-2)
+                    if d==0 or (big and d==1 and y>16):
+                        v=k*(1. if d==0 else .55);v=v if v>BAY[y%4,x%4]*.22 else 0;a[y,x]=c if d or y<30 else C('ffffff');a[y,x,3]=255*min(1.,v*1.1)
+            if big:a[36:39,0:5]=np.where(a[36:39,0:5]*0==0,c,0);a[36,0,3]=a[36,4,3]=a[38,0,3]=a[38,4,3]=0;a[37,2]=C('ffffff')
+            F.append(a)
+    return F
 # ── 아이콘 [15×15]: 비, 강풍, 폭풍우, 그리고 낚시터 이벤트 여섯
 INK={'w':C('ffffff'),'c':C('d8e6f4'),'g':C('8fa6c4'),'b':C('4fb4ff'),'B':C('2a78d8'),'y':C('ffd84a'),'Y':C('f29a2e'),'k':C('1a2438'),'r':C('ff5a48'),'p':C('c77dff'),'P':C('7a3fd0'),'t':C('5ee0c8'),'o':C('ffb35a')}
 ICONS=[
@@ -183,6 +218,9 @@ def dish():
     for p in P:q=p.copy();q[~m]=0;F.append(q)
     return F
 ICONS.append([".......y.......","..y....y....y..","...y.......y...",".....yyyyy.....","....yyyyyyy....","...yyywwyyyy...","...yywwyyyyy...","yy.yyyyyyyyY.yy","...yyyyyyyYY...","...yyyyyyYYY...","....yyyYYYY....",".....YYYYY.....","...y.......y...","..y....y....y..",".......y......."])      # 맑음
+ICONS+=[["","......wwww.....","....wwyyyw.....","...wyyyw.......","..wyyyw.....w..","..wyyyw....www.",".wyyyyw.....w..",".wyyyyw........",".wyyyyyw.......","..wyyyyyww.....","..wyyyyyyyyyw..","...wyyyyyyyw...","....wwyyyww....","......www......",""],      # 맑은 밤
+["","......ww.......","..b...ww....o..","......ww.......","....wwwwww.....","wwwwwwwwwwwwwww",".wwwwwwwwwwwww.","....wwwwww.....","......ww....p..","......ww...ppp.","..t...ww....p..","......ww.......","...............","..........b....",""],      # 고요한 우주
+["","....g...g......",".....g...g.....","....g...g......","...............","..wwwwwwwww....","..wrrrrrrrwww..","..wcccccccw..w.","..wcccccccw..w.","..wcccccccw..w.","..wcccccccwww..","..wcccccccw....","...wwwwwww.....",".ggggggggggg...",""]]      # 고요한 사무실
 # ── 겨루기에 끼어드는 고양이 앞발. 튜토리얼의 앞발 그림을 매끈하게 키우고(새로 그리지 않는다), 팔은 팔목의 단면 하나를 그대로 길게 뽑는다
 def scale2x(a):
     p=np.pad(a,((1,1),(1,1),(0,0)));c=p[1:-1,1:-1];u,d,l,r=p[:-2,1:-1],p[2:,1:-1],p[1:-1,:-2],p[1:-1,2:];eq=lambda a,b:(a==b).all(-1)[...,None];z=np.zeros((a.shape[0]*2,a.shape[1]*2,4),np.uint8)
@@ -206,7 +244,7 @@ def icons():
     return [a]
 def save(F,name,out):
     a=np.concatenate(F,1);Image.fromarray((np.clip(a,0,255)+.5).astype(np.uint8)).save('%s/%s.png'%(out,name));print(name,len(F),F[0].shape[1],F[0].shape[0])
-ALL={'fx_crest':crest,'fx_plip':plip,'fx_gust':gust,'fx_paper':paper,'fx_petal':petal,'fx_flood':flood,'fx_column':column,'fx_crash':crash,'fx_ray':ray_sheet,'fx_corona':corona,'fx_moon':moon,'fx_dish':dish,'fx_bank_0':lambda:bank(0),'fx_bank_1':lambda:bank(1),'fx_umbrella':umbrella,'paw_big':paw,'weather_icons':icons}
+ALL={'fx_crest':crest,'fx_plip':plip,'fx_gust':gust,'fx_paper':paper,'fx_petal':petal,'fx_flood':flood,'fx_column':column,'fx_crash':crash,'fx_ray':ray_sheet,'fx_corona':corona,'fx_moon':moon,'fx_dish':dish,'fx_bank_0':lambda:bank(0),'fx_bank_1':lambda:bank(1),'fx_umbrella':umbrella,'fx_stream':stream,'fx_streak':streak,'paw_big':paw,'weather_icons':icons}
 if __name__=='__main__':
     for k,f in ALL.items():
         if len(sys.argv)<3 or k in sys.argv[2:]:save(f(),k,sys.argv[1])
