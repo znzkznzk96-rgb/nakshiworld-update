@@ -25,6 +25,7 @@ const WHALE := preload("res://art/bg/spots/fx_whale_swim.png")
 const PAW := preload("res://art/fight_fx/paw_big.png")
 const CHEST := preload("res://art/pet_hut/prop_chest.png")
 var kind := ""      # 지금 벌어지는 일
+var beat_ms := 0      # 마지막으로 진행한 때. 다른 창이 떠서 진행이 멈추면 느린 시간과 확대를 바로 푼다
 var t := 0.0      # 벌어진 뒤 실제로 흐른 시간
 var plan := ""
 var due := 101.0
@@ -38,16 +39,15 @@ var bag := {}
 var chest := false
 var golden := false
 var mate := {}      # 쌍걸이로 함께 걸린 물고기 {sp, lf, grade, at, rig}
-var loot := {}      # 잡은 뒤 상자가 열리는 연출 {t, text, ink}
 var rng := RandomNumberGenerator.new()
 static func noise(n: float) -> float: return fposmod(sin(n * 127.1 + 11.7) * 43758.5453, 1.0)
 static func ease_out(k: float) -> float: return 1.0 - pow(1.0 - clampf(k, 0.0, 1.0), 3.0)
 func span_of(a: float, b: float) -> float: return clampf((t - a) / (b - a), 0.0, 1.0)
 
 # ── 언제 벌어지는지
-func fair(m) -> bool: return not m.S.get("tut", false) and not m.S.get("tutFish", false) and not m.S.get("owner", false) and not m.rooms.active and not m.lab.active and not m.tour.active(m) and int(m.S.star) < 4
+func fair(m) -> bool: return (preload("res://addons/reservoir/weather.gd").live or force != "") and not m.S.get("tut", false) and not m.S.get("tutFish", false) and not m.S.get("owner", false) and not m.rooms.active and not m.lab.active and not m.tour.active(m) and int(m.S.star) < 4
 func roll(m) -> void:
-	stop(m);plan = "";due = 101.0;chest = false;golden = false;mate = {};loot = {}
+	stop(m);plan = "";due = 101.0;chest = false;golden = false;mate = {}
 	if not fair(m): return
 	if force != "": plan = force;due = 24.0;return
 	rest -= 1
@@ -75,11 +75,11 @@ func tick(m, dt: float) -> bool:
 	if kind == "":
 		if plan == "" or float(m.S.dist) < due or float(m.S.dist) > 80.0 or not quiet(m): return false
 		_start(m, plan)
-	var was := t;t += minf(0.05, dt / maxf(Engine.time_scale, 0.01));_beats(m, was);_camera(m)
+	beat_ms = Time.get_ticks_msec();var was := t;t += minf(0.05, dt / maxf(Engine.time_scale, 0.01));_beats(m, was);_camera(m)
 	if t >= float(SHOT[kind][-1][0]): _finish(m)
 	return true
 func _start(m, k: String) -> void:
-	kind = k;t = 0.0;plan = "";due = 101.0;prey = m.S.lastF.p;span = float(m.S.lastF.body_length);bag = {};m.S.twist = k
+	kind = k;beat_ms = Time.get_ticks_msec();t = 0.0;plan = "";due = 101.0;prey = m.S.lastF.p;span = float(m.S.lastF.body_length);bag = {};m.S.twist = k
 	if force == "": chance = CHANCE;rest = 3
 	m.msg = "";m.TUT.twists = m.TUT.get("twists", {});m.TUT.twists[k] = int(m.TUT.twists.get(k, 0)) + 1
 	match k:
@@ -139,7 +139,7 @@ func stop(m) -> void:
 	if Engine.time_scale != 1.0: Engine.time_scale = 1.0
 	if zoom != 1.0: zoom = 1.0;_aim(m, 1.0, Vector2.ZERO)
 func guard(m) -> void:
-	if kind != "" and (str(m.S.get("phase", "")) != "fight" or m.scene != "fish" or m.settings_open or m.lesson_open or not m.trans.is_empty()):
+	if kind != "" and (Time.get_ticks_msec() - beat_ms > 500 or str(m.S.get("phase", "")) != "fight" or m.scene != "fish" or m.settings_open or m.lesson_open or not m.trans.is_empty()):
 		if kind == "gulp" and not bag.get("eaten", false): _swap(m)
 		stop(m)
 
@@ -344,16 +344,36 @@ func tint(m, c: Color) -> Color:
 	return c
 ## 잡은 순간의 덤. 물고기 값에 맞춰 주므로 뒤로 갈수록 커진다
 func settle(m) -> void:
-	var price: int = m.fish_price(int(m.S.sp), int(m.S.star), int(m.S.grade), float(m.S.lf));var say := "";var num := func(v: int) -> String: return m.V.bundle_preview._amount(v)
-	if golden: m.gold += price;say = "황금 물고기 · 비늘 +%s" % num.call(price)
+	var price: int = m.fish_price(int(m.S.sp), int(m.S.star), int(m.S.grade), float(m.S.lf));var num := func(v: int) -> String: return m.V.bundle_preview._amount(v)
+	if golden: m.gold += price;m.extra("coin_s", "황금 물고기 +%s" % num.call(price), INK.gold)
 	if chest:
 		var r := randf()
-		if r < 0.55: var v := maxi(20, roundi(price * 1.2));m.gold += v;say = "보물상자 · 비늘 +%s" % num.call(v)
-		elif r < 0.90: var v := 2 + int(m.active_region) / 2;m.pearl += v;say = "보물상자 · 진주 +%d" % v
-		else: m.expedition.data.pouches += 1;say = "보물상자 · 어혼 주머니 +1"
-		loot = {"t": 0.0, "text": say, "ink": INK.treasure};m.audio_feedback.sound(m, "tw_chest", -5.0, 1.1)
+		if r < 0.55: var v := maxi(20, roundi(price * 1.2));m.gold += v;m.extra("coin_s", "보물상자 +%s" % num.call(v), INK.treasure)
+		elif r < 0.90: var v := 2 + int(m.active_region) / 2;m.pearl += v;m.extra("pearl_s", "보물상자 +%d" % v, INK.treasure)
+		else: m.expedition.data.pouches += 1;m.extra("pouch", "보물상자 · 어혼 주머니 +1", INK.treasure)
+		m.S.chest = true
 	if not mate.is_empty():
 		var w: float = m.W_BASE[int(mate.star)] * pow(float(mate.lf), 3) * m.W_GRADE[int(mate.grade)];var value: int = m.fish_price(int(mate.sp), int(mate.star), int(mate.grade), float(mate.lf))
-		m.gold += value;say = "쌍걸이 · 한 마리 더! 비늘 +%s" % num.call(value);var row: Array = m.catch_counts.get(m.fish_key(int(mate.sp)), [0, 0, 0, 0, 0]);row[int(mate.grade)] += 1;m.catch_counts[m.fish_key(int(mate.sp))] = row
-	if say != "": m.show_toast(say, INK.treasure if chest else (INK.gold if golden else INK.double))
+		m.gold += value;m.extra("coin_s", "쌍걸이 한 마리 더 +%s" % num.call(value), INK.double);var row: Array = m.catch_counts.get(m.fish_key(int(mate.sp)), [0, 0, 0, 0, 0]);row[int(mate.grade)] += 1;m.catch_counts[m.fish_key(int(mate.sp))] = row
 	chest = false;golden = false;mate = {}
+## 잡은 화면 아래에 쌓이는 덤. 상자가 있으면 떨어져서 열린 다음 덤이 나온다. y = 놓을 자리의 위
+func payoff(m, y: float) -> void:
+	var list: Array = m.S.get("extras", [])
+	if list.is_empty(): return
+	var u: float = float(m.S.t) - float(m.S.netEnd) - 0.15;var wait := 0.0;var cx: float = m.VW * 0.5
+	if m.S.get("chest", false):
+		wait = 0.95;var drop := clampf(u / 0.32, 0.0, 1.0);var hop := absf(sin(clampf((u - 0.32) / 0.22, 0.0, 1.0) * PI)) * 5.0;var foot := y + 46.0 - (1.0 - drop * drop) * 90.0 - hop;var shake := sin(u * 70.0) * 1.5 if u > 0.60 and u < 0.90 else 0.0;var lid := ease_out((u - 0.92) / 0.25);var at := Vector2(roundf(cx + shake) - 24.0, foot - 48.0)
+		if u > 0.0:
+			if lid > 0.0:      # 벌어진 틈의 빛과 솟는 비늘
+				for i in 14: var a := -PI * 0.5 + (i - 6.5) * 0.19 + sin(m.ui_clock * 0.9) * 0.08;var far := (34.0 + 22.0 * noise(i)) * lid;m.ui_commands.append(["triangles", PackedInt32Array([0, 1, 2]), PackedVector2Array([Vector2(cx, foot - 26.0), Vector2(cx, foot - 26.0) + Vector2.from_angle(a - 0.055) * far, Vector2(cx, foot - 26.0) + Vector2.from_angle(a + 0.055) * far]), PackedColorArray([Color(1, 0.92, 0.55, 0.85), Color(1, 0.85, 0.35, 0.0), Color(1, 0.85, 0.35, 0.0)]), PackedVector2Array(), _blank()])
+				for i in 16: var s := u - 0.92 - noise(i) * 0.16;var v := Vector2((noise(i + 3.0) - 0.5) * 150.0, -120.0 - 70.0 * noise(i + 8.0));if s > 0.0 and s < 1.1: m._ui_texture(m.icons["coin_s"], (Vector2(cx - 6.0, foot - 34.0) + v * s + Vector2(0, 210.0 * s * s)).round(), Color(1, 1, 1, clampf((1.1 - s) * 4.0, 0.0, 1.0)))
+			m._ui_texture_rect_region(CHEST, Rect2(at + Vector2(0, 21), Vector2(48, 27)), Rect2(0, 14, 32, 18))
+			if lid > 0.0: m._ui_rect(Rect2(at + Vector2(6, 21.0 - 9.0 * lid), Vector2(36, 9.0 * lid + 2.0)), Color("2a1408"));m._ui_rect(Rect2(at + Vector2(9, 23.0 - 5.0 * lid), Vector2(30, 5.0 * lid)), Color("ffd45a"))
+			m._ui_texture_rect_region(CHEST, Rect2(at + Vector2(0, -11.0 * lid), Vector2(48, 21)), Rect2(0, 0, 32, 14))
+		if u > 0.92 and not m.S.get("chest_heard", false): m.S.chest_heard = true;m.audio_feedback.sound(m, "tw_chest", -5.0, 1.1);m.buzz([40, 30, 90])
+		y += 52.0
+	for i in list.size():
+		var row: Array = list[i];var on := ease_out((u - wait - i * 0.16) / 0.25)
+		if on <= 0.0: continue
+		var wide: float = m._text_w(row[1], 11) + 38.0;var r := Rect2(roundf(cx - wide * 0.5 + (1.0 - on) * 30.0), y + i * 26.0, wide, 23.0);m._ui_style_box(m.hud_reference_style, r)
+		var pic: Texture2D = m.V.art.get("pouch", m.icons["coin_s"]) if row[0] == "pouch" else m.icons[row[0]];var size := Vector2(15, 15) * Vector2(pic.get_size()) / maxf(pic.get_width(), pic.get_height());m._ui_texture_rect(pic, Rect2((r.position + Vector2(15, 11.5) - size * 0.5).round(), size));m._text(row[1], r.position + Vector2(28, 15), 11, row[2].lerp(Color.WHITE, 0.45))

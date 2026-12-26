@@ -6,8 +6,7 @@ var light: Sprite2D
 var amount := 0.0
 static func strength(m) -> float:
 	if m.scene != "fish" or m.title_open or m.rooms.active: return 0.0
-	if int(m.active_region) == 4 and m.weather.event: return m.weather.show      # 정전이면 랜턴만 믿는다
-	var h: float = m.environment.hour();return maxf(smoothstep(17.2, 20.0, h), 1.0 - smoothstep(5.6, 7.0, h))
+	var h: float = m.environment.hour();return maxf(maxf(smoothstep(17.2, 20.0, h), 1.0 - smoothstep(5.6, 7.0, h)), m.weather.show if int(m.active_region) == 4 else 0.0)      # 정전이면 낮에도 랜턴이 켜진다
 func sync(m) -> void:
 	amount = strength(m) if m.headlamp_light.enabled else 0.0
 	if not is_instance_valid(light):

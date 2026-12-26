@@ -156,7 +156,7 @@ func source_rect(source: Rect2) -> Rect2:
 
 func night_strength() -> float:
 	var h:=hour()
-	if game!=null and active_region==4 and game.weather.event: return maxf(game.weather.show,_night(h))   # 정전이면 낮에도 랜턴이 켜진다
+	if game!=null and active_region==4 and game.weather.show>0.0: return maxf(game.weather.show,_night(h))   # 정전이면 낮에도 랜턴이 켜진다
 	return _night(h)
 static func _night(h: float) -> float:
 	return smoothstep(17.0,20.0,h) if h>=12.0 else 1.0-smoothstep(5.0,8.0,h)

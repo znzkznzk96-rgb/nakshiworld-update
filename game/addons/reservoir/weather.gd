@@ -32,6 +32,7 @@ var banner := {}      # 화면 위에 한 번 지나가는 알림 {kind, t}
 var bolt := 9.0      # 마지막 번개가 친 뒤 지난 시간
 var bolt_wait := 5.0
 var rng := RandomNumberGenerator.new()
+static var live := OS.has_feature("mobile")      # 휴대폰에서만 저절로 돈다. 검사가 실제 시각에 휘둘리지 않게 한다(시뮬레이션은 직접 켠다)
 var fixed := {}      # 시험·촬영용으로 하늘과 이벤트를 붙들어 둔다 {sky, event}
 static func luck(a: int, b: int) -> float: return fposmod(sin(a * 127.1 + b * 311.7) * 43758.5453, 1.0)
 static func now() -> float: return Time.get_unix_time_from_system()
@@ -45,7 +46,7 @@ static func sky_left(at: float) -> float: return BLOCK - fposmod(at, BLOCK)
 ## 이벤트까지 남은 시간. 벌어지는 중이면 0 이하이고, 크기가 지난 시간이다
 static func event_in(region: int, at: float) -> float:
 	var gone := fposmod(at - region * GAP, TURN);return - gone if gone < SHOW else TURN - gone
-func active(m) -> bool: return m.scene == "fish" and m.TUT.get("done", false) and not m.rooms.active and not m.lab.active and not m.title_open
+func active(m) -> bool: return (live or not fixed.is_empty()) and not m.tour.active(m) and m.scene == "fish" and m.TUT.get("done", false) and not m.rooms.active and not m.lab.active and not m.title_open
 func update(m, dt: float) -> void:
 	var here: int = clampi(int(m.active_region), 0, 5);var on := active(m);var at := now();var was_sky := sky;var was_event := event
 	sky = int(fixed.get("sky", sky_at(here, at))) if on else CLEAR;event = bool(fixed.get("event", event_in(here, at) <= 0.0)) if on else false

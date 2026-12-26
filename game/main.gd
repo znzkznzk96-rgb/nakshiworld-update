@@ -1198,10 +1198,11 @@ func start_catch() -> void :
 	S.rank = moves.rank(self);S.rankGold = 0
 	if first_capture and S.rank != "" and not rooms.active and not S.get("tutFish", false) and not S.get("owner", false) and not lab.active:   # 솜씨 보너스는 한 번만, 그 자리에서 받는다
 		S.rankGold = roundi(fish_price(int(S.sp), int(S.star), int(S.grade), float(S.lf)) * float(moves.RANKS[S.rank]));gold += S.rankGold
+	S.extras = S.get("extras", [])
 	if first_capture: twist.settle(self)
-	if first_capture and S.get("guest", false): pearl += 2;show_toast("균열을 넘어온 물고기 · 진주 +2", Color("e0c0ff"))
+	if first_capture and S.get("guest", false): pearl += 2;extra("pearl_s", "균열을 넘어온 물고기 +2", Color("e0c0ff"))
 	if first_capture and weather.scale_bonus() > 0.0 and not S.get("owner", false):
-		var blessing: int = roundi(fish_price(int(S.sp), int(S.star), int(S.grade), float(S.lf)) * weather.scale_bonus());gold += blessing;show_toast("신전의 축복 · 비늘 +%s" % V.bundle_preview._amount(blessing), Color("ffe08a"))
+		var blessing: int = roundi(fish_price(int(S.sp), int(S.star), int(S.grade), float(S.lf)) * weather.scale_bonus());gold += blessing;extra("coin_s", "신전의 축복 +%s" % V.bundle_preview._amount(blessing), Color("ffe08a"))
 	if first_capture: personal_dex.observe(int(S.sp),int(S.grade),float(S.len),float(S.weight),Time.get_date_string_from_system())
 	if S.newRec:
 		REC[fish_key(int(S.sp))] = S.len;_save_rec()
@@ -1211,6 +1212,9 @@ func start_catch() -> void :
 	set_anim("net", false);play("splash_b");buzz([60, 60, 120]);msg = "잡았다!"
 	_save_game()
 	if S.grade == 4: hitstop = 0.5;shake_t = 0.5;buzz([120, 40, 120, 40, 300])
+
+## 잡은 화면 아래에 쌓아 보여 줄 덤 [그림, 글, 색]
+func extra(icon: String, text: String, ink: Color) -> void: S.extras.append([icon, text, ink])
 
 func _catch_reveal_time() -> float:
 	# Keep the existing celebration spacing after the shorter measurement sweep.
@@ -2177,6 +2181,7 @@ func _aura_col(g: int, t: float, a: float, k: = 0) -> Color:
 
 
 func _exit_tree() -> void :
+	Engine.time_scale = 1.0
 	environment.valley.dispose();environment.tile.dispose();environment.rift.dispose();environment.office.dispose()
 	environment.dispose()
 	audio_feedback.dispose()
@@ -2437,6 +2442,7 @@ func _draw_catch(t: float) -> void :
 	var success_banner := Rect2(r.position.x, r.end.y + 7, r.size.x, 24)
 	_ui_style_box(sb_chip, success_banner)
 	_text("잡았다!", success_banner.get_center() + Vector2(0, 4), 12, Color("513b29"), true, 220)
+	twist.payoff(self, success_banner.end.y + 6.0)
 	var header: = Rect2(r.position + Vector2(9, 8), Vector2(222, 29))
 	_ui_style_box(hud_reference_style, header)
 	_text(FISH_NAME[S.sp], header.get_center() + Vector2(0, 5), 14, Color("fff0d1"), true, 208)

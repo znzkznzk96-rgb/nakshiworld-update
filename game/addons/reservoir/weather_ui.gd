@@ -13,8 +13,12 @@ func icon(m, index: int, at: Vector2, k: float = 1.0, color := Color.WHITE) -> v
 	m._ui_texture_rect_region(ICONS, Rect2(at.round(), Vector2(15, 15) * k), Rect2(index * 15, 0, 15, 15), color)
 func calm(m) -> bool: return str(m.S.get("phase", "")) in ["idle", "cast", "wait"] and not m.menu_open and not m.settings_open and not m.lesson_open
 func top(m) -> float: return m.top_y + 70.0 + (53.0 if m.owner_ui.visible(m) else 0.0) + (27.0 if m.expedition.fishing_strip_visible(m) else 0.0)
+## 찌가 잠겼는지. 이때 누른 것은 언제나 챔질이다
+func biting(m) -> bool: return str(m.S.get("phase", "")) == "wait" and m.clock >= float(m.S.get("biteAt", INF))
 func press(m, p: Vector2) -> bool:
-	if open_t >= 0.0: open_t = -1.0;return true
+	var free: bool = str(m.S.get("phase", "")) in ["idle", "wait"] and not biting(m)
+	if open_t >= 0.0: open_t = -1.0;return free
+	if not free: return false
 	if chip.has_area() and chip.grow(5).has_point(p): open_t = 0.0;m.play("ui");return true
 	return false
 func draw(m, dt: float) -> void:
@@ -24,7 +28,7 @@ func draw(m, dt: float) -> void:
 	if calm(m): _chip(m, w)
 	if open_t >= 0.0:
 		open_t += dt
-		if open_t > 9.0 or not calm(m): open_t = -1.0
+		if open_t > 9.0 or not calm(m) or biting(m): open_t = -1.0
 		else: _card(m, w)
 	elif not w.banner.is_empty() and str(m.S.get("phase", "")) not in ["hook", "pre", "fight", "catch"]: _banner(m, w)
 func _chip(m, w) -> void:

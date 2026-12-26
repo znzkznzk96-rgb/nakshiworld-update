@@ -183,18 +183,23 @@ def dish():
     for p in P:q=p.copy();q[~m]=0;F.append(q)
     return F
 ICONS.append([".......y.......","..y....y....y..","...y.......y...",".....yyyyy.....","....yyyyyyy....","...yyywwyyyy...","...yywwyyyyy...","yy.yyyyyyyyY.yy","...yyyyyyyYY...","...yyyyyyYYY...","....yyyYYYY....",".....YYYYY.....","...y.......y...","..y....y....y..",".......y......."])      # 맑음
-# ── 겨루기에 끼어드는 고양이 앞발. 튜토리얼의 앞발 그림을 매끈하게 키우고 팔을 이어 붙인다(새로 그리지 않는다)
+# ── 겨루기에 끼어드는 고양이 앞발. 튜토리얼의 앞발 그림을 매끈하게 키우고(새로 그리지 않는다), 팔은 팔목의 단면 하나를 그대로 길게 뽑는다
+def scale2x(a):
+    p=np.pad(a,((1,1),(1,1),(0,0)));c=p[1:-1,1:-1];u,d,l,r=p[:-2,1:-1],p[2:,1:-1],p[1:-1,:-2],p[1:-1,2:];eq=lambda a,b:(a==b).all(-1)[...,None];z=np.zeros((a.shape[0]*2,a.shape[1]*2,4),np.uint8)
+    z[::2,::2]=np.where(eq(l,u)&~eq(l,d)&~eq(u,r),u,c);z[::2,1::2]=np.where(eq(u,r)&~eq(u,l)&~eq(r,d),r,c);z[1::2,::2]=np.where(eq(d,l)&~eq(d,r)&~eq(l,u),l,c);z[1::2,1::2]=np.where(eq(r,d)&~eq(r,u)&~eq(d,l),d,c);return z
 def paw():
-    B=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','game','art','tutorial','paw.png');s=np.array(Image.open(B).convert('RGBA'));s[21,9]=s[22,9];s[21,10]=s[21,11];h,w=s.shape[:2];n=9;dx,dy=6,7;H,W=h+n*dy,w+n*dx;o=np.zeros((H,W,4),np.uint8)
-    y,x=np.mgrid[0:h,0:w];arm=(x*dx-y*dy)>(9*dx-9*dy)+14      # 팔목 위쪽만 되풀이한다
-    for k in range(n+1):
-        for i,j in zip(*np.nonzero((s[...,3]>0)&(arm if k else True))):o[i+(n-k)*dy,j+k*dx]=s[i,j]
-    a=o
-    for _ in range(2):      # Scale2x 두 번
-        p=np.pad(a,((1,1),(1,1),(0,0)));c=p[1:-1,1:-1];u,d,l,r=p[:-2,1:-1],p[2:,1:-1],p[1:-1,:-2],p[1:-1,2:];eq=lambda a,b:(a==b).all(-1)[...,None];z=np.zeros((a.shape[0]*2,a.shape[1]*2,4),np.uint8)
-        z[::2,::2]=np.where(eq(l,u)&~eq(l,d)&~eq(u,r),u,c);z[::2,1::2]=np.where(eq(u,r)&~eq(u,l)&~eq(r,d),r,c);z[1::2,::2]=np.where(eq(d,l)&~eq(d,r)&~eq(l,u),l,c);z[1::2,1::2]=np.where(eq(r,d)&~eq(r,u)&~eq(d,l),d,c);a=z
-    p=np.pad(a,((1,1),(1,1),(0,0)));c=p[1:-1,1:-1];N=np.stack([p[:-2,1:-1],p[2:,1:-1],p[1:-1,:-2],p[1:-1,2:]]);alone=(c[None]!=N).any(-1).all(0)&(c[...,3]>0);k=np.abs(N.astype(int)-c).sum(-1).argmin(0);i,j=np.nonzero(alone);a=a.copy();a[i,j]=N[k[i,j],i,j]      # 외톨이 점을 지운다
-    return [a.astype(float)]
+    B=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','game','art','tutorial','paw.png');s=np.array(Image.open(B).convert('RGBA'));s[21,9]=s[22,9];s[21,10]=s[21,11];s=scale2x(scale2x(s));h,w=s.shape[:2]
+    d=np.array([.643,-.766]);n=np.array([.766,.643]);cut=np.array([60.,50.])      # 팔이 뻗는 쪽, 팔을 가로지르는 쪽, 단면을 뜨는 자리(그림 칸)
+    H,W=360,328;off=H-h;y,x=np.mgrid[0:H,0:W]+.5;q=np.stack([x-cut[0],y-off-cut[1]],-1);along=q@d;over=q@n;o=np.zeros((H,W,4),np.uint8);o[off:,:w]=s
+    X=np.clip((cut[0]+over*n[0]).astype(int),0,w-1);Y=np.clip((cut[1]+over*n[1]).astype(int),0,h-1);arm=(along>0)&(over>-24)&(over<30);o[along>0]=0;o[arm]=s[Y,X][arm]
+    r=np.random.default_rng(2);tuft=np.array([184,190,206,255],np.uint8);base=np.array([222,226,235,255],np.uint8)      # 털 몇 가닥
+    for k in range(16):
+        t=18+k*19+r.uniform(-4,4);v=r.uniform(-9,16)
+        for i in range(26):
+            for j in range(8 if 3<i<20 else 4):
+                p=cut+d*(t-i*.5)+n*(v+j*.5-i*.16);a,b=int(p[1]+off),int(p[0])
+                if 0<=a<H and 0<=b<W and (o[a,b]==base).all():o[a,b]=tuft
+    return [o.astype(float)]
 def icons():
     a=blank(15,15*len(ICONS))
     for i,r in enumerate(ICONS):dots(a,r,INK,i*15)
