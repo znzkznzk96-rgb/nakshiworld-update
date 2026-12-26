@@ -22,6 +22,7 @@ var rooms = preload("res://addons/reservoir/backrooms_environment.gd").new()
 const ROOMS := 6   # 백룸은 낚시터 번호 뒤의 7번째 배경
 var secrets: Array = []   # 낚시터마다 가끔 나타나는 고래와 괴물(spot_secrets.gd)
 var shows: Array = []     # 낚시터 여섯 곳에서 늘 움직이는 연출과 짧은 연출(spot_show.gd)
+var skies: Array = []     # 낚시터마다 다른 비·바람과 이벤트(spot_weather.gd)
 var active_region := 0
 var scene_visible := true
 var backplate: Sprite2D
@@ -121,10 +122,16 @@ func _setup_secrets(m) -> void:
 		else:
 			one.stage(m,i,stages[i][0].get_parent(),stages[i][1].get_parent(),stages[i][2].get_parent())
 			for q in [[one.front,2],[one.mid,1],[one.back,0]]:q[0].get_parent().move_child(q[0],stages[i][q[1]].get_index()+1)
+		var sky=load("res://addons/reservoir/spot_weather.gd").new();skies.append(sky);sky.stage(m,i,one.back.get_parent(),one.mid.get_parent(),one.front.get_parent())
+		for q in [[sky.back,one.back],[sky.mid,one.mid],[sky.front,one.front],[sky.shade,sky.front],[sky.glow,sky.shade]]:
+			q[0].z_index=q[1].z_index;q[0].get_parent().move_child(q[0],q[1].get_index()+1)
 
 # 낚시꾼과 게임 화면 사이. main.gd가 낚시꾼을 그린 바로 다음에 부른다
 func draw_near(m) -> void:
-	if scene_visible and active_region<shows.size():shows[active_region].near(m)
+	if scene_visible and active_region<skies.size():shows[active_region].near(m);skies[active_region].near(m)
+## 고양이나 펫을 그리기 직전에 머리 뒤로 우산을 편다
+func shelter(pen,at: Vector2,tone: Color) -> void:
+	if scene_visible and active_region<skies.size():skies[active_region].umbrella(pen,at,tone)
 
 func layout(m) -> void:
 	active_region=ROOMS if m.rooms.active else m.active_region;bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
@@ -138,7 +145,7 @@ func layout(m) -> void:
 	if is_instance_valid(sea_surface): sea_surface.position=point(Vector2(0,HORIZON_Y));sea_surface.scale=Vector2.ONE*scale;sea_surface.fit(front,0)
 	moon.position=point(Vector2(615,325)).round()+Vector2.ONE*0.5;moon.scale=front.scale
 	var lands: Array=[front,valley.land,tile.land,rift.land,office.land,space.land]
-	for i in lands.size():secrets[i].follow(lands[i]);shows[i].follow(lands[i])
+	for i in lands.size():secrets[i].follow(lands[i]);shows[i].follow(lands[i]);skies[i].follow(lands[i])
 	show_scene(scene_visible);update(0.0)
 
 func point(source: Vector2) -> Vector2:
@@ -149,10 +156,15 @@ func source_rect(source: Rect2) -> Rect2:
 
 func night_strength() -> float:
 	var h:=hour()
+	if game!=null and active_region==4 and game.weather.show>0.0: return maxf(game.weather.show,_night(h))   # 정전이면 낮에도 랜턴이 켜진다
+	return _night(h)
+static func _night(h: float) -> float:
 	return smoothstep(17.0,20.0,h) if h>=12.0 else 1.0-smoothstep(5.0,8.0,h)
 
 func actor_tint() -> Color:
 	if active_region==ROOMS:return rooms.tint()   # 방 안이라 낮밤이 없다
+	return _hour_tint()*(skies[active_region].ink() if not skies.is_empty() else Color.WHITE)
+func _hour_tint() -> Color:
 	if active_region==1:return Times.pick(hour(),[Color(0.92,0.82,0.90),Color.WHITE,Color(1.0,0.88,0.80),Color(0.62,0.74,0.95)])
 	if active_region==2:return Times.pick(hour(),[Color(0.94,0.85,0.90),Color.WHITE,Color(1.0,0.88,0.80),Color(0.68,0.80,0.96)])
 	# The nearby lantern illuminates the rig and cat, not only the plate behind them.
@@ -180,7 +192,7 @@ func update(dt: float) -> void:
 		ground.night_glow.update_play(game,ground.map_rect)
 	secrets[ROOMS].room=maxi(rooms.theme,0)
 	for i in secrets.size():secrets[i].update(dt,h,scene_visible and i==active_region)
-	for i in shows.size():shows[i].update_show(dt,h,scene_visible and i==active_region,secrets[i].now!="")
+	for i in shows.size():shows[i].update_show(dt,h,scene_visible and i==active_region,secrets[i].now!="");skies[i].update_sky(dt,h,scene_visible and i==active_region)
 	valley.layers.underwater_light.update_light(elapsed,h)
 	tile.light.update_light(elapsed,h)
 	if not scene_visible or active_region!=0: return
@@ -220,8 +232,8 @@ func set_hour(h: float) -> void:
 	day_seconds=fposmod(h-8.0,24.0)/24.0*DAY_LENGTH;update(0.0)
 
 func dispose() -> void:
-	for one in secrets+shows:one.dispose()
-	secrets.clear();shows.clear()
+	for one in secrets+shows+skies:one.dispose()
+	secrets.clear();shows.clear();skies.clear()
 	for kind in layers:
 		layers[kind].environment=null;layers[kind].game=null
 	layers.clear();game=null

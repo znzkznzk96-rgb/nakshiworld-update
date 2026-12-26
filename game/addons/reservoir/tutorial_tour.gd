@@ -67,9 +67,11 @@ const HINTS := {
 	"robot": ["대장간에서 포획 로봇을 만들 수 있게 됐어! 물고기를 대신 잡아 줘.", "robot"],
 	"awaken": ["3성 +3 병사는 각성할 수 있어! 메뉴 → 연성 → 병사에서 봐.", "menu"],
 	"rooms": ["낚시터 맨 끝에 이상한 노란 문이 떠올랐어. 들어가 볼래?", "menu"],
+	"bundle": ["박물관 번들에 넣을 물고기를 잡았네! 메인 번들을 채우면 다음 낚시터를 열 수 있어.", "museum"],
+	"twist": ["아까 정말 놀랐지? 뜻밖의 순간은 가이드 책에 하나씩 모여.", "guide"],
 }
 ## 순서대로 조건이 되면 하나씩. 아래 WALKS에 있는 것은 실제 화면을 따라가며 짚어 주는 안내(누르는 건 막지 않고 단계가 따라간다)
-const HINT_ORDER := ["mail", "quest", "moves", "spots", "robot", "awaken", "rooms", "aqua", "forge", "alch", "explore", "soldier_up", "merge", "pet", "guide"]
+const HINT_ORDER := ["mail", "quest", "bundle", "twist", "moves", "spots", "robot", "awaken", "rooms", "aqua", "forge", "alch", "explore", "soldier_up", "merge", "pet", "guide"]
 const WALKS := ["aqua", "forge", "alch", "explore", "soldier_up", "merge", "pet"]
 ## 건물 안내: [건물 번호, 건물 앞에서 가리킬 말]. 안에서의 단계는 _forge_steps/_aqua_steps/_pet_steps
 const BLD_WALKS := {
@@ -537,6 +539,8 @@ func _hint_ready(m, k: String) -> bool:
 		"robot": return not m.capture_robot.owned and m.capture_robot.can_level(m, 1)
 		"awaken": return ex.soldiers.any(func(u): return int(u.star) == 3 and int(u.get("level", 0)) == 3 and int(u.get("awaken", 0)) == 0)
 		"rooms": return m.rooms.unlocked(m)
+		"bundle": return range(6).any(func(a): return m.region_shop.is_unlocked(a) and not m.progression.bundle_done(a, 0) and not m.progression.donation_plan(m, a, 0).is_empty())
+		"twist": return not m.TUT.get("twists", {}).is_empty()
 	return false
 
 func _can_merge(ex) -> bool:
@@ -554,6 +558,7 @@ func _hint_target(m, what) -> Rect2:
 		"guide": return m.guide.button
 		"quest": return m.quest_panel.button
 		"robot": return _building(m, 3)
+		"museum": return _building(m, 6)
 		"menu": return m.ui_rects.get("menu", Rect2())
 	return Rect2()
 
@@ -572,6 +577,8 @@ func _update_hint(m) -> void:
 		if k in WALKS: walk = k;sub = 0;face = "idle";m.audio_feedback.sound(m, "click", -10.0, 1.4);return
 		hint = k;hint_t = m.ui_clock;face = "happy" if k == "mail" else "idle"
 		_mark_seen(m, k)
+		var at: int = {"robot": 3, "museum": 6}.get(HINTS[k][1], -1)
+		if at >= 0: _center_on(m, at)      # 가리킬 건물이 화면 밖이면 데려간다
 		m.audio_feedback.sound(m, "click", -10.0, 1.4)
 		return
 

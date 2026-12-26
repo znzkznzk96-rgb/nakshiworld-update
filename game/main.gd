@@ -7,6 +7,9 @@ var fight_telegraph = preload("res://addons/reservoir/fight_telegraph.gd").new()
 const BOOK = preload("res://addons/reservoir/move_book.gd")
 const BOOK_KEYS: = BOOK.KEYS
 var book = BOOK.new()   # 몸짓 도감
+var twist = preload("res://addons/reservoir/fight_twist.gd").new()   # 겨루는 도중 드물게 벌어지는 뜻밖의 일
+var weather_ui = preload("res://addons/reservoir/weather_ui.gd").new()
+var weather = preload("res://addons/reservoir/weather.gd").new()   # 낚시터 날씨와 이벤트의 시간표와 힘
 var moves = preload("res://addons/reservoir/moves.gd").new()   # 물고기 몸짓의 규칙(전조·동작·빈틈·기세·솜씨)
 var lantern = preload("res://addons/reservoir/lantern.gd").new()   # 저녁부터 비추는 안전모 랜턴 빛
 var motion = preload("res://addons/reservoir/fish_motion.gd").new()   # 겨루는 물고기의 탄력·잔상·물살
@@ -633,16 +636,18 @@ func start_wait() -> void :
 	var grade_base: Array = GRADE_P if active_region == 0 else OTHER_REGION_GRADE_P
 	for i in 5:
 		var stock_weight: float = 1.0 if i == 0 else lerpf(0.04, 1.0, odds_stock_ratio) ** i
-		sp_w.append(star_base[i] * (region_shop.star_mult(bait_pick) if i > 0 else 1.0) * stock_weight if i <= mini(nparts, 3) else 0.0)
+		sp_w.append(star_base[i] * (region_shop.star_mult(bait_pick) if i > 0 else 1.0) * stock_weight * (weather.star_mul() if i > 0 else 1.0) if i <= mini(nparts, 3) else 0.0)
 	var gp: = []
-	for i in 5: gp.append(grade_base[i] * region_shop.grade_mult(bait_pick, i))
+	for i in 5: gp.append(grade_base[i] * region_shop.grade_mult(bait_pick, i) * weather.grade_mul(i))
 	S = {"phase": "wait", "star": pick(rooms.STAR_W if rooms.active else sp_w), "grade": rooms.pick_grade(self) if rooms.active else pick(gp), "fakes": [], "bare": bare, "bait_id": region_shop.last_bait}
 	# The owner is confirmed only after a successful hook judgement.
 	S.owner = false
 	S.owner_region = active_region
 	S.lf = clampf(1.0 + gauss() * 0.15, 0.5, 1.65)
 	S.size = 0 if S.lf < 0.9 else (1 if S.lf < 1.15 else (2 if S.lf < 1.35 else 3))
-	var list: Array = CATALOG.by_star(rooms.fish_region() if rooms.active else active_region,S.star)
+	var guest: int = -1 if rooms.active else weather.guest_region(self)
+	if guest >= 0: S.guest = true;S.star = clampi(int(S.star), 1, 3)   # 균열을 넘어온 다른 바다의 물고기
+	var list: Array = CATALOG.by_star(rooms.fish_region() if rooms.active else (guest if guest >= 0 else active_region),S.star)
 	S.sp = list[randi() % list.size()]
 	if not TUT.done: S.star = 0;S.grade = 0;S.tutFish = true;S.sp = 1
 	S.lf = roll_lf(S.sp)
@@ -652,7 +657,7 @@ func start_wait() -> void :
 			if S.lf >= 1.15 or randf() < 1.0 / big_weight: break
 			S.lf = roll_lf(S.sp)
 	S.size = 0 if S.lf < 0.9 else (1 if S.lf < 1.15 else (2 if S.lf < 1.35 else 3))
-	var bite_wait: float = randf_range(BITE_WAIT[0], BITE_WAIT[1]) * region_shop.wait_mult(bait_pick) * (3.5 if insufficient else lerpf(1.0, 1.6, 1.0 - stock_ratio)) * (1.0 - pet_fx("bite_wait"))
+	var bite_wait: float = randf_range(BITE_WAIT[0], BITE_WAIT[1]) * region_shop.wait_mult(bait_pick) * (3.5 if insufficient else lerpf(1.0, 1.6, 1.0 - stock_ratio)) * (1.0 - pet_fx("bite_wait")) * weather.wait_mul()
 	if pet_missed: bite_wait = maxf(0.5, bite_wait * (1.0 - pet_fx("miss_pct")) - pet_fx("miss_sec"))
 	S.biteAt = clock + bite_wait
 	S.fakeI = 0;ripples.clear()
@@ -728,7 +733,7 @@ func start_fight() -> void :
 	S.hypno = 0.0
 	if not S.get("tutFish",false) and not S.get("owner",false) and int(S.star)<4 and randf()<pet_fx("hypnosis")*(2.0 if pet_missed else 1.0):
 		S.hypno = 3.0;show_toast("별의 사도 · 최면!",Color("c9a7ff"))
-	S.tensionMul = (1.0 - 0.08 * S.rod) * (1.0 - 0.02 * forge_lv) * (1.0 - pet_fx("tension"))
+	S.tensionMul = (1.0 - 0.08 * S.rod) * (1.0 - 0.02 * forge_lv) * (1.0 - pet_fx("tension")) * weather.fight_mul()
 	S.reelMul = (1.0 + 0.12 * S.rod) * (1.0 + 0.03 * forge_lv)
 	FISHING_DIFFICULTY.configure(self)
 	S.chaos = (S.star + S.grade) / 8.0
@@ -743,6 +748,7 @@ func start_fight() -> void :
 	parts.clear();aura_hist.clear();reveal_c = Vector2.INF;water_spawn_acc = 0.0;spawn_acc = 0.0
 	S.tut = false
 	if S.get("tutFish", false): S.tut = true;S.tutState = {"i": 0};tut_begin_step()
+	twist.roll(self)
 	if S.grade > 0:
 		reveal_t = 1.0;reveal_pending = true
 		pass # Grade encounter text is drawn separately, without a toast card.
@@ -1192,15 +1198,24 @@ func start_catch() -> void :
 	S.rank = moves.rank(self);S.rankGold = 0
 	if first_capture and S.rank != "" and not rooms.active and not S.get("tutFish", false) and not S.get("owner", false) and not lab.active:   # 솜씨 보너스는 한 번만, 그 자리에서 받는다
 		S.rankGold = roundi(fish_price(int(S.sp), int(S.star), int(S.grade), float(S.lf)) * float(moves.RANKS[S.rank]));gold += S.rankGold
+	S.extras = S.get("extras", [])
+	if first_capture: twist.settle(self)
+	if first_capture and S.get("guest", false): pearl += 2;extra("pearl_s", "균열을 넘어온 물고기 +2", Color("e0c0ff"))
+	if first_capture and weather.scale_bonus() > 0.0 and not S.get("owner", false):
+		var blessing: int = roundi(fish_price(int(S.sp), int(S.star), int(S.grade), float(S.lf)) * weather.scale_bonus());gold += blessing;extra("coin_s", "신전의 축복 +%s" % V.bundle_preview._amount(blessing), Color("ffe08a"))
 	if first_capture: personal_dex.observe(int(S.sp),int(S.grade),float(S.len),float(S.weight),Time.get_date_string_from_system())
 	if S.newRec:
 		REC[fish_key(int(S.sp))] = S.len;_save_rec()
 	S.phase = "catch";S.t = 0.0;S.recFx = false
 	S.netEnd = 16 * 0.13 + 0.6
 	S.catchEnd = S.netEnd + (4.4 - 0.7 if S.newRec else 3.8 - 0.7) - CATCH_MEASURE_SAVED
+	S.catchEnd += 1.1 if S.get("chest", false) else (0.5 if not S.extras.is_empty() else 0.0)   # 덤을 볼 틈
 	set_anim("net", false);play("splash_b");buzz([60, 60, 120]);msg = "잡았다!"
 	_save_game()
 	if S.grade == 4: hitstop = 0.5;shake_t = 0.5;buzz([120, 40, 120, 40, 300])
+
+## 잡은 화면 아래에 쌓아 보여 줄 덤 [그림, 글, 색]
+func extra(icon: String, text: String, ink: Color) -> void: S.extras.append([icon, text, ink])
 
 func _catch_reveal_time() -> float:
 	# Keep the existing celebration spacing after the shorter measurement sweep.
@@ -1295,6 +1310,7 @@ func press(pos: = Vector2.ZERO) -> void :
 	if settings_open: _settings_press(pos);return
 	if bait_picker.press(self,pos): return
 	if gear_rect.has_point(pos): settings_open = true;holding = false;return
+	if scene == "fish" and weather_ui.press(self, pos): holding = false;return
 
 	if not trans.is_empty(): return
 	if market_open: _market_press(pos);return
@@ -1348,7 +1364,7 @@ func press(pos: = Vector2.ZERO) -> void :
 func _process(dt: float) -> void :
 	dt = min(dt, 0.05)
 	if not settings_open and not market_open: visibility_flash = maxf(0, visibility_flash - dt)
-	shake_t = maxf(0.0, shake_t - dt)
+	shake_t = maxf(0.0, shake_t - dt);twist.guard(self)
 	var space_bite: bool = space_bite_active()
 	angler_zoom = lerpf(angler_zoom, 0.55 if space_bite else 1.0, minf(1.0, dt * (16.0 if space_bite else 7.0)))
 	bite_big = lerpf(bite_big, 3.4 if space_bite else 1.0, minf(1.0, dt * (14.0 if space_bite else 7.0)))
@@ -1368,7 +1384,7 @@ func _process(dt: float) -> void :
 		title_screen.update(self, dt);queue_redraw();return
 	expedition.update(self,dt)
 	if title_screen.leaving: title_screen.update(self, dt)
-	if not settings_open and not market_open and not title_open: environment.update(dt)
+	if not settings_open and not market_open and not title_open: weather.update(self, dt);environment.update(dt)
 	tip_t = maxf(0.0, tip_t - dt)
 	bag_disp = move_toward(bag_disp, bag_weight(), dt * maxf(0.5, bag_cap()) * 1.2)
 	FACILITIES.refill_reserve(self)
@@ -1422,7 +1438,7 @@ func _process(dt: float) -> void :
 			S.t += dt
 			if S.t > (3.0 if S.get("owner",false) else 0.65): start_fight()
 		"fight":
-			update_fight(dt * time_scale())
+			if not twist.tick(self, dt): update_fight(dt * time_scale())
 			if S.phase == "fight": set_anim("reel" if holding else "idle")
 		"catch":
 			update_catch(dt)
@@ -1531,7 +1547,7 @@ func _draw_overlays(t: float, h: float) -> void :
 const TR_CLOSE: = 0.45
 const TR_HOLD: = 0.45
 const TR_OPEN: = 0.5
-const TR_TIPS: = ["수족관 물고기는 쉬는 동안에도 돈을 벌어요", "파츠를 달수록 귀한 물고기가 물어요", "손질하면 비늘조각을 얻어요", "미끼가 없으면 큰 물고기는 잘 안 물어요", "보관통이 차면 마을로!"]
+const TR_TIPS: = ["수족관 물고기는 쉬는 동안에도 돈을 벌어요", "파츠를 달수록 귀한 물고기가 물어요", "손질하면 비늘조각을 얻어요", "미끼가 없으면 큰 물고기는 잘 안 물어요", "보관통이 차면 마을로!", "비가 오면 귀한 등급이, 강풍이 불면 높은 별이 잘 와요", "낚시터 오른쪽 위 작은 표를 누르면 날씨를 볼 수 있어요", "겨루다 보면 아주 가끔 뜻밖의 일이 벌어져요", "어류 박물관에서 번들을 채우면 다음 낚시터가 열려요", "퀘스트는 저절로 세어져요. 보상만 받아 가세요"]
 func start_trans(to: String) -> void :
 	if not trans.is_empty() or (to == scene and not title_screen.leaving): return   # 타이틀에서는 같은 장면으로도 넘어가야 한다
 	trans = {"t": 0.0, "to": to, "done": false, "tip": TR_TIPS[randi() % TR_TIPS.size()]}
@@ -1608,10 +1624,12 @@ func _draw_ambience(t: float) -> void :
 
 func _line(a: Vector2, b: Vector2, col: Color, sag: = 0.0, twang: = 0.0) -> void :
 	var pts: = PackedVector2Array();var side: Vector2 = (b - a).normalized().orthogonal() * sin(clock * 95.0) * 3.2 * twang   # 당겨진 줄이 튕겨 떤다
+	var blow: float = weather.wind * (6.0 + 2.5 * sin(clock * 2.3) + 1.2 * sin(clock * 5.9)) if S.get("phase", "") == "wait" and not ui_demo else 0.0   # 바람에 휘는 줄
 	for i in 13:
 		var u: = i / 12.0
 		var p: = a.lerp(b, u)
 		p.y += sag * 4 * u * (1 - u)
+		p.x += blow * 4 * u * (1 - u);p.y += blow * 1.6 * u * (1 - u)
 		pts.append(p + side * sin(u * TAU * 1.5))
 	if ui_demo:
 		for i in range(1, pts.size()): _ui_line(pts[i - 1], pts[i], col, 1.0)
@@ -1703,7 +1721,7 @@ func _fish_display_length(star: int, scale: float, preview: bool, sp: int = -1) 
 func _fish_texture_u(sp: int, along_body: float) -> float:
 	var used: Rect2i=fish_used[sp]
 	# Tile originals face left. Body geometry always runs from head to tail.
-	var x: float=used.position.x+used.size.x*along_body if sp>=40 and sp<60 else used.end.x-used.size.x*along_body
+	var x: float=used.position.x+used.size.x*along_body if sp==22 or sp>=40 and sp<60 else used.end.x-used.size.x*along_body
 	return x/float(fish_tex[sp].get_width())
 
 
@@ -1937,23 +1955,28 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	var body: Dictionary = motion.step(self, dtd, Vector2(dx, dy), fs)
 	aura_cue_context={"center":cue_origin,"group":cl,"hud":_fish_tension_position(cue_origin - Vector2(0, 36.0 * spread) if cl else Vector2(dx,dy),scale,dtd,body_length)}
 	S.swimT = float(S.get("swimT", 0.0)) + dtd * (0.5 + 0.6 * minf(S.pose.freq, 3.0))
-	var pose: Dictionary = {"rig": body.rig, "swim": S.swimT, "tint": body.tint}
+	var pose: Dictionary = {"rig": body.rig, "swim": S.swimT, "tint": twist.tint(self, body.tint)}
 	var shake: Vector2 = body.at
 	if S.spike > 0 and S.grade >= 3: shake += Vector2(randi_range(-1, 1) * (S.grade - 2), randi_range(-1, 1))
 	if S.beh == "storm" and float(S.get("stormStop", 0.0)) <= 0.0 and clock - float(S.get("stormLast", -9.0)) < 0.08: shake += Vector2(randi_range(-2, 2), randi_range(-1, 1))
 	var at: Vector2 = Vector2(dx, dy) + shake
+	if twist.kind != "": twist.behind(self)
+	twist.under(self, at, fs, dtd)
 	motion.draw_behind(self, at, fs)
 	if cl:
 		for k in 3:
 			if k != S.cloneReal:
 				_shadow_fish(Vector2(dx + (CX[k] - CX[S.cloneReal]) * spread, dy + (CY[k] - CY[S.cloneReal]) * spread + sin(t / 300.0 + k) * 3), S.star, S.grade, t + k * 137, "", false, scale, {"rig": motion.twin, "swim": S.swimT + k * 0.3, "shift": k * 1.7}, 0.0, S.sp, fs, 1.0, body_length)
-	_shadow_fish(at, S.star, S.grade, t, S.cloneSub if cl else S.beh, S.spike > 0, scale, pose, S.swimPh, S.sp, fs, 1.0, body_length)
+	if twist.eaten(): fish_mouth = twist.mouth()
+	else: _shadow_fish(at, S.star, S.grade, t, S.cloneSub if cl else S.beh, S.spike > 0, scale, pose, S.swimPh, S.sp, fs, 1.0, body_length)
 	motion.draw_front(self, at)
 	S.mouth = fish_mouth
 	var line_tip: Vector2 = tip
 	if tens >= 0.85: line_tip.x += sin(t * 0.045) * 0.65
 	_line(line_tip, fish_mouth, line_col, sag, motion.twang)
+	twist.over(self, at, body_length)
 	S.lastF = {"p": Vector2(dx, dy) + shake, "scale": scale, "body_length": body_length, "face": fs, "pose": S.pose.duplicate(), "phase": S.swimPh}
+	if twist.kind != "": twist.front(self, at);return
 	rhythm.draw(self, cue_origin)   # 고리가 게이지와 안내판을 덮지 않게 먼저 그린다
 	_draw_fish_tension(cue_origin - Vector2(0, 36.0 * spread) if cl else Vector2(dx, dy), scale, dtd, body_length)   # 분신일 때는 셋 위에 둔다(게이지가 진짜를 알려 주지 않게)
 	_draw_stun(Vector2(dx, dy), body_length)
@@ -2159,6 +2182,7 @@ func _aura_col(g: int, t: float, a: float, k: = 0) -> Color:
 
 
 func _exit_tree() -> void :
+	Engine.time_scale = 1.0
 	environment.valley.dispose();environment.tile.dispose();environment.rift.dispose();environment.office.dispose()
 	environment.dispose()
 	audio_feedback.dispose()
@@ -2419,6 +2443,7 @@ func _draw_catch(t: float) -> void :
 	var success_banner := Rect2(r.position.x, r.end.y + 7, r.size.x, 24)
 	_ui_style_box(sb_chip, success_banner)
 	_text("잡았다!", success_banner.get_center() + Vector2(0, 4), 12, Color("513b29"), true, 220)
+	twist.payoff(self, success_banner.end.y + 6.0)
 	var header: = Rect2(r.position + Vector2(9, 8), Vector2(222, 29))
 	_ui_style_box(hud_reference_style, header)
 	_text(FISH_NAME[S.sp], header.get_center() + Vector2(0, 5), 14, Color("fff0d1"), true, 208)
@@ -2547,6 +2572,7 @@ func _chip(x: float, y: float, s: String) -> float:
 
 func _draw_ui(t: float, h: float) -> void :
 	if title_open: _draw_title(t, h);return
+	if twist.kind != "": return   # 화면이 다가가 있는 동안에는 물고기만 보여 준다
 
 	gear_rect = Rect2()
 	var bx: = 8.0
@@ -2570,6 +2596,7 @@ func _draw_ui(t: float, h: float) -> void :
 	if scene == "fish":
 		owner_ui.draw(self)
 		expedition.draw_fishing_strip(self)
+		weather_ui.draw(self, get_process_delta_time())
 	if scene == "village":
 		V.draw_bottom(self, h)
 		if V.shop == "" and not _overlay_panel_open():

@@ -27,8 +27,10 @@ func _sync_clips()->void:
 
 func _draw() -> void :
 	preload("res://addons/reservoir/ui_surface.gd").paint(self, commands)
-	var raster: = maxf(1.0, get_viewport_transform().get_scale().x)
+	var wide: float = get_viewport().global_canvas_transform.get_scale().x   # 겨루기 반전이 화면을 당길 때. 글자를 크기마다 새로 찍지 않게 당기기 전 크기로 그린다
+	var base: = maxf(1.0, get_viewport_transform().get_scale().x / wide)
 	for it in items:
+		var raster: float = base * wide if it.size() > 9 else base
 		var scale: float = it[7]
 		var pos: Vector2 = (it[1] * raster).round() / raster
 		var px: = maxi(1, roundi(it[5] * scale * raster))

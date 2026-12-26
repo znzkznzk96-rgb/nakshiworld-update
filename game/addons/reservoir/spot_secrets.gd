@@ -16,7 +16,8 @@ const EVENTS := {
 }
 const FRAMES := {"whale": 10, "whale_swim": 10, "monster": 8, "catfish": 8, "tentacle": 10, "eye": 6, "eye_fire": 6, "eel": 10, "space_whale": 10, "ufo": 3, "carp": 6, "figure_1": 1, "figure_door": 1, "figure_room": 1, "giant_0": 5, "giant_1": 5, "giant_2": 5, "giant_3": 5,
 	"spill": 8, "rain": 1, "rain_near": 1, "ring": 6, "rainbow": 1, "leaf": 18, "drop": 4, "lantern": 4, "lantern_far": 4, "dolphin": 8, "burst_0": 14, "burst_1": 14, "burst_2": 14,
-	"caustic": 8, "mote": 12, "shard": 12, "bolt": 9, "meteor": 4, "minnow": 12}
+	"caustic": 8, "mote": 12, "shard": 12, "bolt": 9, "meteor": 4, "minnow": 12,
+	"crest": 6, "plip": 5, "gust": 12, "paper": 8, "petal": 12, "flood": 8, "column": 8, "crash": 8, "ray": 1, "corona": 4, "umbrella": 1, "moon": 1, "dish": 4, "bank_0": 1, "bank_1": 1, "stream": 6, "streak": 6}
 const BREACH := {2: Vector2(196, 308), 3: Vector2(196, 304), 5: Vector2(204, 388)}   # 고래가 뛰어오르는 자리
 const PANES := [Rect2(150, 213, 46, 35), Rect2(200, 213, 47, 35), Rect2(251, 213, 59, 35), Rect2(150, 252, 46, 54), Rect2(200, 252, 47, 54), Rect2(251, 252, 59, 54)]   # 사무실 창유리
 const METEOR_SKY := {0: Rect2(150, 34, 190, 62), 1: Rect2(120, 40, 230, 120), 2: Rect2(170, 40, 200, 150)}   # 별똥별이 나타나는 하늘
@@ -88,21 +89,23 @@ func sheet(key: String) -> Texture2D:
 	if not sheets.has(key): sheets[key] = load("res://art/bg/spots/fx_%s.png" % key)
 	return sheets[key]
 func unit(key: String) -> float: return 1.0 if key in COARSE else 0.75
+## 도트는 그대로 두고 움직임만 폰 픽셀(1/4칸)로 잇는다. 백룸 그림은 굵은 도트라 한 칸씩 움직인다
+static func snap(at: Vector2, k: float) -> Vector2: return at.round() if k == 1.0 else (at * 4.0).round() * 0.25
 func stamp(c: Canvas, key: String, index: int, at: Vector2, color := Color.WHITE, mirror := false, below := INF) -> void:
 	# at = 그림 왼쪽 위(좌우를 뒤집어도 같다). below = 이 줄 아래(물에 잠긴 곳)는 그리지 않는다
 	var tex := sheet(key);var cell := Vector2(tex.get_width() / float(FRAMES[key]), tex.get_height());var k := unit(key);var size := cell * k
-	at = (at / k).round() * k;var tall := minf(size.y, below - at.y)
+	at = snap(at, k);var tall := minf(size.y, below - at.y)
 	if tall <= 0.0: return
 	c.draw_texture_rect_region(tex, Rect2(at.x, at.y, -size.x if mirror else size.x, tall), Rect2(cell.x * posmod(index, FRAMES[key]), 0, cell.x, tall / k), color)
 func through_window(c: Canvas, key: String, index: int, at: Vector2, color: Color, mirror: bool) -> void:   # 창유리 안쪽만 보인다
-	var tex := sheet(key);var cell := Vector2(tex.get_width() / float(FRAMES[key]), tex.get_height());var k := unit(key);var size := cell * k;at = (at / k).round() * k
+	var tex := sheet(key);var cell := Vector2(tex.get_width() / float(FRAMES[key]), tex.get_height());var k := unit(key);var size := cell * k;at = snap(at, k)
 	for pane in PANES:
 		var part: Rect2 = Rect2(at, size).intersection(pane)
 		if not part.has_area(): continue
 		var from := part.position.x - at.x if not mirror else size.x - (part.end.x - at.x)
 		c.draw_texture_rect_region(tex, Rect2(part.position.x, part.position.y, -part.size.x if mirror else part.size.x, part.size.y), Rect2(cell.x * posmod(index, FRAMES[key]) + from / k, (part.position.y - at.y) / k, part.size.x / k, part.size.y / k), color)
 func dot(c: Canvas, x: float, y: float, w: float, h: float, color: Color) -> void:
-	c.draw_rect(Rect2(roundf(x), roundf(y), maxf(1.0, roundf(w)), maxf(1.0, roundf(h))), color)
+	c.draw_rect(Rect2(snappedf(x, 0.25), snappedf(y, 0.25), maxf(1.0, roundf(w)), maxf(1.0, roundf(h))), color)
 func tint() -> Color: return Times.pick(hour, [Color(0.92, 0.84, 0.96), Color.WHITE, Color(1.0, 0.82, 0.76), Color(0.58, 0.68, 0.96)])
 func foam() -> Color: return Times.pick(hour, [Color("ffeee6"), Color("ffffff"), Color("ffe6bc"), Color("b4d0ff")])
 static func noise(n: float) -> float: return fposmod(sin(n * 127.1 + 11.7) * 43758.5453, 1.0)
