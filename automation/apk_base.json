@@ -1790,7 +1790,6 @@
 "addons/expedition/opaque_body.gd.remap": "cb0c07e37313a1ac868fc85772ab08bf",
 "addons/expedition/opaque_body.gdc": "46069c1525c038c7a06e178094ca5975",
 "addons/expedition/skill_feedback.gd.remap": "317c7e4b82a1b1d8238436c82170fbc8",
-"addons/expedition/skill_feedback.gdc": "d8cd9fbf613333df65e706d4cd698973",
 "addons/expedition/tier_skills.gd.remap": "e883ef14624c04d972fb1c3b45e800a6",
 "addons/expedition/view.gd.remap": "a860c940a34a0bd123cd53beb66a3daa",
 "addons/reservoir/angler_scene.gd.remap": "a5d9c2190fb90a0b0608433a6e86ce30",
@@ -1846,9 +1845,7 @@
 "addons/reservoir/pet_hut/pet_effects.gd.remap": "e3f64535f469c3504643dd4a7710af49",
 "addons/reservoir/pet_hut/pet_hut_ui.gd.remap": "94d5795e31bb1085ef12dd6082ff94b8",
 "addons/reservoir/pet_hut/slot_machine.gd.remap": "5a8a456f8de5768311327eb3c670c738",
-"addons/reservoir/pet_hut/slot_machine.gdc": "5ee320df5cff6a7eae1fc9ccb89a9fb3",
 "addons/reservoir/pet_hut/slot_reels.gd.remap": "d67848daaa11c89a13c9f99f03075c6a",
-"addons/reservoir/pet_hut/slot_reels.gdc": "3454354fd1cd9911d68d15b150367263",
 "addons/reservoir/pouch_inventory.gd.remap": "eeab921a5ffeb256ec8b6fe37dc638cc",
 "addons/reservoir/record_gallery.gd.remap": "1384286c09ff5d30b62310b52771a60e",
 "addons/reservoir/record_photo.gd.remap": "f0bb7de258fa1fae66a37f5dddb7352a",
@@ -3772,7 +3769,6 @@
 "sfx/village/manifest.json": "7f7dcf46667bbe92abf02fffbe9137f6",
 "sfx/village/village.ogg.import": "eb7a912557ca39d6024ca8cc167b9a7a",
 "text_layer.gd.remap": "35a3805025786dab2a8bef7d0224d64d",
-"text_layer.gdc": "4fcbdec2c9815af569b55f261158f8d7",
 "village.gd.remap": "602d480826b7e5ba5150a6bca6affc59"
 }
 }
