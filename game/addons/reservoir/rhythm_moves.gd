@@ -213,14 +213,8 @@ func draw_down_arrows(m) -> void:
 			m._fish_effect_rect(Rect2(Vector2(hud.x + 48.0 + dx, y + absf(dx) * -1.0 + 2.0).round(), Vector2.ONE), Color(LIME, a))
 	if age < 0.25: m._fish_effect_rect(Rect2((hud + Vector2(24, 3)).round() - Vector2(8, 0), Vector2(16, 1)), Color(1, 1, 1, 0.8 * (1.0 - age / 0.25)))
 
-func draw_storm(m, center: Vector2) -> void:
-	var e: float = storm_total(m) - float(m.S.get("bt", storm_total(m)))
-	var g: float = float(m.S.stormG)
+func draw_storm(m, center: Vector2) -> void:      # "연타!"·"멈춰!" 글자는 fight_telegraph의 안내판이 맡는다
 	draw_down_arrows(m)
-	if e >= STORM_LEAD and not m.S.stormDone:
-		var bob: float = roundf(sin(m.clock * 14.0))
-		if float(m.S.get("stormStop", 0.0)) > 0.0: m._text("멈춰!", center + Vector2(0, -52.0 + _oy(m)), 13, Color("ff716a"), true, 80, true)
-		else: m._text("연타!", center + Vector2(0, -52.0 + bob + _oy(m)), 13, LIME, true, 80, true)
 	var combo: int = int(m.S.stormCombo)
 	if combo >= 2:
 		var pop: float = 1.0 + 0.45 * maxf(0.0, 1.0 - (m.clock - float(m.S.stormLast)) / 0.12)
