@@ -226,7 +226,7 @@ func expedition_step(sec:float):
 			var v:float=(((0.0 if P.get("farm","")=="gold" else D.REPEAT_PEARLS[r-1]*1e9)+D.REPEAT_GOLD[r-1]*float(xr[(r-1)/10])))/(a.t+45)
 			if v>best:best=v;pick={"r":r,"w":1,"t":a.t}
 		if pick.is_empty():return
-	run_res=pick;busy=pick.t+(float(P.get("rest",30.0)) if pick.w and int(pick.r) in D.completed else 30.0)+randf_range(15,75)*gapx;lag+=15.0;exp_runs+=1;qs.runs+=1   # 회복 30초 + 다시 보내는 데 15초
+	run_res=pick;busy=pick.t+(float(P.get("rest",30.0)) if pick.w and int(pick.r)>20 and int(pick.r) in D.completed else 30.0)+randf_range(15,75)*gapx;lag+=15.0;exp_runs+=1;qs.runs+=1   # 회복 30초 + 다시 보내는 데 15초
 func gate_open(n:int)->bool:
 	var c:int=(n-1)/10
 	for x in D.completed:if x>c*10 and x<=c*10+10:return true

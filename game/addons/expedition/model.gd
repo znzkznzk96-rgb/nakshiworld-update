@@ -22,7 +22,8 @@ const FIRST_GOLD = [200,300,500,800,1200,1800,2500,3500,4500,6000,4200,6300,1050
 const CHAPTERS := 6   # 장 수(장당 10방)
 const READY_ROUNDS := 60   # 방 데이터·그림이 준비된 방 수(준비되는 대로 올림)
 const REPEAT_GOLD = [10,15,25,35,50,65,85,110,140,180,200,300,500,700,1000,1300,1700,2200,2800,3600,400,600,1000,1600,2400,3600,5000,7000,9000,12000,1600,2400,4000,6400,9600,14400,20000,28000,36000,48000,5430,8140,13570,21710,32570,48860,67860,95000,122140,162860,16290,24430,40710,65140,97710,146570,203570,285000,366430,488570]
-const REST := 300.0   # 이미 깬 방을 다시 돌고 나면 쉬는 시간. 한 판이 1~2분으로 짧아져서(2.37) 이게 없으면 시간당 보상이 예전의 다섯 배가 된다
+const REST := 300.0   # 3장부터 이미 깬 방을 다시 돌고 나면 쉬는 시간. 5~10분 걸리던 판이 1~2분으로 짧아져서(2.37) 이게 없으면 시간당 보상이 몇 배가 된다. 1·2장은 원래 짧아서 쉬지 않는다
+const REST_FROM := 21
 const FIRST_POUCHES = [1,1,2,1,3,1,4,1,1,5,2,2,3,2,4,2,5,2,2,6,3,3,4,3,5,3,6,3,3,7,4,4,5,4,6,4,7,4,4,8,5,5,6,5,7,5,8,5,5,9,6,6,7,6,8,6,9,6,6,10]
 # 3장부터 첫 클리어 때만 진주를 준다 (반복 클리어 없음)
 const REPEAT_PEARLS = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,4,4,4,4,4,4,4,4,4,4,6,6,6,6,6,6,6,6,6,6,8,8,8,8,8,8,8,8,8,8]
@@ -47,7 +48,7 @@ var completed: Array = []
 var pending: Dictionary = {}
 var battle: Dictionary = {}
 var recovery_until: float = 0
-var rest_until: float = 0   # 이미 깬 방은 이때까지 다시 돌 수 없다
+var rest_until: float = 0   # 3장부터 이미 깬 방은 이때까지 다시 돌 수 없다
 var rng = RandomNumberGenerator.new()
 var support_power := 1.6   # 지원 병사 스킬(회복·보호막·버프) 위력 배율, 리비전 2부터
 var defense_power := 1.10   # 방어 병사 체력·방어력 배율, 전투 시작 시 적용
@@ -248,9 +249,9 @@ func short_of(round_no: int) -> float:
 	for uid in team: sum+=growth(unit(int(uid)))
 	return float(ADVICE[round_no-1])-(sum/3.0 if team.size()==3 else -3.0)
 
-## 이 방으로 떠나기까지 남은 시간(초). 아직 못 깬 방은 다시 돌고 온 뒤에도 30초면 떠난다
+## 이 방으로 떠나기까지 남은 시간(초). 새 방과 1·2장은 다시 돌고 온 뒤에도 30초면 떠난다
 func wait_left(round_no: int,now: float) -> float:
-	return maxf(0.0,(maxf(recovery_until,rest_until) if round_no in completed else recovery_until)-now)
+	return maxf(0.0,(maxf(recovery_until,rest_until) if round_no>=REST_FROM and round_no in completed else recovery_until)-now)
 
 func start(round_no: int,now: float) -> bool:
 	if not battle.is_empty() or not pending.is_empty() or wait_left(round_no,now)>0.0 or team.size()!=3 or round_no<1 or round_no>unlocked: return false
@@ -413,7 +414,7 @@ func finish(win: bool,now: float=0) -> void:
 			completed.append(int(battle.round))
 			if int(battle.get("reward_revision",0))==0: battle.reward+=20*int(battle.round)
 	recovery_until=(Time.get_unix_time_from_system() if now==0 else now)+30.0
-	if win and not bool(battle.get("first",true)): rest_until=recovery_until-30.0+REST
+	if win and int(battle.round)>=REST_FROM and not bool(battle.get("first",true)): rest_until=recovery_until-30.0+REST
 
 func claim() -> Dictionary:
 	if battle.is_empty() or active(): return {}
