@@ -651,3 +651,25 @@ func who_1() -> void:
 	check(not m.tour.active(m), "튜토리얼을 마친다(%.1f분)" % ((gt - t0) / 1800.0))
 	await life(float(A.get("limit", 60)), float(A.lag), float(A.miss));await shot("첫펫뒤");await village();await shot("마지막마을");same_as_save("첫날")
 	if A.get("greedy", false): say("열 수 있는 낚시터 값 %s, 가진 비늘 %d, 자격 %s" % [m.spots.PRICES, m.gold, range(1, 6).map(func(n): return m.progression.licensed(n))])
+
+# ══ 7: 처음 온 손님의 다음 날. 병사가 셋 모인 뒤의 안내(탐험·병사 강화·합성)를 따라간다 ══
+func who_7() -> void:
+	var D = m.expedition.data;await village()
+	while D.soldiers.size() < 3: D.add_unit([5, 0, 7][D.soldiers.size() % 3])
+	D.pending = {};D.souls = [9, 9, 9, 9, 9];m.gold = 3000;var merged := false;var walks := []
+	for i in 900:
+		await fr(1)
+		if m.tour.walk != "" and not m.tour.walk in walks: walks.append(m.tour.walk);say("고양이 안내 시작: %s" % m.tour.walk)
+		if m.expedition.opened == "merge_confirm" or not D.pending.is_empty():
+			await sec(1.0);if not seen_steps.has("합성창"): seen_steps["합성창"] = 1;say("합성 창에서 고양이 말: '%s'" % m.tour.line.replace("\n", " "));await shot("합성창")
+			await back();await back();continue
+		if await follow(): continue
+		if D.active() or D.battle.get("status", "") != "":      # 탐험이 끝나면 보상을 받는다
+			if m.expedition.rects.has("claim") and D.battle.get("status", "") in ["win", "lose"]: await tap(m.expedition.rects.claim.get_center());await sec(1.0);await village()
+			else: await sec(2.0)
+			continue
+		if covered() or m.V.shop != "": say("창을 닫는다(열린 창 %s, 고양이 말 '%s')" % [m.expedition.opened, m.tour.line.replace("\n", " ")]);await village();continue
+		if "soldier_up" in m.TUT.get("hints", []) and not merged and m.tour.walk == "": merged = true;for u in D.soldiers: u.level = 3
+		if "merge" in m.TUT.get("hints", []) and m.tour.walk == "": break
+		await sec(1.0)
+	check("explore" in walks and "soldier_up" in walks and "merge" in walks, "탐험·강화·합성 안내를 모두 거친다 %s" % [walks]);await village();check(m.tour.walk == "", "안내가 남지 않는다")
