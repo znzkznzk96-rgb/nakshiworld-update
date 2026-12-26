@@ -270,13 +270,12 @@ func _stage(m, box: Rect2, f: Dictionary, dt: float, hand: bool) -> void:
 	var spot: Array = place(s, f);var at: Vector2 = box.position + spot[0];var face: float = spot[1]
 	aura.L = long
 	var body: Dictionary = motion.step(m, dt, at, face);var p: Vector2 = at + body.at * 0.8
-	var pose: Dictionary = m.pose_for(s.beh, 2, 0.2);pose.tilt += body.lean;pose.sx = body.sx;pose.sy = body.sy;pose.tint = body.tint;pose.swim = last * 1.3
-	var phase: float = last * TAU * pose.freq
-	motion.draw_behind(m, p, face, long, float(aura.get("hw", 9.0)))
+	var pose := {"rig": body.rig, "swim": last * 1.3, "tint": body.tint}
+	motion.draw_behind(m, p, face)
 	if f.beh == "clone":
 		var wide: float = minf(1.0, f.at / 0.3) * absf(clampf(float(s.mixT) / (MOVES.MIX * 0.5) - 1.0, -1.0, 1.0))
-		for side in [-1, 0, 1]: if side != int(s.cloneReal) - 1: m._shadow_fish(p + Vector2(38.0, 15.0) * (side - int(s.cloneReal) + 1) * wide, 0, 0, last * 1000.0, "rest" if s.cloneSub == "run" else "run", false, 2.0, {}, last * TAU * 2 + side, sp, -1.0, 1.0, long)
-	m._shadow_fish(p, 0, 0, last * 1000.0, s.cloneSub if s.beh == "clone" else s.beh, s.spike > 0, 2.0, pose, phase, sp, face, 1.0, long)
+		for side in [-1, 0, 1]: if side != int(s.cloneReal) - 1: m._shadow_fish(p + Vector2(38.0, 15.0) * (side - int(s.cloneReal) + 1) * wide, 0, 0, last * 1000.0, "", false, 2.0, {"rig": motion.twin, "swim": last * 1.3 + side, "shift": side * 1.7}, 0.0, sp, -1.0, 1.0, long)
+	m._shadow_fish(p, 0, 0, last * 1000.0, s.cloneSub if s.beh == "clone" else s.beh, s.spike > 0, 2.0, pose, 0.0, sp, face, 1.0, long)
 	var mouth: Vector2 = m.fish_mouth;_line(m, box.position + TIP, mouth, m.tension_line_color(s.tension), 14.0 if s.beh == "charge" and not hand else 0.0)
 	motion.draw_front(m, p);_drops(m, dt, box)
 	if f.beh in ["beat", "storm"]: m.rhythm.draw_demo(m, f.beh, f.at, p, box.position + Vector2(30, 0))

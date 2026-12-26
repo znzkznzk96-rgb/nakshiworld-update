@@ -48,12 +48,12 @@ func note_behavior(m) -> void:
 func observe(m) -> void:
 	note_behavior(m)
 	var now: bool=can_reel(m)
-	if now and not previous_reel and str(m.S.get("beh",""))!="charge":
+	if now and not previous_reel and str(m.S.get("beh","")) not in ["charge","tug"]:      # 줄다리기는 손을 계속 바꾸는 몸짓이라 바꿀 때마다 판정을 주지 않는다
 		reel_until=m.clock+PERFECT_WINDOW;reel_used=false
 	previous_reel=now
 
 func ring(m) -> Dictionary:
-	if not can_reel(m) or str(m.S.get("beh",""))=="charge": return {}
+	if not can_reel(m) or str(m.S.get("beh","")) in ["charge","tug"]: return {}
 	if float(m.S.get("landUntil",0))>0 and m.clock<=float(m.S.landUntil) and not bool(m.S.get("jumpUsed",false)):
 		return {"until":float(m.S.landUntil),"length":0.5,"kind":"landing"}
 	if float(m.S.get("skimEnd",0))>0 and m.clock<=float(m.S.skimEnd) and not bool(m.S.get("skimUsed",false)):
@@ -268,15 +268,6 @@ func draw(m, center: Vector2, body_length: float, group: bool=false) -> void:
 		if geometry.strip>0: draw_strip(m,Rect2(plate.position+shift+Vector2(2,1),Vector2(plate.size.x-4,4)))
 	if not data.is_empty():
 		paint(m,data,anchor)
-		if data.shape in ["right","left","up","down","bolt"]:
-			# Fixed small procedural pixels: no random calls and no obscuring spray.
-			var progress:float=data.progress
-			for i in 3:
-				var off:float=10+(1.0-progress)*7+i*3
-				var pt:Vector2=center+Vector2(-off,-2+i*2)
-				if data.shape=="down": pt=center+Vector2(-4+i*4,8+(1-progress)*7)
-				elif data.shape=="up": pt=center+Vector2(-4+i*4,-8-(1-progress)*7)
-				m._fish_effect_rect(Rect2(pt.round(),Vector2.ONE),Color(data.color,0.7))
 	if flash_until>m.clock:
 		draw_success(m,m.fish_mouth,1.0-(flash_until-m.clock)/SUCCESS_FLASH_DURATION,false)
 	m.drawing_telegraph=false

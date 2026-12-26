@@ -325,15 +325,15 @@ func hand(see:Dictionary,t:float,rng:RandomNumberGenerator,st:Dictionary)->void:
 	if h=="mash" and fmod(t,maxf(.12,P.lag*.42))<1.0/30:tap=true
 	if st.wrong and h in ["hold","rel"]:want=not want
 	if now=="shake" and not m.S.shDone and int(m.S.shI)!=st.done and float(m.S.shT)>lag2+.14:
-		st.done=int(m.S.shI);m.moves.on_press(m,true,Vector2(60 if (int(m.S.shSide)<0)!=(st.wrong and rng.randf()<.6) else 210,400))
-	if now=="sand" and st.done<0 and float(m.S.saT)>float(m.S.saAt)+lag2+(.3 if st.wrong else 0.0):st.done=1;m.moves.on_press(m,true,Vector2(135,400))
+		st.done=int(m.S.shI);_tap(m,Vector2(60 if (int(m.S.shSide)<0)!=(st.wrong and rng.randf()<.6) else 210,400))
+	if now=="sand" and int(m.S.saTap)==0 and float(m.S.saT)>float(m.S.saAt)+lag2+(.3 if st.wrong else 0.0):st.done=1;_tap(m,Vector2(135,400))
 	if now=="hop":
-		var i:int=int(float(m.S.hopT)/m.moves.HOP)
-		if i<3 and st.done<i and fmod(float(m.S.hopT),m.moves.HOP)>m.moves.HOP+st.aim[i]-(.25 if st.wrong else 0.0):st.done=i;m.moves.on_press(m,true,Vector2(135,400))
-	if now=="gather":want=float(m.S.gaT)<m.moves.GATHER+st.aim[0]+(.35 if st.wrong else 0.0)
+		var i:int=int(m.moves.hop_step(m.S,float(m.S.hopT)).x)
+		if i<m.S.hopJ.size() and st.done<i and float(m.S.hopT)>m.moves.hop_beats(m.S)[i]+minf(st.aim[i%3],-.001)-(.25 if st.wrong else 0.0):st.done=i;_tap(m,Vector2(135,400))
+	if now=="gather":want=float(m.S.gaT)<m.moves.gather_end(m.S)+st.aim[0]+(.35 if st.wrong else 0.0)
 	if now=="beat":
 		want=false;tap=false;var i:int=m.rhythm.current(m)
-		if i>=0 and i!=st.done and m.rhythm.elapsed(m)>=m.rhythm.target(i)+rng.randfn(0,P.lag*.28):tap=true;st.done=i
+		if i>=0 and i!=st.done and m.rhythm.elapsed(m)>=m.rhythm.target(m,i)+rng.randfn(0,P.lag*.28):tap=true;st.done=i
 	if P.get("late",false) and now in ["tell","nose","rise","w_skim","w_thrash","turn"] and m.S.beh==now:want=(float(m.S.bt)<.1+absf(st.aim[0]))==(now=="turn")
 	if P.has("soft"):m.S.slackMul=float(P.soft) if now=="charge" else 1.0
 	if float(see.tension)>80:st.held=false
@@ -342,11 +342,11 @@ func hand(see:Dictionary,t:float,rng:RandomNumberGenerator,st:Dictionary)->void:
 	if float(see.slack)>2.6 and float(see.tension)<65 and beh!="jump":want=true
 	var press:bool=tap or (want and not m.holding);m.holding=want or tap
 	if press:
-		if not now in ["shake","sand","hop"]:m.moves.on_press(m,true,Vector2(135,400))
+		if not now in ["shake","sand","hop"]:_tap(m,Vector2(135,400))
 		m.fight_telegraph.on_press(m,true);m.rhythm.on_press(m,true)
 	if m.S.landUntil>0 and m.clock<=m.S.landUntil and not m.S.jumpUsed and m.clock>=m.S.landUntil-.5+P.lag*rng.randf_range(.6,1.4):
 		m.S.jumpUsed=true;if rng.randf()>P.miss:m.move_judge(m.move_judge_tier((m.S.landUntil-m.clock)/.5),"landing")
-	if tap:m.holding=false
+	if tap:m.holding=false;m.S.slack=0.0
 func snap()->Array:return [m.DEX.size(),region,m.rod_lv,m.forge_lv,m.bag_lv,m.parts_owned.size(),D.soldiers.size(),D.completed.size(),pulls,m.capture_robot.owned]
 func run():
 	var A=OS.get_cmdline_user_args();P=JSON.parse_string(A[0]);var days:=int(P.days);read_dt=P.lag;mode=1;share=float(P.get("share",.25));buyp=P.get("pouch",true);exped=P.get("exped",false);maxr=5
@@ -414,3 +414,5 @@ func run():
 	var kinds:={};for e in ev:kinds[e[1]]=int(kinds.get(e[1],0))+1
 	print("손님 ",JSON.stringify({"name":P.name,"hours":snappedf(elapsed/3600,.1),"attempts":attempts,"caught":caught,"win":snappedf(100.0*caught/maxi(1,attempts),.1),"worst":[worst,worst_at],"quit":sess_quit,"region":region+1,"region_t":region_t,"dex":m.DEX.size(),"gold":m.gold,"inc":inc,"skill":m.skill_gold,"wait":snappedf(100*t_wait/maxf(1,elapsed),.1),"fight":snappedf(100*t_fight/maxf(1,elapsed),.1),"menu":snappedf(100*t_menu/maxf(1,elapsed),.1),"empty_min":snappedf(empty/60,.1),"dry":[snappedf(dry_max/60,.1),snappedf(dry_at/60,.1)],"ev":kinds,"ev30":ev.filter(func(e):return e[0]<=30).size(),"first":first,"lost":lost_beh,"met":met,"ranks":ranks,"moves":snappedf(float(acts)/maxi(1,attempts),.1),"soldiers":D.soldiers.size(),"rooms":D.completed.size(),"pulls":pulls,"tl":tl,"pond":[m.pond_max(),m.pond_recovery()],"aqua":m.aqua_rate(),"rod":[m.rod_lv,m.forge_lv]}))
 	quit(0)
+
+func _tap(m,pos:Vector2)->void:m.S.slack=0.0;m.moves.on_press(m,true,pos)      # 톡 누르는 순간에도 줄은 한 번 당겨진다
