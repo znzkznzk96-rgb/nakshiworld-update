@@ -287,12 +287,12 @@ func _w_menu(m, key: String, label: String) -> void:
 	var idx := -1
 	for i in m.MENU.size():
 		if m.MENU[i][0] == key: idx = i
-	if not m.menu_open: line = "메뉴를 열어서 %s를 눌러 봐!" % label;target = m.ui_rects.get("menu", Rect2())
-	else: line = "%s를 눌러!" % label;target = _menu_item(m, idx)
+	if not m.menu_open: line = "메뉴를 열어서 %s을 눌러 봐!" % label;target = m.ui_rects.get("menu", Rect2())
+	else: line = "%s을 눌러!" % label;target = _menu_item(m, idx)
 
 ## 마무리: 화면을 닫고 마을로 돌아오면 가이드 책을 가리킨다(누름은 막지 않음).
 func _walk_outro(m, txt: String) -> void:
-	if m.scene != "village" or m.V.shop != "" or m.expedition.opened != "" or m.menu_open or m.guide.opened: return
+	if m.scene != "village" or m.V.shop != "" or m.expedition.opened != "" or m.menu_open or m.guide.opened: line = "";return   # 할 일은 끝났으니 창을 보는 동안 지난 말은 거둔다
 	if walk_t < 0.0: walk_t = m.ui_clock;face = "happy"
 	line = txt;target = m.guide.button;soft = true
 	if m.ui_clock - walk_t > 7.0: _walk_end(m)
@@ -300,7 +300,7 @@ func _walk_outro(m, txt: String) -> void:
 func _walk_update(m) -> void:
 	if _blocked(m): return
 	var ev = m.expedition
-	if m.scene != "village" and ev.opened == "": return   # 낚시터 등에 가 있으면 잠깐 멈춤
+	if m.scene != "village" and ev.opened == "": line = "";return   # 낚시터 등에 가 있으면 잠깐 멈춤
 	match walk:
 		"alch": _walk_alch(m, ev)
 		"explore": _walk_explore(m, ev)
@@ -455,7 +455,9 @@ func _forge_steps(m, v) -> void:
 			var b: Rect2 = _row(v, "forge")
 			if b.size == Vector2.ZERO: _say("비늘이 모자라면 낚시로 모아 와!\n모이면 강화하기를 눌러.", pn)
 			else: _do("강화하기를 눌러 봐!", b, true)
-		_: soft = true   # 강화하는 동안은 막지 않는다. 상점을 닫으면 가이드 책 안내
+		_:      # 두드리는 동안과 결과 화면에서는 말풍선을 내린다. "확인" 단추를 가리지 않게
+			soft = true
+			line = "" if v.enhancement.busy() else "강화를 해 봤어! 상점을 닫고 나가면\n가이드 책을 알려 줄게."
 
 func _row_pre(v, prefix: String) -> Rect2:
 	for row in v.rects.get("rows", []):
@@ -474,7 +476,7 @@ func _aqua_steps(m, v) -> void:
 		if lv0 < 0: lv0 = _aqua_count(m)
 		_say("수족관에 물고기를 넣어 두면\n쉬는 동안에도 비늘을 벌어 줘!", pn);return
 	if sub >= 3 and _aqua_count(m) > lv0: sub = 9
-	if sub >= 9: soft = true;return
+	if sub >= 9: soft = true;line = "물고기를 넣었어! 상점을 닫고 나가면\n가이드 책을 알려 줄게.";return
 	if not v.aqua_manage: _do("물고기 관리를 눌러 봐!", _row(v, "amanage"), false);return
 	if not v.aquarium.list_bag: _do("보관통 · 넣기 탭을 눌러 봐!", _row(v, "alist_bag"), false);return
 	var b: Rect2 = _row_pre(v, "put:")
@@ -485,7 +487,7 @@ func _aqua_steps(m, v) -> void:
 func _pet_steps(m, v) -> void:
 	var h = v.hut
 	if h == null or not is_instance_valid(h): return
-	if h._slot != null or not h._res.is_empty(): return   # 뽑기 연출·결과표 중에는 안내를 잠깐 내린다
+	if h._slot != null or not h._res.is_empty(): line = "";return   # 뽑기 연출·결과표 중에는 안내를 잠깐 내린다
 	var R: Dictionary = h.rects
 	if sub == 2:
 		if h.tab != "gacha": _do("뽑기 탭을 눌러 봐!", R.get("tab:gacha", Rect2()), false);return

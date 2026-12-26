@@ -47,6 +47,7 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(cell_size.x * reels, cell_size.y * rows)
 	size = custom_minimum_size
 	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE      # 누름은 뒤의 오두막 창이 받는다. 막아서면 "화면을 눌러 계속"이 먹지 않는다
 	if glass != null:
 		var shade := Sprite2D.new()
 		shade.texture = glass

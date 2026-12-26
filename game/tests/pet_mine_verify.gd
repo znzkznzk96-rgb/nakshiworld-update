@@ -65,5 +65,13 @@ func run() -> void:
 		if spun: u.press(Vector2(135, 300))
 	check(u._slot == null and t < 6.0, "D 등급은 눌러서 바로 넘김 (%.1f초)" % t)
 	Engine.time_scale = 1.0
+	# 넘기려고 두드리던 손은 곧바로 다음 뽑기를 사지 않고, 손을 멈췄다 누르면 산다
+	u.tab = "gacha";await draw(u);u.pearl_total = 100
+	for i in 3: u.press(u.rects["pull"].get_center());await process_frame
+	check(u.pearl_total == 100 and u._slot == null, "두드리던 손이 다음 뽑기를 사지 않음 (진주 %d)" % u.pearl_total)
+	await create_timer(0.5).timeout;u.press(u.rects["pull"].get_center());check(u.pearl_total == 90 and u._slot != null, "손을 멈췄다 누르면 뽑힘")
+	# 연출 층은 어디서도 누름을 가로막지 않는다. 하나라도 막으면 그 자리에서 "화면을 눌러 계속"이 먹지 않는다
+	await process_frame;var wall: Array = u._slot.find_children("*", "Control", true, false).filter(func(c): return c.mouse_filter != Control.MOUSE_FILTER_IGNORE)
+	check(wall.is_empty(), "누름을 가로막는 칸 %s" % [wall])
 	u.queue_free();await process_frame
 	print("PET_MINE_VERIFY failures=", failures);quit()

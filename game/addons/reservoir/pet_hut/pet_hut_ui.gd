@@ -72,6 +72,7 @@ var show_odds := false
 var _grng := RandomNumberGenerator.new()
 var _slot: Control = null
 var _machine: SlotMachine = null
+var _tapped := -10.0              # 연출이나 결과표를 넘긴 때. 넘기려고 두드리던 손이 곧바로 다음 뽑기를 사지 않게 한다
 
 func _ready() -> void:
 	# main.gd의 글꼴 설정과 같게: 공유 리소스를 건드리지 않고 복사, 확대 보정 끄기, 갈무리 보조 글꼴
@@ -289,10 +290,11 @@ func _ctxt(s: String, pos: Vector2, size: int, col: Color, center := false, w :=
 
 func press(p: Vector2) -> void:
 	if _slot != null:                 # 슬롯 연출 중에는 오두막 창이 반응하지 않고, 누르면 연출을 건너뜀
+		_tapped = _clock
 		if _machine != null and _machine.busy: _machine.skip()
 		return
 	if not _res.is_empty():           # 10회 결과표: 누르면 한꺼번에 나타나고, 한 번 더 누르면 닫힘
-		_res_press(); return
+		_tapped = _clock; _res_press(); return
 	if rects.get("close", Rect2()).has_point(p) or not panel_rect().has_point(p):
 		state_changed.emit(); closed.emit(); return
 	if tab == "pets" and _pets_press(p): return
@@ -308,7 +310,7 @@ func press(p: Vector2) -> void:
 func back() -> bool:
 	if _slot != null:
 		if _machine != null and _machine.busy: _machine.skip()
-	elif not _res.is_empty(): _res.clear()
+	elif not _res.is_empty(): _res.clear(); _tapped = _clock
 	elif picker >= 0: picker = -1
 	elif show_odds: show_odds = false
 	elif detail: detail = false; box_msg = ""
@@ -421,7 +423,7 @@ func _draw_picker(body: Rect2) -> void:
 
 func _pets_press(p: Vector2) -> bool:
 	if picker >= 0:
-		if rects.get("picker_close", Rect2()).has_point(p): picker = -1; queue_redraw(); return true
+		if rects.get("picker_close", Rect2()).grow(4).has_point(p): picker = -1; queue_redraw(); return true
 		for k in owned:
 			if rects.get("pick:" + k, Rect2()).has_point(p):
 				var other: int = equipped.find(k)
@@ -669,11 +671,12 @@ func _draw_odds(body: Rect2) -> void:
 
 func _gacha_press(p: Vector2) -> bool:
 	if show_odds:
-		if rects.get("odds_close", Rect2()).has_point(p): show_odds = false; queue_redraw()
+		if rects.get("odds_close", Rect2()).grow(4).has_point(p): show_odds = false; queue_redraw()
 		return true
+	if _clock - _tapped < 0.25 and (rects.get("pull", Rect2()).has_point(p) or rects.get("pull10", Rect2()).has_point(p)): _tapped = _clock; return true
 	if rects.get("pull", Rect2()).has_point(p): pull(); return true
 	if rects.get("pull10", Rect2()).has_point(p): pull10(); return true
-	if rects.get("odds", Rect2()).has_point(p): show_odds = true; queue_redraw(); return true
+	if rects.get("odds", Rect2()).grow(6).has_point(p): show_odds = true; queue_redraw(); return true
 	return false
 
 # ───────── 도면 탭: 중복 펫 분해 → 조각, 조각+진주로 도면 제작 ─────────
@@ -1061,8 +1064,8 @@ func _detail_step(d: int) -> void:
 func _box_press(p: Vector2) -> bool:
 	if detail:
 		if rects.get("d_back", Rect2()).has_point(p): detail = false; box_msg = ""; queue_redraw(); return true
-		if rects.get("d_prev", Rect2()).has_point(p): _detail_step(-1); return true
-		if rects.get("d_next", Rect2()).has_point(p): _detail_step(1); return true
+		if rects.get("d_prev", Rect2()).grow(8).has_point(p): _detail_step(-1); return true
+		if rects.get("d_next", Rect2()).grow(8).has_point(p): _detail_step(1); return true
 		if box_sel != "" and rects.get("bx_equip", Rect2()).has_point(p):
 			if equipped.has(box_sel): unequip(box_sel)
 			else: equip(box_sel)
@@ -1077,6 +1080,7 @@ func _box_press(p: Vector2) -> bool:
 		bulk_grade = (bulk_grade + 1) % 4; _bulk_arm = -100.0; box_msg = ""; state_changed.emit(); queue_redraw(); return true
 	if rects.get("bx_bulk", Rect2()).has_point(p):
 		if bulk_preview().x <= 0: box_msg = "분해할 중복 펫이 없어요"
+		elif Time.get_ticks_msec() / 1000.0 - _bulk_arm < 0.3: pass      # 한 번 누르려다 두 번 닿은 손은 확인으로 치지 않는다
 		elif Time.get_ticks_msec() / 1000.0 - _bulk_arm < 3.0: dismantle_bulk(); _bulk_arm = -100.0
 		else: _bulk_arm = Time.get_ticks_msec() / 1000.0
 		queue_redraw(); return true
