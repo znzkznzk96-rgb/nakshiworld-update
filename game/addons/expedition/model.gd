@@ -18,10 +18,11 @@ const FORM_ATK = [1.4,1.05,2.3]   # 방패 둘(+지원)·방패 둘(+공격)·�
 const START_SHIELD_RATIO = 0.044
 const POUCH_DROP_CHANCE = 0.25
 const POUCH_PRICE = 500
-const FIRST_GOLD = [200,300,500,800,1200,1800,2500,3500,4500,6000,4200,6300,10500,16800,25200,37800,52500,73500,94500,126000,14000,21000,35000,56000,84000,126000,175000,245000,315000,420000,84000,130000,210000,340000,500000,760000,1000000,1500000,1900000,2500000,380000,570000,950000,1500000,2300000,3400000,4800000,6600000,8600000,11500000,1100000,1700000,2800000,4600000,6800000,10500000,14000000,20000000,25500000,34000000]
+const FIRST_GOLD = [200,300,500,800,1200,1800,2500,3500,4500,6000,4200,6300,10500,16800,25200,37800,52500,73500,94500,126000,14000,21000,35000,56000,84000,126000,175000,245000,315000,420000,56000,84000,140000,224000,336000,504000,700000,980000,1260000,1680000,190000,285000,475000,760000,1140000,1710000,2375000,3325000,4275000,5700000,1100000,1700000,2800000,4600000,6800000,10500000,14000000,20000000,25500000,34000000]
 const CHAPTERS := 6   # 장 수(장당 10방)
 const READY_ROUNDS := 60   # 방 데이터·그림이 준비된 방 수(준비되는 대로 올림)
-const REPEAT_GOLD = [10,15,25,35,50,65,85,110,140,180,200,300,500,700,1000,1300,1700,2200,2800,3600,600,900,1500,2400,3600,5400,7500,10000,14000,18000,3200,4800,8000,13000,19000,29000,40000,56000,72000,96000,14000,20000,34000,54000,81000,120000,170000,240000,310000,410000,41000,61000,100000,160000,240000,370000,510000,710000,920000,1200000]
+const REPEAT_GOLD = [10,15,25,35,50,65,85,110,140,180,200,300,500,700,1000,1300,1700,2200,2800,3600,400,600,1000,1600,2400,3600,5000,7000,9000,12000,1600,2400,4000,6400,9600,14400,20000,28000,36000,48000,5430,8140,13570,21710,32570,48860,67860,95000,122140,162860,16290,24430,40710,65140,97710,146570,203570,285000,366430,488570]
+const REST := 300.0   # 이미 깬 방을 다시 돌고 나면 쉬는 시간. 한 판이 1~2분으로 짧아져서(2.37) 이게 없으면 시간당 보상이 예전의 다섯 배가 된다
 const FIRST_POUCHES = [1,1,2,1,3,1,4,1,1,5,2,2,3,2,4,2,5,2,2,6,3,3,4,3,5,3,6,3,3,7,4,4,5,4,6,4,7,4,4,8,5,5,6,5,7,5,8,5,5,9,6,6,7,6,8,6,9,6,6,10]
 # 3장부터 첫 클리어 때만 진주를 준다 (반복 클리어 없음)
 const REPEAT_PEARLS = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,4,4,4,4,4,4,4,4,4,4,6,6,6,6,6,6,6,6,6,6,8,8,8,8,8,8,8,8,8,8]
@@ -46,6 +47,7 @@ var completed: Array = []
 var pending: Dictionary = {}
 var battle: Dictionary = {}
 var recovery_until: float = 0
+var rest_until: float = 0   # 이미 깬 방은 이때까지 다시 돌 수 없다
 var rng = RandomNumberGenerator.new()
 var support_power := 1.6   # 지원 병사 스킬(회복·보호막·버프) 위력 배율, 리비전 2부터
 var defense_power := 1.10   # 방어 병사 체력·방어력 배율, 전투 시작 시 적용
@@ -58,11 +60,11 @@ func _init() -> void:
 	rng.randomize()
 
 func serialize() -> Dictionary:
-	return {"pouches":pouches,"v":3,"discovered":discovered.duplicate(),"souls":souls.duplicate(),"soldiers":soldiers.duplicate(true),"team":team.duplicate(),"next_uid":next_uid,"unlocked":unlocked,"completed":completed.duplicate(),"pending":pending.duplicate(true),"battle":battle.duplicate(true),"recovery_until":recovery_until}
+	return {"pouches":pouches,"v":3,"discovered":discovered.duplicate(),"souls":souls.duplicate(),"soldiers":soldiers.duplicate(true),"team":team.duplicate(),"next_uid":next_uid,"unlocked":unlocked,"completed":completed.duplicate(),"pending":pending.duplicate(true),"battle":battle.duplicate(true),"recovery_until":recovery_until,"rest_until":rest_until}
 
 func restore(d: Dictionary) -> void:
 	pouches=maxi(0,int(d.get("pouches",0)))
-	souls=[0,0,0,0,0];soldiers=[];discovered=[];team=[];completed=[];pending={};battle={};next_uid=1;unlocked=1;recovery_until=0
+	souls=[0,0,0,0,0];soldiers=[];discovered=[];team=[];completed=[];pending={};battle={};next_uid=1;unlocked=1;recovery_until=0;rest_until=0
 	var history=d.get("discovered",[])
 	if history is Array:
 		for id in history:
@@ -86,7 +88,7 @@ func restore(d: Dictionary) -> void:
 		if int(r) in range(1,READY_ROUNDS+1) and not int(r) in completed: completed.append(int(r))
 	pending=d.get("pending",{}).duplicate(true)
 	battle=d.get("battle",{}).duplicate(true)
-	recovery_until=maxf(0,float(d.get("recovery_until",0)))
+	recovery_until=maxf(0,float(d.get("recovery_until",0)));rest_until=maxf(0,float(d.get("rest_until",0)))
 
 func unit(uid: int) -> Dictionary:
 	for u in soldiers:
@@ -246,8 +248,12 @@ func short_of(round_no: int) -> float:
 	for uid in team: sum+=growth(unit(int(uid)))
 	return float(ADVICE[round_no-1])-(sum/3.0 if team.size()==3 else -3.0)
 
+## 이 방으로 떠나기까지 남은 시간(초). 아직 못 깬 방은 다시 돌고 온 뒤에도 30초면 떠난다
+func wait_left(round_no: int,now: float) -> float:
+	return maxf(0.0,(maxf(recovery_until,rest_until) if round_no in completed else recovery_until)-now)
+
 func start(round_no: int,now: float) -> bool:
-	if not battle.is_empty() or not pending.is_empty() or now<recovery_until or team.size()!=3 or round_no<1 or round_no>unlocked: return false
+	if not battle.is_empty() or not pending.is_empty() or wait_left(round_no,now)>0.0 or team.size()!=3 or round_no<1 or round_no>unlocked: return false
 	var fighters: Array=[];var form: Dictionary=formation()
 	for uid in team:
 		var u: Dictionary=unit(int(uid))
@@ -407,6 +413,7 @@ func finish(win: bool,now: float=0) -> void:
 			completed.append(int(battle.round))
 			if int(battle.get("reward_revision",0))==0: battle.reward+=20*int(battle.round)
 	recovery_until=(Time.get_unix_time_from_system() if now==0 else now)+30.0
+	if win and not bool(battle.get("first",true)): rest_until=recovery_until-30.0+REST
 
 func claim() -> Dictionary:
 	if battle.is_empty() or active(): return {}
