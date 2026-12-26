@@ -126,3 +126,4 @@ fight_twist_verify
 guide_sections_verify
 battle_stage_verify
 expedition_tune_verify
+shop_stage_verify

@@ -125,7 +125,7 @@ func restore(d: Dictionary, now: float) -> void:
 	_reset_pets()
 
 func _t(n: String) -> Texture2D:
-	if not _tex.has(n): _tex[n] = load(A + n + ".png")
+	if not _tex.has(n): _tex[n] = load(("res://art/shops/pet_" if n in ["panel", "card", "header", "teal", "button"] else A) + n + ".png")   # 틀은 상점들과 같은 오두막 색
 	return _tex[n]
 
 # 기존 shop_restyle.draw_art와 같은 9분할
@@ -191,8 +191,8 @@ func _cover(r: Rect2) -> void:
 
 func _paint() -> void:
 	rects = {}
-	if dim: draw_rect(Rect2(-dim_margin, 0, size.x + 2.0 * dim_margin, size.y), Color(0.04, 0.06, 0.1, 0.84))
 	var r := panel_rect()
+	draw_rect(Rect2(-dim_margin, 0, size.x + 2.0 * dim_margin, size.y) if dim else r, Color(0.04, 0.06, 0.1, 0.84) if dim else Color("2a170c"))
 	_art("panel", r)
 	var header := Rect2(r.position + Vector2(5, 5), Vector2(r.size.x - 10, 39))
 	draw_texture_rect_region(_t("header"), header, Rect2(16, 14, 224, 48))
@@ -454,22 +454,22 @@ func _draw_picker(body: Rect2) -> void:
 	var pr := Rect2(body.position + Vector2(2, 2), body.size - Vector2(4, 4))
 	_art("panel", pr)
 	_cover(pr)
-	_txt("슬롯 %d에 일할 펫 고르기" % (picker + 1), Vector2(pr.get_center().x, pr.position.y + 17), 9, INK, true, pr.size.x - 10)
+	_txt("슬롯 %d에 일할 펫 고르기" % (picker + 1), Vector2(pr.get_center().x - 18, pr.position.y + 19), 9, INK, true, pr.size.x - 60)
 	for n in owned.size():
 		var k: String = owned[n]
-		var cr := Rect2(pr.position.x + 4 + (n % 5) * 44.5, pr.position.y + 24 + (n / 5) * 45.0, 43, 43)
+		var cr := Rect2(pr.position.x + 9 + (n % 5) * 42.0, pr.position.y + 28 + (n / 5) * 45.0, 41, 43)
 		var here: int = equipped.find(k)
 		draw_rect(cr, Color("8a5a2b"))
 		draw_rect(cr.grow(-1), Color("1f6f6a") if here == picker else Color("f3e2b8"))
 		var tex: Texture2D = _strip(k, "move")
 		var th := tex.get_height()
-		draw_texture_rect_region(tex, Rect2(cr.position + Vector2(floorf((43 - th) / 2.0), 0), Vector2(th, th)), Rect2(0, 0, th, th))
-		draw_rect(Rect2(cr.position.x + 1, cr.position.y + 31, 41, 11), Color("1f6f6a") if here == picker else Color("f3e2b8"))
-		_txt(SHORT.get(k, NAME[k]), cr.position + Vector2(21.5, 40), 10, CREAM if here == picker else INK, true, 50)
+		draw_texture_rect_region(tex, Rect2(cr.position + Vector2(floorf((41 - th) / 2.0), 0), Vector2(th, th)), Rect2(0, 0, th, th))
+		draw_rect(Rect2(cr.position.x + 1, cr.position.y + 31, 39, 11), Color("1f6f6a") if here == picker else Color("f3e2b8"))
+		_txt(SHORT.get(k, NAME[k]), cr.position + Vector2(20.5, 40), 10, CREAM if here == picker else INK, true, 50)
 		rects["pick:" + k] = cr
-	var xb := Rect2(pr.end.x - 38, pr.position.y + 5, 32, 16)
+	var xb := Rect2(pr.end.x - 46, pr.position.y + 5, 38, 20)
 	_art("button", xb)
-	_txt("닫기", xb.get_center() + Vector2(0, 4), 10, CREAM, true, 30)
+	_txt("닫기", xb.get_center() + Vector2(0, 3), 8, CREAM, true, 30)
 	rects["picker_close"] = xb
 
 func _pets_press(p: Vector2) -> bool:

@@ -105,11 +105,11 @@ func _icon(m, name: String, r: Rect2) -> void:
 	if icon_cache.has(name): m._ui_texture_rect(icon_cache[name],r)
 
 func draw_room(v,m,h: float) -> void:
-	var top: float=m.top_y+76
-	# Preserve the displayed tank dimensions; compact only its surrounding UI.
-	var tank_height: float=maxf(188.0,h-m.top_y-321)   # 새 수조 그림의 최소 높이(장식을 빼도 남는 고정 구간)
-	var r:=Rect2(8,top,254,71+tank_height+80)
-	v.active_style={"panel":m.sb_btn,"header":m.hud_reference_style,"card":m.sb_btn,"ink":RS.INK,"icon":"soul"}
+	var r: Rect2=v.stage.fit(m,h,71.0+80.0+clampf(h-m.top_y-321.0,188.0,330.0))
+	if r.size.y<71+80+188: r=Rect2(8,m.top_y+76,254,71+80+188)   # 새 수조 그림의 최소 높이(장식을 빼도 남는 고정 구간)
+	v.stage.at_tab(m,"manage" if v.pick_slot>=0 or v.aqua_manage else "room",1 if v.pick_slot>=0 or v.aqua_manage else 0)
+	v.stage.begin(v,m,h,r)
+	v.active_style={"panel":v.stage.style("panel"),"header":v.stage.style("button"),"card":v.stage.style("card"),"ink":RS.INK,"icon":"soul"}
 	RS.panel(m,r)
 	var header:=Rect2(r.position+Vector2(5,5),Vector2(244,39))
 	preload("res://addons/reservoir/shop_restyle.gd").header(m,header)
@@ -119,7 +119,9 @@ func draw_room(v,m,h: float) -> void:
 	var close:=Rect2(header.end.x-28,header.position.y+7,22,23)
 	m._ui_texture(m.icons.close,close.position)
 	v.rects={"close":close.grow(3),"panel":r,"rows":[]}
+	v.stage.body(m)
 	draw(v,m,r,r.position.y+51)
+	v.stage.finish(m)
 
 func _effects(m, r: Rect2, front: bool) -> void:
 	if not effects_enabled: return
@@ -225,8 +227,8 @@ func _swimmer(v, m, one: Array) -> void:
 		m._ui_rect(Rect2(seen.end+Vector2(-3,1),Vector2(4,1)),Color("ffdf8d"))
 
 func _manage(v, m, r: Rect2, y: float) -> void:
-	_button(v,m,Rect2(24,y+3,107,26),"보관통 · 넣기","alist_bag")
-	_button(v,m,Rect2(139,y+3,107,26),"전시 중 · 빼기","alist_tank")
+	for q in [[Rect2(24,y+3,107,26),"보관통 · 넣기","alist_bag",list_bag],[Rect2(139,y+3,107,26),"전시 중 · 빼기","alist_tank",not list_bag]]:      # 지금 보고 있는 쪽을 짙게
+		preload("res://addons/reservoir/shop_restyle.gd").button(m,q[0],q[1],q[3],true);v.rects.rows.append([q[0],q[2]])
 	y+=37
 	var items: Array=[]
 	if list_bag:

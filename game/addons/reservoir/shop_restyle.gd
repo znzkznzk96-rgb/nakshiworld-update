@@ -3,19 +3,25 @@ const INK=Color("382619")
 const CREAM=Color("fff0d1")
 const TEAL=Color("08646b")
 static var textures:Dictionary={}
-static func draw_art(m,name:String,r:Rect2)->void:
- if not textures.has(name):textures[name]=load("res://art/shop_repair/"+name+".png")
- var tex:Texture2D=textures[name]
+static var dress:String=""   # 지금 그리는 마을 상점(shop_stage가 켜고 끈다). 비어 있으면 원래 틀
+static func skin(name:String)->Texture2D:
+ var key:String=dress+":"+name
+ if not textures.has(key):textures[key]=load(("res://art/shop_repair/"+name if dress=="" else "res://art/shops/"+dress+"_"+name)+".png")
+ return textures[key]
+static func draw_art(m,name:String,r:Rect2,tint:Color=Color.WHITE)->void:
+ var tex:Texture2D=skin(name)
  var src:Vector2=tex.get_size()
  var edge:float=24
  var border:float=9 if name=="panel" else 8
+ border=minf(border,floorf(minf(r.size.x,r.size.y)*.3))   # 낮은 단추에서 테두리가 속을 다 먹지 않게
  var xs:Array=[0.0,edge,src.x-edge,src.x]
  var ys:Array=[0.0,edge,src.y-edge,src.y]
  var dx:Array=[r.position.x,r.position.x+border,r.end.x-border,r.end.x]
  var dy:Array=[r.position.y,r.position.y+border,r.end.y-border,r.end.y]
+ m.ui_commands.append(["mark",r])   # 눌림 연출이 단추 크기를 알아보게 남기는 표시(그려지지 않는다)
  for iy in 3:
   for ix in 3:
-   m._ui_texture_rect_region(tex,Rect2(dx[ix],dy[iy],dx[ix+1]-dx[ix],dy[iy+1]-dy[iy]),Rect2(xs[ix],ys[iy],xs[ix+1]-xs[ix],ys[iy+1]-ys[iy]))
+   m._ui_texture_rect_region(tex,Rect2(dx[ix],dy[iy],dx[ix+1]-dx[ix],dy[iy+1]-dy[iy]),Rect2(xs[ix],ys[iy],xs[ix+1]-xs[ix],ys[iy+1]-ys[iy]),tint)
 static func panel(m,r:Rect2)->void:draw_art(m,"panel",r)
 static func frame(m,r:Rect2,fill:Color,wood:bool=false,gold:bool=false)->void:
  var name:String="header" if wood else "teal" if fill.b>fill.r and fill.g>fill.r else "equipment" if r.size.x<85 and r.size.y>35 else "card"
@@ -25,12 +31,13 @@ static func button(m,r:Rect2,s:String,active:bool=true,tab:bool=false)->void:
  m._text(s,r.get_center()+Vector2(0,4),10,CREAM if active else Color("6e5c49"),true,r.size.x-10)
 static func header(m,r:Rect2)->void:
  # 모서리 장식 없이 나무판만 그린다(뒤 패널 모서리·아이콘과 겹치지 않게)
- if not textures.has("header"):textures["header"]=load("res://art/shop_repair/header.png")
- m._ui_texture_rect_region(textures["header"],r,Rect2(16,14,224,48))
+ m._ui_texture_rect_region(skin("header"),r,Rect2(16,14,224,48))
  m._ui_rect(r,Color("2e1a0f"),false,1.0)
  m._ui_rect(Rect2(r.position+Vector2(1,1),r.size-Vector2(2,2)),Color(0.95,0.7,0.3,0.55),false,1.0)
 static func pond_icon(m,box:Rect2,pump:bool=false)->void:
- var tex:Texture2D=load("res://art/shop_repair/"+("pond_regen" if pump else "pond_cap")+".png")
+ var key:String="pond_regen" if pump else "pond_cap"
+ if not textures.has(key):textures[key]=load("res://art/shop_repair/"+key+".png")      # 들고 있지 않으면 그릴 때마다 파일을 다시 읽어 느려진다
+ var tex:Texture2D=textures[key]
  var size:Vector2=tex.get_size()*minf(box.size.x/tex.get_width(),box.size.y/tex.get_height())
  m._ui_texture_rect(tex,Rect2((box.get_center()-size/2).round(),size.round()))
 static func hall(v,m,r:Rect2,y:float)->void:

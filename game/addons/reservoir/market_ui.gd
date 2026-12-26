@@ -174,19 +174,19 @@ static func buyback(v, m, r: Rect2, y: float, lst) -> void:
 		var cell := Rect2(r.position.x + 11, yy, r.size.x - 22, ROW)
 		m._ui_style_box(v.active_style.card, cell)
 		fish_cell(m, cell, f)
-		m._text(v._short(m, m.FISH_NAME[int(f.sp)], 11, 78), cell.position + Vector2(50, 11), 11, INK, false, 78)
+		m._text(v._short(m, m.FISH_NAME[int(f.sp)], 10, 78), cell.position + Vector2(50, 12), 10, INK, false, 78)
 		gem(m, cell.position + Vector2(50, 14), int(f.grade))
-		m._text("%s %.1fcm" % [m.GRADE_N[int(f.grade)], float(f.len)], cell.position + Vector2(62, 22), 9, SUB, false, 78)
+		m._text("%s %.1fcm" % [m.GRADE_N[int(f.grade)], float(f.len)], cell.position + Vector2(62, 22), 8, SUB, false, 78)
 		var b := Rect2(cell.end.x - 94, yy + 4, 90, 28)
 		v.rects.rows.append([b, "buyback:%d" % int(e.id)])
 		v.rects.rows.append([Rect2(r.position.x + 11, yy, r.size.x - 22, ROW), "buyback:%d" % int(e.id)])
 		if bb.too_heavy(m, e):
-			m._text("무게 %s" % m._wtxt(float(f.w)), cell.position + Vector2(50, 33), 9, Color("a8402c"), false, 80)
+			m._text("무게 %s" % m._wtxt(float(f.w)), cell.position + Vector2(50, 31), 8, Color("a8402c"), false, 80)
 			m._ui_style_box(v.active_style.card, b)
 			m._text("무게 초과", b.get_center() + Vector2(0, 5), 11, Color("a8402c"), true, 84)
 			foot = "보관통 %s + 어깨 한 마리까지 들 수 있어요" % m._wtxt(m.bag_cap())
 			continue
-		m._text("판매 %s" % num(int(e.sold_price)), cell.position + Vector2(50, 33), 9, Color("8a7a63"), false, 80)
+		m._text("판매 %s" % num(int(e.sold_price)), cell.position + Vector2(50, 31), 8, Color("8a7a63"), false, 80)
 		m._ui_style_box(v.active_style.header if m.gold >= bb.price(e) else v.active_style.card, b)
 		var ok: bool = m.gold >= bb.price(e)
 		price_button(m, b, bb.price(e), "구매", CREAM if ok else Color("817767"), Color("f1d9a6") if ok else Color("817767"))
@@ -228,6 +228,7 @@ static func draw_confirm(m, h: float) -> void:
 	if pending_clean.is_empty(): return
 	m.text_items.clear()
 	m.ui_commands = m.ui_commands.filter(func(c): return c[0] != "clip_group")
+	m.V.stage.wear(m)
 	m._ui_rect(Rect2(-m.ox, 0, 270 + 2 * m.ox, h), Color(0.025, 0.04, 0.07, 0.86))
 	var r := Rect2(20, roundf(h * 0.5) - 120, 230, 240)
 	m._ui_style_box(m.sb_panel, r)
@@ -242,7 +243,7 @@ static func draw_confirm(m, h: float) -> void:
 	m._ui_style_box(m.sb_btn, cancel);m._ui_style_box(m.sb_primary, yes)
 	m._text("취소", cancel.get_center() + Vector2(0, 5), 11, Color("513b29"), true, 90)
 	m._text("손질하기", yes.get_center() + Vector2(0, 5), 11, CREAM, true, 90)
-	rects = {"cancel": cancel, "yes": yes}
+	rects = {"cancel": cancel, "yes": yes};m.V.stage.bare(m, "clean")
 static func press_confirm(m, p: Vector2) -> void:
 	if rects.get("cancel", Rect2()).has_point(p): pending_clean = {}
 	elif rects.get("yes", Rect2()).has_point(p):
@@ -255,5 +256,6 @@ static func rect_of(v, act: String) -> Rect2:
 static func sold(v, m, act: String, old_gold: int, count: int) -> void:
 	var gain: int = m.gold - old_gold
 	if gain <= 0: return
+	m.V.stage.react(m, "sold")
 	launch(m, rect_of(v, act), gain, count)
 	m.spend_fx.count["gold"] = {"old": old_gold, "new": m.gold, "t0": m.ui_clock}

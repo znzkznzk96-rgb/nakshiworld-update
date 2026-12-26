@@ -9,7 +9,7 @@ func paint(m,h:int):
  for item in m.text_items:
   if item[1].y>m.V.rects.panel.position.y:check(item[1].y<m.V.rects.panel.end.y-2,"text inside panel %s"%str(item[2]))
 func run():
- var m=load("res://main.gd").new();m.development_preview=true;m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false);m.title_open=false;m.TUT.done=true;m.scene="village";m.S={"phase":"idle"}
+ var m=load("res://main.gd").new();m.development_preview=true;m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false);m.title_open=false;m.TUT.done=true;m.scene="village";m.S={"phase":"idle"};m.V.stage.still=true
  m.equipment.rods=[0,1,2];m.rod_owned=2;m.rod_lv=2;m.equipment.rod_equipped=true;m.gold=32075;m.souls=100;m.region_shop.unlocked=[0,1,2]
  var v=m.V;var original:Dictionary=m._save_payload().duplicate(true) if m.has_method("_save_payload") else {}
  for height in [480,540,660]:
@@ -27,6 +27,6 @@ func run():
    m.pond_cap_lv=lv;m.pond_regen_lv=lv;m.pond_stock=m.pond_max();m.pond_overflow=110;v.open_shop(m,"hall");paint(m,height)
    var before:Array=[m.gold,m.pond_cap_lv,m.pond_regen_lv,m.pond_stock,m.pond_overflow]
    paint(m,height);check(before==[m.gold,m.pond_cap_lv,m.pond_regen_lv,m.pond_stock,m.pond_overflow],"hall rendering never changes facility state")
-   check(v.active_style.panel==m.sb_panel,"approved common wooden frame reused")
+   check(v.active_style.panel==v.stage.style("panel"),"each shop wears its own frame")
  print("HALL_FORGE119_VERIFY failures=",failures)
  m.audio_feedback.dispose();m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)

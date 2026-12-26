@@ -3423,7 +3423,9 @@ func _ui_texture_rect(t: Texture2D, r: Rect2, tile: bool = false, c: Color = Col
 	else: ui_commands.append(["texture", t, r, tile, c, transpose])
 func _ui_texture_rect_region(t: Texture2D, r: Rect2, region: Rect2, c: Color = Color.WHITE, transpose: bool = false, clip_uv: bool = true) -> void :
 	ui_commands.append(["region", t, r, region, c, transpose])
-func _ui_style_box(style: StyleBox, r: Rect2) -> void : ui_commands.append(["style", style.duplicate(), r, style==sb_btn or style==sb_chip or (style is StyleBoxTexture and style!=sb_panel and style!=hud_reference_style and r.size.y<=180)])
+func _ui_style_box(style: StyleBox, r: Rect2) -> void :
+	if style.has_meta("art"): preload("res://addons/reservoir/shop_restyle.gd").draw_art(self, str(style.get_meta("art")), r, style.modulate_color);return
+	ui_commands.append(["style", style.duplicate(), r, style==sb_btn or style==sb_chip or (style is StyleBoxTexture and style!=sb_panel and style!=hud_reference_style and r.size.y<=180)])
 func _ui_rect(r: Rect2, c: Color, filled: bool = true, width: float = -1.0, antialiased: bool = false) -> void : ui_commands.append(["rect", r, c, filled, width])
 func _ui_circle(p: Vector2, r: float, c: Color, filled: bool = true, width: float = -1.0, antialiased: bool = false) -> void : ui_commands.append(["circle", p, r, c, filled, width])
 func _ui_line(a: Vector2, b: Vector2, c: Color, width: float = -1.0, antialiased: bool = false) -> void : ui_commands.append(["line", a, b, c, width])

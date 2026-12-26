@@ -371,7 +371,7 @@ func draw_panel(m,h: float) -> void:
 	for item in m.text_items:
 		if item[1].y>=r.position.y-4 and item[1].y<=r.end.y+16:continue
 		var dimmed:Array=item.duplicate();var c:Color=dimmed[6];c.a*=0.35;dimmed[6]=c;behind.append(dimmed)
-	m.text_items=behind
+	m.text_items=behind;m.V.stage.wear(m)
 	m._ui_rect(Rect2(0,0,270,h),Color(0,0,0,.65));m._ui_style_box(m.sb_panel,r)
 	m._text("포획 로봇",r.position+Vector2(119,26),14,Color("493421"),true)
 	draw_robot(m,Rect2(r.position+Vector2(87,31),Vector2(64,32)))
@@ -397,6 +397,7 @@ func draw_panel(m,h: float) -> void:
 		m._ui_rect(Rect2(list_view.end.x-3,list_view.position.y+list_scroll/list_max*(list_view.size.y-thumb),2,thumb),Color("397d78"))
 	m._text(notice if notice!="" else "휠 / 위아래로 밀어 보관 내역 보기",Vector2(135,r.end.y-58),8,Color("68533d"),true,210)
 	row(m,Rect2(r.position+Vector2(15,r.size.y-42),Vector2(208,28)),"닫기","close")
+	m.V.stage.bare(m,"robot")
 
 func input_event(m,e:InputEvent) -> bool:
 	if (e is InputEventMouseButton or e is InputEventMouseMotion) and e.device==-1 and Time.get_ticks_msec()-last_touch<500:return true
