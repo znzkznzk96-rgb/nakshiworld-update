@@ -85,7 +85,6 @@ var _win: Array = []        # 당첨 줄 [칸 셋]
 var _win_t := -1.0
 var _tier := 0
 var _grid: Array = []
-var _bn_t := -1.0
 var _can_skip := true
 var _pending_top := -1
 var _mode := ""
@@ -269,7 +268,7 @@ func _on_fake_stopped() -> void:
 	_play("reel_stop", 0.8);_lights = "off";room.say("...", Color("6a5a4a"));room.dark_to = 0.80
 func _on_fake_flip() -> void:
 	var mid := WINDOW + CELL * 1.5
-	_flash = 0.8;_pop("crack", mid, 1, 4, 0.6);_shake(3.5, 0.5);_wave(mid, Color("ffe9a0"));_play("win_5", 1.2);_lights = "tease";room.say("!!!", Color("a82820"));room.cheer(1.0)
+	_flash = 0.8;_burst(mid, 26, 6, 1.3);_shake(3.5, 0.5);_wave(mid, Color("ffe9a0"));_play("win_5", 1.2);_lights = "tease";room.say("!!!", Color("a82820"));room.cheer(1.0)
 
 ## 당첨: 세 카드가 튀어나와 금빛 테를 두른다. 등급이 높을수록 폭발, 고리, 쏟아지는 보물이 차례로 더해진다
 func _win_show(info: Dictionary) -> void:
@@ -289,9 +288,9 @@ func _win_show(info: Dictionary) -> void:
 	if top >= 5: _flash = 0.5;_wave(mid, Color.WHITE)
 	await get_tree().create_timer(dur * 0.5).timeout
 	if info.jackpot:
-		sfx.emit("jackpot");room.say("잭팟!!!", Color("a82820"));_bn_t = 0.0;_wave(mid, Color("fff0a0"));_flash = 0.5;room.cheer(1.5)
-		await get_tree().create_timer(2.0).timeout
-		_bn_t = -1.0
+		sfx.emit("jackpot");room.say("대박!!!", Color("a82820"));_wave(mid, Color("fff0a0"));_flash = 0.5;room.cheer(1.5)
+		for r in 3: for c in 3: _burst(_cell([r, c]), 6, 6, 0.9)
+		await get_tree().create_timer(1.6).timeout
 	await _reveal(top)
 
 # ---------- 효과 조각 ----------
@@ -313,7 +312,6 @@ func _process(delta: float) -> void:
 	for i in 3: _col_flash[i] = maxf(0.0, _col_flash[i] - delta * 5.0)
 	_bump = maxf(0.0, _bump - delta * 4.0);_flash = maxf(0.0, _flash - delta * 2.0);_shake_t = maxf(0.0, _shake_t - delta);_lid_hop = maxf(0.0, _lid_hop - delta * 40.0)
 	if _win_t >= 0.0: _win_t += delta
-	if _bn_t >= 0.0: _bn_t += delta
 	var sq := sin(_bump * PI) * 0.022;var sc := Vector2(1.0 + sq, 1.0 - sq);var foot := Room.FOOT;var off := (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake_amp * minf(1.0, _shake_t * 5.0) * 1.4).round() if _shake_t > 0.0 else Vector2.ZERO
 	_dim = move_toward(_dim, 1.0 if _near and _rv_t > _rv_start(_rv_grade) + _land() * 0.6 else 0.0, delta * 4.0)
 	var z := 2.0 if _near else 1.0;var pin := _focus() - MOUTH * z if _near else foot - foot * sc
@@ -391,8 +389,6 @@ func _draw_top() -> void:
 				var turn_: float = absf(sin(clock * 5.0 + q.ph));top_fx.draw_rect(Rect2((q.p + Vector2(sin(clock * 2.0 + q.ph) * 9.0, 0)).round(), Vector2(5, maxf(1.0, roundf(4.0 * turn_)))), Color(q.c.darkened(0.35 * (1.0 - turn_)), clampf(q.life * 2.0, 0.0, 1.0)))
 			"pearl": _bit(top_fx, _res("res://art/pet_hut/mine/pearl.png"), q.p, 13, 13, 1, Color(1, 1, 1, a), q.z)
 			"star": _bit(top_fx, Room.art("star"), q.p, 13, 13, int(clock * 8.0 + q.p.x) % 2, Color(q.c, a), q.z)
-	if _bn_t >= 0.0:
-		var t: Texture2D = _tex("banner");var s := t.get_size() * (1.0 if _bn_t > 0.12 else 2.0);top_fx.draw_texture_rect(t, Rect2((Vector2(138, 198) - s * 0.5).round(), s), false)
 	if _flash > 0.0: top_fx.draw_rect(view, Color(1, 0.98, 0.90, _flash))
 
 # ---------- 뚜껑이 열리고 펫이 나온다 ----------

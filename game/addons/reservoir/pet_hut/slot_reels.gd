@@ -85,8 +85,8 @@ func spin(result: Array, fake_col: Array = []) -> void:
 		# 결과는 strip 맨 위(0..rows-1), 채움 심볼은 그 아래. strip이 아래로 내려오면 결과가 창에 맞춰 멈춘다.
 		for r in rows:
 			_add_symbol(strip, result[r][c], r)
-		_add_symbol(strip, randi() % symbols.size(), -1)   # 오버슈트로 내려올 때 위가 비지 않게
 		var fake := last_mode == "fake" and c == reels - 1 and fake_col.size() == rows
+		_add_symbol(strip, randi() % symbols.size(), -1 - (rows if fake else 0))   # 오버슈트로 내려올 때 위가 비지 않게
 		if fake:
 			# 가짜 결과가 먼저 멈추고, 진짜 결과는 그 위에 대기(나중에 위에서 내려온다)
 			for r in rows:

@@ -46,8 +46,15 @@ func run() -> void:
 		while u._slot != null and spent < 40.0:
 			await process_frame;spent += u.get_process_delta_time()
 			if u._machine == null: continue
-			if u._machine._rv_open and not opened: opened = true;early = spent
-			if g >= 4 and u._machine._rv_t >= 0.0 and not u._machine._rv_open: u.press(Vector2(135, 300))      # S 이상은 깨지기 전에 눌러도 넘어가지 않는다
+			if u._machine._rv_open and not opened:
+				opened = true;early = spent;var reels = u._machine.reels;var wrong := 0      # 멈춘 릴에 보이는 카드가 정해진 결과와 같은지
+				for c in 3: for r in 3:
+					var seen: Texture2D = null
+					for sp in reels._strips[c].get_children():
+						if absf(sp.position.y + reels._strips[c].position.y - reels.cell_size.y * (r + 0.5)) < 2.0: seen = sp.texture
+					if seen != reels.symbols[u._machine._grid[r][c]]: wrong += 1
+				check(wrong == 0, "%s 등급 멈춘 카드가 결과와 다른 칸 %d" % [U.GRADE_NAME[g], wrong])
+			if g >= 4 and u._machine._rv_t >= 0.0 and not u._machine._rv_open: u.press(Vector2(135, 300))      # S 이상은 뚜껑이 열리기 전에 눌러도 넘어가지 않는다
 			if u._machine != null and u._machine._rv_wait: u.press(Vector2(135, 300))
 		check(opened and u._slot == null, "%s 등급 연출 끝까지 (%.1f초)" % [U.GRADE_NAME[g], spent])
 	# 자주 나오는 등급은 도는 중에도, 나온 뒤에도 바로 넘긴다

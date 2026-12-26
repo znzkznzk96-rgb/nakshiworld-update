@@ -8,7 +8,7 @@ const ROOM_FOOT := Vector2(320, 760)       # 방 그림에서 그 발이 놓이�
 const LAMPS := [Vector2(-16, 6), Vector2(292, 6)]      # 등불
 const HOOK := Vector2(138, -212)           # 간판 줄이 매달린 들보
 ## 구경하는 펫 셋의 자리와 보는 쪽
-const SEATS := [[Vector2(-10, 446), 1], [Vector2(284, 448), -1], [Vector2(38, 430), 1]]
+const SEATS := [[Vector2(0, 450), 1], [Vector2(276, 450), -1], [Vector2(56, 430), 1]]
 var view := Rect2(-42, -263, 360, 880)     # 화면에 보이는 범위
 var text := "펫 뽑기"
 var ink := Color("4a2810")
