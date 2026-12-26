@@ -1,24 +1,41 @@
 extends RefCounted
 # Timed tier skills. All state belongs to the serializable battle dictionary.
-const CDS = [[7,8,8,9,9,6,8,9,8,8,9,8,9,8,8],[6,8,8,8,8,5,7,8,8,7,8,7,7,7,6],[8,10,9,11,10,7,10,10,10,9,10,9,9,8,10]]
+const CDS = [[7,8,8,9,9,6,8,9,8,8,9,8,9,8,8],[6,8,8,8,8,5,7,8,8,7,8,7,7,7,7],[8,10,9,11,10,7,10,10,10,9,10,9,9,8,10]]
 const NAMES = [["흡수", "전격 화살", "독가시", "보호막", "등불의 격려", "연속 베기", "재생", "긴급 회복", "회복 방패", "약화", "방어 관통", "반격", "보호 약초", "맹독", "피해 반사"],["물살 찌르기","전격 연사","독가시 부여","돌비늘","쇠약의 등불","바람 베기","재생 물방울","응급 치유","물의 장막","부식 물약","철갑 깨기","불꽃 엄호","약초 처방","급소 찌르기","달빛 받아치기"],["해일창","낙뢰","맹독 안개","대지 성벽","영혼 등불","폭풍 검무","생명의 비","기적의 물결","해류 수호","봉인 물약","분쇄 망치","불사르는 방패","숲의 결계","그림자 처형","거울달"]]
-const DESCS = [["공격력 100% 피해 · 시전자 최대 체력 3% 회복", "공격력 150% 피해", "전열 독가시 4초 · 피격 시 매초 공격력 8% 독 3초", "전열 보호막: 시전자 최대 체력 8% · 4초", "아군 일반 공격에 시전자 공격력 60% 추가 · 3초", "공격력 60%로 2회 공격", "4초간 매초 시전자 최대 체력 2.4% 회복", "가장 다친 아군 공격력 192% 회복", "전열 아군을 시전자 최대 체력 8%만큼 회복", "공격력 240% 피해 · 적 공격력 감소 4초", "공격력 150% 피해 · 방어 25% 무시", "전열 다음 공격 방어 · 방어력 비례 반격", "전열에 공격력 192% 보호막 · 4초", "매초 공격력 15% 독 피해 · 4초", "전열 피해 일부 방어·반사 · 3초"],["공격력 90%로 2회 공격","공격력 80%로 3회 공격","전열에 독가시 5초 · 피격 시 공격력 15% 독 4초","전열 보호막: 시전자 최대 체력 12% · 5초","공격력 360% 피해 · 적 공격력 감소 8초","공격력 75%로 2회 공격","5초간 매초 시전자 최대 체력 3.2% 회복","공격력 288% 회복 · 체력 40% 이하면 384%","전열 피해 감소: 방어력 80% · 4초","공격력 300% 피해 · 적 방어력·공격력 감소 7초","공격력 220% 피해 · 적 방어력 감소 4초","공격력 100%+방어력 150% 피해 · 전열 보호막 6%","공격력 224% 회복 · 중독 제거","공격력 230% 피해 · 방어 20% 무시","다음 공격 방어·반격 · 방어 준비 4초"],["공격력 340% 피해 · 방어 50% 무시","공격력 420% 피해 · 기절 1초(보스 0.5초)","매초 공격력 45% 독 · 적 공격력 감소 · 5초","전체 보호막: 시전자 최대 체력 15% · 6초","아군 일반 공격에 시전자 공격력 165% 추가 · 10초","공격력 85%로 4회 공격","전체에 매초 시전자 최대 체력 4% 회복 · 5초","공격력 480% 회복(위기 640%) · 전체 정화","전체 피해 감소: 방어력 130% · 5초","공격력 600% 피해 · 공격력 약화 10초 · 다음 특수 공격 약화","공격력 400% 피해 · 보호막에 먼저 250% 추가","전열 보호막 16% · 종료 시 공격력 180%+방어력 250%","공격력 384% 보호막 · 매초 40% 회복 · 5초","공격력 170% 2회 · 적 체력 30% 이하면 총 510%","전열 피해 감소: 방어력 150% · 막은 피해 반사 · 5초"]]
+# {숫자}는 기본 위력이다. 보여 줄 때 MIGHT를 곱하므로 설명과 실제 값이 늘 같다
+const DESCS = [
+	["공격력 {100}% 피해 · 시전자 최대 체력 {3}% 회복","공격력 {150}% 피해","전열 독가시 4초 · 피격 시 매초 공격력 {8}% 독 3초","전열 보호막: 시전자 최대 체력 {8}% · 4초","아군 일반 공격에 시전자 공격력 {20}% 추가 · 3초","공격력 {60}%로 2회 공격","4초간 매초 시전자 최대 체력 {1.5}% 회복","가장 다친 아군 공격력 {120}% 회복","전열 아군을 시전자 최대 체력 {8}%만큼 회복","공격력 {80}% 피해 · 적 공격력 감소 4초","공격력 {150}% 피해 · 방어 25% 무시","전열 다음 공격 방어 · 방어력 비례 반격","전열에 공격력 {120}% 보호막 · 4초","매초 공격력 {15}% 독 피해 · 4초","전열 피해 일부 방어·반사 · 3초"],
+	["공격력 {90}%로 2회 공격","공격력 {80}%로 3회 공격","전열에 독가시 5초 · 피격 시 공격력 {15}% 독 4초","전열 보호막: 시전자 최대 체력 {12}% · 5초","공격력 {120}% 피해 · 적 공격력 감소 8초","공격력 {75}%로 2회 공격","5초간 매초 시전자 최대 체력 {2}% 회복","공격력 {180}% 회복 · 체력 40% 이하면 {240}%","전열 피해 감소: 방어력 {80}% · 4초","공격력 {100}% 피해 · 적 방어력·공격력 감소 7초","공격력 {220}% 피해 · 적 방어력 감소 4초","공격력 {100}%+방어력 {150}% 피해 · 전열 보호막 {6}%","공격력 {140}% 회복 · 중독 제거","공격력 {230}% 피해 · 방어 20% 무시","다음 공격 방어·반격 · 방어 준비 4초"],
+	["공격력 {340}% 피해 · 방어 50% 무시","공격력 {420}% 피해 · 기절 1초(보스 0.5초)","매초 공격력 {45}% 독 · 적 공격력 감소 · 5초","전체 보호막: 시전자 최대 체력 {15}% · 6초","아군 일반 공격에 시전자 공격력 {55}% 추가 · 10초","공격력 {85}%로 4회 공격","전체에 매초 시전자 최대 체력 {2.5}% 회복 · 5초","공격력 {300}% 회복(위기 {400}%) · 전체 정화","전체 피해 감소: 방어력 {130}% · 5초","공격력 {200}% 피해 · 공격력 약화 10초 · 다음 강공 30% 감소","공격력 {400}% 피해 · 방어 25% 무시","전열 보호막 {16}% · 종료 시 공격력 {180}%+방어력 {250}%","공격력 {240}% 보호막 · 매초 {25}% 회복 · 5초","공격력 {170}% 2회 · 적 체력 30% 이하면 총 {510}%","전열 피해 감소: 방어력 {150}% · 막은 피해 반사 · 5초"]]
 
-const AID_POWER = {4:3.0,9:3.0}   # 아귀·약사 위력 배율. DESCS의 %는 이 배율(회복형은 support_power 1.6)을 곱한 실제 값이다
+const AID_POWER = {4:3.0,9:3.0}   # 리비전 2 전투가 끝날 때까지만 쓰는 옛 배율
+# 병사별 기술 위력 [성급-1][번호]. 조합 455가지를 방마다 끝까지 싸워 보고 한쪽으로 치우치지 않게 맞췄다
+const MIGHT = [
+	[0.75,0.5,6,0.9,6.5,0.55,4.6,2.65,0.9,1.45,0.65,0.35,2.7,1.65,0.3],
+	[1.1,0.9,3.95,0.6,1.5,1.05,2.85,1.85,6,1.1,1.1,0.6,2.3,0.85,0.25],
+	[1.5,1.3,0.3,0.45,2.3,1.6,2,6.7,5.9,1.1,1.75,0.45,1.1,1.55,0.35]]
 
 static func info(id:int,star:int)->Dictionary:
 	if star<1:return {}
-	return {"name":NAMES[star-1][id],"cd":CDS[star-1][id],"description":DESCS[star-1][id]}
+	return {"name":NAMES[star-1][id],"cd":CDS[star-1][id],"description":describe(id,star)}
+static func describe(id:int,star:int)->String:
+	var out:String="";var parts:PackedStringArray=str(DESCS[star-1][id]).split("{")
+	for i in parts.size():
+		if i==0:out=parts[0];continue
+		var n:float=float(parts[i].get_slice("}",0))*float(MIGHT[star-1][id]);out+=(str(roundi(n)) if n>=9.95 else str(snappedf(n,.1)).trim_suffix(".0"))+parts[i].get_slice("}",1)
+	return out
 
 static func enabled(m)->bool:
 	return int(m.battle.get("tier_skill_revision",0))==1
 
+static func timed(m)->bool:return int(m.battle.get("balance_revision",0))>=3
 static func living(m)->Array:
 	return m.battle.fighters.filter(func(f):return int(f.hp)>0)
 
 static func init_encounter(m)->void:
 	m.battle.skill_time=0.0;m.battle.skill_accumulator=0.0;m.battle.normal_time=0.0
-	m.battle.enemy_ready=m.TICK;m.battle.enemy_delay=0.0
+	m.battle.enemy_ready=m.TICK*(1.5 if timed(m) else 1.0);m.battle.enemy_delay=0.0   # 리비전 3부터 적은 우리 공격 사이에 때린다
+	m.battle.enemy_turns=0;m.battle.charge=false;m.battle.smash_count=0;m.battle.break_count=0
 	m.battle.skill_effects=[];m.battle.skill_casts=[];m.battle.skill_popups=[];m.battle.stun_left=0.0;m.battle.stun_immune_until=0.0
 	for f in m.battle.fighters:
 		f.shield=0;f.skill_ready=0.0 if int(f.id) in [2,3,8,14] else 3.0
@@ -117,6 +134,7 @@ static func weakest(m)->Dictionary:
 	return a[0] if not a.is_empty() else {}
 
 static func power(m,f:Dictionary)->float:
+	if timed(m):return float(MIGHT[clampi(int(f.star),1,3)-1][int(f.id)])
 	if int(f.id) not in [4,6,7,9,12] or int(m.battle.get("balance_revision",0))<2:return 1.0
 	# 회복·보호막 지원은 support_power, 아귀·약사는 AID_POWER만 쓴다
 	return float(AID_POWER.get(int(f.id),m.support_power))
@@ -129,7 +147,7 @@ static func cast(m,f:Dictionary)->bool:
 	if int(f.star)==1:
 		if not cast_basic(m,f,front,t):return false
 		record_cast(m,f);return true
-	var atk:float=float(f.atk)*power(m,f);var defense:float=float(f.def);var hp:float=float(f.max_hp)*power(m,f)
+	var atk:float=float(f.atk)*power(m,f);var defense:float=float(f.def)*power(m,f);var hp:float=float(f.max_hp)*power(m,f)
 	if id in [6,7,12] and int(t.hp)==int(t.max_hp):
 		var bad:bool=a.any(func(v):return not v.get("debuffs",[]).is_empty())
 		if not bad or id==6:return false
@@ -167,7 +185,7 @@ static func cast(m,f:Dictionary)->bool:
 				for v in a:
 					if not v.get("debuffs",[]).is_empty():v.debuffs.pop_front()
 		8:
-			for v in (a if high else [front]):effect(m,"veil",f,v,5 if high else 4,defense*(1.3 if high else .8),{"cap":.35 if high else .25})
+			for v in (a if high else [front]):effect(m,"veil",f,v,5 if high else 4,defense*(1.3 if high else .8),{"cap":.45 if high else .40})
 		9:
 			hit(m,f,atk*(2.0 if high else 1.0))
 			if high:
@@ -175,7 +193,7 @@ static func cast(m,f:Dictionary)->bool:
 			else:effect(m,"reduce_defense",f,{},7,atk*.12);effect(m,"reduce_atk",f,{},7,atk*.12)
 		10:
 			if high:
-				m.battle.enemy.shield=maxi(0,int(m.battle.enemy.get("shield",0))-roundi(atk*2.5));hit(m,f,atk*4.0)
+				hit(m,f,atk*4.0,.25)
 			else:
 				hit(m,f,atk*2.2);effect(m,"reduce_defense",f,{},4,atk*.10)
 		11:
@@ -196,7 +214,7 @@ static func cast(m,f:Dictionary)->bool:
 				for n in 2:hit(m,f,atk*factor)
 			else:hit(m,f,atk*2.3,.2)
 		14:
-			effect(m,"mirror" if high else "parry",f,front,5 if high else 4,defense*(1.5 if high else 2.5),{"counter":atk+defense*1.5})
+			effect(m,"mirror" if high else "parry",f,front,5 if high else 4,defense*(1.5 if high else 1.6),{"counter":atk+defense*1.5})
 	record_cast(m,f)
 	return true
 
@@ -205,14 +223,12 @@ static func record_cast(m,f:Dictionary)->void:
 	m.battle.skill_casts.append({"uid":int(f.uid),"id":int(f.id),"star":int(f.star),"time":float(m.battle.skill_time)})
 	if m.battle.skill_casts.size()>120:m.battle.skill_casts.pop_front()
 
-static func before_hurt(m,t:Dictionary,amount:int,special:bool=false)->int:
+static func before_hurt(m,t:Dictionary,amount:int)->int:
 	var reduction:float=0;var reflected:float=0;var reflector:Dictionary={}
 	for e in m.battle.skill_effects.duplicate():
 		if float(e.until)<=float(m.battle.skill_time):continue
 		var f:Dictionary=source(m,int(e.source))
 		if f.is_empty():continue
-		if special and e.kind=="seal":
-			amount-=roundi(minf(float(amount)*.30,float(e.value)));m.battle.skill_effects.erase(e)
 		if int(e.target)!=int(t.uid):continue
 		match str(e.kind):
 			"veil":reduction+=minf(float(amount)*float(e.cap),float(e.value))
@@ -268,19 +284,42 @@ static func advance(m,dt:float)->void:
 		m.battle.clock=fmod(float(m.battle.normal_time),m.TICK)
 		m.battle.enemy_delay=float(m.battle.get("enemy_delay",0))+minf(.1,float(m.battle.stun_left))
 		m.battle.stun_left=maxf(0,float(m.battle.stun_left)-.1)
+		if bool(m.battle.get("charge",false)) and float(m.battle.stun_left)>0:      # 모으는 동안 기절하면 강공이 끊긴다
+			m.battle.charge=false;m.battle.break_count=int(m.battle.break_count)+1;m.battle.enemy_turns=0
 		if float(m.battle.normal_time)>=m.TICK-.00001:
 			m.battle.normal_time-=m.TICK;m.tick_utility()
 		if m.battle.phase!="fight":return
 		if float(m.battle.skill_time)+.00001>=float(m.battle.enemy_ready)+float(m.battle.enemy_delay):
-			enemy_attack(m);m.battle.enemy_ready+=m.TICK
+			if bool(m.battle.get("charge",false)):smash(m)
+			else:enemy_attack(m)
+			m.battle.enemy_ready+=m.TICK
+			if timed(m) and str(m.battle.enemy.id).ends_with("R"):      # 두목은 네 번째마다 힘을 모아 모두를 때린다
+				m.battle.enemy_turns=int(m.battle.enemy_turns)+1;m.battle.charge=int(m.battle.enemy_turns)%4==3
+				if m.battle.charge:m.battle.enemy_ready+=m.TICK*SMASH_WAIT
 			if m.battle.phase!="fight":return
 			if end_check(m):return
+
+const SMASH_WAIT = 0.5   # 강공을 모으는 데 더 걸리는 시간(TICK 배수)
+const SMASH_FRONT = 1.6
+const SMASH_REST = 0.8
+## 강공: 앞은 크게, 뒤도 함께 맞는다. 봉인 물약이 걸려 있으면 한 번 줄어든다
+static func smash(m)->void:
+	var a:Array=living(m)
+	if a.is_empty():return
+	var enemy_atk:float=enemy_stat(m,"atk")*float(m.battle.get("take",1.0));var sealed:float=1.0;var out:Array=[]
+	for e in m.battle.skill_effects.duplicate():
+		if e.kind=="seal" and float(e.until)>float(m.battle.skill_time):sealed=.70;m.battle.skill_effects.erase(e)
+	for i in a.size():
+		var f:Dictionary=a[i];var incoming:int=maxi(1,roundi(m.damage(enemy_atk*(SMASH_FRONT if i==0 else SMASH_REST),float(f.def))*sealed));incoming=before_hurt(m,f,incoming);m.utility_hurt(f,incoming);out.append({"uid":int(f.uid),"n":int(m.battle.fx.incoming),"block":int(m.battle.fx.blocked)})
+		if int(f.hp)<=0:m.battle.fx.death_uid=int(f.uid)
+	a[0].hits+=1;m.battle.smash_count=int(m.battle.get("smash_count",0))+1;m.battle.charge=false;m.battle.fx.hit_uid=int(a[0].uid);m.battle.fx.enemy_hit=true;m.battle.fx.smash=out
+	if living(m).is_empty():m.battle.phase="defeat";m.battle.phase_time=0.0
 
 static func enemy_attack(m)->void:
 	var a:Array=living(m)
 	if a.is_empty():return
 	var front:Dictionary=a[0]
-	var enemy_atk:float=enemy_stat(m,"atk")
+	var enemy_atk:float=enemy_stat(m,"atk")*float(m.battle.get("take",1.0))   # 방패 없는 대형은 덜 맞는다
 	if a.any(func(v):return m.skill(v)=="weaken"):enemy_atk=maxf(float(m.battle.enemy.atk)*.7,enemy_atk*.8)
 	var incoming:int=m.damage(enemy_atk,float(front.def))
 	if m.pet_cut>0 and not bool(m.battle.get("pet_cut_used",false)):
@@ -299,7 +338,7 @@ static func enemy_attack(m)->void:
 	if living(m).is_empty():m.battle.phase="defeat";m.battle.phase_time=0.0
 
 static func cast_basic(m,f:Dictionary,front:Dictionary,t:Dictionary)->bool:
-	var atk:float=float(f.atk)*power(m,f);var hp:float=float(f.max_hp)*power(m,f);var defense:float=float(f.def)
+	var atk:float=float(f.atk)*power(m,f);var hp:float=float(f.max_hp)*power(m,f);var defense:float=float(f.def)*power(m,f)
 	if int(f.id) in [6,7] and int(t.hp)==int(t.max_hp):return false
 	if int(f.id)==8 and int(front.hp)==int(front.max_hp):return false
 	match int(f.id):

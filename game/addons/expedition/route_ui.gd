@@ -138,7 +138,7 @@ static func card(v, m, r: Rect2, n: int, idx: int, t: float, flash: float) -> vo
 			m._ui_rect(Rect2(Vector2(dx, floorf(dy)), Vector2(2, 3)), Color("a9e1ff"))
 	var strip := Rect2(r.position.x + 2, r.end.y - 14, r.size.x - 4, 12)
 	m._ui_rect(strip, Color(0.03, 0.07, 0.09, 0.82))
-	m._text(v.ROOMS[n - 1], strip.get_center() + Vector2(-3 if cleared else 0, 3), 8, Color("a6b0b0") if locked else CREAM, true, strip.size.x - (24 if cleared else 8))
+	m._text(v.ROOMS[n - 1], strip.get_center() + Vector2(-6 if cleared else 0, 3), 8, Color("a6b0b0") if locked else CREAM, true, strip.size.x - (16 if cleared else 8))
 	var chip := Rect2(r.position + Vector2(2, 2), Vector2(19, 11))
 	m._ui_rect(chip, Color(0.03, 0.07, 0.09, 0.82))
 	m._text("%02d" % local, chip.get_center() + Vector2(0, 3), 8, GOLD if cleared else Color("c8f2ea"), true, 17)
@@ -238,6 +238,9 @@ static func info(v, m, r: Rect2) -> void:
 		m._text(str(data.FIRST_PEARLS[n - 1]), Vector2(x + 107, y + 59), 8, INK, false, 26)
 	if locked:
 		m._text("이전 방을 먼저 돌파하세요", Vector2(r.end.x - 47, y + 59), 8, Color("a44e3c"), true, 90)
+	else:
+		var lack: float = data.short_of(n)
+		m._text("권장 " + data.growth_text(data.ADVICE[n - 1]), Vector2(r.end.x - 47, y + 59), 8, Color("2f7d4f") if lack < 0.5 else (Color("a8671c") if lack < 2.0 else Color("a44e3c")), true, 90)
 	team_sprites(v, m, r.end.x - 92, y + 4)
 
 static func draw(v, m, y: float, bottom: float) -> void:

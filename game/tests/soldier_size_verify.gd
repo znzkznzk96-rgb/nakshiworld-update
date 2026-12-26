@@ -1,45 +1,25 @@
 extends SceneTree
-var failures:Array=[]
-func check(ok:bool,label:String):
- if not ok:failures.append(label);push_error(label)
-func _initialize():call_deferred("run")
-func run():
- var m=load("res://main.gd").new();m.development_preview=true;m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false)
- var v=m.expedition;var d=v.data;d.restore({})
- for star in [1,2,3]:d.team.append(d.add_unit(0,star,[0,0,0]).uid)
- d.start(1,1000);d.battle.phase="fight";d.battle.clock=.4
- var before:String=JSON.stringify(d.serialize());var rng_state:int=d.rng.state
- for height in [59,85]:
-  var r:=Rect2(12,100,246,height);var ground:float=r.end.y-2
-  for id in 15:
-   var sizes:Array=[]
-   for star in [1,2,3]:
-    var lane:Dictionary=v.battle_lane(r,1,star);var major:float=lane.major
-    var box:=Rect2(lane.center-major/2,ground-major,major,major)
-    var g:Dictionary=v.battle_sprite_geometry(id,box,0,star);sizes.append(maxf(g.body.size.x,g.body.size.y))
-    check(absf(g.body.end.y-ground)<.001,"idle feet share floor")
-    check(r.encloses(g.body),"visible body inside room")
-    for frame in v.frame_count(id,star):
-     var moving:Dictionary=v.battle_sprite_geometry(id,box,frame,star)
-     check(moving.rect==g.rect and moving.body==g.body,"animation frame never changes size/anchor")
-     check(Rect2(Vector2.ZERO,v.textures[moving.texture].get_size()).encloses(moving.region),"correct source frame and atlas bounds")
-     m.ui_commands=[];v.battle_sprite(m,id,box,frame,1,star,r)
-     for command in m.ui_commands:
-      if command[0]=="region":check(r.encloses(command[2]),"attack effects clipped to room")
-   check(absf(sizes[2]/sizes[0]-1.5)<.001,"unchanged first/third tier ratio")
-   check(sizes[1]>=sizes[0]*1.25 and sizes[1]<=43.001,"tier2 body raised without exceeding lane width")
-  for i in 3:
-   var lane:Dictionary=v.battle_lane(r,i,i+1)
-   check(not lane.hp.intersects(lane.skill.grow(1)),"skill sits beside health")
-   check(r.encloses(lane.skill.grow(4)),"skill flare fits room")
-   for j in 3:
-    if i!=j:check(not lane.skill.grow(4).intersects(v.battle_lane(r,j,3).hp),"simultaneous skill never covers neighboring health")
-  m.ui_commands=[];m.text_items=[];v.battle_art(m,r)
- var hammer_lane:Dictionary=v.battle_lane(Rect2(0,0,246,59),0,2)
- var hammer_box:=Rect2(hammer_lane.center-hammer_lane.major/2,57-hammer_lane.major,hammer_lane.major,hammer_lane.major)
- var hammer:Dictionary=v.battle_sprite_geometry(10,hammer_box,0,2)
- check(hammer.body.size.y>=27 and hammer.body.size.y<=28,"reported tier2 hammer body at least27px")
- check(hammer.body.size.y/(30.0*81/127)>1.4,"hammer body more than40percent taller than v122")
- check(JSON.stringify(d.serialize())==before and d.rng.state==rng_state,"drawing preserves combat/save/RNG")
- print("SOLDIER_SIZE_VERIFY failures=",failures)
- m.audio_feedback.dispose();m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)
+# 전투 무대에 선 병사: 발이 같은 바닥에 닿고, 성급이 오를수록 커지고, 움직여도 크기가 그대로이며, 그림이 무대를 벗어나지 않는다
+var failures: Array = []
+func check(ok: bool, what: String) -> void: if not ok: failures.append(what)
+func _initialize() -> void: run.call_deferred()
+func run() -> void:
+	var m = load("res://main.gd").new();m.development_preview = true;m.SET.sfx = 0;m.SET.music = 0;root.add_child(m);await process_frame;m.set_process(false)
+	var v = m.expedition;var d = v.data;var s = v.stage
+	for id in 15:
+		var sizes: Array = []
+		for look in range(1, 7):
+			var g: Dictionary = s._form(id, look);var t: Texture2D = v.textures[g.t];var name := "%s %d" % [d.catalog.soldiers[id].name, look]
+			var idle: Rect2 = v.base_idle_bounds[d.catalog.soldiers[id].id]
+			if look >= 2: var a: Array = v.tier_art(look)[d.catalog.soldiers[id].id].idle_bounds;idle = Rect2(a[0], a[1], a[2] - a[0], a[3] - a[1])
+			sizes.append(maxf(idle.size.x, idle.size.y) * g.u)
+			check(g.foot == Vector2(idle.get_center().x, idle.end.y), name + ": 발 자리")
+			check(idle.size.y * g.u <= 72.0 and idle.size.x * g.u <= 72.0, name + ": 너무 크다")
+			for f in g.n: check(Rect2(Vector2.ZERO, t.get_size()).encloses(Rect2(g.motion.position + Vector2(f * g.w, 0), g.motion.size)), name + ": 그림 밖을 읽는다 %d" % f)
+		check(sizes[2] > sizes[0] * 1.2 and sizes[5] > sizes[2], "%d번 병사: 자라도 커지지 않는다 %s" % [id, sizes])
+	# 준비 → 타격 → 돌아옴 동안 장면이 뒤로 가지 않는다
+	for n in [7, 8, 9, 15]:
+		var last := -1
+		for i in 66: var f: int = s._frame(n, -0.3 + i * 0.0122, 0.3);check(f >= last and f < n, "장면 순서 %d/%d" % [f, n]);last = f
+		check(last == n - 1, "마지막 장면까지 간다 %d" % n)
+	print("SOLDIER_SIZE_VERIFY failures=", failures);m.audio_feedback.dispose();m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)

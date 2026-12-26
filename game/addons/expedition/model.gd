@@ -4,18 +4,24 @@ const ELEMENTS = ["물", "전기", "독", "빛", "어둠"]
 const TIER_SKILLS = preload("res://addons/expedition/tier_skills.gd")
 const TICK = 1.5
 const POWER = 0.2
-const BALANCE_REVISION = 2
+const BALANCE_REVISION = 3
 const ENEMY_ATTACK_SCALE = [3.0,3.5,3.2,5.0,2.5,4.5,1.5,3.5,3.5,1.0,3.0,3.5,3.2,5.0,2.5,4.5,1.5,3.5,3.5,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]
 # 리비전 2부터: 1성 스킬 추가 후 쉬워진 탐험을 후반 라운드 위주로 상향(진행 중 전투는 기존 수치 유지)
 const ENEMY_ATTACK_BOOST = [1.0,1.0,1.0,1.0,1.05,1.05,1.1,1.1,1.2,1.4,1.0,1.0,1.62,1.56,1.58,1.3,1.68,1.27,1.33,1.12,4.9,4.44,2.32,2.42,2.3,2.5,1.99,2.33,2.28,1.99,6.48,5.58,2.75,3.23,3.24,3.47,3.34,3.85,3.64,2.96,20.51,15.02,9.32,11.25,9.2,9.03,8.45,9.16,9.06,6.44,24.49,20.36,11.68,13.01,11.15,11.75,8.89,8.39,8.36,6.3]
 const ENEMY_HP_BOOST = [1.0,1.0,1.0,1.0,1.05,1.1,1.15,1.2,1.3,1.8,1.0,1.0,1.62,1.56,1.58,1.36,1.76,1.52,1.76,5.02,46.15,40.54,8.31,22.43,7.32,28.75,6.09,22.56,21.43,5.17,61.01,50.99,9.84,29.98,10.33,39.86,10.21,37.25,34.24,7.68,193.2,137.24,33.39,104.4,29.33,103.97,25.83,88.6,85.23,16.72,230.72,186.07,41.81,120.77,35.53,135.27,27.19,81.17,78.72,16.35]
+# 리비전 3부터: 적 체력·공격력은 도감 수치 × 방별 배율 하나로 정한다. 권장 성장(ADVICE)에서 조합 455가지가 고루 해볼 만하게 맞췄다
+const FOE_HP = [1.09,1.28,1.12,1.18,0.735,0.966,0.66,1.19,1.09,0.749,2.86,2.47,1.72,1.73,1.77,2,1.04,2.05,1.75,0.93,4.44,3.7,1,4.12,1.57,4.9,1.58,3.81,3.62,1.22,12.2,9.96,2.69,6.11,2.23,6.22,1.97,4.83,4.18,1.67,14.2,11.9,3.75,7.84,2.77,8.2,2.38,5.95,5.27,2.02,18.2,15.1,4.25,9.52,3.28,9.45,2.8,6.88,5.79,1.89]
+const FOE_ATK = [14.8,10.4,4.17,6.42,3.8,5.79,2.36,3.51,3.73,1.72,10.2,7.17,3.4,4.5,3.4,5.65,2.61,4.38,4.86,2.38,10.6,9.52,3.31,5.98,3.61,6.21,3.9,5.77,7.12,3.52,14.3,12.9,4.89,9.12,5.5,7.92,5.05,7.39,7.34,5.3,15.5,14,7.32,11.7,7.23,9.91,6.68,9.86,9.44,6.57,21.2,18.2,9.47,15,9.02,13,8.41,13,13.3,6.75]
+const ADVICE = [0,0,0,0,0,0,1,1,2,4,4,4,4,4,5,5,5,6,7,8,8,8,8,9,9,10,10,10,11,11,11,11,11,12,12,12,12,12,12,13,12,12,13,13,13,13,13,13,13,14,13,13,14,14,14,14,14,14,14,14]   # 방마다 권장 성장 단계
+const FORM_TAKE = [0.93,0.93,0.87,0.77]   # 방패 없는 팀이 받는 피해(공격 병사 0·1·2·3명)
+const FORM_ATK = [1.4,1.05,2.3]   # 방패 둘(+지원)·방패 둘(+공격)·방패 셋의 공격력
 const START_SHIELD_RATIO = 0.044
 const POUCH_DROP_CHANCE = 0.25
 const POUCH_PRICE = 500
-const FIRST_GOLD = [200,300,500,800,1200,1800,2500,3500,4500,6000,4200,6300,10500,16800,25200,37800,52500,73500,94500,126000,14000,21000,35000,56000,84000,126000,175000,245000,315000,420000,56000,84000,140000,224000,336000,504000,700000,980000,1260000,1680000,190000,285000,475000,760000,1140000,1710000,2375000,3325000,4275000,5700000,570000,855000,1425000,2280000,3420000,5130000,7125000,9975000,12825000,17100000]
+const FIRST_GOLD = [200,300,500,800,1200,1800,2500,3500,4500,6000,4200,6300,10500,16800,25200,37800,52500,73500,94500,126000,14000,21000,35000,56000,84000,126000,175000,245000,315000,420000,84000,130000,210000,340000,500000,760000,1000000,1500000,1900000,2500000,380000,570000,950000,1500000,2300000,3400000,4800000,6600000,8600000,11500000,1100000,1700000,2800000,4600000,6800000,10500000,14000000,20000000,25500000,34000000]
 const CHAPTERS := 6   # 장 수(장당 10방)
 const READY_ROUNDS := 60   # 방 데이터·그림이 준비된 방 수(준비되는 대로 올림)
-const REPEAT_GOLD = [10,15,25,35,50,65,85,110,140,180,200,300,500,700,1000,1300,1700,2200,2800,3600,400,600,1000,1600,2400,3600,5000,7000,9000,12000,1600,2400,4000,6400,9600,14400,20000,28000,36000,48000,5430,8140,13570,21710,32570,48860,67860,95000,122140,162860,16290,24430,40710,65140,97710,146570,203570,285000,366430,488570]
+const REPEAT_GOLD = [10,15,25,35,50,65,85,110,140,180,200,300,500,700,1000,1300,1700,2200,2800,3600,600,900,1500,2400,3600,5400,7500,10000,14000,18000,3200,4800,8000,13000,19000,29000,40000,56000,72000,96000,14000,20000,34000,54000,81000,120000,170000,240000,310000,410000,41000,61000,100000,160000,240000,370000,510000,710000,920000,1200000]
 const FIRST_POUCHES = [1,1,2,1,3,1,4,1,1,5,2,2,3,2,4,2,5,2,2,6,3,3,4,3,5,3,6,3,3,7,4,4,5,4,6,4,7,4,4,8,5,5,6,5,7,5,8,5,5,9,6,6,7,6,8,6,9,6,6,10]
 # 3장부터 첫 클리어 때만 진주를 준다 (반복 클리어 없음)
 const REPEAT_PEARLS = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,4,4,4,4,4,4,4,4,4,4,6,6,6,6,6,6,6,6,6,6,8,8,8,8,8,8,8,8,8,8]
@@ -210,16 +216,46 @@ func stats(u: Dictionary) -> Dictionary:
 	bonus*=TRAINING[clampi(int(u.get("level",0)),0,3)]*AWAKEN_MULT[clampi(int(u.get("awaken",0)),0,3)]
 	return {"hp":roundi(float(v.hp)*(1+int(u.iv[0])/100.0)*bonus),"atk":roundi(float(v.atk)*(1+int(u.iv[1])/100.0)*bonus),"def":roundi(float(v.def)*(1+int(u.iv[2])/100.0)*bonus)}
 
+## 팀 대형: 방패가 한 명이면 기본. 없으면 덜 맞고, 둘 이상이면 더 세게 때린다. take=받는 피해, atk=공격력
+func formation(uids: Array=team) -> Dictionary:
+	var guards:=0;var hitters:=0
+	for uid in uids:
+		var u: Dictionary=unit(int(uid))
+		if u.is_empty(): return {}
+		var role: String=str(catalog.soldiers[int(u.id)].role)
+		guards+=int(role=="defense");hitters+=int(role=="attack")
+	if uids.size()!=3: return {}
+	if guards==1: return {"name":"기본 대형","take":1.0,"atk":1.0}
+	if guards==0: return {"name":["치유 대형","유격 대형","돌격 대형","총공격 대형"][hitters],"take":FORM_TAKE[hitters],"atk":1.0}
+	return {"name":"성벽 대형" if guards==3 else "밀집 대형","take":1.0,"atk":FORM_ATK[2] if guards==3 else FORM_ATK[hitters]}
+
+func form_text(form: Dictionary) -> String:
+	if form.is_empty(): return ""
+	if float(form.take)<1.0: return "%s · 받는 피해 -%d%%"%[form.name,roundi((1.0-float(form.take))*100)]
+	if float(form.atk)>1.0: return "%s · 공격력 +%d%%"%[form.name,roundi((float(form.atk)-1.0)*100)]
+	return str(form.name)
+
+## 성장 단계: 1성 +0이 0, 3성 +3이 11, 각성 1·2단계와 초월이 12·13·14
+func growth(u: Dictionary) -> int:
+	return (int(u.star)-1)*4+int(u.get("level",0))+int(u.get("awaken",0))
+func growth_text(g: int) -> String:
+	return "%d성 +%d"%[g/4+1,g%4] if g<12 else ["각성 1단계","각성 2단계","초월"][g-12]
+## 팀이 권장 성장에서 몇 단계 모자라는지(0 이하면 충분)
+func short_of(round_no: int) -> float:
+	var sum:=0
+	for uid in team: sum+=growth(unit(int(uid)))
+	return float(ADVICE[round_no-1])-(sum/3.0 if team.size()==3 else -3.0)
+
 func start(round_no: int,now: float) -> bool:
 	if not battle.is_empty() or not pending.is_empty() or now<recovery_until or team.size()!=3 or round_no<1 or round_no>unlocked: return false
-	var fighters: Array=[]
+	var fighters: Array=[];var form: Dictionary=formation()
 	for uid in team:
 		var u: Dictionary=unit(int(uid))
 		if u.is_empty(): return false
 		var st: Dictionary=stats(u)
 		var role_mult: float=defense_power if role_power and str(catalog.soldiers[int(u.id)].role)=="defense" else 1.0
-		fighters.append({"id":u.id,"uid":u.uid,"star":u.star,"hp":roundi(st.hp*role_mult),"max_hp":roundi(st.hp*role_mult),"atk":roundi(float(st.atk)*(1.0+pet_atk)),"def":roundi(st.def*role_mult),"shield":0,"hits":0})
-	battle={"tier_skill_revision":1,"utility_revision":1,"utility_tick":0,"rescue_ready":0,"ward_ready":0,"reward_revision":2,"pouch_reward":0,"repeat_pouch_roll":rng.randf(),"balance_revision":BALANCE_REVISION,"status":"running","round":round_no,"index":0,"fighters":fighters,"ticks":0,"clock":0.0,"phase":"approach","phase_time":0.0,"reward":0,"cleared":0,"first":round_no not in completed,"last_damage":0,"progress":0.0,"result_seen":false}
+		fighters.append({"id":u.id,"uid":u.uid,"star":u.star,"hp":roundi(st.hp*role_mult),"max_hp":roundi(st.hp*role_mult),"atk":roundi(float(st.atk)*(1.0+pet_atk)*float(form.atk)),"def":roundi(st.def*role_mult),"shield":0,"hits":0})
+	battle={"tier_skill_revision":1,"utility_revision":1,"utility_tick":0,"rescue_ready":0,"ward_ready":0,"reward_revision":2,"pouch_reward":0,"repeat_pouch_roll":rng.randf(),"balance_revision":BALANCE_REVISION,"take":form.take,"status":"running","round":round_no,"index":0,"fighters":fighters,"ticks":0,"clock":0.0,"phase":"approach","phase_time":0.0,"reward":0,"cleared":0,"first":round_no not in completed,"last_damage":0,"progress":0.0,"result_seen":false}
 	spawn_enemy()
 	return true
 
@@ -229,6 +265,8 @@ func spawn_enemy() -> void:
 	for e in catalog.enemies:
 		if str(e.id)==str(key):
 			battle.enemy=e.duplicate(true);battle.enemy.max_hp=int(e.hp);battle.enemy.poison=0
+			if int(battle.get("balance_revision",0))>=3:
+				battle.enemy.atk=roundi(float(e.atk)*FOE_ATK[int(battle.round)-1]);battle.enemy.hp=roundi(float(e.hp)*FOE_HP[int(battle.round)-1]);battle.enemy.max_hp=int(battle.enemy.hp);break
 			if revised: battle.enemy.atk=roundi(float(e.atk)*ENEMY_ATTACK_SCALE[int(battle.round)-1])
 			if int(battle.get("balance_revision",0))>=2:
 				battle.enemy.atk=roundi(float(battle.enemy.atk)*ENEMY_ATTACK_BOOST[int(battle.round)-1]*CHAPTER_ENEMY_SCALE[(int(battle.round)-1)/10])

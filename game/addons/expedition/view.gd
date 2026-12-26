@@ -1,5 +1,6 @@
 extends RefCounted
 var skill_feedback = preload("res://addons/expedition/skill_feedback.gd").new()
+var stage = preload("res://addons/expedition/battle_stage.gd").new()
 var data = preload("res://addons/expedition/model.gd").new()
 var opened: String = ""
 var tab: int = 0
@@ -77,7 +78,7 @@ const ROOMS = ["젖은 현관","비어 있는 탈의실","반짝이는 세면대
 "깜빡이는 진입로","비어 있는 정산소","끊어진 차단기 라인","기둥 사이의 어둠","녹슨 카트 보관소","경적이 우는 B2","젖은 콘크리트 램프","멈춘 엘리베이터 홀","돌아오는 B1","지하 3층의 출구",
 "따뜻한 입구","잠긴 밸브실","김 서린 복도","끓는 파이프 터널","압력계 방","붉은 경고등 통로","꺼지지 않는 불꽃","증기 기관실","식은 보일러 안","끓는 심장실",
 "분필 가루 현관","닫힌 사물함 줄","불 꺼진 교실","끝없는 복도","종소리 나는 계단","빈 방송실","표본이 웃는 과학실","야간 당직실","멈춘 시계 복도","끝없는 교장실",
-"녹슨 옥상 문","빨래 없는 빨랫줄","안테나 숲","물탱크 그림자","붉은 하늘 난간","번개 치는 철골","낡은 헬기장","끊어진 비상 계단","하늘이 낮은 가장자리","옥상의 끝"]
+"녹슨 옥상 문","빨래 없는 빨랫줄","안테나 숲","물탱크 그림자","붉은 하늘 난간","번개 치는 철골","낡은 헬기장","끊어진 비상 계단","하늘 낮은 가장자리","옥상의 끝"]
 const WALLS = ["24596e","347c74","225f79","956526","3d366f","395472","263d70","1d6a67","704530","2e2352"]
 
 func setup(coop: bool=false) -> void:
@@ -94,7 +95,6 @@ func setup(coop: bool=false) -> void:
 		var path: String="res://art/expedition/%s/room%02d.png"%["rooms" if i<10 else "rooms%d"%(i/10+1),i%10+1]
 		if ResourceLoader.exists(path): textures["room%d"%i]=load(path)
 	if coop: await Engine.get_main_loop().process_frame
-	textures["bfx_spark"]=load("res://art/rhythm/fx/hit-spark.png");textures["bfx_crit"]=load("res://art/rhythm/fx/crit-hit.png");textures["bfx_splash"]=load("res://art/expedition/fx/splash.png")
 	for kind in ["alchemy","soldier"]: textures["fx_"+kind]=load("res://art/effects/upgrade/%s.png"%kind)
 	for role in ROLES: textures["role_"+role]=load("res://art/ui/roles/%s.png"%role)
 	for u in data.catalog.soldiers:
@@ -108,7 +108,7 @@ func setup(coop: bool=false) -> void:
 	approved.route2=load("res://art/expedition/approved/route2-reference.png")
 	for i in 6: approved["menu%d"%i]=atlas(approved.menu,Rect2([90,313,538,769,1005,1230][i],692,210,174))
 	textures.explore=approved.menu3;textures.alchemy=approved.menu4
-	textures.bolt=load("res://art/expedition/bolt.png")
+	stage.view=self
 
 ## 적 그림은 전투 화면에서 처음 쓸 때 불러온다(시작 때 260장을 한꺼번에 읽으면 폰에서 오래 걸린다)
 func enemy_tex(key: String):
@@ -139,8 +139,16 @@ func update(m,dt: float) -> void:
 		effect_time+=dt
 		if effect_time>=(2.8 if effect_kind=="alchemy" else 2.0): effect_kind=""
 	var was_active: bool=data.active()
+	# 큰 전투 화면을 보는 동안에는 때리는 순간을 잠깐 늦춘다(전투와 무대가 함께 느려져 결과는 같다)
+	var big: bool=opened=="explore" and explore_tab==0
+	stage.ambient(dt)
+	dt*=stage.tempo(dt) if big else 1.0
 	if data.update(dt,Time.get_unix_time_from_system()): m._save_game()
-	if was_active and not data.active(): result_notice=6.0
+	if big or strip_visible(m): stage.update(m,data,dt,big)
+	elif stage.key!="": stage.reset()
+	if was_active and not data.active():
+		result_notice=6.0
+		if big: m.audio_feedback.sound(m,"ex_win" if data.battle.status=="win" else "ex_break",-6.0,1.0 if data.battle.status=="win" else 0.75)
 	result_notice=maxf(0,result_notice-dt)
 	if not data.battle.is_empty() and not data.active() and not bool(data.battle.get("result_seen",false)):
 		if m.scene=="village" and m.V.shop=="" and opened=="" and not m.menu_open and not m.mailbox.opened and not m.quest_panel.opened and not m.guide.opened and not m.personal_dex.opened and not m.settings_open and not m.market_open and m.trans.is_empty():
@@ -225,21 +233,6 @@ func battle_sprite_geometry(id:int,box:Rect2,frame:int,star:int)->Dictionary:
 	region.position.x+=(frame%frame_count(id,star))*width
 	return {"texture":key,"rect":drawn,"region":region,"body":body}
 
-func battle_sprite(m,id:int,box:Rect2,frame:int,alpha:float,star:int,clip:Rect2=Rect2()) -> void:
-	var g:Dictionary=battle_sprite_geometry(id,box,frame,star)
-	var target:Rect2=g.rect;var source:Rect2=g.region
-	if clip.has_area():
-		var visible:Rect2=target.intersection(clip)
-		if not visible.has_area():return
-		var ratio:Vector2=source.size/target.size
-		source=Rect2(source.position+(visible.position-target.position)*ratio,visible.size*ratio);target=visible
-	m._ui_texture_rect_region(textures[g.texture],target,source,Color(1,1,1,alpha))
-
-func battle_lane(r:Rect2,index:int,star:int)->Dictionary:
-	var center:float=r.position.x+24+(2-index)*44
-	var major:float=minf(42,r.size.y-23)/1.5*[1.0,1.25,1.5][clampi(star,1,3)-1]
-	return {"center":center,"major":major,"hp":Rect2(center-12,r.end.y-7,24,4),"skill":Rect2(center+9,r.position.y+4,10,10)}
-
 func atlas(texture: Texture2D,region: Rect2) -> AtlasTexture:
 	var a=AtlasTexture.new();a.atlas=texture;a.region=region;return a
 
@@ -282,6 +275,8 @@ func stage_name(round_no: int) -> String:
 func encounter_name() -> String:
 	return "%d/3전투"%mini(3,int(data.battle.get("index",0))+1)
 
+func strip_visible(m) -> bool: return m.scene=="village" and opened=="" and m.V.shop==""
+
 func strip_label() -> String:
 	if data.battle.is_empty(): return "탐험대를 편성해 보세요"
 	return "%s · %s"%[stage_name(int(data.battle.round)),encounter_name()]
@@ -297,122 +292,14 @@ func draw_strip(m) -> void:
 	var status: String="" if b.is_empty() else ("%d%%"%int(b.get("progress",0)) if data.active() else ("돌파" if b.status=="win" else "귀환"))
 	m._text(label,r.position+Vector2(8,15),9,Color("382619"),false,193)
 	m._text(status,r.position+Vector2(231,15),8,Color("382619"),true,37)
-	if not b.is_empty(): battle_art(m,Rect2(r.position+Vector2(4,20),Vector2(r.size.x-8,r.size.y-24)))
+	if data.active(): stage.draw(m,data,Rect2(r.position+Vector2(4,20),Vector2(r.size.x-8,r.size.y-24)))
+	elif not b.is_empty(): m._text("눌러서 보상 받기" if b.status=="win" else "눌러서 결과 보기",r.position+Vector2(127,49),10,Color("fff0d1"),true,230,true)
 	else: m._text("어혼을 모아 병사 3마리를 보내세요",r.position+Vector2(127,49),9,Color("fff0d1"),true,230,true)
 	rects.strip=r
 
 func rarity_label(u: Dictionary) -> String:
 	return " · "+["레어","유니크","전설"][clampi(int(u.get("rarity",0)),0,2)] if int(u.star)==3 else ""
 
-func enemy_pose(b: Dictionary) -> Vector2i:
-	var phase: String=str(b.get("phase","approach"));var t: float=float(b.get("clock",0))
-	var boss: bool=str(b.enemy.id).ends_with("R")
-	var fx: Dictionary=b.get("fx",{});var age: float=float(fx.get("age",99))
-	if phase=="death":
-		var d: float=float(b.phase_time)
-		return Vector2i(mini(5,int(d/.2)),3) if boss else Vector2i(5 if d<.4 else 6,0)
-	if phase=="fight":
-		if bool(fx.get("enemy_hit",false)) and age<.36:
-			return Vector2i(mini(5,int(age/.06)),2) if boss else Vector2i(4,0)
-		if boss:
-			return Vector2i(mini(5,int(t/1.1*6)),1) if t<1.1 else Vector2i(int((t-1.1)/.065)%6,0)
-		return Vector2i(1 if t<.5 else (2 if t<.8 else (3 if t<1.25 else 0)),0)
-	return Vector2i(int(float(b.get("phase_time",0))/.12)%6,0) if boss else Vector2i.ZERO
-
-func fighter_effect(f: Dictionary,fx: Dictionary) -> Dictionary:
-	var age: float=float(fx.get("age",99));var uid: int=int(f.get("uid",-2))
-	var dying: bool=int(f.hp)<=0
-	var alpha: float=1.0
-	if dying:
-		alpha=1.0-smoothstep(.08,.85,age) if uid==int(fx.get("death_uid",-1)) else 0.0
-	var hit: bool=uid==int(fx.get("hit_uid",-1)) and age>=.38 and age<.68 and not dying
-	return {"alpha":alpha,"x":-sin((age-.38)/.3*PI)*4 if hit else 0.0,"y":minf(1,age/.85)*7 if dying else 0.0,"hit":hit}
-
-# big: 탐험 창의 큰 전투 화면(병사 1.3배, 적 1.7배). 마을·낚시터 위쪽 띠는 예전 크기 그대로 쓴다
-func battle_art(m,r: Rect2,big: bool=false) -> void:
-	var grow: float=1.7 if big else 1.0
-	var b: Dictionary=data.battle
-	var phase: String=str(b.get("phase","approach"));var t: float=float(b.get("clock",0))
-	var fx: Dictionary=b.get("fx",{});var age: float=float(fx.get("age",99))
-	var ground: float=r.end.y-(13 if big else 9)   # 체력 막대를 발밑(아래 7px)에 두기 위해 땅을 조금 올린다
-	var room_h: float=r.size.y-7
-	var front_uid: int=-1;var hit_at: Vector2=Vector2.ZERO
-	for fighter in b.fighters:
-		if int(fighter.hp)>0: front_uid=int(fighter.uid);break
-	for i in b.fighters.size():
-		var f: Dictionary=b.fighters[i];var effect: Dictionary=fighter_effect(f,fx)
-		if float(effect.alpha)<=0: continue
-		var u: Dictionary=data.catalog.soldiers[int(f.id)]
-		var star: int=fighter_star(f)
-		var count: int=frame_count(int(f.id),star)
-		var frame: int=0
-		if phase=="fight" and int(f.hp)>0: frame=mini(count-1,int(t/1.5*count))
-		for event in fx.get("support",[]):
-			if int(event.source)==int(f.get("uid",-1)) and age<.6: frame=mini(count-1,int(age/.6*count))
-		var lane:Dictionary=battle_lane(r,i,star)
-		var center:float=float(lane.center)+float(effect.x)
-		var x:float=center-20
-		if phase=="fight": x+=sin(clampf(t/1.1,0,1)*PI)*(27 if int(f.uid)==front_uid else 3)
-		if phase=="approach": x-=8*(1-minf(1,float(b.phase_time)/4.0))
-		var fh:float=lane.major*(1.3 if big else 1.0)
-		if phase=="approach": effect.y+=sin(float(b.phase_time)*12+i)*1.5
-		if int(fx.get("hit_uid",-1))==int(f.uid): hit_at=Vector2(x+20,ground-fh/2)
-		battle_sprite(m,int(f.id),Rect2(x+20-fh/2,ground-fh+float(effect.y),fh,fh),frame,float(effect.alpha),star,r)
-		if int(fx.get("hit_uid",-1))==int(f.uid) and age>=.38 and age<1.08:
-			floating_value(m,Vector2(x+20,ground-fh+10),"-%d"%int(fx.get("incoming",0)),Color("ff706b"),age-.38)
-			if int(fx.get("blocked",0))>0: floating_value(m,Vector2(x+20,ground-fh+21),"◇%d"%int(fx.blocked),Color("96dcfa"),age-.38)
-		if int(f.shield)>0 and int(f.hp)>0: m._ui_arc(Vector2(x+25,ground-16),17,-1.5,1.5,9,Color("96dcfa"),1)
-		for event in fx.get("support",[]):
-			if int(event.target)!=int(f.get("uid",-1)) or age>=.75 or int(f.hp)<=0 or int(event.amount)<=0: continue
-			floating_value(m,Vector2(x+20,ground-19),("보호 +%d" if event.kind=="ward" else "회복 +%d")%int(event.amount),Color("79f1b4") if event.kind!="ward" else Color("96dcfa"),age)
-			var color: Color=Color("53e6bc") if event.kind!="ward" else Color("96dcfa")
-			color.a=1.0-smoothstep(.35,.75,age)
-			var c: Vector2=Vector2(x+22,ground-23-age*7).round()
-			if event.kind=="ward": m._ui_arc(c,7+age*5,0,TAU,12,color,1)
-			else:
-				m._ui_rect(Rect2(c-Vector2(1,4),Vector2(2,8)),color)
-				m._ui_rect(Rect2(c-Vector2(4,1),Vector2(8,2)),color)
-		if star!=2 and u.id=="eel" and phase=="fight" and int(f.hp)>0 and t>0.55 and t<1.5:
-			var p: float=(t-.55)/.95
-			m._ui_texture_rect(textures.bolt,Rect2(lerpf(x+30,r.position.x+165,p),ground-22,13,5))
-	var key: String=str(b.enemy.id) if b.enemy.id is String else str(int(b.enemy.id))
-	var is_boss: bool=key.ends_with("R");var n: int=int(enemy_tex(key).get_height()/4) if is_boss else 128;var base_key: String=key.substr(1) if "STUVW".contains(key.substr(0,1)) else key
-	var pose: Vector2i=enemy_pose(b);var alpha: float=1.0
-	if phase=="death": alpha=1.0-smoothstep(1.3,2.2,float(b.phase_time))
-	var display: float=minf(room_h*.94,63*grow) if base_key=="10R" else minf(room_h*.77,49*grow) if is_boss else minf(room_h*.95,76*grow)
-	var enemy_x: float=r.position.x+minf(r.size.x-display-(0 if big else 10),145)
-	if phase=="approach": enemy_x+= (r.end.x+2-enemy_x)*(1-smoothstep(0,3.8,float(b.phase_time)))
-	elif phase=="fight" and age<.38: enemy_x-=sin(age/.38*PI)*9
-	if is_boss and phase=="fight" and age>=.38 and age<.7: enemy_x+=sin(age*110)*1.6
-	var source: Rect2=Rect2(pose.x*n if is_boss else 0,pose.y*n,n,n)
-	var target: Rect2=Rect2(enemy_x,ground-display,display,display)
-	var visible: Rect2=target.intersection(r)
-	if visible.has_area():
-		var clipped: Rect2=Rect2(source.position+(visible.position-target.position)/display*n,visible.size/display*n)
-		m._ui_texture_rect_region(enemy_tex(key) if is_boss else enemy_tex(key)[pose.x],visible,clipped,Color(1,1,1,alpha))
-	if is_boss and phase=="fight": boss_effects(m,fx,age,Vector2(enemy_x+display/2,ground-display*.5),ground-4,hit_at,grow,r)
-	if phase!="approach" and int(b.enemy.hp)>0 and not big:
-		health_bar(m,Rect2(enemy_x+display/2-18,r.end.y-7,36,4),float(b.enemy.hp),float(b.enemy.max_hp),float(fx.get("enemy_hp_before",b.enemy.hp)) if age<.8 else float(b.enemy.hp),Color("df665a"))
-	if fx.has("attacks") or not b.get("skill_popups",[]).is_empty():
-		for item in skill_feedback.damage_layout(data,r,enemy_x+display/2):
-			var event:Dictionary=item.event
-			damage_value(m,item.at,int(event.amount),str(event.role),float(item.age),event if item.skill else {})
-		if int(fx.get("poison_damage",0))>0:
-			floating_value(m,Vector2(enemy_x+display/2-20,ground-2),"독 -%d"%int(fx.poison_damage),Color("ff706b"),age-.18)
-	elif age<.7 and fx.has("outgoing"):
-		# Existing in-progress saves may only have the old aggregate event.
-		floating_value(m,Vector2(enemy_x+display/2,r.position.y+20),"-%d"%int(fx.outgoing),Color("ff706b"),age)
-	# Fixed per-soldier lanes stay readable while sprites lunge or large effects play.
-	for i in b.fighters.size():
-		var f:Dictionary=b.fighters[i];var lane:Dictionary=battle_lane(r,i,fighter_star(f))
-		var hp:float=float(f.hp)
-		if age<.38 and int(fx.get("hit_uid",-1))==int(f.uid):hp=float(fx.get("front_hp_before",hp))
-		health_bar(m,lane.hp,hp,float(f.max_hp),float(fx.get("front_hp_before",hp)) if age<.8 and int(fx.get("hit_uid",-1))==int(f.uid) else hp,Color("74cc6a"))
-		skill_feedback.draw_caster(m,data,f,lane.skill.get_center(),10,skill_feedback.cue(data,f))
-
-
-
-# 보스 전용 연출: 공격 때 발밑 물보라 + 맞은 병사에게 치명 타격, 병사가 때릴 때 보스에게 타격 불꽃 (pixelfx, MIT)
 # 적 이름과 남은 체력(탐험 창). 보스는 붉은 판에 왕관·해골
 func enemy_plate(m,r: Rect2) -> void:
 	var b: Dictionary=data.battle
@@ -424,40 +311,32 @@ func enemy_plate(m,r: Rect2) -> void:
 	if boss:
 		skull(m,Vector2(x+6,r.position.y+(11 if key.ends_with("10R") else 9)),key.ends_with("10R"));x+=17
 	m._text(RouteUI.enemy_name(self,key),Vector2(x,r.position.y+13),11,Color("ffd9a8") if boss else Color("fff0d1"),false,130)
-	var hp: float=maxf(0,float(b.enemy.hp));var fx: Dictionary=b.get("fx",{})
+	var hp: float=maxf(0,float(stage.foe.get("hp",b.enemy.hp)));var ghost: float=maxf(hp,float(stage.foe.get("trail",hp)))
 	var num: String="%s / %s"%[short_num(int(hp)),short_num(int(b.enemy.max_hp))]
-	m._text(num,Vector2(r.end.x-5-m._text_w(num,9),r.position.y+12),9,Color("fff0d1"))
-	health_bar(m,Rect2(r.position.x+4,r.end.y-6,r.size.x-8,5),hp,float(b.enemy.max_hp),float(fx.get("enemy_hp_before",hp)) if float(fx.get("age",99))<.8 else hp,Color("e0473c") if boss else Color("df8a5a"))
+	m._text(num,Vector2(r.end.x-5-m._text_w(num,9),r.position.y+13),9,Color("fff0d1"))
+	health_bar(m,Rect2(r.position.x+4,r.end.y-8,r.size.x-8,6),hp,float(b.enemy.max_hp),ghost,Color("e0473c") if boss else Color("df8a5a"))
 
-func boss_entrance(m,r: Rect2,t: float) -> void:
-	var a: float=smoothstep(1.2,1.6,t)*(1-smoothstep(3.3,3.8,t))
-	if a<=0: return
-	var c: Vector2=r.get_center()
-	m._ui_rect(Rect2(r.position.x,c.y-15,r.size.x,30),Color(.09,.01,.03,.72*a))
-	for side in [-15,14]: m._ui_rect(Rect2(r.position.x,c.y+side,r.size.x,1),Color(Color("ff5a48"),a))
-	m._outline_text("보스 등장",Vector2(c.x,c.y+8),Color(Color("ff8a72"),a),Color(.12,.02,.04,a),1.35)
-
-func fx_frame(m,key: String,center: Vector2,age: float,cols: int,fw: int,fh: int,frames: int,sc: float,clip: Rect2=Rect2()) -> void:
-	var i: int=int(age*30.0)
-	if age<0 or i>=frames: return
-	var size: Vector2=Vector2(fw,fh)*sc
-	var target: Rect2=Rect2(center-size*.5,size);var source: Rect2=Rect2(Vector2(i%cols,i/cols)*Vector2(fw,fh),Vector2(fw,fh))
-	if clip.has_area():   # 전투 그림 밖으로 번지지 않게 자른다
-		var seen: Rect2=target.intersection(clip)
-		if not seen.has_area(): return
-		source=Rect2(source.position+(seen.position-target.position)/sc,seen.size/sc);target=seen
-	m._ui_texture_rect_region(textures[key],target,source,Color(1,1,1,1))
-
-func boss_effects(m,fx: Dictionary,age: float,center: Vector2,feet: float,hit_at: Vector2,grow: float=1.0,clip: Rect2=Rect2()) -> void:
-	if fx.has("hit_uid"):
-		fx_frame(m,"bfx_splash",Vector2(center.x,feet-16*grow),age,7,176,100,76,.8*grow,clip)
-		if hit_at!=Vector2.ZERO:
-			fx_frame(m,"bfx_crit",hit_at,age-.38,5,216,136,28,.5*grow,clip)
-			fx_frame(m,"bfx_spark",hit_at,age-.38,4,136,80,16,.55*grow,clip)
-	elif fx.has("attacks") or fx.has("outgoing"):
-		fx_frame(m,"bfx_spark",center,age,4,136,80,16,.7*grow,clip)
-
-func TICK_LENGTH() -> float: return 1.5
+## 병사 한 명의 체력과 기술. 무대에 선 순서대로 왼쪽이 맨 뒤다
+func fighter_card(m,f: Dictionary,r: Rect2) -> void:
+	var u: Dictionary=data.catalog.soldiers[int(f.id)];var q=stage.man(int(f.uid));var hp: float=q.hp if q!=null else float(f.hp);var dead: bool=int(f.hp)<=0
+	var ink: Color=stage.INK[stage.ROW[int(f.id)]];var cue: Dictionary=skill_feedback.cue(data,f);var cast: float=float(cue.age) if cue.get("kind","")=="cast" else 9.0
+	m._ui_rect(r,Color("1d1613"));m._ui_rect(r.grow(-1),Color("3a2a22") if not dead else Color("2a2422"))
+	m._ui_rect(Rect2(r.position+Vector2(1,1),Vector2(r.size.x-2,13)),Color("4d3629") if not dead else Color("332c29"))
+	m._ui_rect(Rect2(r.position+Vector2(1,1),Vector2(3,13)),ink if not dead else Color("6b625c"))
+	m._text(u.name,r.position+Vector2(8,11),8,Color("fff0d1") if not dead else Color("9b918a"),false,r.size.x-11)
+	var ratio: float=hp/maxf(1,float(f.max_hp))
+	health_bar(m,Rect2(r.position+Vector2(4,18),Vector2(r.size.x-8,7)),hp,float(f.max_hp),hp,Color("e2574b") if ratio<.28 else (Color("f0b340") if ratio<.6 else Color("6fd36a")))
+	if int(f.shield)>0: m._ui_rect(Rect2(r.position+Vector2(5,19),Vector2((r.size.x-10)*clampf(float(f.shield)/float(f.max_hp),0,1),2)),Color("8fdcff"))
+	m._text("쓰러짐" if dead else "%d/%d"%[int(hp),int(f.max_hp)],Vector2(r.get_center().x,r.position.y+35),8,Color("fff0d1") if not dead else Color("c98a7a"),true,r.size.x-8)
+	if not data.TIER_SKILLS.enabled(data): return
+	var spec: Dictionary=data.TIER_SKILLS.info(int(f.id),int(f.star));var left: float=maxf(0,float(f.skill_ready)-float(data.battle.skill_time));var full: float=1.0 if dead else clampf(1.0-left/float(spec.cd),0,1);var box: Rect2=Rect2(r.position+Vector2(4,40),Vector2(22,22))
+	m._ui_rect(box,ink if (full>=1.0 or not cue.is_empty()) and not dead else Color("16110f"))
+	m._ui_texture_rect(skill_feedback.texture(int(f.id),int(f.star)),box.grow(-1))
+	if dead: m._ui_rect(box,Color(.08,.06,.06,.7))
+	elif full<1.0: m._ui_rect(Rect2(box.position+Vector2(1,1),Vector2(20,20*(1.0-full))),Color(.05,.04,.06,.66))
+	if cast<.5 and not dead: m._ui_rect(box.grow(2.0*(1.0-cast/.5)),Color(ink.lerp(Color.WHITE,.5),.7*(1.0-cast/.5)))
+	var lines: PackedStringArray=m._ui_wrap(str(spec.name),8,r.size.x-32,2).split("\n")
+	for i in lines.size(): m._text(lines[i],r.position+Vector2(30,49+i*9),8,ink.lerp(Color.WHITE,.45) if not dead else Color("8c837c"),false,r.size.x-32)
 
 func draw(m,h: float) -> void:
 	if opened=="": return
@@ -467,6 +346,7 @@ func draw(m,h: float) -> void:
 	m.text_items=m.text_items.filter(func(it): return it[1].y<m.top_y+65)
 	var y: float=m.top_y+69;var limit: float=h-m.bot_pad-44;var bottom: float=minf(limit,y+428)
 	flow_layout={}
+	if opened=="explore" and explore_tab==0 and data.active(): bottom=minf(limit,y+474)      # 전투 화면은 크게
 	if opened=="explore" and data.pending.is_empty() and (explore_tab==1 or data.battle.is_empty()): bottom=maxf(bottom,h-m.bot_pad-100)
 	if opened in ["alchemy","training","merge_confirm"]:
 		# 연성 계열 화면은 같은 크기로 두고, 아래 마을 버튼 줄 직전까지 내용을 키워 위쪽 쏠림을 없앤다
@@ -520,25 +400,15 @@ func draw_explore(m,y: float,bottom: float) -> void:
 		var b: Dictionary=data.battle
 
 		m._text("%s · %s"%[stage_name(int(b.round)),ROOMS[int(b.round)-1]],Vector2(135,y+12),11,Color("382619"),true,230)
-		var tall: float=clampf(bottom-65-(y+45)-108,63,150)   # 작은 화면에서는 아래 글이 들어갈 만큼만 키운다
-		enemy_plate(m,Rect2(17,y+21,236,22))
-		var r: Rect2=Rect2(17,y+45,236,tall);room(m,r,int(b.round)-1);battle_art(m,r,tall>=110)
-		if b.phase=="approach" and str(b.enemy.id).ends_with("R"): boss_entrance(m,r,float(b.phase_time))
-		y+=tall-63
-		for i in b.fighters.size():
-			var f: Dictionary=b.fighters[i]
-			if data.TIER_SKILLS.enabled(data):
-				management.skill(m,str(data.catalog.soldiers[int(f.id)].skill),Rect2(24,y+116+i*20,16,16),int(f.star))
-				m._text("%s %d/%d"%[data.catalog.soldiers[int(f.id)].name,int(f.hp),int(f.max_hp)],Vector2(44,y+130+i*20),8,Color("382619"),false,156)
-				var left:float=maxf(0,float(f.skill_ready)-float(b.skill_time))
-				m._text("—" if int(f.hp)<=0 else ("준비" if left<=.01 else "%.1f초"%left),Vector2(226,y+130+i*20),8,Color("39715c"),true,42)
-			else:
-				m._text("%s  %d/%d"%[data.catalog.soldiers[int(f.id)].name,int(f.hp),int(f.max_hp)],Vector2(25,y+130+i*20),10,Color("382619"),false,220)
-		m._text("자동 스킬 · 회복 30% / 보호막 35% 상한" if data.TIER_SKILLS.enabled(data) else ("지원 총량: 병사별 HP 35% · 적마다 회복" if int(b.get("utility_revision",0))>=1 else "기존 탐험 규칙 · 다음 출발부터 지원 개선"),Vector2(135,y+187),7,Color("6c553b"),true,220)
-		m._text(("조우 %d/3 · 클리어하면 %s비늘"%[mini(3,int(b.index)+1),short_num(clear_gold(b))]) if int(b.get("reward_revision",0))>=1 else ("조우 %d/3 · 획득 %d비늘"%[mini(3,int(b.index)+1),int(b.reward)]),Vector2(135,y+203),10,Color("382619"),true,220)
+		var tall: float=clampf(bottom-y-201,63,205)
+		enemy_plate(m,Rect2(17,y+20,236,24))
+		stage.draw(m,data,Rect2(17,y+45,236,tall))
+		y+=tall+50
+		for i in b.fighters.size(): fighter_card(m,b.fighters[i],Rect2(17+(2-i)*79.5,y,77,67))
+		m._text("%d번째 적 / 3 · 클리어하면 %s 비늘"%[mini(3,int(b.index)+1),short_num(clear_gold(b))],Vector2(135,y+82),10,Color("382619"),true,230)
 		if data.active():
-			button(m,"minimize",Rect2(22,bottom-65,226,29),"마을에서 진행 보기")
-			m._text("낚시 중에도 진행 · 앱을 닫으면 일시정지",Vector2(135,bottom-24),8,Color("6c553b"),true,230)
+			button(m,"minimize",Rect2(22,bottom-54,226,29),"마을에서 진행 보기")
+			m._text("낚시 중에도 진행 · 앱을 닫으면 일시정지",Vector2(135,bottom-13),8,Color("6c553b"),true,230)
 		else:
 			m._text("탐험 성공!" if b.status=="win" else "병사들이 돌아왔어요",Vector2(135,y+230),12,Color("82502a"),true,230)
 			button(m,"claim",Rect2(22,bottom-65,226,29),"보상 받고 편성으로")
@@ -1085,13 +955,6 @@ func health_bar(m,r: Rect2,hp: float,maximum: float,previous: float,color: Color
 	m._ui_rect(Rect2(inner.position,Vector2(inner.size.x*clampf(previous/maxf(1,maximum),0,1),inner.size.y)),Color("f5cd87"))
 	m._ui_rect(Rect2(inner.position,Vector2(inner.size.x*clampf(hp/maxf(1,maximum),0,1),inner.size.y)),color)
 
-func floating_value(m,at: Vector2,value: String,color: Color,age: float) -> void:
-	if value=="-0" or age<0 or age>.75: return
-	var pos: Vector2=(at-Vector2(0,age*8)).round()
-	color.a=1-smoothstep(.48,.75,age)
-	for offset in [Vector2(-1,0),Vector2(1,0),Vector2(0,-1),Vector2(0,1)]: m._text(value,pos+offset,9,Color(0.12,.09,.08,color.a),true,64)
-	m._text(value,pos,9,color,true,64)
-
 func draw_upgrade_effect(m,y: float,bottom: float) -> void:
 	var u: Dictionary=data.unit(effect_uid)
 	if u.is_empty(): effect_kind="";return
@@ -1188,22 +1051,6 @@ func _alchemy_burst(m,box: Rect2) -> void:
 			_spark(m,Vector2(x,ctr.y+30-up),2.0,Color(1,.95,.7,clampf(1.0-up/70.0,0,1)*clampf(2.8-effect_time,0,1)))
 
 # Role icon + damage only. No invented position/role labels.
-func damage_value(m,at: Vector2,amount: int,role: String,age: float,skill_event:Dictionary={}) -> void:
-	if amount<=0 or age<0 or age>.75: return
-	var color: Color=Color("fff0ca")
-	color.a=1-smoothstep(.48,.75,age)
-	var pos: Vector2=(at-Vector2(0,age*3)).round()
-	if skill_event.is_empty():
-		m._ui_texture_rect(textures["role_"+role],Rect2(pos+Vector2(-24,-8),Vector2(8,8)),false,Color(1,1,1,color.a))
-	else:
-		var accent:Color=skill_feedback.color_for(data,int(skill_event.skill_id))
-		skill_feedback.badge(m,int(skill_event.skill_id),int(skill_event.skill_star),Rect2(pos+Vector2(-29,-10),Vector2(12,12)),accent,color.a)
-	var value: String=str(amount)
-	var stroke:Color=Color(.12,.09,.08,color.a) if skill_event.is_empty() else Color(skill_feedback.color_for(data,int(skill_event.skill_id)),color.a)
-	for offset in [Vector2(-1,0),Vector2(1,0),Vector2(0,-1),Vector2(0,1)]: m._text(value,pos+offset,10 if not skill_event.is_empty() else 8,stroke,true,40 if not skill_event.is_empty() else 32)
-	if not skill_event.is_empty():color=Color(1,.86,.36,color.a)
-	m._text(value,pos,10 if not skill_event.is_empty() else 8,color,true,40 if not skill_event.is_empty() else 32)
-
 ## 큰 숫자는 만 단위로 줄여 보여준다
 func short_num(n: int) -> String:
 	if n<10000: return str(n)

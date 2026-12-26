@@ -55,6 +55,7 @@ func run() -> void:
 	var expected_sounds:Array=["water","swim","bubbles","splash","rain","click","hook","catch","record","snap","hammer","reel","thunder","tension","cast","village","gull1","gull2","horn","unlock_chain_pull","unlock_latch","unlock_chain_release"]+["music","sea","arrive","thunder1","thunder2","thunder3","rumble1","rumble2","giant1","giant2","deep1","deep2"].map(func(x):return "title_"+x)
 	expected_sounds.append_array(["forge_light","forge_medium","forge_heavy","forge_success","forge_failure"])
 	expected_sounds.append_array(["spend_coin_1","spend_coin_2","spend_coin_3","spend_done","spend_deny"])
+	expected_sounds.append_array(["hit","slash","heavy","shot","throw","zap","splash","guard","heal","charge","roar","break","cast","cut","step","wave","win"].map(func(x):return "ex_"+x))
 	check(m.audio_feedback.streams.size()==expected_sounds.size(),"all named sound resources imported")
 	for key in expected_sounds:check(m.audio_feedback.streams.get(key) is AudioStream,"valid imported sound "+key)
 	check(m.audio_feedback.music.stream.loop and m.audio_feedback.rain.stream.loop,"title seamless loops enabled")
