@@ -323,7 +323,9 @@ func fighter_card(m,f: Dictionary,r: Rect2) -> void:
 	m._ui_rect(r,Color("1d1613"));m._ui_rect(r.grow(-1),Color("3a2a22") if not dead else Color("2a2422"))
 	m._ui_rect(Rect2(r.position+Vector2(1,1),Vector2(r.size.x-2,13)),Color("4d3629") if not dead else Color("332c29"))
 	m._ui_rect(Rect2(r.position+Vector2(1,1),Vector2(3,13)),ink if not dead else Color("6b625c"))
-	m._text(u.name,r.position+Vector2(8,11),8,Color("fff0d1") if not dead else Color("9b918a"),false,r.size.x-11)
+	var name_ink: Color=Color("fff0d1") if not dead else Color("9b918a");var room: float=r.size.x-10
+	if m._text_w(u.name,8)<=room: m._text(u.name,r.position+Vector2(8,11),8,name_ink,false,room)
+	else: m.text_items.append(preload("res://addons/reservoir/fit_text.gd").item(m.fonts[0],m.FONT_PX[0],m.FONT_SC[0],u.name,r.position.x+8+room*.5,r.position.y+11,room,name_ink))      # 이름이 길면 줄을 넘기지 않고 조금 줄인다
 	var ratio: float=hp/maxf(1,float(f.max_hp))
 	health_bar(m,Rect2(r.position+Vector2(4,18),Vector2(r.size.x-8,7)),hp,float(f.max_hp),hp,Color("e2574b") if ratio<.28 else (Color("f0b340") if ratio<.6 else Color("6fd36a")))
 	if int(f.shield)>0: m._ui_rect(Rect2(r.position+Vector2(5,19),Vector2((r.size.x-10)*clampf(float(f.shield)/float(f.max_hp),0,1),2)),Color("8fdcff"))
@@ -1068,7 +1070,7 @@ func result_copy() -> Dictionary:
 	var round_no: int=int(b.round)
 	var first: bool=bool(b.get("first",false))
 	var cleared: int=clampi(int(b.get("cleared",b.get("index",0))),0,3)
-	var reward: String="비늘 %d"%int(b.reward)
+	var reward: String="비늘 "+short_num(int(b.reward))      # 큰 보상도 한 줄에 들어가게 줄여 쓴다
 	var pouches: int=int(b.get("pouch_reward",0))
 	if int(b.get("pearl_reward",0))>0: reward+="    진주 %d"%int(b.pearl_reward)
 	if pouches>0: reward+="    어혼 주머니 %d개"%pouches
@@ -1081,6 +1083,16 @@ func result_copy() -> Dictionary:
 		"record":reward if win else "처치한 적 %d / 3"%cleared,
 		"note":("다음 탐사 구역 %s 개방"%stage_name(round_no+1) if first and round_no<data.READY_ROUNDS else "탐험대가 무사히 돌아왔어요") if win else ("획득 "+reward if int(b.reward)>0 else "병사를 강화하거나 편성을 바꿔 보세요")}
 
+## 받은 것을 그림과 수로 한 줄에. 글로만 쓰면 줄이 넘어가 아래 글과 겹쳤다
+func _reward_line(m,b: Dictionary,y: float) -> void:
+	var list: Array=[[m.icons["coin_s"],short_num(int(b.reward))]]
+	if int(b.get("pearl_reward",0))>0: list.append([m.icons["pearl_s"],str(int(b.pearl_reward))])
+	if int(b.get("pouch_reward",0))>0: list.append([RouteUI.PouchIcon.icon(),"×%d"%int(b.pouch_reward)])
+	var wide:=-14.0
+	for q in list: wide+=17.0+m._text_w(q[1],12)+14.0
+	var x:=roundf(135.0-wide*.5)
+	for q in list:
+		m._ui_texture_rect(q[0],Rect2(x,y-11,14,14));m._text(q[1],Vector2(x+17,y),12,Color("382619"));x+=17.0+m._text_w(q[1],12)+14.0
 func draw_expedition_result(m,h: float) -> void:
 	var c: Dictionary=result_copy();var b: Dictionary=data.battle
 	var y: float=maxf(m.top_y+76,(h-292)/2)
@@ -1096,7 +1108,8 @@ func draw_expedition_result(m,h: float) -> void:
 	m._text(c.message,Vector2(135,y+160),11,Color("8c6421") if c.win else Color("8c4935"),true,216)
 	m._ui_rect(Rect2(31,y+171,208,54),Color("e8d4a8"))
 	m._text("획득 보상" if c.win else "탐험 기록",Vector2(135,y+185),9,Color("725636"),true,196)
-	m._text(c.record,Vector2(135,y+203),11,Color("382619"),true,200)
+	if c.win and int(b.get("reward_revision",0))>=1: _reward_line(m,b,y+203)
+	else: m._text(c.record,Vector2(135,y+203),11,Color("382619"),true,200)
 	m._text(c.note,Vector2(135,y+218),8,Color("725636"),true,202)
 	primary(m,"claim",Rect2(30,y+239,210,30),"보상 받기" if c.win else "병사 배치")
 	m._text("보상 수령 후 편성으로" if c.win else "병사는 사라지지 않아요",Vector2(135,y+282),8,Color("796044"),true,210)

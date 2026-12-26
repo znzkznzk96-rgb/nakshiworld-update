@@ -14,6 +14,7 @@ var currency_anchors := {}
 var notice_bounds := Rect2()
 func report(m,text: String,delta: int=0,currency: String="gold") -> void:
 	notice=text;notice_time=m.ui_clock;notice_delta=delta;notice_currency=currency;notice_shop=m.V.shop;m.toast_t=0.0
+	if m.V.shop!="": m.audio_feedback.sound(m,"shop_slip",-13.0)
 func alive(m) -> bool:
 	return notice!="" and m.ui_clock-notice_time<1.5
 func draw_currency_delta(m) -> void:

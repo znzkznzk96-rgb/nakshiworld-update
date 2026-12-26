@@ -19,6 +19,8 @@ const LINES := {
 	"museum": {"hi": ["기록은 오래 남는 법이지요.", "어떤 물고기를 만나셨습니까?", "조심히 다뤄 주시지요."], "buy": ["귀한 자료군요!"], "sold": ["귀한 자료군요!"], "poor": ["아직은 이르군요."]},
 	"harbor": {"hi": ["곧 배가 들어옵니다!", "오늘은 바람이 좋군요.", "더 큰 배면 손님도 늘지요."], "buy": ["출항 준비 완료!", "손님이 더 많이 오겠어요!"], "sold": ["고맙습니다!"], "poor": ["비늘이 조금 모자랍니다."]},
 }
+# 들어설 때 종소리에 곁들이는 그 가게의 소리(이미 있는 소리를 작게)
+const HUM := {"forge": ["hammer", -17.0], "aqua": ["bubbles", -15.0], "harbor": ["gull1", -17.0], "work": ["water", -20.0]}
 var shop := ""
 var still := false       # 검사에서 자리 잡은 뒤의 모습만 볼 때
 var t0 := -10.0          # 가게에 들어온 때
@@ -42,6 +44,7 @@ var panel := Rect2()
 var roof := -1.0         # 풍경이 시작하는 높이(음수면 재화 칸 바로 아래)
 var bits: Array = []     # 떠다니는 것 {p, v, t, life, kind}
 var bit_wait := 0.0
+var opened := {}         # 떠 있는 창과 뜬 때
 var keeper_rect := Rect2()
 var cat_rect := Rect2()
 var cat_t := -10.0
@@ -67,6 +70,8 @@ func roomy() -> bool: return band >= 58.0
 # ── 들어서고 나오기
 func enter(m, name: String) -> void:
 	shop = name;t0 = m.ui_clock;tab = "";tab_t = -10.0;say = "";cheer_t = -10.0;bits = [];rng.seed = hash(name) + int(m.ui_clock * 10.0);talk(m, "hi")
+	m.audio_feedback.sound(m, "shop_open", -11.0)
+	if HUM.has(name): m.audio_feedback.sound(m, HUM[name][0], HUM[name][1], 0.95)
 func talk(m, kind: String) -> void:
 	var own: Dictionary = LINES.get(shop, {});if not own.has(kind): return
 	var pick: Array = own[kind].filter(func(s): return s != say);say = (pick if not pick.is_empty() else own[kind])[rng.randi() % maxi(1, (pick if not pick.is_empty() else own[kind]).size())];say_t = m.ui_clock + (0.35 if kind == "hi" else 0.0)
@@ -86,7 +91,7 @@ func begin(v, m, h: float, r: Rect2, place := "") -> void:
 	if place == "": place = "up" if v.shop == "bait" else v.shop      # 예전 미끼 상점은 낚시점 옷을 입는다
 	if shop != place: enter(m, place)
 	var dt := clampf(m.ui_clock - clock, 0.0, 0.1);clock = m.ui_clock;panel = r;band = r.position.y - top(m);floor_y = r.end.y
-	Art.dress = shop;saved = [m.sb_btn, m.sb_panel, m.sb_primary, m.sb_chip];m.sb_btn = style("card");m.sb_panel = style("panel");m.sb_primary = style("button");m.sb_chip = style("card")
+	_dress(m)
 	_scene(v, m, h, dt)
 	first_command = m.ui_commands.size();first_text = m.text_items.size();body_command = first_command;body_text = first_text
 ## 판과 머리판을 다 그렸다. 여기서부터가 내용이다
@@ -108,13 +113,33 @@ func _mark_paper(m) -> void:
 ## 다 그린 뒤: 틀을 돌려놓고, 방금 열렸거나 칸을 바꿨으면 움직임을 입힌다
 func finish(m) -> void:
 	if saved.is_empty(): return
-	m.sb_btn = saved[0];m.sb_panel = saved[1];m.sb_primary = saved[2];m.sb_chip = saved[3];saved = [];Art.dress = ""
+	_undress(m)
 	_mark_paper(m);_shine(m);_gleam(m)
 	var a: float = m.ui_clock - t0;var b: float = m.ui_clock - tab_t
 	if still: pass
 	elif a < 0.62: _arrive(m, a)
 	elif b < 0.34: _slide(m, b)
 	_cloth(m)
+
+func _dress(m) -> void:
+	Art.dress = shop;saved = [m.sb_btn, m.sb_panel, m.sb_primary, m.sb_chip, m.hud_reference_style];m.sb_btn = style("card");m.sb_panel = style("panel");m.sb_primary = style("button");m.sb_chip = style("card");m.hud_reference_style = style("header")
+func _undress(m) -> void:
+	m.sb_btn = saved[0];m.sb_panel = saved[1];m.sb_primary = saved[2];m.sb_chip = saved[3];m.hud_reference_style = saved[4];saved = [];Art.dress = ""
+
+## 가게 안에서 뜨는 창(구매 확인, 모두 손질, 로봇 보관함)도 그 가게 옷을 입고 톡 튀어나온다. wear와 bare 사이에 그린다
+func wear(m) -> void:
+	if m.V.shop == "" or shop == "" or not saved.is_empty(): return
+	_dress(m);first_command = m.ui_commands.size();first_text = m.text_items.size()
+func bare(m, name: String, showing: bool) -> void:
+	if saved.is_empty(): return
+	_undress(m)
+	if not showing: opened.erase(name);return
+	if not opened.has(name): opened[name] = m.ui_clock;m.audio_feedback.sound(m, "shop_slip", -12.0, 0.88)
+	var k := clampf((m.ui_clock - float(opened[name])) / 0.22, 0.0, 1.0);if k >= 1.0 or still: return
+	var q := [roundf(16.0 * (1.0 - _pop(k))), clampf(k * 2.4, 0.0, 1.0)]
+	for i in range(first_command, m.ui_commands.size()):
+		var c: Array = m.ui_commands[i];_move(c, [0.0, q[1]] if c[0] == "rect" and c[1].size.x >= 269.0 else q)      # 뒤를 덮는 어둠은 자리를 지킨다
+	for i in range(mini(first_text, m.text_items.size()), m.text_items.size()): var it: Array = m.text_items[i];it[1] += Vector2(0, q[0]);it[6] = Color(it[6], it[6].a * q[1])
 
 # ── 풍경
 func _scene(v, m, h: float, dt: float) -> void:
@@ -318,7 +343,7 @@ static func _move(c: Array, q: Array) -> void:
 
 ## 가게를 나온 직후 잠깐 어둠이 걷힌다
 func leave(m, h: float) -> void:
-	if shop != "": left_t = m.ui_clock;shop = "";bits = []
+	if shop != "": left_t = m.ui_clock;shop = "";bits = [];m.audio_feedback.sound(m, "shop_close", -13.0)
 	var k: float = (m.ui_clock - left_t) / 0.22
 	if k >= 0.0 and k < 1.0: m._ui_rect(Rect2(-m.ox, 0, m.VW + 2 * m.ox, h), Color(0.05, 0.02, 0.01, 0.62 * (1.0 - k)))
 ## 주인을 누르면 한마디 한다. 풍경을 눌러도 가게가 닫히지 않는다

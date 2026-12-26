@@ -60,6 +60,7 @@ func setup(m) -> void:
 	for name in ["siren","surge","bless","tear","blackout","eclipse"]: streams["sky_"+name]=load("res://sfx/weather/"+name+".ogg")
 	for name in ["rush","chomp","swallow","whale","awaken","chest","paw","golden"]: streams["tw_"+name]=load("res://sfx/weather/"+name+".ogg")
 	for name in ["hit","slash","heavy","shot","throw","zap","splash","guard","heal","charge","roar","break","cast","cut","step","wave","win"]: streams["ex_"+name]=load("res://sfx/battle/"+name+".ogg")
+	for name in ["open","close","slip"]: streams["shop_"+name]=load("res://sfx/shop/"+name+".ogg")
 	for one in [["rain",-19.0],["starfall",-22.0],["wind",-18.0],["flood",-15.0],["hum",-20.0]]:
 		var p:=AudioStreamPlayer.new();m.add_child(p);p.stream=(streams.rain if one[0]=="rain" else load("res://sfx/weather/%s.ogg"%one[0])).duplicate();p.stream.loop=true;sky_sounds.append([p,one[0],one[1]])
 func stop_all() -> void:

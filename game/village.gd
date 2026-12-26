@@ -153,7 +153,7 @@ func passengers(m) -> int: return FACILITIES.PASSENGERS[clampi(m.boat_lv,0,12)]
 func interval(m) -> float: return float(FACILITIES.INTERVAL[clampi(m.boat_lv,0,12)])
 func multiplier(m) -> float: return float(mini(capacity(m), passengers(m))) / 4.0 * 60.0 / interval(m)
 func enter(m) -> void :
-	enter_t = m.ui_clock;shop = "";pick_slot = -1;pointer = false;velocity = 0;fingers.clear();pinching = false
+	enter_t = m.ui_clock;shop = "";stage.shop = "";pick_slot = -1;pointer = false;velocity = 0;fingers.clear();pinching = false
 	if locals.is_empty():
 		for i in 3:
 			var local: Dictionary = visitors.create(m, i)

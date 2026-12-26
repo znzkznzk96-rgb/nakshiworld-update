@@ -227,8 +227,8 @@ func _swimmer(v, m, one: Array) -> void:
 		m._ui_rect(Rect2(seen.end+Vector2(-3,1),Vector2(4,1)),Color("ffdf8d"))
 
 func _manage(v, m, r: Rect2, y: float) -> void:
-	_button(v,m,Rect2(24,y+3,107,26),"보관통 · 넣기","alist_bag")
-	_button(v,m,Rect2(139,y+3,107,26),"전시 중 · 빼기","alist_tank")
+	for q in [[Rect2(24,y+3,107,26),"보관통 · 넣기","alist_bag",list_bag],[Rect2(139,y+3,107,26),"전시 중 · 빼기","alist_tank",not list_bag]]:      # 지금 보고 있는 쪽을 짙게
+		preload("res://addons/reservoir/shop_restyle.gd").button(m,q[0],q[1],q[3],true);v.rects.rows.append([q[0],q[2]])
 	y+=37
 	var items: Array=[]
 	if list_bag:
