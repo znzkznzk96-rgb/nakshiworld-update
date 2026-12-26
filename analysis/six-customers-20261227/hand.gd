@@ -572,6 +572,7 @@ func follow() -> bool:
 	if key == stuck_key: stuck_n += 1
 	else: stuck_key = key;stuck_n = 0
 	if stuck_n > 40: check(false, "안내 %s에서 막힘: %s" % [key, T.line.replace("\n", " ")]);await shot("막힘");T._walk_end(m) if T.walk != "" else T._finish(m);stuck_n = 0;return true
+	if T.walk == "pet" and T.sub == 6 and not seen_steps.has("펫말"): seen_steps["펫말"] = 1;await sec(1.5);await shot("펫말");say("첫 펫 뒤 고양이 말: '%s'" % T.line.replace("\n", " "))
 	if T.explain:
 		await sec(minf(3.5, .8 + T.line.length() / 16.0));if T.explain: await tap(mid(.5));await fr(4)
 		return true
@@ -649,7 +650,7 @@ func who_1() -> void:
 			else: await fr(10)
 		if str(m.TUT.get("tour", 0)) != before: say("튜토리얼 %s장 끝 (%.1f분)" % [before, (gt - t0) / 1800.0]);await shot("튜토리얼%s" % before)
 	check(not m.tour.active(m), "튜토리얼을 마친다(%.1f분)" % ((gt - t0) / 1800.0))
-	await life(float(A.get("limit", 60)), float(A.lag), float(A.miss));await shot("첫펫뒤");await village();await shot("마지막마을");same_as_save("첫날")
+	await life(float(A.get("limit", 60)), float(A.lag), float(A.miss));await shot("첫펫뒤");await village();await enter(7);await sec(2.0);say("오두막에 다시 가면: 일하는 펫 %s, 시간당 %.2f" % [hut().equipped, hut().rate_per_hour()]);await shot("일하는첫펫");check(hut().equipped.size() == 1, "첫 펫이 저절로 일한다");await hit("close");await fr(20);await shot("마지막마을");same_as_save("첫날")
 	if A.get("greedy", false): say("열 수 있는 낚시터 값 %s, 가진 비늘 %d, 자격 %s" % [m.spots.PRICES, m.gold, range(1, 6).map(func(n): return m.progression.licensed(n))])
 
 # ══ 7: 처음 온 손님의 다음 날. 병사가 셋 모인 뒤의 안내(탐험·병사 강화·합성)를 따라간다 ══
