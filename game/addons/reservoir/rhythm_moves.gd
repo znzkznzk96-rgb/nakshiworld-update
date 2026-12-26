@@ -138,7 +138,10 @@ func current(m) -> int:
 		if m.S.beatJ[i] == 0 and elapsed(m) <= target(m, i) + GOOD: return i
 	return -1
 
-const NUM_POS := Vector2(218.0, 128.0)
+## 연타 횟수가 앉는 자리: 물고기 안내판 바로 위(눈이 물고기에서 멀어지지 않게)
+func num_pos(m) -> Vector2:
+	var hud: Vector2 = m.S.get("tensionHud", Vector2(113, m.WATER));var plate: Rect2 = m.fight_telegraph.icon_bounds
+	return Vector2(clampf(hud.x + 22.0, 34.0, m.VW - 34.0), (minf(hud.y - 3.0, plate.position.y) if plate.size.x > 0.0 else hud.y - 3.0) - 37.0)
 var numfx: Array = []
 var demo_mode := false   # 도감 카드에서는 월드 오프셋(oy)을 쓰지 않는다
 func _oy(m) -> float: return 0.0 if demo_mode else float(m.oy)
@@ -215,16 +218,16 @@ func draw_down_arrows(m) -> void:
 
 func draw_storm(m, center: Vector2) -> void:      # "연타!"·"멈춰!" 글자는 fight_telegraph의 안내판이 맡는다
 	draw_down_arrows(m)
-	var combo: int = int(m.S.stormCombo)
+	var combo: int = int(m.S.stormCombo);var spot: Vector2 = num_pos(m)
 	if combo >= 2:
 		var pop: float = 1.0 + 0.45 * maxf(0.0, 1.0 - (m.clock - float(m.S.stormLast)) / 0.12)
-		draw_number(m, combo, NUM_POS.x, NUM_POS.y - 6.0 * (pop - 1.0), 0.9 * pop)
+		draw_number(m, combo, spot.x, spot.y - 16.0 * (pop - 1.0), 0.9 * pop)
 	var nk: Array = []
 	for f in numfx:
 		var age: float = m.clock - float(f.at)
 		if age > 0.95: continue
 		nk.append(f)
-		var nc: Vector2 = NUM_POS + Vector2(0, 18)
+		var nc: Vector2 = spot + Vector2(0, 18)
 		if age < 0.27:
 			var off := Vector2(sin(float(f.at) * 77.0), cos(float(f.at) * 41.0)) * 18.0
 			draw_fx(m, "hit-spark", nc + off, age, 4, 136, 80, 16, 0.8)

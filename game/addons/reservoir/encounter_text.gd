@@ -40,6 +40,7 @@ func draw(m) -> void:
 	var d: Dictionary=descriptor(int(m.S.get("grade",0)))
 	var age: float=m.clock-float(m.S.get("encounter_at",m.clock- float(m.S.get("t",0))))
 	if d.level==0 or age>=d.duration:return
+	if m.S.phase=="fight" and m.S.has("tensionHud") and minf(m.S.tensionHud.y-3.0,m.fight_telegraph.icon_bounds.position.y if m.fight_telegraph.icon_bounds.size.x>0 else INF)+m.oy<floor_y(m):return   # 물고기가 튀어 올라 안내판이 닿으면 비켜 준다
 	var y: float=clampf(m.top_y+166,m.top_y+135,m.get_viewport_rect().size.y-160)
 	if d.level<2:title(m,d,age,y);return
 	var show: float=smoothstep(0,.12,age)*(1-smoothstep(d.duration-.3,d.duration,age))

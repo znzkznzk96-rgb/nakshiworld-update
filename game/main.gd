@@ -716,6 +716,7 @@ func hook_tap() -> void :
 func start_fight() -> void :
 	fight_telegraph.reset();rhythm.reset();motion.reset()
 	if not S.has("encounter_at"): S.encounter_at = clock
+	if rift_art.has_species(int(S.sp)): rift_art.silhouette(int(S.sp))   # 잔상 그림을 미리 만들어 둔다
 	S.merge({"phase": "fight", "dist": 0.0, "tension": 30.0, "slack": 0.0, "beh": "swim", "bt": 1.0, "jumpT": 0.0, 
 		"jumpUsed": false, "landUntil": 0.0, "fx": 230.0, "fy": WATER + 200.0, "spike": 0.0, "spikeWarn":0.0, "noise": 1.0,
 		"chain": false, "fakeRest": false, "fakeTell": false, "pose": {}, "swimPh": 0.0, "dartV": 0.0, "dartX": 0.0, 
@@ -1352,7 +1353,7 @@ func _process(dt: float) -> void :
 	bite_big = lerpf(bite_big, 3.4 if space_bite else 1.0, minf(1.0, dt * (14.0 if space_bite else 7.0)))
 	if absf(angler_zoom - 1.0) < 0.002: angler_zoom = 1.0
 	if absf(bite_big - 1.0) < 0.002: bite_big = 1.0
-	position = Vector2(ox, 0) + (Vector2(randi_range(-2, 2), randi_range(-1, 1)) if shake_t > 0 else Vector2.ZERO) + (motion.push.round() if S.get("phase", "") == "fight" else Vector2.ZERO)
+	position = Vector2(ox, 0) + (Vector2(randi_range(-2, 2), randi_range(-1, 1)) if shake_t > 0 else Vector2.ZERO)
 	ui_clock += dt
 	spend_fx.update(self, dt)
 	audio_feedback.update(self,dt)
@@ -1937,7 +1938,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	var pose: Dictionary = {"rig": body.rig, "swim": S.swimT, "tint": body.tint}
 	var shake: Vector2 = body.at
 	if S.spike > 0 and S.grade >= 3: shake += Vector2(randi_range(-1, 1) * (S.grade - 2), randi_range(-1, 1))
-	if S.beh == "storm" and clock - float(S.get("stormLast", -9.0)) < 0.08: shake += Vector2(randi_range(-2, 2), randi_range(-1, 1))
+	if S.beh == "storm" and float(S.get("stormStop", 0.0)) <= 0.0 and clock - float(S.get("stormLast", -9.0)) < 0.08: shake += Vector2(randi_range(-2, 2), randi_range(-1, 1))
 	var at: Vector2 = Vector2(dx, dy) + shake
 	motion.draw_behind(self, at, fs)
 	if cl:
@@ -2585,6 +2586,7 @@ func _draw_ui(t: float, h: float) -> void :
 	if S.phase == "fight":
 		var plate: Rect2 = fight_telegraph.icon_bounds;var gauge_y: float = float(S.get("tensionHud", Vector2(0, WATER)).y)
 		seat_top = (minf(gauge_y - 3.0, plate.position.y - 1.0) if plate.size.x > 0.0 else gauge_y - 3.0) + oy
+		if S.beh == "storm" and int(S.get("stormCombo", 0)) >= 2: seat_top -= 38.0   # 연타 횟수가 안내판 위에 앉는다
 		seat_roof = maxf(top_y + 70.0, encounter.floor_y(self))
 		seat_low = S.get("lastF", {}).get("p", Vector2(0, WATER + 60.0)).y + motion.keel + 10.0 + oy
 		if msg != "" and not lesson_open and not tour.active(self):   # 몸짓 카드가 떠 있는 동안은 아래 안내 칩을 숨긴다(카드 밑으로 삐져나오지 않게)

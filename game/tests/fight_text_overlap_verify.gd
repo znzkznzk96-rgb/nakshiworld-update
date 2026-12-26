@@ -19,7 +19,11 @@ func boxes() -> Array:
 func look(tag: String) -> void:
 	frames += 1;m.queue_redraw();await process_frame
 	if m.S.get("phase", "") != "fight" or not m.S.has("tensionHud"): return
-	var hud := Rect2(m.S.tensionHud + Vector2(0, m.oy), Vector2(44, 15));var all: Array = boxes();all.append(["게이지", hud])
+	var lift := Vector2(0, m.oy);var plate: Rect2 = m.fight_telegraph.icon_bounds;var word: String = m.fight_telegraph.word(m);var all: Array = boxes().filter(func(b): return b[0] != word)
+	all.append(["게이지", Rect2(m.S.tensionHud + lift, Vector2(44, 15))])
+	if plate.size.x > 0.0: all.append(["안내판", Rect2(plate.position + lift, plate.size)])
+	if m.S.beh == "storm" and int(m.S.stormCombo) >= 2: var n: Vector2 = m.rhythm.num_pos(m) + lift;var wide: float = 18.0 * str(m.S.stormCombo).length();all.append(["연타 횟수", Rect2(n - Vector2(wide * 0.5, 0), Vector2(wide, 36))])
+	for c in m.ui_commands: if c[0] == "style" and c[2].size.x == 242.0: all.append(["알림 칸", c[2]]);all = all.filter(func(b): return b[0] != m._ui_wrap(m.toast_txt, 12, 210, 2))
 	for i in all.size():
 		for j in i:
 			if all[i][0].length() == 1 and all[j][0].length() == 1: continue      # 출현 글자는 한 글자씩 겹쳐 그린다
@@ -49,7 +53,7 @@ func _go() -> void:
 		for key in MOVES.UNLOCK:
 			for tier in [1, 3]:
 				m._switch_scene("fish");m.active_region = fish[2];m.rod_lv = fish[2];m._layout();m.bg_node.show();m.S = {"sp": fish[0], "star": 2, "grade": fish[1], "lf": 1.0, "judge": "GREAT", "tutFish": false};m.S.len = 40.0;m.start_fight();m.reveal_t = 0
-				m.S.dist = [20.0, 55.0, 85.0].pick_random();m.S.mo = 2;m.S.encounter_at = m.clock - 0.9
+				m.S.dist = [20.0, 55.0, 85.0].pick_random();m.S.mo = 2;m.S.encounter_at = m.clock - 0.65
 				for i in 14: play();m._process(1.0 / 20)      # 물고기가 한 번 헤엄친 뒤 첫 몸짓이 온다
 				m.moves.begin(m, key);m.S.tier = tier;if not MOVES.WARN.has(key): m.moves.act(m, key)
 				m.show_toast("%s %d단계!" % [MOVES.NAMES[key], tier], Color("ffd166"))

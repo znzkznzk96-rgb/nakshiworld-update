@@ -21,7 +21,6 @@ var rig := RIG.new()
 var twin := RIG.new()      # 분신이 쓰는 몸. 진짜와 반대로 움직인다
 var kick := Vector2.ZERO
 var kick_v := Vector2.ZERO
-var push := Vector2.ZERO      # 화면이 힘을 받는 쪽으로 살짝 밀렸다 돌아온다
 var vel := Vector2.ZERO
 var last_at := Vector2.INF
 var fx: Array = []
@@ -39,10 +38,10 @@ var crest := 0.0      # 물고기 한가운데에서 몸의 꼭대기와 바닥�
 var keel := 0.0
 var size := 1.0      # 큰 물고기일수록 물도 크게 튄다
 var tail_at := Vector2.ZERO
-var tapped := -9.0      # 마지막으로 몸을 움찔한 연타의 시각
+var tapped := 0      # 몸을 움찔한 연타 횟수
 static var art := {}
 func reset() -> void:
-	rig.reset();twin.reset();kick = Vector2.ZERO;kick_v = Vector2.ZERO;push = Vector2.ZERO;vel = Vector2.ZERO;last_at = Vector2.INF;fx.clear();ghosts.clear();trail.clear();twang = 0.0;was = "";beat = 0.0;tapped = -9.0;crest = 0.0;keel = 0.0
+	rig.reset();twin.reset();kick = Vector2.ZERO;kick_v = Vector2.ZERO;vel = Vector2.ZERO;last_at = Vector2.INF;fx.clear();ghosts.clear();trail.clear();twang = 0.0;was = "";beat = 0.0;tapped = 0;crest = 0.0;keel = 0.0
 
 static func ready(s: Dictionary) -> float: return clampf(1.0 - float(s.get("bt", 0.0)) / maxf(0.01, float(s.get("warningDuration", 1.0))), 0.0, 1.0)
 static func ease_in(k: float) -> float: return k * k * (3.0 - 2.0 * k)
@@ -62,7 +61,7 @@ func step(m, dt: float, at: Vector2, face: float) -> Dictionary:
 	if beh != was: _enter(m, beh, at, face);was = beh
 	var k := ready(s);var e := ease_in(k);var big: float = m.move_visual();var speed := vel.length()
 	var aim := atan2(vel.y, maxf(absf(vel.x), 30.0)) * smoothstep(12.0, 80.0, speed)      # 가는 쪽으로 고개를 둔다
-	var w := {"head": aim * 0.8, "rate": 12.0, "face": face, "turn": 15.0, "coil": 0.0, "snap": 150.0, "damp": 15.0, "neck": 0.0, "wave": 0.22, "beat": 1.4, "reach": 0.85, "flick": 0.55, "lag": 0.15}
+	var w := {"head": aim * 0.8, "rate": 12.0, "face": face, "turn": 12.0, "coil": 0.0, "snap": 150.0, "damp": 15.0, "neck": 0.0, "wave": 0.22, "beat": 1.4, "reach": 0.85, "flick": 0.55, "lag": 0.15}
 	var tk := Vector2.ZERO;var stiff := 220.0
 	match beh:
 		"swim": tk.y = sin(tick * 1.9) * 4.0 + sin(tick * 3.1) * 1.4;w.head += cos(tick * 1.9) * 0.12
@@ -70,7 +69,7 @@ func step(m, dt: float, at: Vector2, face: float) -> Dictionary:
 		"tired": tk.y = 6.0 + sin(tick * 2.0) * 2.5;w.head = 0.62 + sin(tick * 2.4) * 0.22;w.coil = -0.95 + sin(tick * 3.1) * 0.20;w.wave = 0.12;w.beat = 0.6;w.snap = 50.0;w.damp = 8.0
 		"tell":      # 달아날 쪽으로 돌아서서 몸을 활처럼 만다
 			w.face = 1.0;w.head = -0.10 * e;w.coil = 2.15 * e + sin(tick * 62.0) * 0.10 * k * k;w.neck = -0.20 * e;w.wave = 0.05;w.flick = 0.10;w.snap = 170.0;w.damp = 20.0;tk = Vector2( - 15.0 * e * big, 4.0 * e)
-		"run": w.head = aim * 1.05;w.wave = 0.62;w.beat = 5.4;w.reach = 0.80;w.flick = 1.05;w.lag = 0.10;w.snap = 420.0;w.damp = 17.0;w.turn = 17.0;w.rate = 18.0;stiff = 60.0      # 튀어 나간 만큼 뒤로 끌려오지 않게 천천히 풀린다
+		"run": w.head = aim * 1.05;w.wave = 0.62;w.beat = 5.4;w.reach = 0.80;w.flick = 1.05;w.lag = 0.10;w.snap = 420.0;w.damp = 17.0;w.turn = 13.0;w.rate = 18.0;stiff = 60.0      # 튀어 나간 만큼 뒤로 끌려오지 않게 천천히 풀린다
 		"feint":      # 마는 시늉만 하다가 힘을 뺀다
 			var p := sin(minf(1.0, _span(s) * 1.5) * PI);w.face = 1.0;w.coil = 1.5 * p;w.wave = 0.08;tk.x = -9.0 * p
 		"turn":      # 돌아서서 고개를 숙이고 꼬리를 세운다
@@ -86,7 +85,7 @@ func step(m, dt: float, at: Vector2, face: float) -> Dictionary:
 		"sulk":      # 배를 깔고 버틴다. 감으면 머리만 들린다
 			w.head = 0.06;w.neck = -0.95 + sin(tick * 58.0) * 0.07 if m.holding else -0.22 + sin(tick * 3.0) * 0.06;w.coil = -0.30;w.wave = 0.34 if m.holding else 0.12;w.beat = 5.0 if m.holding else 1.2;w.snap = 260.0;tk = (Vector2(-4.0, -1.0) if m.holding else Vector2.ZERO) - Vector2(0, 11.0 * float(s.get("pumps", 0)) / m.moves.pumps_needed(s))      # 감을 때마다 조금씩 바닥에서 떨어진다
 		"w_circle": w.neck = sin(k * TAU * 1.5) * 0.55 * e;w.head = 0.20 * e;w.coil = sin(k * TAU * 1.5 + 1.0) * 0.8 * e
-		"circle": w.head = clampf(aim, -0.9, 0.9);w.wave = 0.36;w.beat = 3.6;w.flick = 1.0;w.coil = 0.55 * signf(cos(float(s.circA)));w.snap = 110.0;w.turn = 9.0;w.lag = 0.18
+		"circle": w.head = clampf(aim, -0.9, 0.9);w.wave = 0.36;w.beat = 3.6;w.flick = 1.0;w.coil = 0.55 * signf(cos(float(s.circA)));w.snap = 110.0;w.turn = 10.0;w.lag = 0.18
 		"w_thrash": w.wave = 0.20 + 0.30 * e;w.beat = 9.0;w.reach = 1.5;w.flick = 0.7;w.head = sin(tick * 31.0) * 0.10 * e
 		"thrash":      # 활처럼 이쪽저쪽으로 몸을 꺾는다
 			if m.moves.thrashing(s):
@@ -130,7 +129,7 @@ func step(m, dt: float, at: Vector2, face: float) -> Dictionary:
 	if rig.shape.has("up"):
 		size = clampf(float(rig.shape.L) / 46.0, 0.75, 1.6)
 		crest = move_toward(crest, rig.shape.up, dt * (150.0 if rig.shape.up > crest else 22.0)) if crest > 0.0 else float(rig.shape.up);keel = move_toward(keel, rig.shape.down, dt * (150.0 if rig.shape.down > keel else 22.0))
-	push *= exp( - dt * 13.0);twang = maxf(0.0, twang - dt * 2.6);phase = k
+	twang = maxf(0.0, twang - dt * 2.6);phase = k
 	_carry(m, dt, at + kick, k)
 	return {"at": kick, "rig": rig, "tint": _tint(m, s, k)}
 
@@ -154,7 +153,7 @@ func burst(m, dir: Vector2, power := 1.0) -> void:
 	var sc := 0.75 * power
 	if absf(dir.x) > absf(dir.y): cast("launch", tail_at, {"flip": dir.x < 0, "sc": sc})
 	else: cast("launch_up" if dir.y > 0 else "launch_down", tail_at, {"sc": sc})
-	push += dir.normalized() * 5.0 * power;twang = 1.0;m.shake_t = maxf(m.shake_t, 0.08)
+	twang = 1.0;m.shake_t = maxf(m.shake_t, 0.08)
 func _surface(m, x: float) -> Vector2: return Vector2(x, m.WATER)
 
 ## 상태가 바뀌는 순간의 한 방
@@ -166,12 +165,12 @@ func _enter(m, beh: String, at: Vector2, face: float) -> void:
 		"charge": rig.coil_v = -44.0;kick_v = Vector2(-250.0 * big, 0);burst(m, Vector2.LEFT, 1.0);cast("shock", at, {"sc": 0.62});m.hitstop = maxf(m.hitstop, 0.035)
 		"dive": rig.coil_v = 34.0;kick_v = Vector2(0, 270.0 * big);burst(m, Vector2.DOWN, 1.0);cast("shock", at, {"sc": 0.55})
 		"rise": cast("fizz", at, {})
-		"jump": rig.coil_v = 26.0;cast("dive", _surface(m, at.x), {"sc": 1.25});cast("launch_down", _surface(m, at.x) + Vector2(0, 6), {"sc": 0.6});push += Vector2(0, -6);twang = 1.0;_shed(m, at, 16)
+		"jump": rig.coil_v = 26.0;cast("dive", _surface(m, at.x), {"sc": 1.25});cast("launch_down", _surface(m, at.x) + Vector2(0, 6), {"sc": 0.6});twang = 1.0;_shed(m, at, 16)
 		"skim": rig.coil_v = -44.0;kick_v = Vector2(face * 200.0 * big, 0);cast("dive", _surface(m, at.x), {"sc": 1.0});burst(m, Vector2(face, 0), 0.8)
 		"hop": cast("dive", _surface(m, at.x), {"sc": 0.9});twang = 0.7
 		"thrash": rig.coil_v = 60.0;cast("shock", at, {"sc": 0.8});m.shake_t = maxf(m.shake_t, 0.1);twang = 1.0
-		"sulk": cast("sand", Vector2(at.x - 8, m.bed_y()), {"tint": sand_ink(m), "front": true, "sc": 0.62});cast("sand", Vector2(at.x + 12, m.bed_y()), {"tint": sand_ink(m).darkened(0.10), "sc": 0.7, "flip": true, "wait": 0.05});push += Vector2(0, 5);m.shake_t = maxf(m.shake_t, 0.1)
-		"sand": cast("sand", Vector2(at.x - 8, m.bed_y()), {"tint": sand_ink(m), "front": true, "sc": 0.9});cast("sand", Vector2(at.x + 16, m.bed_y()), {"tint": sand_ink(m).darkened(0.08), "front": true, "flip": true, "wait": 0.10, "sc": 0.9});push += Vector2(0, 5)
+		"sulk": cast("sand", Vector2(at.x - 8, m.bed_y()), {"tint": sand_ink(m), "front": true, "sc": 0.62});cast("sand", Vector2(at.x + 12, m.bed_y()), {"tint": sand_ink(m).darkened(0.10), "sc": 0.7, "flip": true, "wait": 0.05});m.shake_t = maxf(m.shake_t, 0.1)
+		"sand": cast("sand", Vector2(at.x - 8, m.bed_y()), {"tint": sand_ink(m), "front": true, "sc": 0.9});cast("sand", Vector2(at.x + 16, m.bed_y()), {"tint": sand_ink(m).darkened(0.08), "front": true, "flip": true, "wait": 0.10, "sc": 0.9})
 		"circle": cast("shock", at, {"sc": 0.5})
 		"clone": cast("shock", at, {"sc": 0.8, "tint": Color(1.0, 0.72, 1.0)});cast("star", at, {"sc": 0.75, "front": true})
 		"tug": rig.coil_v = -30.0;burst(m, Vector2.RIGHT, 0.7);twang = 1.0
@@ -181,12 +180,12 @@ func _enter(m, beh: String, at: Vector2, face: float) -> void:
 ## 손을 맞춘 순간: 물고기가 이쪽으로 홱 끌려온다
 func hit(m, tier: int) -> void:
 	var c: Vector2 = m.S.get("lastF", {}).get("p", Vector2(135, m.WATER + 60));var jaw: Vector2 = m.fish_mouth if m.fish_mouth.distance_to(c) < 90.0 else c
-	kick_v += Vector2(-110.0 - 60.0 * tier, -50.0);rig.neck_v -= 11.0 + 5.0 * tier;rig.coil_v += 14.0 + 8.0 * tier;twang = 1.0;push += Vector2(-2.0 - tier, -2.0)
+	kick_v += Vector2(-110.0 - 60.0 * tier, -50.0);rig.neck_v -= 11.0 + 5.0 * tier;rig.coil_v += 14.0 + 8.0 * tier;twang = 1.0
 	cast("hit" if tier > 0 else "hit_blue", jaw, {"front": true, "sc": [0.45, 0.55, 0.68][tier] / sqrt(size)});cast("shock_gold" if tier == 2 else "shock", c, {"sc": [0.42, 0.55, 0.72][tier] / sqrt(size)})
 	if tier == 2: m.hitstop = maxf(m.hitstop, 0.06)
 ## 착수: 왕관처럼 솟는 물기둥과 물에 퍼지는 고리
 func splash(m, x: float, power: float) -> void:
-	cast("splash", _surface(m, x), {"sc": 1.05 * power});cast("ring", _surface(m, x), {"sc": 0.8 * power, "wait": 0.06});push += Vector2(0, 5.0 * power);twang = 0.8
+	cast("splash", _surface(m, x), {"sc": 1.05 * power});cast("ring", _surface(m, x), {"sc": 0.8 * power, "wait": 0.06});twang = 0.8
 	for i in 3: m.ripples.append({"x": x, "t0": m.clock + i * 0.09, "w0": 5.0, "spd": 30.0 * power + 8.0 * i, "a": 0.75, "dur": 0.8})
 static func sand_ink(m) -> Color: return SAND[clampi(int(m.active_region), 0, 5)]
 ## 몸에서 떨어지는 물방울
@@ -230,18 +229,18 @@ func _carry(m, dt: float, at: Vector2, k: float) -> void:
 		"thrash":
 			if wild:
 				var flip := signf(sin(tick * 19.0))
-				if flip != side: side = flip;twang = 1.0;push += Vector2(2.5 * flip, -2.0 * flip);cast("swipe", tail_at, {"flip": flip < 0, "sc": 0.75});if beat < 1.0: beat = 1.0
+				if flip != side: side = flip;twang = 1.0;cast("swipe", tail_at, {"flip": flip < 0, "sc": 0.75});if beat < 1.0: beat = 1.0
 				if puff_t <= 0.0: puff_t = 0.10;_flakes(m, at, 2)
 		"w_sand": if puff_t <= 0.0: puff_t = 0.22;cast("sand", Vector2(tail_at.x, m.bed_y()), {"tint": sand_ink(m), "sc": 0.4, "front": true})
 		"sand": if puff_t <= 0.0 and float(s.saT) < float(s.saAt) - 0.1: puff_t = 0.24;cast("sand", Vector2(at.x + rng.randf_range(-20, 20) * size, m.bed_y()), {"tint": sand_ink(m).darkened(rng.randf() * 0.12), "front": true, "sc": 0.72, "flip": rng.randf() < 0.5})
-		"gather": if bursting and beat == 0.0: beat = 1.0;rig.coil_v = -62.0;cast("erupt", at, {"sc": 0.85});cast("shock_gold", at, {"sc": 1.0});push += Vector2(6, 0);twang = 1.0
+		"gather": if bursting and beat == 0.0: beat = 1.0;rig.coil_v = -62.0;cast("erupt", at, {"sc": 0.85});cast("shock_gold", at, {"sc": 1.0});twang = 1.0
 		"tug":
 			if puff_t <= 0.0: puff_t = 0.29;cast("launch", tail_at, {"sc": 0.40});twang = maxf(twang, 0.7)
 		"shake":
-			if int(s.shI) != int(beat) - 1: beat = float(s.shI) + 1.0;twang = 1.0;cast("swipe", m.fish_mouth, {"flip": float(s.shSide) > 0, "sc": 1.0, "front": true});push += Vector2( - float(s.shSide) * 3.0, 0)
+			if int(s.shI) != int(beat) - 1: beat = float(s.shI) + 1.0;twang = 1.0;cast("swipe", m.fish_mouth, {"flip": float(s.shSide) > 0, "sc": 1.0, "front": true})
 		"rest": if puff_t <= 0.0: puff_t = 0.55;cast("fizz", m.fish_mouth, {"sc": 0.42, "front": true})
 		"tired": if puff_t <= 0.0: puff_t = 0.35;cast("fizz", m.fish_mouth, {"sc": 0.6, "front": true})
-		"storm": if float(s.get("stormLast", -9.0)) > tapped: tapped = float(s.stormLast);side = - side;rig.coil_v += 40.0 * side;rig.neck_v -= 12.0 * side;kick_v += Vector2(rng.randf_range(-110, 20), rng.randf_range(-70, 50));twang = 1.0;push += Vector2(-2.0, side);cast("swipe", at + Vector2(rng.randf_range(-10, 10), rng.randf_range(-6, 6)), {"flip": side < 0, "sc": 0.7, "front": true});if int(tick * 10.0) % 2 == 0: cast("shock", at, {"sc": 0.36})
+		"storm": if int(s.get("stormCombo", 0)) != tapped: tapped = int(s.stormCombo);side = - side;rig.coil_v += 40.0 * side;rig.neck_v -= 12.0 * side;kick_v += Vector2(rng.randf_range(-110, 20), rng.randf_range(-70, 50));twang = 1.0;cast("swipe", at + Vector2(rng.randf_range(-10, 10), rng.randf_range(-6, 6)), {"flip": side < 0, "sc": 0.7, "front": true});if int(tick * 10.0) % 2 == 0: cast("shock", at, {"sc": 0.36})
 ## 튀어 나가는 비늘 조각
 func _flakes(m, at: Vector2, count: int) -> void:
 	for i in count:
