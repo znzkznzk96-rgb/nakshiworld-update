@@ -169,10 +169,6 @@ func _draw() -> void:
 	_paint()
 	text_out = _text_next
 
-# 위에 덮이는 창(펫 고르기·확률)이 가리는 자리의 아래쪽 글자는 뺀다
-func _cover(r: Rect2) -> void:
-	_text_next = _text_next.filter(func(it): return not r.has_point(it[1]))
-
 ## 화면 하나를 그린다: 위에 간판, 가운데 내용, 아래에 큰 칸 단추 넷
 func _paint() -> void:
 	rects = {}
@@ -350,6 +346,7 @@ func _process(delta: float) -> void:
 	else: _clock += delta;queue_redraw()
 
 func _draw_pets_tab(body: Rect2) -> void:
+	if picker >= 0: _draw_picker(body); return
 	var b := body.position
 	var cap := rate_per_hour() * CAP_HOURS
 	var full := clampf(stored / cap, 0.0, 1.0) if cap > 0.0 else 0.0
@@ -392,27 +389,24 @@ func _draw_pets_tab(body: Rect2) -> void:
 		if get_leader() == k: draw_texture(_u("crown"), sr.position + Vector2(59, 8))
 		_txt(NAME[k], sr.position + Vector2(38, 80), 12, INK, true, 72)
 		_txt("시간당 +%.2f" % RATE[g], sr.position + Vector2(38, 93), 10, MUTED, true, 72)
-	if picker >= 0: _draw_picker(body)
-## 펫을 발밑(foot)에 맞춰 세운다. live면 높은 등급의 오라도 함께 두른다
+## 펫을 발밑(foot)에 맞춰 세운다. live면 높은 등급의 오라도 함께 두른다. clip이면 _clip 밖을 자른다
 func _stand(k: String, foot: Vector2, sc: float, live := false, ink := Color.WHITE, clip := false) -> void:
 	var tex: Texture2D = _strip(k, "move")
 	var th := tex.get_height()
 	var used: Rect2i = _plan_used(k, tex, th)
 	var bob := 1.0 if live and sin(_clock * 3.0 + foot.x) > 0.55 else 0.0
 	var at := Vector2(roundf(foot.x - (used.position.x + used.size.x / 2.0) * sc), roundf(foot.y - used.end.y * sc - bob * sc))
-	if clip: _cr(tex, Rect2(at, Vector2(th, th) * sc), Rect2(0, 0, th, th), ink)
-	else:
-		draw_texture_rect_region(tex, Rect2(at, Vector2(th, th) * sc), Rect2(0, 0, th, th), ink)
-		if live and grade_of(k) >= 3:
-			var fx: Texture2D = _strip(k, "fx_idle")
-			var s := fx.get_height()
-			var pad := floorf((s - th) * 0.5)
-			draw_texture_rect_region(fx, Rect2(at - Vector2(pad, pad) * sc, Vector2(s, s) * sc), Rect2(int(_clock * 8.0) % 9 * s, 0, s, s))
+	var put: Callable = _cr if clip else draw_texture_rect_region
+	put.call(tex, Rect2(at, Vector2(th, th) * sc), Rect2(0, 0, th, th), ink)
+	if live and grade_of(k) >= 3:
+		var fx: Texture2D = _strip(k, "fx_idle")
+		var s := fx.get_height()
+		var pad := floorf((s - th) * 0.5)
+		put.call(fx, Rect2(at - Vector2(pad, pad) * sc, Vector2(s, s) * sc), Rect2(int(_clock * 8.0) % 9 * s, 0, s, s))
 
 func _draw_picker(body: Rect2) -> void:
 	var pr := body.grow_individual(-1, 0, -1, -1)
 	_nine("paper", pr, 8.0)
-	_cover(pr)
 	_txt("%d번 조개에서 일할 펫" % (picker + 1), Vector2(pr.position.x + 12, pr.position.y + 21), 12, INK, false, 150)
 	_btn("picker_close", Rect2(pr.end.x - 56, pr.position.y + 5, 50, 23), "닫기", "red")
 	for n in owned.size():
@@ -578,6 +572,8 @@ func _slot_done(_info: Dictionary) -> void:
 ## 기계 그림 위에서 깜빡이는 전구 자리(automation/pet_art/ui.py가 찍어 준 값)
 const LIGHTS := [Vector2(78, 35), Vector2(82, 28), Vector2(88, 21), Vector2(95, 16), Vector2(102, 12), Vector2(111, 10), Vector2(119, 9), Vector2(127, 10), Vector2(136, 12), Vector2(143, 16), Vector2(150, 21), Vector2(155, 28), Vector2(160, 35), Vector2(83, 63), Vector2(155, 63), Vector2(83, 72), Vector2(155, 72), Vector2(83, 81), Vector2(155, 81), Vector2(83, 90), Vector2(155, 90), Vector2(83, 99), Vector2(155, 99), Vector2(83, 108), Vector2(155, 108), Vector2(83, 117), Vector2(155, 117)]
 func _draw_gacha_tab(body: Rect2) -> void:
+	if show_odds: _draw_odds(body); return
+	if not _res.is_empty(): _draw_result(body); return
 	var b := body.position
 	draw_texture(_u("gacha"), b)
 	for i in LIGHTS.size():
@@ -621,14 +617,11 @@ func _draw_gacha_tab(body: Rect2) -> void:
 		_txt(note, Vector2(lr.end.x - 36, lr.position.y + 27), 10, Color("5a2c08") if last_new else CREAM, true, 54)
 	_txt("겹친 펫은 보관함에서 조각으로 바꿔요", Vector2(b.x + 119, b.y + 324), 10, MUTED, true, 230)
 	_txt("진주는 낚시·탐험·펫이 캐서 얻어요", Vector2(b.x + 119, b.y + 338), 10, MUTED, true, 230)
-	if show_odds: _draw_odds(body)
-	if not _res.is_empty(): _draw_result(body)
 
 ## 10번 결과: 같은 펫은 한 장으로 합쳐 xN으로, 등급 높은 순. 카드가 한 장씩 번쩍 뒤집힌다
 func _draw_result(body: Rect2) -> void:
 	var pr := body.grow_individual(-1, 0, -1, -1)
 	_nine("night", pr, 8.0)
-	_cover(pr)
 	_shade_txt("10번 뽑기 결과", Vector2(pr.get_center().x, pr.position.y + 21), 14, Color("ffe6a0"), true, 200)
 	var per := mini(4, maxi(1, _res.size()))
 	var rows := ceili(_res.size() / 4.0)
@@ -640,7 +633,7 @@ func _draw_result(body: Rect2) -> void:
 		cnt[grade_of(e.k)] = cnt.get(grade_of(e.k), 0) + e.n
 		if e.new: fresh += 1
 		var in_row := mini(4, _res.size() - i / 4 * 4) if rows > 1 else per
-		var cr := Rect2(pr.get_center().x - in_row * 28.5 + 1.5 + (i % 4) * 57.0, top + (i / 4) * 74.0, 54, 70)
+		var cr := Rect2(floorf(pr.get_center().x - in_row * 28.5 + 1.5) + (i % 4) * 57.0, top + (i / 4) * 74.0, 54, 70)
 		if i >= _res_shown:
 			draw_texture_rect_region(_u("card"), cr, Rect2(7 * 54, 0, 54, 70))
 			_txt("?", cr.position + Vector2(27, 34), 16, Color("a89c90"), true, 40)
@@ -665,7 +658,6 @@ func _draw_result(body: Rect2) -> void:
 func _draw_odds(body: Rect2) -> void:
 	var pr := body.grow_individual(-1, 0, -1, -1)
 	_nine("paper", pr, 8.0)
-	_cover(pr)
 	_txt("등급별 확률", Vector2(pr.position.x + 12, pr.position.y + 21), 14, INK, false, 120)
 	_btn("odds_close", Rect2(pr.end.x - 56, pr.position.y + 5, 50, 23), "닫기", "red")
 	for g in 7:
@@ -1022,7 +1014,9 @@ func _draw_detail(body: Rect2) -> void:
 	var tex: Texture2D = _strip(k, "move")
 	var used: Rect2i = _plan_used(k, tex, tex.get_height())
 	var sc := clampf(floorf(minf(120.0 / used.size.x, 104.0 / used.size.y)), 2.0, 3.0)
-	_stand(k, Vector2(hr.get_center().x, hr.end.y - 20), sc, have >= 1, Color.WHITE if have >= 1 else Color(0.04, 0.03, 0.04, 0.93))
+	_clip = hr.grow(-2)
+	_stand(k, Vector2(hr.get_center().x, hr.end.y - 20), sc, have >= 1, Color.WHITE if have >= 1 else Color(0.04, 0.03, 0.04, 0.93), true)
+	_clip = Rect2()
 	if have < 1: _shade_txt("?", hr.get_center() + Vector2(0, 10), 16, Color("c8bcb0"), true, 24)
 	else: _draw_hero_particles(hr, g)
 	var gl: String = GRADE_NAME[g]
@@ -1060,7 +1054,7 @@ func _draw_detail(body: Rect2) -> void:
 	var is_l := get_leader() == k
 	_btn("bx_leader", Rect2(b.x + 80, by, 77, 32), "대표예요" if is_l else "대표로", "gold", have >= 1 and not is_l)
 	var ok := can_dismantle(k)
-	_btn("bx_dis", Rect2(b.x + 159, by, 78, 32), "분해 +%d" % frag_of(k) if ok else "분해 못 해요", "red", ok, 12 if ok else 10, 7.0 if ok else 0.0)
+	_btn("bx_dis", Rect2(b.x + 159, by, 78, 32), "분해 +%d" % frag_of(k) if ok else "분해 못 해요", "red", ok, 12 if ok else 10, 5.0 if ok else 0.0)
 	if ok: draw_texture(_t("icon/frag16"), Vector2(b.x + 162, by + 6))
 
 func _detail_step(d: int) -> void:
