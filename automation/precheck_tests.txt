@@ -128,3 +128,7 @@ battle_stage_verify
 expedition_tune_verify
 shop_stage_verify
 expedition_rest_verify
+pet_box_detail_verify
+pet_hut_verify
+pet_mine_verify
+pet_pity_verify

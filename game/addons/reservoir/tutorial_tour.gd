@@ -491,12 +491,12 @@ func _pet_steps(m, v) -> void:
 		if h.tab != "gacha": _do("뽑기 탭을 눌러 봐!", R.get("tab:gacha", Rect2()), false);return
 		sub = 3
 	match sub:
-		3: _say("진주 10개로 펫을 한 번 뽑을 수 있어!\n뽑은 펫은 키우면 도움이 돼.", R.get("pull", Rect2()).merge(R.get("pull10", Rect2())))
-		4: _say("무엇이 나오는지 궁금하면\n확률 보기를 눌러 확인해 봐!", R.get("odds", Rect2()))
+		3: _say("진주 10개로 펫을 한 번 뽑을 수 있어!\n뽑은 펫은 조개에서 진주를 캐 줘.", R.get("pull", Rect2()).merge(R.get("pull10", Rect2())))
+		4: _say("무엇이 나오는지 궁금하면\n확률을 눌러 확인해 봐!", R.get("odds", Rect2()))
 		5:
 			if m.pearl >= 10:
 				if lv0 < 0: lv0 = m.pearl
-				_do("1회 뽑기를 눌러 봐!", R.get("pull", Rect2()), true)
+				_do("1번 뽑기를 눌러 봐!", R.get("pull", Rect2()), true)
 			else: _say("진주가 모자라면 낚시와 펫으로 모아 와!", R.get("pull", Rect2()))
 		_:
 			soft = true

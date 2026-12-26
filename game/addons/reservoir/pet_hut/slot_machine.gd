@@ -416,12 +416,15 @@ func _draw_top() -> void:
 # ---------- 진주가 깨지고 펫이 나온다 ----------
 ## 막이 다시 열린 뒤 진주가 깨지는 때(초)
 func _rv_start(top: int) -> float: return [0.32, 0.36, 0.65, 0.95, 1.30, 1.60, 2.0][top]
+## 펫이 서는 바닥 높이. 낮은 화면에서는 이름판과 안내까지 보이게 위로 올린다
+var _low := FOOT
 func _reveal(top: int) -> void:
+	_low = minf(FOOT, screen.end.y - 122.0)
 	_rv_grade = top;_rv_skip = false;_rv_open = false;_rv_crack = 0;_rv_pet = reveal_pet if reveal_pet != "" else PETS[top][randi() % PETS[top].size()]
 	if stage != null:
 		stage.curtains(1.0, 0.20);await get_tree().create_timer(0.24).timeout
 		stage.curtains(0.0, 0.24)
-	if stage != null: stage.show_time = true      # 큰 조개가 무대 바로 뒤로 내려와 펫의 뒷배경이 된다
+	if stage != null: stage.foot -= FOOT - _low;stage.show_time = true      # 큰 조개가 무대 바로 뒤로 내려와 펫의 뒷배경이 된다
 	cab.visible = false;_parts = [];_sprs = [];_win = [];_dark_to = 0.0;_dark = 0.0;_rv_t = 0.0;sfx.emit("reveal")
 	if stage != null: stage.mood(Color(INK[CLIMB[top][0]], 0.5), 1.0)
 	var dur: float = _rv_start(top) + 1.0 + SPIN_T + [1.0, 1.1, 1.2, 1.4, 1.7, 2.0, 2.4][top]
@@ -440,7 +443,7 @@ static func _leap(kind: String, t: float) -> Vector2:
 	return Vector2(0, -58.0 * sin(PI * clampf(t / 0.38, 0.0, 1.0)) - (18.0 * sin(PI * clampf((t - 0.38) / 0.22, 0.0, 1.0))))
 func _land(kind: String) -> float: return {"slam": 0.42, "float": 9.0}.get(kind, 0.38)
 func _burst_open() -> void:
-	var g := _rv_grade;var mid := Vector2(135.75, FOOT - 34.0);_rv_open = true
+	var g := _rv_grade;var mid := Vector2(135.75, _low - 34.0);_rv_open = true
 	_flash = [0.25, 0.3, 0.45, 0.6, 0.8, 0.95, 1.0][g];_wave(mid, INK[g].lerp(Color.WHITE, 0.5));_shake_rv = 0.30 + 0.06 * g
 	_boom("rainbow" if g >= 5 else "burst", mid, 1.0 if g < 4 else 2.0, 13.0);_play("win_%d" % g, 1.0)
 	for i in 10 + g * 2: _parts.append({"k": "shard", "p": mid + Vector2(randf_range(-20, 20), randf_range(-24, 16)), "v": Vector2(randf_range(-150, 150), randf_range(-260, -60)), "g": 480.0, "life": 1.6, "c": Color.WHITE, "ph": i % 6})
@@ -449,7 +452,7 @@ func _burst_open() -> void:
 var _shake_rv := 0.0
 func _draw_reveal() -> void:
 	if _rv_t < 0.0: return
-	var g := _rv_grade;var t0 := _rv_t - _rv_start(g);var ground := Vector2(135.75, FOOT + 4.0);_shake_rv = maxf(0.0, _shake_rv - get_process_delta_time())
+	var g := _rv_grade;var t0 := _rv_t - _rv_start(g);var ground := Vector2(135.75, _low + 4.0);_shake_rv = maxf(0.0, _shake_rv - get_process_delta_time())
 	rv.position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake_rv * 9.0
 	if t0 < 0.0:      # 큰 진주: 떨리다가 금이 가고, 금 갈 때마다 빛 색이 오른다
 		var k := clampf(_rv_t / _rv_start(g), 0.0, 1.0);var step := mini(CLIMB[g].size() - 1, int(k * CLIMB[g].size()))
@@ -470,16 +473,16 @@ func _draw_reveal() -> void:
 	else:
 		var u := t0 / SPIN_T;rv.draw_texture_rect_region(strip, box, Rect2(int(fposmod(2.0 * (1.0 - (1.0 - u) * (1.0 - u)), 1.0) * 16.0) % 16 * cell, 0, cell, cell))      # 두 바퀴, 갈수록 느려져 정면에서 멈춘다
 	# 등급 글자가 위에서 쾅, 이름판이 아래에서 쑥
-	var title := Stage.art("grade_%d" % g);var ty := FOOT - 178.0;var tk := clampf((t0 - 0.12) / 0.20, 0.0, 1.0)
+	var title := Stage.art("grade_%d" % g);var ty := _low - 178.0;var tk := clampf((t0 - 0.12) / 0.20, 0.0, 1.0)
 	if tk > 0.0:
 		if was < 0.32 and t0 >= 0.32: _shake_rv = maxf(_shake_rv, 0.10 + 0.05 * g);_pop("spark", Vector2(135.75, ty), 1.0, 2.5 + 0.4 * g, 0.4)
 		var s := title.get_size() * ART * (2.0 if g >= 4 else 1.6) * lerpf(2.6, 1.0, tk * tk);rv.draw_texture_rect(title, Rect2(Vector2(135.75, ty + (sin(t0 * 2.4) * 2.0 if t0 > 0.5 else 0.0)) - s * 0.5, s), false, Color(1, 1, 1, tk))
 	var pk := 1.0 - pow(1.0 - clampf((t0 - 0.30) / 0.28, 0.0, 1.0), 3.0)
 	if pk > 0.0:
-		var pl := Stage.art("plate");var py := FOOT + 24.0 + 46.0 * (1.0 - pk);rv.draw_texture_rect(pl, Rect2(Vector2(135.75 - pl.get_width() * ART * 0.5, py), pl.get_size() * ART), false, Color(1, 1, 1, pk))
+		var pl := Stage.art("plate");var py := _low + 24.0 + 46.0 * (1.0 - pk);rv.draw_texture_rect(pl, Rect2(Vector2(135.75 - pl.get_width() * ART * 0.5, py), pl.get_size() * ART), false, Color(1, 1, 1, pk))
 		_text(rv, Vector2(135.75, py + 31.0), PET_NAME[_rv_pet], 16, Color(1, 1, 1, pk))
 		if reveal_note != "" and t0 > 0.6: _oval(Vector2(135.75, py + 61.0), 62.0, Color(0.05, 0.03, 0.16, 0.55), 3.0);_text(rv, Vector2(135.75, py + 65.0), reveal_note, 12, Color("ffe27a") if reveal_note.begins_with("새") else Color("cfe0ff"))
-	if _rv_wait: _text(rv, Vector2(135.75, FOOT + 112.0), "화면을 눌러 계속", 12, Color(1, 1, 1, 0.55 + 0.45 * sin(_rv_t * 4.0)))
+	if _rv_wait: _text(rv, Vector2(135.75, _low + 112.0), "화면을 눌러 계속", 12, Color(1, 1, 1, 0.55 + 0.45 * sin(_rv_t * 4.0)))
 func _oval(c: Vector2, w: float, ink: Color, tall := 2.25) -> void:
 	for i in 5: var k := absf(i - 2.0) / 2.6;var x := w * sqrt(1.0 - k * k);rv.draw_rect(Rect2(c + Vector2(-x, (i - 2.5) * tall), Vector2(x * 2.0, tall)), ink)
 ## 그림 칸 아래쪽의 빈 줄 수(발이 바닥에 닿게)

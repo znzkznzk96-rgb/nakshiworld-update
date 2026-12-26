@@ -544,6 +544,7 @@ func _open_hut(m) -> void :
 	hut.state_changed.connect(func():
 		m.pet_hut = hut.serialize();m.pearl = hut.pearl_total;m.apply_pet_effects();m._save_game())
 	hut.closed.connect(func(): _close_hut(m))
+	hut.pearls_collected.connect(func(_n): m.audio_feedback.sound(m, "spend_coin_2", -7.0, 1.2))
 	m.add_child(hut)
 
 func _close_hut(m) -> void :

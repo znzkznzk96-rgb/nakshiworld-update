@@ -1,12 +1,11 @@
 class_name PetHutUI
 extends Control
-# 펫 오두막 창: 기존 상점 틀(panel/header/teal/card)과 같은 구성. 탭 3개.
+# 펫 오두막 창(2.40에 새로 꾸밈): 위에 간판, 가운데 내용, 아래에 큰 칸 단추 넷(내 펫·보관함·뽑기·도면). 진주밭은 pearl_mine.gd, 뽑기 연출은 slot_machine.gd.
 signal closed
 signal pearls_collected(n: int)
 signal state_changed        # 펫·진주·조각이 바뀔 때마다(저장용)
 const PETS := ["d_chick", "d_frog", "d_mouse", "c_mushroom", "c_puffbird", "c_slime", "b_hamster", "b_hedgehog", "b_sparrow", "a_fennec", "a_otter", "a_owl", "s_fairy", "s_tome", "s_wisp", "ss_golem", "ss_knight", "ss_storm", "sss_apostle", "sss_demon", "sss_lunar", "sss_seraph"]
 const NAME := {"d_chick": "병아리", "d_frog": "개구리", "d_mouse": "생쥐", "c_mushroom": "버섯", "c_puffbird": "퍼프버드", "c_slime": "슬라임", "b_hamster": "햄스터", "b_hedgehog": "고슴도치", "b_sparrow": "참새", "a_fennec": "사막여우", "a_otter": "수달", "a_owl": "부엉이", "s_fairy": "요정", "s_tome": "마도서", "s_wisp": "촛불정령", "ss_golem": "골렘", "ss_knight": "기사", "ss_storm": "폭풍룡", "sss_apostle": "별의 사도", "sss_demon": "심연의 악마", "sss_lunar": "달의 여인", "sss_seraph": "세라핌"}
-const FitText := preload("res://addons/reservoir/fit_text.gd")
 const SHORT := {"sss_apostle": "사도", "sss_demon": "악마", "sss_lunar": "여인", "c_puffbird": "퍼프", "b_hedgehog": "고슴", "a_fennec": "여우", "s_wisp": "정령"}   # 선택 칸용 줄임 이름(3글자 이하)
 const GRADE_NAME := ["D", "C", "B", "A", "S", "SS", "SSS"]
 const GCOL := [Color("8a98ab"), Color("6fd08c"), Color("4aa3ff"), Color("b07cff"), Color("ff7a59"), Color("ffd24a"), Color("ff5fa8")]   # 등급별 테두리 색
@@ -24,7 +23,6 @@ const FRAG := [1, 3, 8, 20, 60, 200, 600]          # 분해로 얻는 조각(등
 const BP_COST := {3: [150, 50], 4: [450, 100], 5: [1200, 200], 6: [2100, 300]}   # 도면 제작: 조각, 진주
 const COST := 10                                   # 슬롯 1회 진주
 const COST10 := COST * 10                          # 10회 진주(할인 없음)
-const GRADE_COL := [Color("8a7a66"), Color("4f9a5b"), Color("3f78c4"), Color("8a54c4"), Color("e08a2a"), Color("d6453d"), Color("e0b020")]
 const GRADE_P := [69.9, 13.0, 8.0, 5.0, 3.0, 0.8, 0.3]   # 등급별 확률(%), 합 100
 const PITY := 100                                  # SS 이상이 안 나온 채로 이만큼 뽑으면 다음 한 번은 SS 확정
 var tab := "pets"
@@ -39,7 +37,7 @@ var time_scale := 1.0          # 시험용: 시간 가속
 var picker := -1               # 펫 고르는 슬롯 번호, -1이면 닫힘
 var _mine = preload("res://addons/reservoir/pet_hut/pearl_mine.gd").new()      # 진주밭 풍경과 펫들의 움직임
 var _clock := 0.0
-var _rng := RandomNumberGenerator.new()
+var _tab_t := -10.0            # 칸을 바꾼 때
 var rects := {}
 var _tex := {}
 var _font: FontFile
@@ -84,7 +82,6 @@ func _ready() -> void:
 	_font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 	_font.oversampling = 1.0
 	_font.fallbacks = [load("res://font/galmuri11.fnt")]
-	_rng.seed = 7
 	_grng.randomize()
 	_sync_owned()
 	_reset_pets()
@@ -176,6 +173,7 @@ func _draw() -> void:
 func _cover(r: Rect2) -> void:
 	_text_next = _text_next.filter(func(it): return not r.has_point(it[1]))
 
+## 화면 하나를 그린다: 위에 간판, 가운데 내용, 아래에 큰 칸 단추 넷
 func _paint() -> void:
 	rects = {}
 	var r := panel_rect()
@@ -193,24 +191,71 @@ func _paint() -> void:
 	var cr := Rect2(header.end.x - 28, header.position.y + 7, 22, 23)
 	_close_btn(cr)
 	rects["close"] = cr.grow(3)
-	_txt("펫이 진주를 캐고 있어요!", Vector2(135, r.position.y + 59), 11, INK, true, 232)
+	var enter := 1.0 - clampf((_clock - _tab_t) / 0.16, 0.0, 1.0)      # 칸을 바꾸면 내용이 톡 올라온다
+	var body := Rect2(r.position.x + 8, r.position.y + 46 + roundf(10.0 * enter * enter), 238, 343)
+	rects["body"] = body
+	match tab:
+		"pets": _draw_pets_tab(body)
+		"box": _draw_box_tab(body)
+		"gacha": _draw_gacha_tab(body)
+		_: _draw_plans_tab(body)
+	_draw_nav(r)
+
+func _draw_nav(r: Rect2) -> void:
+	var y := r.end.y - 50.0
+	draw_rect(Rect2(r.position.x + 7, y + 2, 240, 42), Color("2a140c"))
+	draw_rect(Rect2(r.position.x + 7, y + 2, 240, 1), Color("8a5a2b"))
 	for i in TABS.size():
 		var key: String = TABS[i][0]
-		var tr := Rect2(r.position.x + 12 + i * 58, r.position.y + 69, 56, 24)
-		_art("teal" if tab == key else "card", tr)
-		_txt(TABS[i][1], tr.get_center() + Vector2(0, 4), 9, CREAM if tab == key else INK, true, 52)
-		rects["tab:" + key] = tr
-	var body := Rect2(r.position.x + 12, r.position.y + 105, r.size.x - 24, r.size.y - 117)
-	_art("card", body)
-	rects["body"] = body
-	if tab == "pets":
-		_draw_pets_tab(body)
-	elif tab == "box":
-		_draw_box_tab(body)
-	elif tab == "gacha":
-		_draw_gacha_tab(body)
-	else:
-		_draw_plans_tab(body)
+		var on := tab == key
+		var b := Rect2(r.position.x + 9 + i * 59, y, 59, 42)
+		draw_texture_rect_region(_u("nav"), b, Rect2(59 if on else 0, 0, 59, 42))
+		var hop := roundf(absf(sin(clampf((_clock - _tab_t) / 0.30, 0.0, 1.0) * PI)) * 4.0) if on else 0.0
+		draw_texture_rect_region(_u("icon"), Rect2(b.position + Vector2(18, (4 if on else 7) - hop), Vector2(24, 22)), Rect2(i * 24, 0, 24, 22), Color.WHITE if on else Color(0.80, 0.74, 0.70))
+		_shade_txt(TABS[i][1], Vector2(b.get_center().x, y + 38), 12, Color("fff6dc") if on else Color("d8b48c"), true, 58)
+		rects["tab:" + key] = b
+
+# ── 꾸밈 조각(그림은 automation/pet_art/ui.py) ──
+func _u(n: String) -> Texture2D:
+	if not _tex.has("ui/" + n): _tex["ui/" + n] = load(A + "ui/" + n + ".png")
+	return _tex["ui/" + n]
+## 귀퉁이는 그대로 두고 가운데만 늘리는 틀. clip이면 목록 밖으로 나간 부분을 자른다
+func _nine(n: String, r: Rect2, e := 8.0, clip := false, ink := Color.WHITE) -> void:
+	var t := _u(n)
+	var s := t.get_size()
+	var v := minf(e, floorf(minf(r.size.y, s.y) * 0.5))
+	var xs := [0.0, e, s.x - e, s.x]
+	var ys := [0.0, v, s.y - v, s.y]
+	var dx := [r.position.x, r.position.x + e, r.end.x - e, r.end.x]
+	var dy := [r.position.y, r.position.y + v, r.end.y - v, r.end.y]
+	for iy in 3:
+		for ix in 3:
+			var d := Rect2(dx[ix], dy[iy], dx[ix + 1] - dx[ix], dy[iy + 1] - dy[iy])
+			if d.size.x <= 0.0 or d.size.y <= 0.0: continue
+			var q := Rect2(xs[ix], ys[iy], xs[ix + 1] - xs[ix], ys[iy + 1] - ys[iy])
+			if clip: _cr(t, d, q, ink)
+			else: draw_texture_rect_region(t, d, q, ink)
+## 어두운 바탕에 쓰는 글자: 아래에 그늘을 한 겹 깐다
+func _shade_txt(s: String, pos: Vector2, size: int, col: Color, center := false, w := 232.0) -> void:
+	_txt(s, pos + Vector2(0, 1), size, Color(0.07, 0.03, 0.05, col.a), center, w)
+	_txt(s, pos, size, col, center, w)
+func _btn(key: String, r: Rect2, label: String, kind: String, on := true, size := 12, side := 0.0) -> void:
+	_nine("btn_" + (kind if on else "off"), r, 8.0)
+	if label != "": _shade_txt(label, r.get_center() + Vector2(side, 3), size, Color("fffbe8") if on else Color("e4d8c8"), true, r.size.x - 8)
+	rects[key] = r
+func _pearl_at(p: Vector2, ink := Color.WHITE) -> void: draw_texture(_u("pearl"), (p - Vector2(6, 6)).round(), ink)
+func _chip(r: Rect2, label: String, frag := false) -> void:
+	_nine("slate", r, 7.0)
+	if frag: draw_texture(_t("icon/frag16"), (r.position + Vector2(4, (r.size.y - 16) * 0.5)).round())
+	else: _pearl_at(r.position + Vector2(12, r.size.y * 0.5))
+	_txt(label, Vector2(r.position.x + 20, r.position.y + r.size.y * 0.5 + 4), 10, CREAM, false, r.size.x - 22)
+func _gauge(r: Rect2, k: float, fill := "fill") -> void:
+	_nine("tube", r, 7.0)
+	var w := floorf((r.size.x - 8.0) * clampf(k, 0.0, 1.0))
+	if w > 0.0: draw_texture_rect(_u(fill), Rect2(r.position + Vector2(4, 4), Vector2(w, r.size.y - 8)), false)
+	if w > 14.0:      # 차오른 곳을 스치는 빛
+		var x := fposmod(_clock * 46.0, r.size.x + 60.0) - 20.0
+		if x < w - 6.0 and x > 0.0: draw_rect(Rect2(r.position + Vector2(4 + x, 4), Vector2(5, r.size.y - 8)), Color(1, 1, 1, 0.35))
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
@@ -244,21 +289,6 @@ func _crect(r: Rect2, col: Color) -> void:
 	var c := r.intersection(_clip)
 	if c.size.x > 0.0 and c.size.y > 0.0: draw_rect(c, col)
 
-func _cart(name: String, r: Rect2) -> void:
-	var tex: Texture2D = _t(name)
-	var src := tex.get_size()
-	var edge := 24.0
-	var border := 8.0
-	var xs := [0.0, edge, src.x - edge, src.x]
-	var ys := [0.0, edge, src.y - edge, src.y]
-	var dx := [r.position.x, r.position.x + border, r.end.x - border, r.end.x]
-	var dy := [r.position.y, r.position.y + border, r.end.y - border, r.end.y]
-	for iy in 3:
-		for ix in 3:
-			var d := Rect2(dx[ix], dy[iy], dx[ix + 1] - dx[ix], dy[iy + 1] - dy[iy])
-			if d.size.x <= 0 or d.size.y <= 0: continue
-			_cr(tex, d, Rect2(xs[ix], ys[iy], xs[ix + 1] - xs[ix], ys[iy + 1] - ys[iy]))
-
 func _ctxt(s: String, pos: Vector2, size: int, col: Color, center := false, w := 232.0) -> void:
 	if pos.y - 11.0 >= _clip.position.y and pos.y + 3.0 <= _clip.end.y: _txt(s, pos, size, col, center, w)
 
@@ -276,9 +306,22 @@ func press(p: Vector2) -> void:
 	if tab == "plans" and _plans_press(p): return
 	for t in TABS:
 		if rects.get("tab:" + t[0], Rect2()).has_point(p):
+			if tab != t[0]: _tab_t = _clock
 			tab = t[0]; picker = -1; show_odds = false; plan_msg = ""; box_msg = ""; detail = false; queue_redraw(); return
 
-# ───────── 내 펫 탭: 돌아다니며 진주 캐기 ─────────
+## 뒤로가기: 덧창부터 하나씩 닫는다. 닫을 것이 없으면 거짓
+func back() -> bool:
+	if _slot != null:
+		if _machine != null and _machine.busy: _machine.skip()
+	elif not _res.is_empty(): _res.clear()
+	elif picker >= 0: picker = -1
+	elif show_odds: show_odds = false
+	elif detail: detail = false; box_msg = ""
+	else: return false
+	queue_redraw()
+	return true
+
+# ───────── 내 펫 칸: 조개에서 진주 캐기 ─────────
 static func grade_of(k: String) -> int:
 	return {"d": 0, "c": 1, "b": 2, "a": 3, "s": 4, "ss": 5, "sss": 6}[k.split("_")[0]]
 
@@ -302,66 +345,86 @@ func step(dt: float) -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	if visible and tab == "pets": step(delta)
-	elif visible and tab == "box" and detail:
-		_clock += delta;queue_redraw()
+	if not visible: return
+	if tab == "pets": step(delta)
+	else: _clock += delta;queue_redraw()
 
 func _draw_pets_tab(body: Rect2) -> void:
-	var scene := Rect2(body.position + Vector2(-4, 0), _mine.SIZE)
+	var b := body.position
 	var cap := rate_per_hour() * CAP_HOURS
-	_mine.draw(self, scene.position, stored / cap if cap > 0.0 else 0.0)
-	# 상태 줄
-	var y0 := scene.end.y + 15.0
-	_txt("일하는 펫 %d마리 · 시간당 진주 %.2f" % [equipped.size(), rate_per_hour()], Vector2(body.position.x + body.size.x / 2.0, y0), 9, INK, true, body.size.x - 8)
-	var bar := Rect2(body.position.x + 6, y0 + 7, body.size.x - 12, 6)
-	draw_rect(bar, Color("163d43"))
-	draw_rect(Rect2(bar.position, Vector2(floorf(bar.size.x * clampf(stored / maxf(cap, 0.001), 0.0, 1.0)), bar.size.y)), Color("53c9bd"))
-	_txt("보관 진주 %.1f / %.1f   (보유 %d)" % [stored, cap, pearl_total], Vector2(body.position.x + body.size.x / 2.0, y0 + 24), 8, INK, true, body.size.x - 8)
-	var cb := Rect2(body.position.x + 6, y0 + 30, body.size.x - 12, 24)
+	var full := clampf(stored / cap, 0.0, 1.0) if cap > 0.0 else 0.0
+	_mine.draw(self, b, full)
+	draw_texture(_u("rim"), b)
+	_chip(Rect2(b.x + 8, b.y + 8, 92, 18), "시간당 %.2f" % rate_per_hour())
+	var owned_chip := Rect2(b.x + 238 - 8 - 62, b.y + 8, 62, 18)
+	var pop := maxf(0.0, 1.0 - (_mine.clock - _mine.count_pop) * 5.0)
+	_chip(owned_chip.grow(roundf(pop * 2.0)), "%d" % pearl_total)
+	if equipped.is_empty():
+		_nine("slate", Rect2(b.x + 29, b.y + 74, 180, 24), 7.0)
+		_txt("펫을 보내면 조개에서 진주를 캐요", Vector2(b.x + 119, b.y + 90), 10, CREAM, true, 172)
+	_mine.draw_over(self, b)
+	# 상자에 모인 진주
+	var gr := Rect2(b.x + 1, b.y + 181, 236, 18)
+	_gauge(gr, full)
+	_shade_txt("모인 진주 %.1f / %.1f" % [stored, cap], gr.position + Vector2(9, 13), 10, Color.WHITE, false, 130)
+	var left := (cap - stored) / rate_per_hour() if rate_per_hour() > 0.0 else 0.0
+	var note := "" if cap <= 0.0 else ("가득 찼어요!" if full >= 0.999 else ("%d시간 %d분 뒤 가득" % [int(left), int(fposmod(left, 1.0) * 60.0)] if left >= 1.0 else "%d분 뒤 가득" % maxi(1, int(left * 60.0))))
+	if note != "": _shade_txt(note, Vector2(gr.end.x - 8 - _font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x, gr.position.y + 13), 10, Color("d8fff6"), false, 120)
 	var can := stored >= 1.0
-	_art("button" if can else "card", cb)
-	_txt("진주 받기" if can else "진주 받기 (1개부터)", cb.get_center() + Vector2(0, 4), 10, CREAM if can else Color("6e5c49"), true, cb.size.x - 10)
-	rects["collect"] = cb
-	# 장착 슬롯 3칸
+	var cb := Rect2(b.x + 1, b.y + 202, 236, 32)
+	_btn("collect", cb, "진주 %d개 받기" % floori(stored) if can else "진주가 1개 모이면 받을 수 있어요", "gold", can, 14 if can else 12)
+	if can: _pearl_at(Vector2(cb.position.x + 52, cb.get_center().y - 2 + roundf(sin(_clock * 5.0))))
+	# 일하는 펫 셋
 	for i in 3:
-		var sr := Rect2(body.position.x + 6 + i * 74.0, cb.end.y + 8, 70, 80)
-		_art("card", sr)
+		var sr := Rect2(b.x + 2 + i * 79, b.y + 239, 76, 100)
 		rects["slot:%d" % i] = sr
 		if i >= equipped.size():
-			_txt("+ 비어 있음", sr.get_center() + Vector2(0, 4), 10, MUTED, true, 64)
+			draw_texture_rect_region(_u("crew"), sr, Rect2(7 * 76, 0, 76, 100))
+			var beat := 0.65 + 0.35 * sin(_clock * 3.0)
+			draw_texture(_u("plus"), (sr.position + Vector2(32, 27)).round(), Color(1, 1, 1, beat))
+			_txt("펫 고르기", sr.position + Vector2(38, 85), 12, Color("e8dccb"), true, 72)
 			continue
 		var k: String = equipped[i]
-		var tex: Texture2D = _strip(k, "move")
-		var th := tex.get_height()
-		draw_texture_rect_region(tex, Rect2(sr.position + Vector2(floorf((70 - th) / 2.0), 8), Vector2(th, th)), Rect2(0, 0, th, th))
-		_txt(GRADE_NAME[grade_of(k)], sr.position + Vector2(66 - GRADE_NAME[grade_of(k)].length() * 5, 14), 10, MUTED, false, 24)
-		_txt(NAME[k], sr.position + Vector2(35, 72), 10, INK, true, 66)
-		if get_leader() == k:
-			draw_rect(Rect2(sr.position.x + 3, sr.position.y + 3, 22, 12), Color("c8962b"))
-			_txt("대표", Vector2(sr.position.x + 14, sr.position.y + 13), 10, CREAM, true, 22)
+		var g := grade_of(k)
+		draw_texture_rect_region(_u("crew"), sr, Rect2(g * 76, 0, 76, 100))
+		_stand(k, sr.position + Vector2(38, 57), 1.0, true)
+		_shade_txt(GRADE_NAME[g], sr.position + Vector2(8, 17), 12, THEME[g][3], false, 30)
+		if get_leader() == k: draw_texture(_u("crown"), sr.position + Vector2(59, 8))
+		_txt(NAME[k], sr.position + Vector2(38, 80), 12, INK, true, 72)
+		_txt("시간당 +%.2f" % RATE[g], sr.position + Vector2(38, 93), 10, MUTED, true, 72)
 	if picker >= 0: _draw_picker(body)
+## 펫을 발밑(foot)에 맞춰 세운다. live면 높은 등급의 오라도 함께 두른다
+func _stand(k: String, foot: Vector2, sc: float, live := false, ink := Color.WHITE, clip := false) -> void:
+	var tex: Texture2D = _strip(k, "move")
+	var th := tex.get_height()
+	var used: Rect2i = _plan_used(k, tex, th)
+	var bob := 1.0 if live and sin(_clock * 3.0 + foot.x) > 0.55 else 0.0
+	var at := Vector2(roundf(foot.x - (used.position.x + used.size.x / 2.0) * sc), roundf(foot.y - used.end.y * sc - bob * sc))
+	if clip: _cr(tex, Rect2(at, Vector2(th, th) * sc), Rect2(0, 0, th, th), ink)
+	else:
+		draw_texture_rect_region(tex, Rect2(at, Vector2(th, th) * sc), Rect2(0, 0, th, th), ink)
+		if live and grade_of(k) >= 3:
+			var fx: Texture2D = _strip(k, "fx_idle")
+			var s := fx.get_height()
+			var pad := floorf((s - th) * 0.5)
+			draw_texture_rect_region(fx, Rect2(at - Vector2(pad, pad) * sc, Vector2(s, s) * sc), Rect2(int(_clock * 8.0) % 9 * s, 0, s, s))
 
 func _draw_picker(body: Rect2) -> void:
-	var pr := Rect2(body.position + Vector2(2, 2), body.size - Vector2(4, 4))
-	_art("panel", pr)
+	var pr := body.grow_individual(-1, 0, -1, -1)
+	_nine("paper", pr, 8.0)
 	_cover(pr)
-	_txt("슬롯 %d에 일할 펫 고르기" % (picker + 1), Vector2(pr.get_center().x - 18, pr.position.y + 19), 9, INK, true, pr.size.x - 60)
+	_txt("%d번 조개에서 일할 펫" % (picker + 1), Vector2(pr.position.x + 12, pr.position.y + 21), 12, INK, false, 150)
+	_btn("picker_close", Rect2(pr.end.x - 56, pr.position.y + 5, 50, 23), "닫기", "red")
 	for n in owned.size():
 		var k: String = owned[n]
-		var cr := Rect2(pr.position.x + 9 + (n % 5) * 42.0, pr.position.y + 28 + (n / 5) * 45.0, 41, 43)
+		var cr := Rect2(pr.position.x + 6 + (n % 5) * 45.0, pr.position.y + 32 + (n / 5) * 60.0, 44, 57)
 		var here: int = equipped.find(k)
-		draw_rect(cr, Color("8a5a2b"))
-		draw_rect(cr.grow(-1), Color("1f6f6a") if here == picker else Color("f3e2b8"))
-		var tex: Texture2D = _strip(k, "move")
-		var th := tex.get_height()
-		draw_texture_rect_region(tex, Rect2(cr.position + Vector2(floorf((41 - th) / 2.0), 0), Vector2(th, th)), Rect2(0, 0, th, th))
-		draw_rect(Rect2(cr.position.x + 1, cr.position.y + 31, 39, 11), Color("1f6f6a") if here == picker else Color("f3e2b8"))
-		_txt(SHORT.get(k, NAME[k]), cr.position + Vector2(20.5, 40), 10, CREAM if here == picker else INK, true, 50)
+		if here >= 0: draw_rect(cr.grow(1), Color("2fb8a8") if here != picker else Color("ffd84c"))
+		draw_texture_rect_region(_u("mini"), cr, Rect2(grade_of(k) * 44, 0, 44, 57))
+		_stand(k, cr.position + Vector2(22, 36), 1.0)
+		_txt(SHORT.get(k, NAME[k]), cr.position + Vector2(22, 52), 10, INK, true, 50)
+		if here >= 0: draw_texture(_u("check"), cr.position + Vector2(33, 3))
 		rects["pick:" + k] = cr
-	var xb := Rect2(pr.end.x - 46, pr.position.y + 5, 38, 20)
-	_art("button", xb)
-	_txt("닫기", xb.get_center() + Vector2(0, 3), 8, CREAM, true, 30)
-	rects["picker_close"] = xb
 
 func _pets_press(p: Vector2) -> bool:
 	if picker >= 0:
@@ -381,7 +444,7 @@ func _pets_press(p: Vector2) -> bool:
 	if rects.get("collect", Rect2()).has_point(p):
 		var n := floori(stored)
 		if n >= 1:
-			stored -= n; pearl_total += n; pearls_collected.emit(n); state_changed.emit(); queue_redraw()
+			stored -= n; pearl_total += n; _mine.collect(n, Vector2(180, 17)); pearls_collected.emit(n); state_changed.emit(); queue_redraw()
 		return true
 	for i in 3:
 		if rects.get("slot:%d" % i, Rect2()).has_point(p): picker = i; queue_redraw(); return true
@@ -470,6 +533,7 @@ func _show_result() -> void:
 		await get_tree().create_timer(0.15).timeout
 		if _res.is_empty(): return
 		_res_shown = maxi(_res_shown, i + 1)
+		_res[i]["at"] = _clock
 		queue_redraw()
 
 func _res_press() -> void:
@@ -511,107 +575,112 @@ func _slot_done(_info: Dictionary) -> void:
 	if not _res.is_empty(): _show_result()
 	queue_redraw()
 
-# 슬롯 모듈과 같은 방식(원본 PNG를 그대로 읽음)
-func _sym(g: String) -> Texture2D:
-	var key := "sym_" + g
-	if not _tex.has(key):
-		_tex[key] = ImageTexture.create_from_image((load(A + "slot/" + key + ".png") as Texture2D).get_image())   # 폰(APK)에는 원본 PNG가 없어 load()로 읽는다
-	return _tex[key]
-
+## 기계 그림 위에서 깜빡이는 전구 자리(automation/pet_art/ui.py가 찍어 준 값)
+const LIGHTS := [Vector2(78, 35), Vector2(82, 28), Vector2(88, 21), Vector2(95, 16), Vector2(102, 12), Vector2(111, 10), Vector2(119, 9), Vector2(127, 10), Vector2(136, 12), Vector2(143, 16), Vector2(150, 21), Vector2(155, 28), Vector2(160, 35), Vector2(83, 63), Vector2(155, 63), Vector2(83, 72), Vector2(155, 72), Vector2(83, 81), Vector2(155, 81), Vector2(83, 90), Vector2(155, 90), Vector2(83, 99), Vector2(155, 99), Vector2(83, 108), Vector2(155, 108), Vector2(83, 117), Vector2(155, 117)]
 func _draw_gacha_tab(body: Rect2) -> void:
-	var cx := body.position.x + body.size.x / 2.0
-	var y := body.position.y
-	_txt("진주 슬롯", Vector2(cx, y + 17), 10, INK, true, 220)
-	for i in 3:
-		var sr := Rect2(cx - 82 + i * 56, y + 30, 52, 52)
-		_art("card", sr)
-		draw_texture(_sym(GRADE_NAME[[3, 4, 6][i]]), sr.position + Vector2(2, 2))
-	_txt("보유 진주 %d개" % pearl_total, Vector2(cx, y + 104), 9, INK, true, 220)
-	var bw := (body.size.x - 30) / 2.0
-	var pb := Rect2(body.position.x + 12, y + 114, bw, 30)
-	var ok := pearl_total >= COST
-	_art("button" if ok else "card", pb)
-	_txt("1회 (진주 %d)" % COST if ok else "진주 부족", pb.get_center() + Vector2(0, 4), 10, CREAM if ok else Color("6e5c49"), true, pb.size.x - 6)
-	rects["pull"] = pb
-	var pb10 := Rect2(pb.end.x + 6, y + 114, bw, 30)
-	var ok10 := pearl_total >= COST10
-	_art("button" if ok10 else "card", pb10)
-	_txt("10회 (진주 %d)" % COST10 if ok10 else "진주 부족", pb10.get_center() + Vector2(0, 4), 10, CREAM if ok10 else Color("6e5c49"), true, pb10.size.x - 6)
-	rects["pull10"] = pb10
-	var ob := Rect2(body.position.x + 12, y + 152, body.size.x - 24, 24)
-	_art("card", ob)
-	_txt("확률 보기", ob.get_center() + Vector2(0, 4), 9, INK, true, ob.size.x - 10)
-	rects["odds"] = ob
-	var lr := Rect2(body.position.x + 6, y + 186, body.size.x - 12, 58)
-	_art("card", lr)
+	var b := body.position
+	draw_texture(_u("gacha"), b)
+	for i in LIGHTS.size():
+		if (i + int(_clock * 5.0)) % 3 == 0:
+			var p: Vector2 = b + LIGHTS[i]
+			draw_rect(Rect2(p - Vector2(2, 1), Vector2(5, 3)), Color(1, 0.86, 0.45, 0.55))
+			draw_rect(Rect2(p - Vector2(1, 2), Vector2(3, 5)), Color(1, 0.86, 0.45, 0.55))
+			draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Color("fffbe0"))
+	draw_texture(_u("rim2"), b)
+	_shade_txt("펫 뽑기", b + Vector2(119, 47), 12, Color("ffe6a0"), true, 80)
+	_btn("odds", Rect2(b.x + 9, b.y + 9, 48, 23), "확률", "blue")
+	_chip(Rect2(b.x + 238 - 9 - 62, b.y + 10, 62, 18), "%d" % pearl_total)
+	# SS 확정까지
+	var gr := Rect2(b.x + 1, b.y + 189, 236, 18)
+	_gauge(gr, float(pity) / PITY, "fill_gold")
+	draw_texture(_u("star"), gr.position + Vector2(7, 3))
+	_shade_txt("SS 확정까지 %d번" % (PITY - pity), gr.get_center() + Vector2(0, 4), 10, Color.WHITE, true, 200)
+	# 뽑기 단추 둘
+	for i in 2:
+		var cost: int = [COST, COST10][i]
+		var ok := pearl_total >= cost
+		var pb := Rect2(b.x + 1 + i * 119, b.y + 210, 117, 48)
+		_btn(["pull", "pull10"][i], pb, "", ["teal", "red"][i], ok)
+		_shade_txt(["1번 뽑기", "10번 뽑기"][i], Vector2(pb.get_center().x, pb.position.y + 19), 14, Color("fffbe8") if ok else Color("e4d8c8"), true, 110)
+		_pearl_at(Vector2(pb.get_center().x - 22, pb.position.y + 31), Color.WHITE if ok else Color(0.8, 0.8, 0.8))
+		_shade_txt("%d개" % cost if ok else "모자라요", Vector2(pb.get_center().x - 13, pb.position.y + 35), 12, Color("fff0b0") if ok else Color("e4d8c8"), false, 60)
+	# 방금 뽑은 펫
+	var lr := Rect2(b.x + 1, b.y + 262, 236, 49)
+	_nine("paper", lr, 8.0)
 	if last_pet == "":
-		_txt("아직 뽑은 펫이 없어요", lr.get_center() + Vector2(0, 4), 11, MUTED, true, lr.size.x - 10)
+		_txt("진주로 새 펫을 만나 보세요", lr.get_center() + Vector2(0, 4), 12, MUTED, true, 220)
 	else:
-		var tex: Texture2D = _strip(last_pet, "move")
-		var th := tex.get_height()
-		draw_texture_rect_region(tex, Rect2(lr.position + Vector2(8, floorf((58 - th) / 2.0)), Vector2(th, th)), Rect2(0, 0, th, th))
-		_txt("최근 뽑은 펫", lr.position + Vector2(52, 18), 11, MUTED, false, 100)
-		_txt("%s (%s)" % [NAME[last_pet], GRADE_NAME[grade_of(last_pet)]], lr.position + Vector2(52, 34), 9, INK, false, 100)
-		_txt("새 펫!" if last_new else ("중복 · 자동 분해 +%d" % _auto_frag if _auto_n > 0 else "중복 · 분해 가능"), lr.position + Vector2(52, 50), 8, Color("2f8f84") if last_new else MUTED, false, 100)
-	_txt("중복 펫은 도면 탭에서 분해해요", Vector2(cx, y + 270), 11, MUTED, true, 220)
-	_txt("진주는 낚시·탐험·펫이 캐서 얻어요", Vector2(cx, y + 288), 11, MUTED, true, 220)
+		var g := grade_of(last_pet)
+		draw_rect(Rect2(lr.position + Vector2(5, 5), Vector2(44, 39)), THEME[g][2])
+		draw_rect(Rect2(lr.position + Vector2(6, 6), Vector2(42, 37)), THEME[g][1])
+		_stand(last_pet, lr.position + Vector2(27, 42), 1.0)
+		_txt("방금 뽑은 펫", lr.position + Vector2(56, 18), 10, MUTED, false, 90)
+		_txt("%s  %s" % [NAME[last_pet], GRADE_NAME[g]], lr.position + Vector2(56, 36), 12, INK, false, 110)
+		var note := "새 펫!" if last_new else ("분해 +%d" % _auto_frag if _auto_n > 0 else "%d마리째" % counts.get(last_pet, 0))
+		_nine("btn_gold" if last_new else "night", Rect2(lr.end.x - 64, lr.position.y + 13, 56, 22), 7.0)
+		_txt(note, Vector2(lr.end.x - 36, lr.position.y + 27), 10, Color("5a2c08") if last_new else CREAM, true, 54)
+	_txt("겹친 펫은 보관함에서 조각으로 바꿔요", Vector2(b.x + 119, b.y + 324), 10, MUTED, true, 230)
+	_txt("진주는 낚시·탐험·펫이 캐서 얻어요", Vector2(b.x + 119, b.y + 338), 10, MUTED, true, 230)
 	if show_odds: _draw_odds(body)
 	if not _res.is_empty(): _draw_result(body)
 
-## 10회 결과표: 같은 펫은 하나로 합쳐 xN으로, 등급 높은 순
+## 10번 결과: 같은 펫은 한 장으로 합쳐 xN으로, 등급 높은 순. 카드가 한 장씩 번쩍 뒤집힌다
 func _draw_result(body: Rect2) -> void:
-	var pr := Rect2(body.position + Vector2(2, 2), body.size - Vector2(4, 4))
-	_art("panel", pr)
+	var pr := body.grow_individual(-1, 0, -1, -1)
+	_nine("night", pr, 8.0)
 	_cover(pr)
-	_txt("10회 결과", Vector2(pr.get_center().x, pr.position.y + 17), 11, INK, true, 120)
-	var cw := (pr.size.x - 20) / 2.0
-	var ch := 40.0
-	var grade_cnt := {}
-	var new_cnt := 0
+	_shade_txt("10번 뽑기 결과", Vector2(pr.get_center().x, pr.position.y + 21), 14, Color("ffe6a0"), true, 200)
+	var per := mini(4, maxi(1, _res.size()))
+	var rows := ceili(_res.size() / 4.0)
+	var top := pr.position.y + 32 + floorf((3 - rows) * 36.0)
+	var cnt := {}
+	var fresh := 0
 	for i in _res.size():
 		var e: Dictionary = _res[i]
-		var g := grade_of(e.k)
-		grade_cnt[g] = grade_cnt.get(g, 0) + e.n
-		if e.new: new_cnt += 1
-		if i >= _res_shown: continue
-		var cr := Rect2(pr.position + Vector2(7 + (i % 2) * (cw + 6), 26 + (i / 2) * (ch + 3)), Vector2(cw, ch))
-		_art("card", cr)
-		draw_rect(cr, GRADE_COL[g], false, 1.0)
-		var tex: Texture2D = _strip(e.k, "move")
-		var th := tex.get_height()
-		draw_texture_rect_region(tex, Rect2(cr.position + Vector2(3, floorf((ch - th) / 2.0)), Vector2(th, th)), Rect2(0, 0, th, th))
-		var tx := cr.position.x + th + 6
-		_txt(NAME[e.k], Vector2(tx, cr.position.y + 15), 8, INK, false, cw - th - 8)
-		_txt(GRADE_NAME[g] + ("  x%d" % e.n if e.n > 1 else ""), Vector2(tx, cr.position.y + 31), 9, GRADE_COL[g], false, 50)
-		if e.new: _txt("NEW", Vector2(cr.end.x - 24, cr.position.y + 31), 8, Color("2f8f84"), false, 26)
+		cnt[grade_of(e.k)] = cnt.get(grade_of(e.k), 0) + e.n
+		if e.new: fresh += 1
+		var in_row := mini(4, _res.size() - i / 4 * 4) if rows > 1 else per
+		var cr := Rect2(pr.get_center().x - in_row * 28.5 + 1.5 + (i % 4) * 57.0, top + (i / 4) * 74.0, 54, 70)
+		if i >= _res_shown:
+			draw_texture_rect_region(_u("card"), cr, Rect2(7 * 54, 0, 54, 70))
+			_txt("?", cr.position + Vector2(27, 34), 16, Color("a89c90"), true, 40)
+			continue
+		var age: float = _clock - float(e.get("at", -9.0))
+		_clip = cr.grow(8.0)
+		_card_face(e.k, cr, e.n, false)
+		_clip = Rect2()
+		if e.new:
+			draw_rect(Rect2(cr.position + Vector2(11, 40), Vector2(32, 11)), Color("c8283c"))
+			_txt("NEW", cr.position + Vector2(27, 49), 10, Color("fff4c0"), true, 40)
+		if age < 0.22: draw_rect(cr, Color(1, 1, 1, 1.0 - age / 0.22))
 	var parts: Array = []
 	for g in range(6, -1, -1):
-		if grade_cnt.has(g): parts.append("%s %d" % [GRADE_NAME[g], grade_cnt[g]])
-	_txt(" · ".join(parts), Vector2(pr.get_center().x, pr.end.y - 30), 9, INK, true, pr.size.x - 10)
-	var nt := "새 펫 %d마리" % new_cnt if new_cnt > 0 else "새 펫 없음"
-	if _auto_n > 0: nt += " · 자동 분해 조각 +%d" % _auto_frag
-	_txt(nt, Vector2(pr.get_center().x, pr.end.y - 18), 9, MUTED, true, pr.size.x - 10)
-	_txt("누르면 닫혀요" if _res_shown >= _res.size() else "누르면 바로 보여요", Vector2(pr.get_center().x, pr.end.y - 6), 8, MUTED, true, 120)
+		if cnt.has(g): parts.append("%s %d" % [GRADE_NAME[g], cnt[g]])
+	var done := _res_shown >= _res.size()
+	if done:
+		_txt("  ".join(parts), Vector2(pr.get_center().x, pr.end.y - 56), 12, Color("fff0d1"), true, pr.size.x - 10)
+		_txt(("새 펫 %d마리" % fresh if fresh > 0 else "새 펫 없음") + (" · 자동 분해로 조각 +%d" % _auto_frag if _auto_n > 0 else ""), Vector2(pr.get_center().x, pr.end.y - 38), 10, Color("ffe07a") if fresh > 0 else Color("a8b4d8"), true, pr.size.x - 10)
+	_txt("누르면 닫혀요" if done else "누르면 한꺼번에 보여요", Vector2(pr.get_center().x, pr.end.y - 14), 10, Color(0.80, 0.86, 1.0, 0.65 + 0.35 * sin(_clock * 4.0)), true, 200)
 
 func _draw_odds(body: Rect2) -> void:
-	var pr := Rect2(body.position + Vector2(2, 2), body.size - Vector2(4, 4))
-	_art("panel", pr)
+	var pr := body.grow_individual(-1, 0, -1, -1)
+	_nine("paper", pr, 8.0)
 	_cover(pr)
-	_txt("등급별 확률", Vector2(pr.position.x + 50, pr.position.y + 17), 9, INK, true, 90)
+	_txt("등급별 확률", Vector2(pr.position.x + 12, pr.position.y + 21), 14, INK, false, 120)
+	_btn("odds_close", Rect2(pr.end.x - 56, pr.position.y + 5, 50, 23), "닫기", "red")
 	for g in 7:
 		var n := pets_of(g).size()
-		var ry := pr.position.y + 28 + g * 25.0
-		var rr := Rect2(pr.position.x + 7, ry, pr.size.x - 14, 23)
-		_art("card", rr)
-		_txt(GRADE_NAME[g], rr.position + Vector2(8, 15), 10, MUTED, false, 30)
-		_txt("%s%%" % String.num(GRADE_P[g], 1), rr.position + Vector2(46, 15), 9, INK, false, 50)
-		_txt("펫 %d종 · 각 %s%%" % [n, String.num(GRADE_P[g] / n, 2)], rr.position + Vector2(100, 15), 8, INK, false, 120)
-	_txt("같은 등급 안에서는 모두 같은 확률", Vector2(pr.get_center().x, pr.end.y - 38), 11, MUTED, true, pr.size.x - 10)
-	_txt("SS 이상 안 나오면 %d번째는 SS 확정" % PITY, Vector2(pr.get_center().x, pr.end.y - 25), 11, MUTED, true, pr.size.x - 10)
-	var xb := Rect2(pr.end.x - 38, pr.position.y + 5, 32, 16)
-	_art("button", xb)
-	_txt("닫기", xb.get_center() + Vector2(0, 4), 8, CREAM, true, 30)
-	rects["odds_close"] = xb
+		var rr := Rect2(pr.position.x + 6, pr.position.y + 34 + (6 - g) * 37.0, pr.size.x - 12, 34)
+		_nine("night", rr, 7.0)
+		draw_rect(Rect2(rr.position + Vector2(4, 4), Vector2(38, 26)), THEME[g][2])
+		draw_rect(Rect2(rr.position + Vector2(5, 5), Vector2(36, 24)), THEME[g][1])
+		_shade_txt(GRADE_NAME[g], rr.position + Vector2(23, 22), 14, THEME[g][3], true, 36)
+		draw_rect(Rect2(rr.position + Vector2(50, 22), Vector2(rr.size.x - 60, 5)), Color(0, 0, 0, 0.45))
+		draw_rect(Rect2(rr.position + Vector2(50, 22), Vector2(maxf(2.0, (rr.size.x - 60) * sqrt(GRADE_P[g] / GRADE_P[0])), 5)), THEME[g][2])
+		_txt("%s%%" % String.num(GRADE_P[g], 1), rr.position + Vector2(50, 16), 12, CREAM, false, 60)
+		_txt("%d종 · 한 마리 %s%%" % [n, String.num(GRADE_P[g] / n, 2)], rr.position + Vector2(108, 16), 10, Color("a8b4d8"), false, 116)
+	_txt("같은 등급 안에서는 모두 같은 확률이에요", Vector2(pr.get_center().x, pr.end.y - 27), 10, MUTED, true, pr.size.x - 10)
+	_txt("SS 이상이 안 나오면 %d번째는 SS 확정" % PITY, Vector2(pr.get_center().x, pr.end.y - 12), 10, MUTED, true, pr.size.x - 10)
 
 func _gacha_press(p: Vector2) -> bool:
 	if show_odds:
@@ -669,62 +738,90 @@ func craft(k: String) -> bool:
 	counts[k] = counts.get(k, 0) + 1
 	last_pet = k
 	_sync_owned()
-	plan_msg = "%s 도면 구매! 펫을 얻었어요" % NAME[k]
+	plan_msg = "%s 완성! 펫을 얻었어요" % NAME[k]
 	state_changed.emit()
 	return true
 
 func _draw_plans_tab(body: Rect2) -> void:
 	var b := body.position
-	var cx := b.x + body.size.x / 2.0
-	_txt(plan_msg if plan_msg != "" else "조각 %d개 · 진주 %d개" % [frags, pearl_total], Vector2(cx, b.y + 17), 9, Color("2f8f84") if plan_msg != "" else INK, true, 220)
+	draw_texture(_u("blueprint"), b)
+	var k := plan_sel
+	var g := grade_of(k)
+	var c: Array = BP_COST[g]
+	var line := _u("line_" + k)
+	var s := line.get_size()
+	var ink := Color("d8ecff")
+	# 왼쪽: 설계 그림과 치수선
+	var mid := b + Vector2(64, 76)
+	var o := (mid - s * 0.5).round()
+	draw_texture(line, o)
+	var faint := Color(0.80, 0.92, 1.0, 0.75)
+	draw_rect(Rect2(o.x, b.y + 139, s.x, 1), faint)
+	draw_rect(Rect2(o.x, b.y + 136, 1, 7), faint)
+	draw_rect(Rect2(o.x + s.x - 1, b.y + 136, 1, 7), faint)
+	for q in [Vector2(10, 14), Vector2(118, 14), Vector2(10, 130), Vector2(118, 130)]:
+		draw_rect(Rect2(b + q - Vector2(3, 0), Vector2(7, 1)), faint)
+		draw_rect(Rect2(b + q - Vector2(0, 3), Vector2(1, 7)), faint)
+	var sweep := fposmod(_clock * 0.35, 1.6)      # 위에서 아래로 훑는 빛
+	if sweep < 1.0: draw_rect(Rect2(b.x + 8, b.y + 10 + roundf(sweep * 126.0), 112, 1), Color(0.85, 1.0, 1.0, 0.55 * sin(sweep * PI)))
+	# 오른쪽: 이름, 능력, 재료
+	var x := b.x + 128
+	draw_rect(Rect2(x, b.y + 17, 16 + 6 * GRADE_NAME[g].length(), 14), THEME[g][2])
+	_txt(GRADE_NAME[g], Vector2(x + 8 + 3 * GRADE_NAME[g].length(), b.y + 28), 12, Color("1c120c"), true, 40)
+	_shade_txt(NAME[k], Vector2(x + 21 + 6 * GRADE_NAME[g].length(), b.y + 29), 12, Color.WHITE, false, 84)
+	var ly := b.y + 45
+	for part in PetEffects.desc(k).split("  ", false):
+		for one in _wrapped(part, 100.0, 10): _txt(one, Vector2(x, ly), 10, ink, false, 104);ly += 12
+	var have_f: bool = frags >= c[0]
+	var have_p: bool = pearl_total >= c[1]
+	draw_texture(_t("icon/frag16"), Vector2(x - 3, b.y + 80))
+	_txt("%d / %d" % [frags, c[0]], Vector2(x + 14, b.y + 92), 12, Color("9affc8") if have_f else Color("ffb0a0"), false, 90)
+	_pearl_at(Vector2(x + 5, b.y + 105))
+	_txt("%d / %d" % [pearl_total, c[1]], Vector2(x + 14, b.y + 109), 12, Color("9affc8") if have_p else Color("ffb0a0"), false, 90)
+	_btn("buy", Rect2(x - 2, b.y + 114, 86, 28), "만들기" if can_craft(k) else "재료 부족", "gold", can_craft(k))
+	# 가운데 줄: 알림이나 가진 재료
+	var sr := Rect2(b.x + 1, b.y + 153, 236, 20)
+	_nine("slate", sr, 7.0)
+	if plan_msg != "": _txt(plan_msg, sr.get_center() + Vector2(0, 4), 10, Color("ffe07a"), true, 230)
+	else: _txt("도면을 골라 펫을 직접 만들 수 있어요", sr.get_center() + Vector2(0, 4), 10, CREAM, true, 230)
+	# 도면 모음
 	var list := bp_pets()
-	var lv := Rect2(b.x + 4, b.y + 26, body.size.x - 8, 196)
+	var lv := Rect2(b.x + 1, b.y + 176, 236, 166)
 	rects["list"] = lv
 	_clip = lv
-	_plan_max = maxf(0.0, list.size() * 48.0 + 8.0 - lv.size.y)
+	_plan_max = maxf(0.0, ceili(list.size() / 4.0) * 63.0 + 3.0 - lv.size.y)
 	plan_scroll = clampf(plan_scroll, 0.0, _plan_max)
 	for n in list.size():
-		var k: String = list[n]
-		var cr := Rect2(lv.position.x + 1, lv.position.y + 2 + n * 48.0 - plan_scroll, lv.size.x - 8, 46)
+		var p: String = list[n]
+		var cr := Rect2(lv.position.x + 3 + (n % 4) * 57.0, lv.position.y + 2 + (n / 4) * 63.0 - plan_scroll, 54, 60)
 		if cr.end.y < lv.position.y or cr.position.y > lv.end.y: continue
-		_cart("teal" if plan_sel == k else "card", cr)
-		var aff := can_craft(k)
-		var cc: Array = BP_COST[grade_of(k)]
-		var ic: Texture2D = _t("icon/bp_" + k)
-		_cr(ic, Rect2(cr.position + Vector2(4, 7), ic.get_size()), Rect2(Vector2.ZERO, ic.get_size()), Color(1, 1, 1, 1.0 if aff else 0.5))
-		var tex: Texture2D = _strip(k, "move")
-		var th := tex.get_height()
-		var used: Rect2i = _plan_used(k, tex, th)
-		var off := Vector2(56.0 - floorf(used.position.x + used.size.x / 2.0), floorf((46.0 - used.size.y) / 2.0) - used.position.y)
-		_cr(tex, Rect2(cr.position + off, Vector2(th, th)), Rect2(0, 0, th, th), Color(1, 1, 1, 1.0 if aff else 0.55))
-		var tx := cr.position.x + 76.0
-		var sel_c := CREAM if plan_sel == k else INK
-		_ctxt("%s (%s)" % [NAME[k], GRADE_NAME[grade_of(k)]], Vector2(tx, cr.position.y + 18), 9, sel_c, false, 130)
-		var bw := cr.size.x - 84.0
-		_crect(Rect2(tx, cr.position.y + 24, bw, 5), Color(0.1, 0.07, 0.05, 0.75))
-		_crect(Rect2(tx, cr.position.y + 24, bw * clampf(float(frags) / float(cc[0]), 0.0, 1.0), 5), Color("6fd08c") if aff else Color("4aa3ff"))
-		_ctxt("조각 %d/%d · 진주 %d" % [mini(frags, cc[0]), cc[0], cc[1]], Vector2(tx, cr.position.y + 41), 8, sel_c if aff or plan_sel == k else MUTED, false, bw + 4)
-		rects["bp:" + k] = cr.intersection(lv)
-	if _plan_max > 0.0:
-		var th2 := maxf(12.0, lv.size.y * lv.size.y / (lv.size.y + _plan_max))
-		_crect(Rect2(lv.end.x - 3, lv.position.y + (lv.size.y - th2) * plan_scroll / _plan_max, 2, th2), Color(0.22, 0.15, 0.1, 0.7))
+		var aff := can_craft(p)
+		_cr(_u("plan"), cr, Rect2((1 if plan_sel == p else (2 if aff else 0)) * 54, 0, 54, 60))
+		_stand(p, cr.position + Vector2(27, 41), 1.0, false, Color.WHITE if aff or plan_sel == p else Color(0.62, 0.74, 0.92, 0.75), true)
+		_ctxt(GRADE_NAME[grade_of(p)], cr.position + Vector2(6, 14), 10, THEME[grade_of(p)][3], false, 30)
+		if counts.get(p, 0) >= 1: _cr(_u("check"), Rect2(cr.position + Vector2(42, 4), Vector2(9, 9)), Rect2(0, 0, 9, 9))
+		_ctxt(SHORT.get(p, NAME[p]), cr.position + Vector2(27, 53), 10, Color.WHITE, true, 60)
+		var cost: Array = BP_COST[grade_of(p)]
+		_crect(Rect2(cr.position + Vector2(5, 55), Vector2(44, 2)), Color(0, 0, 0, 0.6))
+		_crect(Rect2(cr.position + Vector2(5, 55), Vector2(44.0 * clampf(float(frags) / float(cost[0]), 0.0, 1.0), 2)), Color("7cf0c0") if aff else Color("ffd84c"))
+		rects["bp:" + p] = cr.intersection(lv)
+	_scroll_bar(lv, plan_scroll, _plan_max)
 	_clip = Rect2()
-	var dr := Rect2(b.x + 6, b.y + 228, body.size.x - 12, 76)
-	_art("card", dr)
-	if plan_sel == "":
-		_txt("살 도면을 골라요 (흐린 칸은 재료 부족)", dr.get_center() + Vector2(0, 4), 8, MUTED, true, dr.size.x - 10)
-	else:
-		var c: Array = BP_COST[grade_of(plan_sel)]
-		_txt("%s 도면 (%s)" % [NAME[plan_sel], GRADE_NAME[grade_of(plan_sel)]], dr.position + Vector2(8, 20), 9, INK, false, 130)
-		draw_texture(_t("icon/frag16"), dr.position + Vector2(8, 32))
-		_txt("%d" % c[0], dr.position + Vector2(27, 44), 8, Color("2f8f84") if frags >= c[0] else Color("b04a3a"), false, 40)
-		_txt("진주 %d" % c[1], dr.position + Vector2(66, 44), 8, Color("2f8f84") if pearl_total >= c[1] else Color("b04a3a"), false, 50)
-		var bt := Rect2(dr.end.x - 54, dr.position.y + 19, 48, 26)
-		var ok := can_craft(plan_sel)
-		_art("button" if ok else "card", bt)
-		_txt("구매", bt.get_center() + Vector2(0, 4), 9, CREAM if ok else Color("6e5c49"), true, 44)
-		rects["buy"] = bt
-		_txt("능력: " + PetEffects.desc(plan_sel), dr.position + Vector2(8, 64), 8, Color("2f8f84"), false, dr.size.x - 16)
+func _scroll_bar(lv: Rect2, at: float, most: float) -> void:
+	if most <= 0.0: return
+	var h := maxf(14.0, lv.size.y * lv.size.y / (lv.size.y + most))
+	_crect(Rect2(lv.end.x - 4, lv.position.y, 3, lv.size.y), Color(0.20, 0.10, 0.05, 0.35))
+	_crect(Rect2(lv.end.x - 4, lv.position.y + (lv.size.y - h) * at / most, 3, h), Color("e8a63c"))
+## 너비에 맞춰 낱말 단위로 줄을 나눈다
+func _wrapped(s: String, w: float, fs: int) -> Array:
+	var out: Array = []
+	var line := ""
+	for word in s.split(" ", false):
+		var tried := word if line == "" else line + " " + word
+		if line != "" and _font.get_string_size(tried, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w: out.append(line);line = word
+		else: line = tried
+	if line != "": out.append(line)
+	return out
 
 var _used_cache := {}
 func _plan_used(k: String, tex: Texture2D, th: int) -> Rect2i:
@@ -783,8 +880,8 @@ const THEME := [
 	[Color("2a1244"), Color("0b0416"), Color("e8bf4a"), Color("ffe7a0")],
 ]
 const BOX_COLS := 4
-const BOX_CW := 52.0
-const BOX_CH := 66.0
+const BOX_CW := 54.0
+const BOX_CH := 70.0
 const BOX_GAP := 3.0
 var detail := false            # 보관함에서 펫 상세 화면이 열려 있음(box_sel이 보고 있는 펫)
 
@@ -796,121 +893,82 @@ func box_order() -> Array:
 	var none: Array = out.filter(func(k): return counts.get(k, 0) < 1)
 	return have + none
 
-func _fill_v(r: Rect2, top: Color, bot: Color, bands := 8) -> void:
-	for i in bands:
-		var y0 := r.position.y + floorf(r.size.y * i / bands)
-		var y1 := r.position.y + floorf(r.size.y * (i + 1) / bands)
-		draw_rect(Rect2(r.position.x, y0, r.size.x, y1 - y0), top.lerp(bot, float(i) / maxf(1.0, bands - 1.0)))
-
-func _cfill_v(r: Rect2, top: Color, bot: Color, bands := 6) -> void:
-	for i in bands:
-		var y0 := r.position.y + floorf(r.size.y * i / bands)
-		var y1 := r.position.y + floorf(r.size.y * (i + 1) / bands)
-		_crect(Rect2(r.position.x, y0, r.size.x, y1 - y0), top.lerp(bot, float(i) / maxf(1.0, bands - 1.0)))
-
 func _draw_box_tab(body: Rect2) -> void:
 	if detail and box_sel != "":
 		_draw_detail(body)
 		return
 	detail = false
 	var b := body.position
-	var cx := b.x + body.size.x / 2.0
-	_txt(box_msg if box_msg != "" else "도감 %d/%d · 장착 %d/3 · 조각 %d" % [owned.size(), PETS.size(), equipped.size(), frags], Vector2(cx, b.y + 17), 9, Color("2f8f84") if box_msg != "" else INK, true, 224)
-	var dh := 60.0
-	var lv := Rect2(b.x + 4, b.y + 26, body.size.x - 8, body.size.y - 26 - dh - 12)
+	_box_head(b)
+	var lv := Rect2(b.x + 1, b.y + 28, 236, 250)
 	rects["list"] = lv
 	_clip = lv
-	draw_rect(lv, Color(0.17, 0.11, 0.07, 0.3))
+	draw_rect(lv, Color(0.17, 0.09, 0.05, 0.42))
 	var order := box_order()
 	var rows := ceili(order.size() / float(BOX_COLS))
 	var pitch := BOX_CH + BOX_GAP
 	_box_max = maxf(0.0, rows * pitch + 3.0 - lv.size.y)
 	box_scroll = clampf(box_scroll, 0.0, _box_max)
-	var x0 := lv.position.x + floorf((lv.size.x - (BOX_COLS * BOX_CW + (BOX_COLS - 1) * BOX_GAP)) / 2.0)
 	for n in order.size():
 		var k: String = order[n]
-		var cr := Rect2(x0 + (n % BOX_COLS) * (BOX_CW + BOX_GAP), lv.position.y + 3 + (n / BOX_COLS) * pitch - box_scroll, BOX_CW, BOX_CH)
+		var cr := Rect2(lv.position.x + 3 + (n % BOX_COLS) * (BOX_CW + BOX_GAP), lv.position.y + 3 + (n / BOX_COLS) * pitch - box_scroll, BOX_CW, BOX_CH)
 		if cr.end.y < lv.position.y or cr.position.y > lv.end.y: continue
-		_draw_dex_card(k, cr)
+		if box_sel == k: _crect(cr.grow(1), CREAM)
+		_card_face(k, cr, counts.get(k, 0), true)
 		rects["bx:" + k] = cr.intersection(lv)
-	if _box_max > 0.0:
-		var th3 := maxf(12.0, lv.size.y * lv.size.y / (lv.size.y + _box_max))
-		_crect(Rect2(lv.end.x - 3, lv.position.y + (lv.size.y - th3) * box_scroll / _box_max, 2, th3), Color(0.9, 0.8, 0.6, 0.8))
+	_scroll_bar(lv, box_scroll, _box_max)
 	_clip = Rect2()
-	var dr := Rect2(b.x + 4, lv.end.y + 5, body.size.x - 8, dh)
-	_art("card", dr)
-	_draw_bulk_panel(dr)
+	_draw_bulk_panel(Rect2(b.x + 1, b.y + 281, 236, 61))
+## 맨 위 띠: 도감을 얼마나 모았는지와 가진 조각
+func _box_head(b: Vector2, x0 := 1.0) -> void:
+	var r := Rect2(b.x + x0, b.y + 1, 237 - x0, 24)
+	_nine("slate", r, 7.0)
+	if box_msg != "":
+		_txt(box_msg, r.get_center() + Vector2(0, 4), 10, Color("ffe07a"), true, r.size.x - 10)
+		return
+	_txt("도감 %d/%d" % [owned.size(), PETS.size()], r.position + Vector2(9, 16), 12 if x0 < 9.0 else 10, CREAM, false, 80)
+	var left := r.position.x + (76 if x0 < 9.0 else 60)
+	_gauge(Rect2(left, r.position.y + 6, r.end.x - 58 - left, 12), float(owned.size()) / PETS.size(), "fill_gold")
+	draw_texture(_t("icon/frag16"), Vector2(r.end.x - 52, r.position.y + 4))
+	_txt("%d" % frags, Vector2(r.end.x - 35, r.position.y + 16), 10, CREAM, false, 40)
 
-## 작은 도감 카드(52×66): 등급색 배경·테두리, 좌상 등급, 우상 장착, 하단 이름·수량. 못 얻은 펫은 회색 + 어두운 실루엣 + ?
-func _draw_dex_card(k: String, cr: Rect2) -> void:
-	var have: int = counts.get(k, 0)
+## 펫 카드 한 장(54×70). 못 만난 펫은 회색 카드에 그림자와 ?로
+func _card_face(k: String, cr: Rect2, have: int, marks: bool) -> void:
 	var g := grade_of(k)
-	var th_: Array = THEME[g]
-	var edge: Color = th_[2] if have >= 1 else Color(0.38, 0.35, 0.33)
-	var top: Color = th_[0] if have >= 1 else Color(0.27, 0.26, 0.25)
-	var bot: Color = th_[1] if have >= 1 else Color(0.15, 0.14, 0.14)
-	if box_sel == k: _crect(cr.grow(2), CREAM)
-	_crect(cr, edge)
-	var inn := cr.grow(-2)
-	_cfill_v(inn, top, bot)
-	if g == 6 and have >= 1: _crect(inn.grow(-1), Color(0.91, 0.75, 0.29, 0.22))   # SSS: 안쪽 금빛 테두리
-	if g == 6 and have >= 1: _crect(inn.grow(-2), th_[1])
-	# 받침 그림자
-	var foot := cr.position.y + 44.0
-	_crect(Rect2(cr.get_center().x - 15, foot, 30, 3), Color(0, 0, 0, 0.35))
-	# 펫(원본 도트 그대로: 모두 같은 배율)
-	var tex: Texture2D = _strip(k, "move")
-	var th := tex.get_height()
-	var used: Rect2i = _plan_used(k, tex, th)
-	var sc := 1.0
-	var ucx := used.position.x + used.size.x / 2.0
-	var dx := roundf(cr.get_center().x - ucx * sc)
-	var dy := roundf(foot + 1.0 - (used.position.y + used.size.y) * sc)
-	_cr(tex, Rect2(Vector2(dx, dy), Vector2(th * sc, th * sc)), Rect2(0, 0, th, th), Color.WHITE if have >= 1 else Color(0.02, 0.02, 0.02, 0.92))
-	if have < 1:
-		_ctxt("?", Vector2(cr.get_center().x, cr.position.y + 32), 14, Color(0.72, 0.66, 0.6), true, 20)
-	# 좌상 등급
-	var gl: String = GRADE_NAME[g]
-	var gw := 7.0 + 5.0 * gl.length()
-	_crect(Rect2(cr.position.x + 2, cr.position.y + 2, gw, 11), edge)
-	_ctxt(gl, Vector2(cr.position.x + 2 + gw / 2.0, cr.position.y + 11.5), 10, Color("1c120c") if g != 6 else Color("1c0a2a"), true, gw)
-	# 우상 장착 / 대표
-	if equipped.has(k):
-		_crect(Rect2(cr.end.x - 16, cr.position.y + 2, 14, 11), Color("2f8f84"))
-		_ctxt("장", Vector2(cr.end.x - 9, cr.position.y + 11.5), 10, CREAM, true, 14)
-		if get_leader() == k:
-			_crect(Rect2(cr.end.x - 16, cr.position.y + 14, 14, 11), Color("c8962b"))
-			_ctxt("대", Vector2(cr.end.x - 9, cr.position.y + 23.5), 10, CREAM, true, 14)
-	# 하단 이름 · 수량
-	if have >= 1:
-		_crect(Rect2(cr.end.x - 21, cr.position.y + 36, 19, 10), Color(0.06, 0.04, 0.04, 0.78))
-		_ctxt("x%d" % have, Vector2(cr.end.x - 11.5, cr.position.y + 45), 10, Color("ffe08a"), true, 19)
-	_crect(Rect2(cr.position.x + 2, cr.end.y - 17, cr.size.x - 4, 15), Color("efdcae") if have >= 1 else Color(0.36, 0.33, 0.31))
-	var nm: String = SHORT.get(k, NAME[k]) if have >= 1 else "???"
-	var fy := cr.end.y - 5
-	if fy - 11.0 >= _clip.position.y and fy + 3.0 <= _clip.end.y:
-		_text_next.append(FitText.item(_font, 10, 1.0, nm, cr.get_center().x, fy, cr.size.x - 6, Color("5a3a1e") if have >= 1 else Color(0.78, 0.72, 0.66)))
+	var known := have >= 1
+	_cr(_u("card"), cr, Rect2((g if known else 7) * 54, 0, 54, 70))
+	_stand(k, cr.position + Vector2(27, 47), 1.0, false, Color.WHITE if known else Color(0.05, 0.04, 0.05, 0.92), true)
+	if not known: _ctxt("?", cr.position + Vector2(27, 35), 16, Color("b8a898"), true, 30)
+	if known and g >= 4:      # 높은 등급 카드에는 가끔 빛이 스친다
+		var x := fposmod(_clock * 60.0 + cr.position.x * 0.9 + cr.position.y * 0.5, 260.0) - 20.0
+		if x < 64.0:
+			for i in 23: _crect(Rect2(cr.position.x + x - i, cr.position.y + 4 + i * 2, 6, 2).intersection(cr.grow(-4)), Color(1, 1, 1, 0.28))
+	_ctxt(GRADE_NAME[g], cr.position + Vector2(6, 15), 10, Color(0, 0, 0, 0.6) if known else Color(0, 0, 0, 0.4), false, 30)
+	_ctxt(GRADE_NAME[g], cr.position + Vector2(6, 14), 10, THEME[g][3] if known else Color("9a8e84"), false, 30)
+	if marks and equipped.has(k):
+		_cr(_u("check"), Rect2(cr.position + Vector2(41, 5), Vector2(9, 9)), Rect2(0, 0, 9, 9))
+		if get_leader() == k: _cr(_u("crown"), Rect2(cr.position + Vector2(21, 4), Vector2(11, 7)), Rect2(0, 0, 11, 7))
+	if have >= 2:
+		var t := "x%d" % have
+		_crect(Rect2(cr.end.x - 7 - 5 * t.length(), cr.position.y + 40, 4 + 5 * t.length(), 10), Color(0.06, 0.03, 0.06, 0.80))
+		_ctxt(t, Vector2(cr.end.x - 5 - 5 * t.length(), cr.position.y + 49), 10, Color("ffe08a"), false, 26)
+	var nm: String = SHORT.get(k, NAME[k]) if known else "???"
+	_ctxt(nm, cr.position + Vector2(27, 63), 10, Color("4a2c18") if known else Color("c0b4a8"), true, 60)
 
-## 목록 아래 분해 관리(2줄): [분해 범위][자동 분해] / [일괄 분해]
+## 겹친 펫 정리: 위 줄에 범위와 자동 분해 스위치, 아래 줄에 한꺼번에 분해
 func _draw_bulk_panel(dr: Rect2) -> void:
 	var pv := bulk_preview()
 	var armed := Time.get_ticks_msec() / 1000.0 - _bulk_arm < 3.0
-	var w := dr.size.x - 12.0
-	var bw := floorf((w - 4.0) / 2.0)
-	var rg := Rect2(dr.position.x + 6, dr.position.y + 5, bw, 24)
-	_art("button", rg)
-	_txt("분해 범위 D~%s" % GRADE_NAME[bulk_grade] if bulk_grade > 0 else "분해 범위 D만", rg.get_center() + Vector2(0, 4), 9, CREAM, true, bw - 6)
-	rects["bx_range"] = rg
-	var ra := Rect2(rg.end.x + 4, rg.position.y, bw, 24)
-	_art("button" if auto_on else "card", ra)
-	_txt("자동 분해 켬" if auto_on else "자동 분해 끔", ra.get_center() + Vector2(0, 4), 9, CREAM if auto_on else INK, true, bw - 6)
+	_nine("paper", dr, 8.0)
+	var rg := Rect2(dr.position.x + 5, dr.position.y + 4, 112, 25)
+	_btn("bx_range", rg, "범위 D~%s" % GRADE_NAME[bulk_grade] if bulk_grade > 0 else "범위 D만", "blue")
+	var ra := Rect2(rg.end.x + 3, rg.position.y, 111, 25)
 	rects["bx_auto"] = ra
-	var rb := Rect2(rg.position.x, rg.end.y + 4, w, 24)
-	_art("button" if pv.x > 0 else "card", rb)
-	var lb := "분해할 중복 펫이 없어요"
-	if pv.x > 0: lb = ("한 번 더 누르면 분해! 조각 +%d" % pv.y) if armed else ("일괄 분해  %d마리 → 조각 +%d" % [pv.x, pv.y])
-	_txt(lb, rb.get_center() + Vector2(0, 4), 9, CREAM if pv.x > 0 else Color("6e5c49"), true, w - 8)
-	rects["bx_bulk"] = rb
+	_txt("자동 분해", ra.position + Vector2(8, 17), 12, INK, false, 70)
+	draw_texture_rect_region(_u("switch"), Rect2(ra.end.x - 32, ra.position.y + 6, 26, 14), Rect2(26 if auto_on else 0, 0, 26, 14))
+	var lb := "분해할 겹친 펫이 없어요"
+	if pv.x > 0: lb = ("한 번 더 누르면 분해해요! 조각 +%d" % pv.y) if armed else ("겹친 펫 %d마리 분해 → 조각 +%d" % [pv.x, pv.y])
+	_btn("bx_bulk", Rect2(dr.position.x + 5, dr.position.y + 31, 226, 26), lb, "red" if armed else "teal", pv.x > 0)
 
 # ── 상세 화면 ──
 func _hash(i: int, salt: int) -> float:
@@ -925,28 +983,11 @@ func _star(p: Vector2, s: float, col: Color) -> void:
 	draw_rect(Rect2(c.x, c.y - s, 1, s * 2.0 + 1.0), col)
 
 func _draw_hero_bg(hr: Rect2, g: int, have: int) -> void:
-	var th_: Array = THEME[g]
-	if have < 1:
-		_fill_v(hr, Color(0.27, 0.26, 0.25), Color(0.13, 0.12, 0.12), 10)
-		return
-	_fill_v(hr, th_[0], th_[1], 12)
-	var c := hr.get_center() + Vector2(0, 8)
-	var t := _clock
-	if g >= 3:   # A 이상: 펫 뒤 오라
-		var pulse := 0.5 + 0.5 * sin(t * (1.6 + 0.4 * (g - 3)))
-		var n := 3 if g < 6 else 5
-		for i in n:
-			var rr := 30.0 + i * 13.0 + pulse * 4.0
-			var a := (0.07 + 0.02 * (g - 3)) * (1.0 - i / float(n + 1))
-			var col: Color = th_[2]
-			col.a = a
-			draw_circle(c, rr, col)
-	if g >= 5:   # SS 이상: 위에서 내려오는 빛줄기
-		for i in 4:
-			var bx := hr.position.x + hr.size.x * (0.18 + 0.21 * i) + sin(t * 0.7 + i) * 5.0
-			var col2: Color = th_[3]
-			col2.a = (0.05 + 0.04 * sin(t * 1.3 + i * 1.7)) * (1.5 if g == 6 else 1.0)
-			draw_rect(Rect2(bx - 3 - i % 2 * 2, hr.position.y, 6 + i % 2 * 4, hr.size.y), col2)
+	draw_texture(_u("hero_%d" % (g if have >= 1 else 7)), hr.position)
+	if have < 1: return
+	# 등급 색 조개가 뒤에서 벌어져 있다
+	var shell: Texture2D = _mine.art("clam_%d" % g)
+	draw_texture_rect_region(shell, Rect2(hr.get_center().x - 66, hr.end.y - 134, 132, 126), Rect2(4 * 44, 0, 44, 42), Color(1, 1, 1, 0.55))
 
 func _draw_hero_particles(hr: Rect2, g: int) -> void:
 	var th_: Array = THEME[g]
@@ -963,140 +1004,64 @@ func _draw_hero_particles(hr: Rect2, g: int) -> void:
 		elif g >= 3 and i % 4 == 1: _star(Vector2(x, y), 1.0, col)
 		else: _px(Vector2(x, y), 2.0 if i % 2 == 0 else 1.0, col)
 
-func _draw_hero_frame(hr: Rect2, g: int, have: int) -> void:
-	var th_: Array = THEME[g]
-	var edge: Color = th_[2] if have >= 1 else Color(0.4, 0.37, 0.35)
-	draw_rect(hr, edge, false, 2.0)
-	draw_rect(hr.grow(-2), Color(0, 0, 0, 0.35), false, 1.0)
-	if g == 6 and have >= 1:
-		draw_rect(hr.grow(-3), Color(0.91, 0.75, 0.29, 0.55), false, 1.0)
-		for sx in [0, 1]:
-			for sy in [0, 1]:
-				var cc := Vector2(hr.position.x + sx * (hr.size.x - 1), hr.position.y + sy * (hr.size.y - 1))
-				var dxs := 1.0 if sx == 0 else -1.0
-				var dys := 1.0 if sy == 0 else -1.0
-				draw_rect(Rect2(cc.x + (0 if sx == 0 else -9), cc.y + (0 if sy == 0 else -1), 10, 2), Color("ffe7a0"))
-				draw_rect(Rect2(cc.x + (0 if sx == 0 else -1), cc.y + (0 if sy == 0 else -9), 2, 10), Color("ffe7a0"))
-				_px(cc + Vector2(dxs * 4.0, dys * 4.0), 2.0, Color("fff6d0"))
-		# 테두리를 도는 반짝임
-		var per := 2.0 * (hr.size.x + hr.size.y)
-		var d := fposmod(_clock * 60.0, per)
-		var p := Vector2.ZERO
-		if d < hr.size.x: p = hr.position + Vector2(d, 0)
-		elif d < hr.size.x + hr.size.y: p = hr.position + Vector2(hr.size.x, d - hr.size.x)
-		elif d < 2.0 * hr.size.x + hr.size.y: p = hr.position + Vector2(hr.size.x - (d - hr.size.x - hr.size.y), hr.size.y)
-		else: p = hr.position + Vector2(0, hr.size.y - (d - 2.0 * hr.size.x - hr.size.y))
-		_star(p, 4.0, Color(1, 0.95, 0.75, 0.95))
-	elif g == 5 and have >= 1:
-		draw_rect(hr.grow(-3), Color(1.0, 0.45, 0.3, 0.35), false, 1.0)
-	elif g == 4 and have >= 1:
-		draw_rect(hr.grow(-3), Color(1.0, 0.9, 0.5, 0.3), false, 1.0)
-
 func _arrow_btn(r: Rect2, left: bool, key: String) -> void:
-	_art("button", r)
-	var c := r.get_center().round()
-	for i in 5:   # 5단 계단식 삼각형(왼쪽/오른쪽)
-		var h := (2 + 2 * i) if left else (10 - 2 * i)
-		draw_rect(Rect2(c.x - 5 + i * 2, c.y - h / 2.0, 2, h), CREAM)
-	rects[key] = r
+	_btn(key, r, "", "gold")
+	var t := _u("left")
+	draw_texture_rect(t, Rect2((r.get_center() - Vector2(4, 8.0)).round(), Vector2(8.0 if left else -8.0, 14)), false)
 
 func _draw_detail(body: Rect2) -> void:
 	var k := box_sel
 	var have: int = counts.get(k, 0)
 	var g := grade_of(k)
-	var th_: Array = THEME[g]
 	var b := body.position
-	var cx := b.x + body.size.x / 2.0
-	var order := box_order()
-	var idx := order.find(k)
-	# 맨 윗줄: 뒤로 · 번호
-	var bk := Rect2(b.x + 6, b.y + 5, 52, 22)
-	_art("card", bk)
-	_txt("< 뒤로", bk.get_center() + Vector2(0, 4), 9, INK, true, 48)
-	rects["d_back"] = bk
-	_txt(box_msg if box_msg != "" else "도감 %d/%d · 조각 %d" % [owned.size(), PETS.size(), frags], Vector2(cx + 28, b.y + 20), 9, Color("2f8f84") if box_msg != "" else INK, true, 160)
-	# 영웅 패널
-	var hr := Rect2(b.x + 6, b.y + 32, body.size.x - 12, 128)
+	_btn("d_back", Rect2(b.x + 1, b.y, 54, 26), "뒤로", "blue")
+	_box_head(b, 57.0)
+	# 큰 무대에 선 펫
+	var hr := Rect2(b.x, b.y + 28, 238, 140)
 	_draw_hero_bg(hr, g, have)
-	var ctr := Vector2(hr.get_center().x, hr.end.y - 26)
-	# 받침
-	var pw := 78.0 if g < 4 else 92.0
-	draw_rect(Rect2(ctr.x - pw / 2.0, ctr.y, pw, 5), Color(0, 0, 0, 0.4))
-	draw_rect(Rect2(ctr.x - pw / 2.0 + 6, ctr.y + 5, pw - 12, 3), Color(0, 0, 0, 0.25))
-	if have >= 1 and g >= 4:
-		var col: Color = th_[2]
-		col.a = 0.5
-		draw_rect(Rect2(ctr.x - pw / 2.0, ctr.y, pw, 1), col)
 	var tex: Texture2D = _strip(k, "move")
-	var th := tex.get_height()
-	var used: Rect2i = _plan_used(k, tex, th)
-	var sc := maxf(2.0, floorf(min(112.0 / used.size.x, 100.0 / used.size.y)))
-	var bob := roundf(sin(_clock * 2.2) * 2.0) if have >= 1 else 0.0
-	var ucx := used.position.x + used.size.x / 2.0
-	var dpos := Vector2(roundf(ctr.x - ucx * sc), roundf(ctr.y + 3.0 - (used.position.y + used.size.y) * sc + bob))
-	draw_texture_rect_region(tex, Rect2(dpos, Vector2(th * sc, th * sc)), Rect2(0, 0, th, th), Color.WHITE if have >= 1 else Color(0.02, 0.02, 0.02, 0.93))
-	if have < 1:
-		_txt("?", Vector2(hr.get_center().x, hr.get_center().y + 10), 16, Color(0.75, 0.7, 0.64), true, 24)
-	if have >= 1: _draw_hero_particles(hr, g)
-	_draw_hero_frame(hr, g, have)
-	# 등급 · 장착 표시
+	var used: Rect2i = _plan_used(k, tex, tex.get_height())
+	var sc := clampf(floorf(minf(120.0 / used.size.x, 104.0 / used.size.y)), 2.0, 3.0)
+	_stand(k, Vector2(hr.get_center().x, hr.end.y - 20), sc, have >= 1, Color.WHITE if have >= 1 else Color(0.04, 0.03, 0.04, 0.93))
+	if have < 1: _shade_txt("?", hr.get_center() + Vector2(0, 10), 16, Color("c8bcb0"), true, 24)
+	else: _draw_hero_particles(hr, g)
 	var gl: String = GRADE_NAME[g]
-	var gw := 12.0 + 7.0 * gl.length()
-	draw_rect(Rect2(hr.position.x + 5, hr.position.y + 5, gw, 15), th_[2] if have >= 1 else Color(0.38, 0.35, 0.33))
-	_txt(gl, Vector2(hr.position.x + 5 + gw / 2.0, hr.position.y + 17), 10, Color("1c0a2a") if g == 6 else Color("1c120c"), true, gw)
+	_nine("night", Rect2(hr.position + Vector2(8, 8), Vector2(18 + 8 * gl.length(), 22)), 7.0)
+	_txt(gl, hr.position + Vector2(17 + 4 * gl.length(), 23), 14, THEME[g][3], true, 40)
 	if equipped.has(k):
-		draw_rect(Rect2(hr.end.x - 39, hr.position.y + 5, 34, 15), Color("2f8f84"))
-		_txt("장착중", Vector2(hr.end.x - 22, hr.position.y + 17), 10, CREAM, true, 34)
+		draw_texture(_u("check"), Vector2(hr.end.x - 19, hr.position.y + 10))
+		_shade_txt("일하는 중", Vector2(hr.end.x - 68, hr.position.y + 19), 10, Color("b8fff0"), false, 60)
 		if get_leader() == k:
-			draw_rect(Rect2(hr.end.x - 39, hr.position.y + 22, 34, 15), Color("c8962b"))
-			_txt("대표", Vector2(hr.end.x - 22, hr.position.y + 34), 10, CREAM, true, 34)
-	# 이전 · 다음
-	_arrow_btn(Rect2(hr.position.x + 3, hr.get_center().y - 22, 22, 44), true, "d_prev")
-	_arrow_btn(Rect2(hr.end.x - 25, hr.get_center().y - 22, 22, 44), false, "d_next")
-	# 이름 · 정보
-	var y := hr.end.y + 18.0
-	_txt(NAME[k] if have >= 1 else "???", Vector2(cx, y), 14, INK, true, 200)
-	var info := "%s 등급 · 보유 %d마리" % [gl, have] if have >= 1 else "아직 만나지 못한 펫이에요"
-	_txt(info, Vector2(cx, y + 16), 9, MUTED, true, 214)
-	# 능력 카드
-	var er := Rect2(b.x + 6, y + 23, body.size.x - 12, 84)
-	_art("card", er)
+			draw_texture(_u("crown"), Vector2(hr.end.x - 20, hr.position.y + 24))
+			_shade_txt("대표", Vector2(hr.end.x - 45, hr.position.y + 32), 10, Color("ffe07a"), false, 30)
+	_arrow_btn(Rect2(hr.position.x + 7, hr.get_center().y - 20, 24, 44), true, "d_prev")
+	_arrow_btn(Rect2(hr.end.x - 31, hr.get_center().y - 20, 24, 44), false, "d_next")
+	# 이름판
+	var nr := Rect2(b.x + 1, b.y + 171, 236, 38)
+	_nine("slate", nr, 7.0)
+	_txt(NAME[k] if have >= 1 else "아직 만나지 못한 펫", Vector2(b.x + 119, nr.position.y + 18), 14, CREAM, true, 220)
+	_txt("%d마리 · 일하면 시간당 진주 +%.2f" % [have, RATE[g]] if have >= 1 else "뽑기나 도면으로 만날 수 있어요", Vector2(b.x + 119, nr.position.y + 31), 10, Color("a8b4d8"), true, 226)
+	# 대표 능력
+	var er := Rect2(b.x + 1, b.y + 212, 236, 94)
+	_nine("paper", er, 8.0)
+	draw_texture(_u("crown"), er.position + Vector2(10, 10))
+	_txt("대표 능력", er.position + Vector2(26, 18), 12, Color("a8641c"), false, 80)
+	var y := er.position.y + 36
 	if have >= 1:
-		_txt("대표 능력", er.position + Vector2(8, 16), 9, Color("2f8f84"), false, 80)
-		var lines: PackedStringArray = PetEffects.desc(k).split("  ")
-		var ly := er.position.y + 31.0
-		for ln in lines:
-			if ln != "":
-				_txt(ln, Vector2(er.position.x + 10, ly), 10, INK, false, er.size.x - 20)
-				ly += 14.0
-		_txt("장착하면 시간당 진주 +%.2f" % RATE[g], Vector2(er.position.x + 10, er.end.y - 20), 9, MUTED, false, er.size.x - 20)
-		_txt("대표 펫으로 지정하면 능력이 적용돼요", Vector2(er.position.x + 10, er.end.y - 8), 8, MUTED, false, er.size.x - 20)
+		for ln in PetEffects.desc(k).split("  ", false):
+			for one in _wrapped(ln, 214.0, 12): _txt(one, Vector2(er.position.x + 11, y), 12, INK, false, 220);y += 16
+		_txt("대표로 정한 펫 한 마리의 능력만 살아나요", Vector2(er.position.x + 11, er.end.y - 10), 10, MUTED, false, 220)
 	else:
-		_txt("뽑기나 도면으로 얻으면 정보가 열려요", er.get_center() + Vector2(0, 4), 9, MUTED, true, er.size.x - 16)
-	# 하단 버튼: 장착/빼기 · 대표 지정 · 분해
-	var by := body.end.y - 32.0
-	var bwid := floorf((body.size.x - 12.0 - 8.0) / 3.0)
-	var ok1 := have >= 1
+		_txt("만나면 능력을 볼 수 있어요", Vector2(b.x + 119, er.position.y + 52), 12, MUTED, true, 220)
+	# 아래 단추 셋
+	var by := b.y + 310
 	var eq := equipped.has(k)
-	var b1 := Rect2(b.x + 6, by, bwid, 26)
-	_art("button" if ok1 else "card", b1)
-	_txt("장착 해제" if eq else "장착", b1.get_center() + Vector2(0, 4), 9, CREAM if ok1 else Color("6e5c49"), true, bwid - 4)
-	rects["bx_equip"] = b1
+	_btn("bx_equip", Rect2(b.x + 1, by, 77, 32), "쉬게 하기" if eq else "일 보내기", "blue" if eq else "teal", have >= 1)
 	var is_l := get_leader() == k
-	var ok3 := ok1 and not is_l
-	var b3 := Rect2(b1.end.x + 4, by, bwid, 26)
-	_art("button" if ok3 else "card", b3)
-	_txt("대표 중" if is_l else "대표 지정", b3.get_center() + Vector2(0, 4), 9, CREAM if ok3 else Color("6e5c49"), true, bwid - 4)
-	rects["bx_leader"] = b3
-	var ok2 := can_dismantle(k)
-	var b2 := Rect2(b3.end.x + 4, by, bwid, 26)
-	_art("button" if ok2 else "card", b2)
-	if ok2:
-		draw_texture(_t("icon/frag16"), (b2.get_center() + Vector2(-bwid / 2.0 + 6.0, -8)).round())
-		_txt("분해 +%d" % frag_of(k), b2.get_center() + Vector2(8, 4), 9, CREAM, true, bwid - 20)
-	else:
-		_txt("분해 불가", b2.get_center() + Vector2(0, 4), 9, Color("6e5c49"), true, bwid - 4)
-	rects["bx_dis"] = b2
+	_btn("bx_leader", Rect2(b.x + 80, by, 77, 32), "대표예요" if is_l else "대표로", "gold", have >= 1 and not is_l)
+	var ok := can_dismantle(k)
+	_btn("bx_dis", Rect2(b.x + 159, by, 78, 32), "분해 +%d" % frag_of(k) if ok else "분해 못 해요", "red", ok, 12 if ok else 10, 7.0 if ok else 0.0)
+	if ok: draw_texture(_t("icon/frag16"), Vector2(b.x + 162, by + 6))
 
 func _detail_step(d: int) -> void:
 	var order := box_order()

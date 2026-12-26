@@ -29,6 +29,12 @@ func run() -> void:
 	# 닫기
 	V.hut.closed.emit();await process_frame
 	check(V.shop=="" and V.hut==null,"닫으면 마을로 돌아옴")
+	# 뒤로가기: 덧창부터 닫고, 그다음 창이 남김없이 닫힌다(2.40 전에는 창이 마을 위에 남았다)
+	var Back=load("res://addons/reservoir/back_navigation.gd")
+	V.open_shop(m,"pet");await process_frame
+	V.hut.picker=0;Back.handle(m);check(V.shop=="pet" and V.hut.picker==-1,"뒤로가기: 펫 고르기부터 닫힘")
+	V.hut.tab="box";V.hut.box_sel="b_hamster";V.hut.detail=true;Back.handle(m);check(V.shop=="pet" and not V.hut.detail,"뒤로가기: 펫 보기에서 보관함으로")
+	Back.handle(m);await process_frame;check(V.shop=="" and V.hut==null,"뒤로가기: 오두막 창이 남지 않음")
 	# 비어 있는 상태(새 게임)로 열어도 문제없음
 	m.pet_hut={};V.open_shop(m,"pet");await process_frame
 	V.draw_shop(m,540.0);V.hut.queue_redraw();await process_frame
@@ -113,5 +119,5 @@ func run() -> void:
 	var ok: bool=m._save_game()
 	var txt:=FileAccess.get_file_as_string("user://save.json")
 	check(ok and txt.find("pet_hut")>=0,"세이브에 pet_hut 저장")
-	print("통과 %d/%d, 실패 %d" % [total-failures.size(),total,failures.size()])
+	print("통과 %d/%d, 실패 %d" % [total-failures.size(),total,failures.size()]," failures=",failures)
 	quit(0 if failures.is_empty() else 1)
