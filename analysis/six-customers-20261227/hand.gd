@@ -684,3 +684,28 @@ func who_8() -> void:
 		if m.scene == "spots" and m.trans.is_empty(): await tap(m.spots.rects.get("enter", Rect2()).get_center())
 		await sec(.8)
 	await sec(12.0);say("낚시터에서 12초 뒤(%s): '%s'" % [m.scene, m.tour.line.replace("\n", " ")]);await shot("낚시터")
+
+# ══ 10: 목록을 손가락으로 밀기, 조금 느린 두드림 ══
+func who_10() -> void:
+	await village();await enter(7);var h = hut()
+	for k in h.PETS: h.counts[k] = 2
+	h._sync_owned();h.pearl_total = 3000;h.state_changed.emit()
+	for job in [["box", "bx:", "box_scroll", "detail"], ["plans", "bp:", "plan_scroll", ""]]:
+		await to_tab(job[0]);await sec(.6);var keys: Array = h.PETS if job[0] == "box" else h.bp_pets();var last: String = h.box_order()[-1] if job[0] == "box" else keys[-1]
+		var before: float = h.get(job[2]);var L := R("list");say("%s: 맨 아래 칸 '%s' 처음 자리 높이 %d" % [job[0], last, int(R(job[1] + last).size.y)])
+		for i in 4: await swipe(L.get_center() + Vector2(0, 70), L.get_center() - Vector2(0, 70));await fr(6)
+		check(h.get(job[2]) > before and h.get(job[2]) > 0.0 and not h.detail, "%s 목록이 손가락을 따라 내려간다 %.0f → %.0f, 밀다가 펫이 눌리지 않는다" % [job[0], before, h.get(job[2])]);await shot("목록_" + job[0])
+		var r := R(job[1] + last);check(r.size.y > 30 and L.grow(2).encloses(r), "맨 아래 '%s' 칸이 다 보인다 %s" % [last, r]);await tap(r.get_center());await fr(6)
+		check((h.detail and h.box_sel == last) if job[0] == "box" else h.plan_sel == last, "맨 아래 칸을 눌러 고른다")
+		if h.detail: await hit("d_back");await fr(6)
+		for i in 5: await swipe(L.get_center() - Vector2(0, 70), L.get_center() + Vector2(0, 70));await fr(6)
+		check(h.get(job[2]) == 0.0, "%s 목록이 다시 맨 위로 올라온다" % job[0])
+	await to_tab("gacha")
+	for gap in [3, 5, 8, 10, 12, 15]:      # 장면 수 간격: 초당 10, 6, 3.75, 3, 2.5, 2번
+		for key in ["pull", "pull10"]:
+			h.pearl_total = 3000;h.state_changed.emit();var b := book();var at := R(key).get_center()
+			for i in int(600.0 / gap): touch(at, true);await fr(1);touch(at, false);await fr(gap - 1)
+			var a := book();say("%s를 20초 동안 초당 %.1f번 두드림 → 뽑기 %d번(진주 %d개)" % [key, 30.0 / gap, (a.p - b.p) / (10 if key == "pull10" else 1), b.pearl - a.pearl])
+			await sec(1.0);await wait_pull();await sec(.6)
+			while hut() != null and not h._res.is_empty(): await tap(mid(.3));await fr(12)
+			await sec(.6)
