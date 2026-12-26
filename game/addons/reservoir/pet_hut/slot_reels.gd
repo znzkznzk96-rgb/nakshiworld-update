@@ -27,8 +27,6 @@ signal fake_flip
 @export var speed := 14.0
 ## 릴 사이 정지 시간 차(초)
 @export var reel_delay := 0.25
-## 마지막 릴을 한 칸씩 기어가듯 멈추게 한다(니어미스 예고 연출)
-var crawl_last := false
 ## 마지막 릴의 멈춤 방식: "" 기본 / slight 짧은 템포 차 / tease 직전 멈칫 / edge 직전 뜸 후 오버슈트 / over 급가속 후 멈칫·튕김 / fake 가짜로 멈춘 뒤 반전(결과는 그대로)
 var last_mode := ""
 var _final_y: Array[float] = []
@@ -39,8 +37,6 @@ var _tweens: Array[Tween] = []
 var _result: Array = []
 var _stopped_count := 0
 var _blur: Array[Texture2D] = []
-## 도는 동안 채움 심볼에 쓰는 세로 번짐 정도(픽셀). 0이면 끔.
-@export var blur_radius := 7
 ## 창 유리 느낌(반사 줄무늬 + 위아래 어두운 띠). 코드로 그려서 이미지 생성이 필요 없다.
 @export var glass := true
 var _glass: Control
@@ -65,7 +61,9 @@ func spin(result: Array, fake_col: Array = []) -> void:
 	spinning = true
 	_result = result
 	_stopped_count = 0
-	_make_blur()
+	if _blur.is_empty():      # 도는 동안 쓰는 세로로 번진 그림(automation/pet_art/slot.py)
+		for i in symbols.size():
+			var t := AtlasTexture.new();t.atlas = load("res://art/pet_hut/slot2/sym_blur.png");t.region = Rect2(i * 48, 0, 48, 48);_blur.append(t)
 	for s in _strips:
 		s.queue_free()
 	_strips.clear()
@@ -121,11 +119,9 @@ func spin(result: Array, fake_col: Array = []) -> void:
 			tw.tween_interval(0.32)
 			tw.tween_callback(fake_flip.emit)
 			tw.tween_property(strip, "position:y", rows * H, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		elif crawl_last and last:
-			tw.tween_property(strip, "position:y", -H, duration * 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			tw.tween_property(strip, "position:y", 0.0, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		else:
-			tw.tween_property(strip, "position:y", 0.0, duration + (0.1 if last and last_mode == "slight" else 0.0)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(strip, "position:y", 6.0, duration - 0.16 + (0.1 if last and last_mode == "slight" else 0.0)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(strip, "position:y", 0.0, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.finished.connect(_on_reel_done.bind(c))
 		_tweens.append(tw)
 
@@ -142,7 +138,7 @@ func skip() -> void:
 
 func _add_symbol(strip: Node2D, idx: int, row_index: int, blurred := false) -> void:
 	var sp := Sprite2D.new()
-	sp.texture = _blur[idx] if blurred and blur_radius > 0 else symbols[idx]
+	sp.texture = _blur[idx] if blurred else symbols[idx]
 	sp.centered = true
 	sp.scale = Vector2(symbol_scale, symbol_scale)
 	sp.position = Vector2(cell_size.x * 0.5, cell_size.y * (row_index + 0.5))
@@ -155,41 +151,11 @@ func _on_reel_done(c: int) -> void:
 		spinning = false
 		spin_finished.emit(_result)
 
-## 실제 심볼 그림을 세로로 번지게 해서(코드, 이미지 생성 없음) 도는 동안 쓰는 텍스처를 만든다.
-func _make_blur() -> void:
-	if blur_radius <= 0 or _blur.size() == symbols.size():
-		return
-	_blur.clear()
-	for t in symbols:
-		var src := t.get_image()
-		src.convert(Image.FORMAT_RGBA8)
-		var w := src.get_width()
-		var h := src.get_height()
-		var dst := Image.create(w, h, false, Image.FORMAT_RGBA8)
-		for x in w:
-			for y in h:
-				var r := 0.0; var g := 0.0; var b := 0.0; var a := 0.0
-				for k in range(-blur_radius, blur_radius + 1):
-					var yy := clampi(y + k, 0, h - 1)
-					var c := src.get_pixel(x, yy)
-					r += c.r * c.a; g += c.g * c.a; b += c.b * c.a; a += c.a
-				var n := float(blur_radius * 2 + 1)
-				if a > 0.0:
-					dst.set_pixel(x, y, Color(r / a, g / a, b / a, a / n))
-		_blur.append(ImageTexture.create_from_image(dst))
-
-## 도트 느낌이 나게 그림 1픽셀(폰 화면 3픽셀) 계단으로만 그린다(부드러운 그라데이션 없음).
+## 창 유리: 위아래로 말려 들어가는 그늘과 비스듬한 빛. 그림 1픽셀(폰 3픽셀) 계단으로만 그린다.
 func _draw_glass() -> void:
-	var u := symbol_scale if symbol_scale > 0.0 else 1.0
-	var w := int(size.x / u)
-	var h := int(size.y / u)
-	# 위·아래 어두운 띠 (릴이 둥글게 말린 느낌), 3단계
-	for i in 3:
-		var a := 0.34 - i * 0.11
-		_glass.draw_rect(Rect2(0, i * 3 * u, w * u, 3 * u), Color(0, 0, 0, a))
-		_glass.draw_rect(Rect2(0, (h - (i + 1) * 3) * u, w * u, 3 * u), Color(0, 0, 0, a))
-	# 비스듬한 반사 줄무늬 두 줄
+	var u := symbol_scale;var w := int(size.x / u);var h := int(size.y / u)
+	for i in 7:
+		var a := 0.42 * pow(1.0 - i / 7.0, 1.6)
+		_glass.draw_rect(Rect2(0, i * 3 * u, w * u, 3 * u), Color(0.16, 0.06, 0.10, a));_glass.draw_rect(Rect2(0, (h - (i + 1) * 3) * u, w * u, 3 * u), Color(0.16, 0.06, 0.10, a))
 	for y in h:
-		var x1 := int(w * 0.30 - y * 0.55)
-		_glass.draw_rect(Rect2(x1 * u, y * u, 7 * u, u), Color(1, 1, 1, 0.13))
-		_glass.draw_rect(Rect2((x1 + 12) * u, y * u, 3 * u, u), Color(1, 1, 1, 0.09))
+		var x1 := int(w * 0.30 - y * 0.55);_glass.draw_rect(Rect2(x1 * u, y * u, 9 * u, u), Color(1, 1, 1, 0.20));_glass.draw_rect(Rect2((x1 + 14) * u, y * u, 3 * u, u), Color(1, 1, 1, 0.14))
