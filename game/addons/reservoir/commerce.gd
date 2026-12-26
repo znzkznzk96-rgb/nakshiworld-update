@@ -128,6 +128,7 @@ func press(v, m, p: Vector2) -> void :
 func draw(v, m, h: float) -> void :
 	if not pending.is_empty():
 		m.text_items = m.text_items.filter( func(it): return it[1].y < m.top_y + 70)
+		v.stage.wear(m)
 		m._ui_rect(Rect2( - m.ox, 0, m.VW + 2 * m.ox, h), Color(0.025, 0.04, 0.07, 0.78))
 		var is_bait: bool = str(pending.action).begins_with("bait:")
 		var r: = Rect2(20, roundf(h * 0.5) - (160 if is_bait else 140), 230, 320 if is_bait else 240)
@@ -174,4 +175,5 @@ func draw(v, m, h: float) -> void :
 				m._ui_style_box(m.sb_primary if int(pending.action.get_slice(":",2))==amount else m.sb_btn,b)
 				m._text("%d개" % amount,b.get_center()+Vector2(0,4),9,Color("fff0d1") if int(pending.action.get_slice(":",2))==amount else Color("513b29"),true,36)
 				rects.quantities.append([b,amount])
+		v.stage.bare(m, "buy")
 	if pending.is_empty(): draw_inline(v,m)

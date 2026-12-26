@@ -91,6 +91,9 @@ func begin(v, m, h: float, r: Rect2, place := "") -> void:
 	if place == "": place = "up" if v.shop == "bait" else v.shop      # 예전 미끼 상점은 낚시점 옷을 입는다
 	if shop != place: enter(m, place)
 	var dt := clampf(m.ui_clock - clock, 0.0, 0.1);clock = m.ui_clock;panel = r;band = r.position.y - top(m);floor_y = r.end.y
+	if v.commerce.pending.is_empty(): opened.erase("buy")
+	if preload("res://addons/reservoir/market_ui.gd").pending_clean.is_empty(): opened.erase("clean")
+	if not m.capture_robot.opened: opened.erase("robot")
 	_dress(m)
 	_scene(v, m, h, dt)
 	first_command = m.ui_commands.size();first_text = m.text_items.size();body_command = first_command;body_text = first_text
@@ -130,16 +133,15 @@ func _undress(m) -> void:
 func wear(m) -> void:
 	if m.V.shop == "" or shop == "" or not saved.is_empty(): return
 	_dress(m);first_command = m.ui_commands.size();first_text = m.text_items.size()
-func bare(m, name: String, showing: bool) -> void:
+func bare(m, name: String) -> void:
 	if saved.is_empty(): return
 	_undress(m)
-	if not showing: opened.erase(name);return
 	if not opened.has(name): opened[name] = m.ui_clock;m.audio_feedback.sound(m, "shop_slip", -12.0, 0.88)
 	var k := clampf((m.ui_clock - float(opened[name])) / 0.22, 0.0, 1.0);if k >= 1.0 or still: return
 	var q := [roundf(16.0 * (1.0 - _pop(k))), clampf(k * 2.4, 0.0, 1.0)]
 	for i in range(first_command, m.ui_commands.size()):
 		var c: Array = m.ui_commands[i];_move(c, [0.0, q[1]] if c[0] == "rect" and c[1].size.x >= 269.0 else q)      # 뒤를 덮는 어둠은 자리를 지킨다
-	for i in range(mini(first_text, m.text_items.size()), m.text_items.size()): var it: Array = m.text_items[i];it[1] += Vector2(0, q[0]);it[6] = Color(it[6], it[6].a * q[1])
+	for i in range(first_text, m.text_items.size()): var it: Array = m.text_items[i];it[1] += Vector2(0, q[0]);it[6] = Color(it[6], it[6].a * q[1])
 
 # ── 풍경
 func _scene(v, m, h: float, dt: float) -> void:

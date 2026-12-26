@@ -228,6 +228,7 @@ static func draw_confirm(m, h: float) -> void:
 	if pending_clean.is_empty(): return
 	m.text_items.clear()
 	m.ui_commands = m.ui_commands.filter(func(c): return c[0] != "clip_group")
+	m.V.stage.wear(m)
 	m._ui_rect(Rect2(-m.ox, 0, 270 + 2 * m.ox, h), Color(0.025, 0.04, 0.07, 0.86))
 	var r := Rect2(20, roundf(h * 0.5) - 120, 230, 240)
 	m._ui_style_box(m.sb_panel, r)
@@ -242,7 +243,7 @@ static func draw_confirm(m, h: float) -> void:
 	m._ui_style_box(m.sb_btn, cancel);m._ui_style_box(m.sb_primary, yes)
 	m._text("취소", cancel.get_center() + Vector2(0, 5), 11, Color("513b29"), true, 90)
 	m._text("손질하기", yes.get_center() + Vector2(0, 5), 11, CREAM, true, 90)
-	rects = {"cancel": cancel, "yes": yes}
+	rects = {"cancel": cancel, "yes": yes};m.V.stage.bare(m, "clean")
 static func press_confirm(m, p: Vector2) -> void:
 	if rects.get("cancel", Rect2()).has_point(p): pending_clean = {}
 	elif rects.get("yes", Rect2()).has_point(p):
