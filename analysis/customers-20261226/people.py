@@ -18,6 +18,6 @@ days=int(sys.argv[1]);pick=[int(x)-1 for x in sys.argv[2].split(',')]
 for i in pick:
     p=dict(P[i],**ex,days=days,seed=int(sys.argv[3]) if len(sys.argv)>3 else 7)
     e=dict(os.environ,XDG_DATA_HOME=subprocess.check_output(['mktemp','-d'],text=True).strip())
-    o=subprocess.run(['timeout','-k','2','500','/home/claude/tools/godot/Godot_v4.4.1-stable_linux.x86_64','--headless','--path','/home/claude/proj5','--script','tests/zz_ps.gd','--',json.dumps(p,ensure_ascii=False)],capture_output=True,text=True,env=e)
+    o=subprocess.run(['timeout','-k','2','3000','/home/claude/tools/godot/Godot_v4.4.1-stable_linux.x86_64','--headless','--path',os.environ.get('PROJ','/home/claude/psim'),'--script','tests/zz_ps.gd','--',json.dumps(p,ensure_ascii=False)],capture_output=True,text=True,env=e)
     for l in (o.stdout+o.stderr).splitlines():
         if l.startswith('손님') or 'SCRIPT' in l or 'res://tests' in l or 'Parse' in l:print(l,flush=True)

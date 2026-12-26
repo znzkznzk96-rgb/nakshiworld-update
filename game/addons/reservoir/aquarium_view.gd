@@ -271,7 +271,7 @@ func act(v, m, a: String) -> bool:
 			if i >= 0 and i < m.aqua.size() and m.aqua[i] == null: v.pick_slot = i;v.aqua_manage=true;list_bag=true;reset();v.aqua_notice = ""
 		"put":
 			if i<0 or i>=m.bag.size(): return true
-			if not m.aqua_can_add(m.bag[i]): v.aqua_notice="주인 물고기는 전시할 수 없어요. 판매하면 2배로 쳐줘요";return true
+			if not m.aqua_can_add(m.bag[i]): v.aqua_notice="주인 물고기는 전시할 수 없어요. 대신 훨씬 비싸게 팔려요";return true
 			var slot: int=m.aqua.find(null)
 			if slot<0: v.aqua_notice="수족관이 가득 찼어요";return true
 			var old_bag: Array=m.bag.duplicate(true)

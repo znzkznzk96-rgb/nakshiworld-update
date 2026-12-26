@@ -27,8 +27,6 @@ signal fake_flip
 @export var speed := 14.0
 ## 릴 사이 정지 시간 차(초)
 @export var reel_delay := 0.25
-## 마지막 릴을 한 칸씩 기어가듯 멈추게 한다(니어미스 예고 연출)
-var crawl_last := false
 ## 마지막 릴의 멈춤 방식: "" 기본 / slight 짧은 템포 차 / tease 직전 멈칫 / edge 직전 뜸 후 오버슈트 / over 급가속 후 멈칫·튕김 / fake 가짜로 멈춘 뒤 반전(결과는 그대로)
 var last_mode := ""
 var _final_y: Array[float] = []
@@ -38,24 +36,32 @@ var _strips: Array[Node2D] = []
 var _tweens: Array[Tween] = []
 var _result: Array = []
 var _stopped_count := 0
-var _blur: Array[Texture2D] = []
-## 도는 동안 채움 심볼에 쓰는 세로 번짐 정도(픽셀). 0이면 끔.
-@export var blur_radius := 7
-## 창 유리 느낌(반사 줄무늬 + 위아래 어두운 띠). 코드로 그려서 이미지 생성이 필요 없다.
-@export var glass := true
-var _glass: Control
+## 도는 동안 쓰는, 세로로 번진 심볼 그림(symbols와 같은 순서)
+var blurs: Array[Texture2D] = []
+## 창 위아래의 그늘 그림. 비우면 그리지 않는다.
+var glass: Texture2D
+## 당기기 전에 창에 서 있는 심볼[행][열]. 돌 때도 이 심볼에서 출발한다. 비우면 빈 창.
+var idle: Array = []
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(cell_size.x * reels, cell_size.y * rows)
 	size = custom_minimum_size
 	clip_contents = true
-	if glass:
-		_glass = Control.new()
-		_glass.size = size
-		_glass.z_index = 10
-		_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_glass.draw.connect(_draw_glass)
-		add_child(_glass)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE      # 누름은 뒤의 오두막 창이 받는다. 막아서면 "화면을 눌러 계속"이 먹지 않는다
+	if glass != null:
+		var shade := Sprite2D.new()
+		shade.texture = glass
+		shade.centered = false
+		shade.z_index = 10
+		add_child(shade)
+	if not idle.is_empty():
+		for c in reels:
+			var strip := Node2D.new()
+			strip.position.x = c * cell_size.x
+			add_child(strip)
+			_strips.append(strip)
+			for r in rows:
+				_add_symbol(strip, idle[r][c], r)
 
 ## result[행][열] = symbols 인덱스. 결과는 호출하는 쪽(가챠 로직)이 먼저 정해서 넘긴다.
 func spin(result: Array, fake_col: Array = []) -> void:
@@ -65,7 +71,6 @@ func spin(result: Array, fake_col: Array = []) -> void:
 	spinning = true
 	_result = result
 	_stopped_count = 0
-	_make_blur()
 	for s in _strips:
 		s.queue_free()
 	_strips.clear()
@@ -81,15 +86,16 @@ func spin(result: Array, fake_col: Array = []) -> void:
 		# 결과는 strip 맨 위(0..rows-1), 채움 심볼은 그 아래. strip이 아래로 내려오면 결과가 창에 맞춰 멈춘다.
 		for r in rows:
 			_add_symbol(strip, result[r][c], r)
-		_add_symbol(strip, randi() % symbols.size(), -1)   # 오버슈트로 내려올 때 위가 비지 않게
 		var fake := last_mode == "fake" and c == reels - 1 and fake_col.size() == rows
+		_add_symbol(strip, randi() % symbols.size(), -1 - (rows if fake else 0))   # 오버슈트로 내려올 때 위가 비지 않게
 		if fake:
 			# 가짜 결과가 먼저 멈추고, 진짜 결과는 그 위에 대기(나중에 위에서 내려온다)
 			for r in rows:
 				strip.get_child(r).position.y = cell_size.y * (r - rows + 0.5)
 				_add_symbol(strip, fake_col[r], r)
 		for i in fillers:
-			_add_symbol(strip, randi() % symbols.size(), rows + i, true)
+			var r := i - fillers + rows      # 맨 아래 rows칸은 서 있던 심볼
+			_add_symbol(strip, idle[r][c] if r >= 0 and not idle.is_empty() else randi() % symbols.size(), rows + i, true)
 		var travel := fillers * cell_size.y
 		strip.position = Vector2(c * cell_size.x, -travel)
 		var tw := create_tween()
@@ -105,14 +111,14 @@ func spin(result: Array, fake_col: Array = []) -> void:
 			tw.tween_property(strip, "position:y", -H * 0.9, duration * 0.85).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			tw.tween_callback(tension.emit.bind("edge"))
 			tw.tween_interval(0.33)
-			tw.tween_property(strip, "position:y", 8.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(strip, "position:y", H * 0.2, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			tw.tween_property(strip, "position:y", 0.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 		elif last and last_mode == "over":
 			tw.tween_property(strip, "position:y", -H * 3.0, duration * 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			tw.tween_property(strip, "position:y", -H, 0.16).set_trans(Tween.TRANS_LINEAR)
 			tw.tween_callback(tension.emit.bind("over"))
 			tw.tween_interval(0.3)
-			tw.tween_property(strip, "position:y", 11.0, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(strip, "position:y", H * 0.27, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			tw.tween_property(strip, "position:y", 0.0, 0.14).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		elif fake:
 			_final_y[c] = rows * H
@@ -121,11 +127,9 @@ func spin(result: Array, fake_col: Array = []) -> void:
 			tw.tween_interval(0.32)
 			tw.tween_callback(fake_flip.emit)
 			tw.tween_property(strip, "position:y", rows * H, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		elif crawl_last and last:
-			tw.tween_property(strip, "position:y", -H, duration * 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			tw.tween_property(strip, "position:y", 0.0, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		else:
-			tw.tween_property(strip, "position:y", 0.0, duration + (0.1 if last and last_mode == "slight" else 0.0)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(strip, "position:y", H * 0.15, duration - 0.16 + (0.1 if last and last_mode == "slight" else 0.0)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(strip, "position:y", 0.0, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.finished.connect(_on_reel_done.bind(c))
 		_tweens.append(tw)
 
@@ -142,7 +146,7 @@ func skip() -> void:
 
 func _add_symbol(strip: Node2D, idx: int, row_index: int, blurred := false) -> void:
 	var sp := Sprite2D.new()
-	sp.texture = _blur[idx] if blurred and blur_radius > 0 else symbols[idx]
+	sp.texture = blurs[idx] if blurred else symbols[idx]
 	sp.centered = true
 	sp.scale = Vector2(symbol_scale, symbol_scale)
 	sp.position = Vector2(cell_size.x * 0.5, cell_size.y * (row_index + 0.5))
@@ -155,41 +159,9 @@ func _on_reel_done(c: int) -> void:
 		spinning = false
 		spin_finished.emit(_result)
 
-## 실제 심볼 그림을 세로로 번지게 해서(코드, 이미지 생성 없음) 도는 동안 쓰는 텍스처를 만든다.
-func _make_blur() -> void:
-	if blur_radius <= 0 or _blur.size() == symbols.size():
-		return
-	_blur.clear()
-	for t in symbols:
-		var src := t.get_image()
-		src.convert(Image.FORMAT_RGBA8)
-		var w := src.get_width()
-		var h := src.get_height()
-		var dst := Image.create(w, h, false, Image.FORMAT_RGBA8)
-		for x in w:
-			for y in h:
-				var r := 0.0; var g := 0.0; var b := 0.0; var a := 0.0
-				for k in range(-blur_radius, blur_radius + 1):
-					var yy := clampi(y + k, 0, h - 1)
-					var c := src.get_pixel(x, yy)
-					r += c.r * c.a; g += c.g * c.a; b += c.b * c.a; a += c.a
-				var n := float(blur_radius * 2 + 1)
-				if a > 0.0:
-					dst.set_pixel(x, y, Color(r / a, g / a, b / a, a / n))
-		_blur.append(ImageTexture.create_from_image(dst))
-
-## 도트 느낌이 나게 그림 1픽셀(폰 화면 3픽셀) 계단으로만 그린다(부드러운 그라데이션 없음).
-func _draw_glass() -> void:
-	var u := symbol_scale if symbol_scale > 0.0 else 1.0
-	var w := int(size.x / u)
-	var h := int(size.y / u)
-	# 위·아래 어두운 띠 (릴이 둥글게 말린 느낌), 3단계
-	for i in 3:
-		var a := 0.34 - i * 0.11
-		_glass.draw_rect(Rect2(0, i * 3 * u, w * u, 3 * u), Color(0, 0, 0, a))
-		_glass.draw_rect(Rect2(0, (h - (i + 1) * 3) * u, w * u, 3 * u), Color(0, 0, 0, a))
-	# 비스듬한 반사 줄무늬 두 줄
-	for y in h:
-		var x1 := int(w * 0.30 - y * 0.55)
-		_glass.draw_rect(Rect2(x1 * u, y * u, 7 * u, u), Color(1, 1, 1, 0.13))
-		_glass.draw_rect(Rect2((x1 + 12) * u, y * u, 3 * u, u), Color(1, 1, 1, 0.09))
+## 릴 바탕: 크림색 종이 띠 세 줄
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("3a2010"))
+	for c in reels:
+		var x := c * cell_size.x
+		draw_rect(Rect2(x, 0, cell_size.x - 1, size.y), Color("f2dfb4"));draw_rect(Rect2(x, 0, 1, size.y), Color("fff4d4"));draw_rect(Rect2(x + cell_size.x - 2, 0, 1, size.y), Color("c9a468"))

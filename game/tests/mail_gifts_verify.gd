@@ -12,6 +12,10 @@ func run():
 		check(m.bag.size()==93 and m.testing_grants.size()==8,"independent restart contents and IDs")
 		for version in Gifts.DATA: check(not Gifts.claim(m,version),"restart blocks "+version)
 	else:
+		# 새로 시작하는 사람에게는 옛 시험용 선물이 보이지 않고, 하던 사람의 저장에서는 그대로 보인다
+		check(m.mailbox.tab_letters(0).is_empty(),"새 저장에 옛 선물 편지가 %d통 보임"%m.mailbox.tab_letters(0).size())
+		m.mailbox.deleted_ids=[];check(m._save_game(),"하던 저장");m._load_game()
+		check(m.mailbox.tab_letters(0).size()==Gifts.DATA.size()-1,"하던 사람의 선물 편지 %d통"%m.mailbox.tab_letters(0).size())
 		for version in Gifts.DATA:
 			m.testing_grants=["unrelated-existing-id"];m.pearl=0;m.gold=123;m.souls=7;m.expedition.data.souls=[1,2,3,4,5]
 			m.bag=[{"sp":0,"star":0,"grade":2,"len":12.0,"w":0.08,"price":99,"shoulder":false}]

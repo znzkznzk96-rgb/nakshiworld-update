@@ -302,5 +302,7 @@ static func draw(v, m, y: float, bottom: float) -> void:
 		card(v, m, boxes[idx], n, idx, t, flash)
 		v.rects["round:%d" % n] = boxes[idx]
 	info(v, m, info_r)
-	var remaining: int = maxi(0, ceili(data.recovery_until - Time.get_unix_time_from_system()))
-	v.primary(m, "start", Rect2(18, bottom - 35, 234, 27), "회복 중 %d초" % remaining if remaining > 0 else "탐험 보내기 · " + v.stage_name(v.selected_round), data.team.size() == 3 and remaining == 0)
+	var now: float = Time.get_unix_time_from_system()
+	var remaining: int = ceili(data.wait_left(v.selected_round, now))
+	var fresh: bool = data.unlocked not in data.completed and data.wait_left(data.unlocked, now) <= 0.0 and v.chapter_state(m, (data.unlocked - 1) / 10) == "open"
+	v.primary(m, "start", Rect2(18, bottom - 35, 234, 27), "회복 중 %d:%02d%s" % [remaining / 60, remaining % 60, " · 새 방은 바로 가요" if fresh else ""] if remaining > 0 else "탐험 보내기 · " + v.stage_name(v.selected_round), data.team.size() == 3 and remaining == 0)

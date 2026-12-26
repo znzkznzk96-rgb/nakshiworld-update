@@ -11,7 +11,7 @@ func run():
  m.title_open=false;m.lesson_open=false;m.trans={};m.TUT.done=true;m.tip_t=0;m.gold=6600;m.region_shop.selected_bait=-1
  for h in [480,660]:
   root.content_scale_size=Vector2i(270,h);root.size=Vector2i(540,h*2);await process_frame;m._layout();m._switch_scene("village")
-  m.mailbox.opened=true;m.mailbox.detail="0.93";await capture(m,out,"mail_%d"%h);m.mailbox.opened=false
+  m.mailbox.deleted_ids=[];m.mailbox.opened=true;m.mailbox.detail="0.93";await capture(m,out,"mail_%d"%h);m.mailbox.opened=false
   m._switch_scene("fish");await capture(m,out,"empty_%d"%h)
   m.start_wait();await capture(m,out,"fishing_%d"%h)
  m.audio_feedback.dispose();m.queue_free();await process_frame;quit()

@@ -11,6 +11,7 @@ func _init()->void:
 			for n in 200:m.update(.1,1000+n*.1)
 			var snapshot:Dictionary=m.serialize().duplicate(true)
 			snapshot.get("battle",{}).erase("skill_popups")
+			snapshot.erase("rest_until")   # 2.39에서 생긴 칸
 			for e in snapshot.get("battle",{}).get("fx",{}).get("attacks",[]):
 				for key in ["skill_id","skill_star","skill_at"]:e.erase(key)
 			traces["%d:%d"%[star,id]]=JSON.stringify(snapshot,"",true).sha256_text()

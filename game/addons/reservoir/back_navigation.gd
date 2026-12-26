@@ -75,6 +75,9 @@ static func close_top(m)->bool:
    if b.bulk_open:b.bulk_open=false;b.bulk_plan=[];return true
    if b.pick.confirm_open:b.pick.confirm_open=false;b.pick.confirm_picks=[];return true
    if b.pick.open:b.pick.reset();return true
+  if v.shop=="pet":      # 오두막은 따로 얹은 창이라 덧창부터 닫고 창까지 치운다
+   if v.hut==null or not is_instance_valid(v.hut) or not v.hut.back():v._close_hut(m)
+   return true
   if v.pick_slot>=0:v.pick_slot=-1
   elif v.shop=="aqua" and v.aqua_manage:v.aqua_manage=false
   else:v.shop=""

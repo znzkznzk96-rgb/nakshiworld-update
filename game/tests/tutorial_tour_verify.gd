@@ -90,5 +90,24 @@ func run() -> void:
 	check(m.bait == 3 and m.tour.sub == 1 and m.tour.explain, "shop bait gift given once")
 	for i in 3: await process_frame
 	check(m.bait == 3, "shop bait gift not repeated")
+	# 할 일을 마친 뒤 보이는 화면 위에 지난 말이 남지 않는다(강화 결과의 "확인", 뽑기 연출의 "눌러 계속"을 가리던 문제)
+	m.TUT.tour = m.tour.DONE;m.tour.walk = "forge";m.tour.sub = 6;m.V.shop = "forge";m.V.forge_tab = "upgrade";m.V.enhancement.record = {"rod": 0, "old": 0, "next": 0, "success": false, "protected": false};m.V.enhancement.phase = "result"
+	for i in 3: await process_frame
+	check(m.tour.line == "", "강화 결과 위에 남은 말: " + m.tour.line)
+	m.V.enhancement.phase = "";for i in 3: await process_frame
+	check(m.tour.line.begins_with("강화를 해 봤어"), "강화를 마친 뒤의 말: " + m.tour.line)
+	m.V.open_shop(m, "pet");m.tour.walk = "pet";m.tour.sub = 5;m.V.hut.tab = "gacha";m.V.hut._start_slot("d_chick")
+	for i in 3: await process_frame
+	check(m.tour.line == "", "뽑기 연출 위에 남은 말: " + m.tour.line)
+	m.V._close_hut(m);m.tour.walk = "alch";m.tour.sub = 7;m.expedition.open(m, "alchemy")
+	for i in 3: await process_frame
+	check(m.tour.line == "", "연성 결과 위에 남은 말: " + m.tour.line)
+	m.expedition.opened = "";m.tour.walk = "";m.tour.sub = -1
+	# 말풍선은 세 줄까지다. 넘치면 뒤가 잘리므로 안내 글을 모두 재 본다
+	var re := RegEx.new();re.compile("\"((?:[^\"\\\\]|\\\\.)*)\"")
+	for hit in re.search_all(FileAccess.get_file_as_string("res://addons/reservoir/tutorial_tour.gd")):
+		var t: String = hit.get_string(1).c_unescape()
+		if t.length() < 12 or t.begins_with("res://"): continue
+		check(m._ui_wrap(t.replace("%s", "가나다").replace("%d", "10"), 12, 172, 99).count("\n") < 3, "안내 글이 말풍선에서 잘림: " + t)
 	print("TUTORIAL_TOUR_VERIFY failures=", failures)
 	quit(1 if failures else 0)

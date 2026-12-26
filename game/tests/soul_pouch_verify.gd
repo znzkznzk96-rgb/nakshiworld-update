@@ -21,7 +21,7 @@ func run() -> void:
   var q=d.claim();check(d.pouches==d.FIRST_POUCHES[r-1] and d.claim().is_empty(),"first claim once %d"%r)
   var wins:=0;d.rng.seed=83000+r
   for i in 10000:
-   d.battle={};d.recovery_until=0;d.start(r,1000);var snap=d.serialize().duplicate(true);d.finish(true,1000)
+   d.battle={};d.recovery_until=0;d.rest_until=0;d.start(r,1000);var snap=d.serialize().duplicate(true);d.finish(true,1000)
    check(d.battle.reward==d.REPEAT_GOLD[r-1],"repeat scales %d"%r);wins+=int(d.battle.pouch_reward)
    var reward=d.battle.pouch_reward;d.finish(true,1000);check(d.battle.pouch_reward==reward,"finish cannot reroll")
    if i==0:
