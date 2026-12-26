@@ -28,7 +28,10 @@ class Man:
 	var uid := -1;var id := 0;var star := 1;var slot := 0;var home := Vector2.ZERO
 	var jobs: Array = []      # 할 동작 {at 첫 타격, kind, hits [{dt, n}], row, heavy, skill, done, shot}
 	var hurt := -9.0;var push := 0.0;var dead := -1.0;var cast := -9.0;var cheer := -9.0;var hp := 0.0;var max_hp := 1.0
-var view
+var view_ref: WeakRef      # 화면이 무대를 들고 있으므로, 거꾸로는 느슨하게 잡아 서로 붙들지 않게 한다
+var view:
+	get: return view_ref.get_ref() if view_ref else null
+	set(value): view_ref = weakref(value) if value != null else null
 var now := 0.0
 var key := ""
 var men: Array = []
