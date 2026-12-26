@@ -121,3 +121,6 @@ backrooms_verify
 spot_times_verify
 fight_motion_verify
 fight_text_overlap_verify
+weather_verify
+fight_twist_verify
+guide_sections_verify
