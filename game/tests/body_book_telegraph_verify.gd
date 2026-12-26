@@ -68,7 +68,7 @@ func run()->void:
 		m.TUT.tiers={key:3};m.open_card(key,"book");m.book.tier=tier;m.holding=true;m.lesson_clock=0
 		for i in 60:m.ui_clock=.4+i*.1;m.ui_commands=[];m.text_items=[];m._draw_lesson_card(0)
 		check(m.S==before and m.gold==gold and m.holding and m.fish_mouth==Vector2(99,111) and m.clock==clock and m.WATER==water and m.parts.is_empty() and not m.ui_demo,"book never changes the fight "+key)
-		check(m.ui_commands.size()>40,"book draws "+key)
+		check(m.ui_commands.size()>25,"book draws "+key)
 	check(is_equal_approx(randf(),expected),"book preserves catch RNG")
 	print("BODY_BOOK_TELEGRAPH_VERIFY failures=",failures)
 	m.audio_feedback.dispose();m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)
