@@ -202,7 +202,7 @@ func detail(m) -> void :
 	if pouch.opened or selected>=0:
 		# 목록 칸은 별도 잘림 층이라 팝업 위로 비치므로, 팝업이 뜨면 아래 칸 그림은 걷어낸다
 		m.ui_commands=m.ui_commands.filter(func(c): return c[0]!="clip_group")
-	var host = m.desk if m.market_open else m.V.stage
+	var host = m.desk if m.market_open or m.V.shop=="" else m.V.stage
 	if selected<0: host.opened.erase("fish")
 	if not pouch.opened: host.opened.erase("pouch")
 	if pouch.opened:
