@@ -14,7 +14,13 @@ func run()->void:
 		for star in 5:
 			var book:Dictionary=V.vocabulary(area,area*20+7,star);check(book==V.vocabulary(area,area*20+7,star) and book.size()>=2,"stable vocabulary")
 			for key in book:check(m.BOOK.DATA.has("tell" if key=="run" else key),"every move is taught "+key)
-	check(V.vocabulary(4,83,0).size()==V.UNLOCK.size(),"all moves in later waters")
+	# 낚시터마다 새 몸짓이 늘고, 첫 낚시터에는 다섯 가지뿐이다. 마지막 낚시터에서 모두 나온다
+	var before_n:=0
+	for area in 6:
+		var n:int=V.vocabulary(area,area*20+19,4).size();var fresh_n:int=V.UNLOCK.values().filter(func(u):return u[0]==area).size()
+		check(fresh_n>=2,"every water teaches something new %d"%area);check(n<=V.UNLOCK.values().filter(func(u):return u[0]<=area).size(),"later moves stay hidden %d"%area);before_n=n
+	check(V.vocabulary(0,3,4).size()==5 and before_n==V.UNLOCK.size(),"five moves first, every move last")
+	check(V.tier_of("run",0,0,0)==1 and V.tier_of("run",2,0,0)==2 and V.tier_of("run",4,0,0)==3 and V.tier_of("clone",5,0,0)==1 and V.tier_of("clone",5,4,4)==2,"tiers grow with the water")
 	# 전조 → 동작 → 빈틈
 	for area in [0,3,5]:
 		for grade in [0,4]:
@@ -25,11 +31,11 @@ func run()->void:
 					m.S.bt=0.0;V.finish(m)
 				check(m.S.beh==key,"warning leads to its own action "+key)
 				check(V.lesson_key(m.S.beh) in m.BOOK_KEYS,"lesson key "+key)
-				var n:=0
-				while m.S.phase=="fight" and m.S.beh==key and n<400:
+				var n:=0;var linked:bool=not m.S.combo.is_empty()
+				while m.S.phase=="fight" and m.S.beh==key and n<700:
 					m.holding=V.want(m.S)=="hold";m.S.tension=clampf(m.S.tension,5,70);m.S.slack=0.0;m.S.dist=clampf(m.S.dist,20,60);m.clock+=1.0/60;m.fclock+=1.0/60;m.update_fight(1.0/60);n+=1
-				check(m.S.phase=="fight" and n<400,"action ends %s %s %d %s"%[key,m.S.phase,n,m.S.get("reason",m.S.get("fail",""))])
-				if key not in ["feint","run"]:check(m.S.beh in ["rest","tired"],"opening follows "+key)
+				check(m.S.phase=="fight" and n<700,"action ends %s %s %d %s"%[key,m.S.phase,n,m.S.get("reason",m.S.get("fail",""))])
+				if key!="feint" and not linked:check(m.S.beh in ["rest","tired"],"opening follows "+key)
 	# 대응 판정: 직전에 뗄수록 높고, 못 떼면 기세가 꺾인다
 	for part in [[0.1,2],[0.35,1],[0.6,0]]:
 		fresh(m,2);V.begin(m,"run");m.holding=true;m.S.hand=true;var turns:=0
@@ -46,7 +52,7 @@ func run()->void:
 	check(m.S.dist>d+1.0,"mashing pulls hard");m.S.bt=0.0;V.finish(m);check(m.S.mo==0 and m.S.beh=="swim","momentum spent")
 	# 새 몸짓의 손
 	fresh(m,2);V.act(m,"shake");m.update_fight(.01);V.on_press(m,true,Vector2(10 if m.S.shSide<0 else 260,400));check(m.S.shHit==1,"side tap");V.on_press(m,true,Vector2(135,400));check(m.S.shHit==1,"one answer per swing")
-	fresh(m,2);V.act(m,"hop");m.S.hopT=V.HOP-.02;V.on_press(m,true,Vector2.ZERO);check(m.S.hopJ[0]==3,"landing tap")
+	fresh(m,2);V.act(m,"hop");m.S.hopT=V.hop_beats(m.S)[0]-.02;V.on_press(m,true,Vector2.ZERO);check(m.S.hopJ[0]==3,"landing tap")
 	fresh(m,2);V.act(m,"sand");m.S.saT=m.S.saAt+.1;V.on_press(m,true,Vector2.ZERO);check(m.S.saTap==1 and m.S.hits[2]==1,"glint tap")
 	fresh(m,2);V.act(m,"gather");m.holding=true
 	for i in int(V.GATHER*100):m.S.tension=30.0;m.update_fight(.01)
@@ -58,8 +64,8 @@ func run()->void:
 	# 도감은 겨루는 값과 물고기 뽑기 난수를 그대로 둔다
 	m.S={"phase":"idle","sp":6,"sentinel":"preserve"};m.fish_mouth=Vector2(99,111);m.holding=true;m.parts=[];var before:Dictionary=m.S.duplicate(true);gold=m.gold;var clock:float=m.clock;var water=m.WATER
 	seed(745);var expected:float=randf();seed(745)
-	for key in m.BOOK_KEYS:
-		m.open_card(key,"book");m.holding=true;m.lesson_clock=0
+	for key in m.BOOK_KEYS: for tier in ([1,2,3] if m.BOOK.TIERS.has(key) else [1]):
+		m.TUT.tiers={key:3};m.open_card(key,"book");m.book.tier=tier;m.holding=true;m.lesson_clock=0
 		for i in 60:m.ui_clock=.4+i*.1;m.ui_commands=[];m.text_items=[];m._draw_lesson_card(0)
 		check(m.S==before and m.gold==gold and m.holding and m.fish_mouth==Vector2(99,111) and m.clock==clock and m.WATER==water and m.parts.is_empty() and not m.ui_demo,"book never changes the fight "+key)
 		check(m.ui_commands.size()>40,"book draws "+key)

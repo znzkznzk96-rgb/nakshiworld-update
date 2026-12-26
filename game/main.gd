@@ -935,7 +935,9 @@ func _settings_press(pos: Vector2) -> void :
 		return
 	if set_rects.get("license", Rect2()).has_point(pos): set_view = "license";font_license_page = 0;return
 	if set_rects.is_empty(): return
-	if lesson_open and lesson_after == "book": close_card(true);return
+	if lesson_open and lesson_after == "book":
+		if not book.press(self, pos): close_card(true)
+		return
 	if set_view == "book":
 		if set_rects.close.has_point(pos) or not set_rects.panel.has_point(pos): set_view = "main";return
 		for k in set_rects.book:
@@ -1052,7 +1054,7 @@ func skip_tut() -> void :
 	close_card(true)
 
 func open_card(key: String, after: String) -> void :
-	lesson_open = true;lesson_key = key;lesson_after = after;holding = false;lesson_clock = ui_clock;lesson_telegraph.reset();book.key = ""
+	lesson_open = true;lesson_key = key;lesson_after = after;holding = false;lesson_clock = ui_clock;lesson_telegraph.reset();book.key = "";book.tier = int(S.get("tier", 1)) if after != "book" and book.TIERS.has(key) and S.get("phase", "") == "fight" else 1
 	if after != "book": audio_feedback.sound(self, "click", -6.0, 1.8)
 
 func close_card(skip_after: = false) -> void :
@@ -1112,19 +1114,19 @@ func update_fight(dt: float) -> void :
 	var pull: float = PULL[S.star] * S.locMul * (1 + 0.12 * S.grade) * bm * S.noise * (1.8 if S.spike > 0 else 1.0)
 	if S.beh == "tug": pass   # 힘겨루기의 장력과 거리는 moves.gd가 정한다
 	elif holding:
-		S.tension += (pull * 20 - 12) * S.tensionMul * dt
+		S.tension += (pull * 20 - 12) * S.tensionMul * (moves.edge(self) if pull * 20 > 12 else 1.0) * dt
 		if S.beh in ["run", "dive"]:
 			S.tension += maxf(0.0, pull * 20 - 12) * 0.25 * S.tensionMul * dt
-		S.dist += max(3.0, 16 - pull * 3.5) * moves.REEL * S.reelMul * (1.0 + 0.04 * int(S.get("mo", 0))) * dt
+		S.dist += max(3.0, 16 - pull * 3.5) * moves.REEL[clampi(active_region, 0, 5)] * S.reelMul * (1.0 + 0.04 * int(S.get("mo", 0))) * dt
 		if S.beh == "sulk" and S.holdT < 0.45:
 			S.dist += 11 * S.reelMul * dt;S.tension -= (pull * 10) * S.tensionMul * dt
 		if S.beh == "charge": S.dist += 10 * S.reelMul * dt;S.tension -= 20 * dt
-		if S.beh == "jump" and S.jumpT > 0.25: S.tension += 105 * S.tensionMul * S.locMul * dt
+		if S.beh == "jump" and S.jumpT > 0.25: S.tension += [80, 95, 105][clampi(int(S.get("tier", 1)), 1, 3) - 1] * S.tensionMul * S.locMul * dt
 		S.slack = 0.0
 	else:
 		S.tension -= 40 * dt
-		S.dist -= pull * 2 * dt * float(S.get("progress_loss_factor",1.0))
-		S.slack += dt * (2.5 if S.beh == "charge" else (0.5 if S.beh == "skim" else 1.0)) * float(S.get("slackMul", 1.0))
+		S.dist -= pull * 2 * dt * float(S.get("progress_loss_factor",1.0)) * (0.4 if S.get("linked", false) else 1.0)
+		S.slack += dt * float(moves.SLACK.get(S.beh, 1.0)) * float(S.get("slackMul", 1.0))
 	if S.get("skimEnd", 0.0) > 0 and clock <= S.skimEnd and holding and not S.get("skimUsed", true):
 		S.skimUsed = true;move_judge(move_judge_tier((S.skimEnd - clock) / 0.4), "skim")
 	fight_telegraph.observe(self)
@@ -1858,7 +1860,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	S.chargeX = lerpf(S.chargeX, -96.0 * move_visual(), _ease(2.6, dtd)) if S.beh == "charge" else S.chargeX * exp(-3.0 * dtd)
 	var fx: float = clamp(S.fx + S.dartX + S.chargeX, 33, 252)
 	var cl: bool = S.beh == "clone"
-	var spread: float = min(1.0, S.cloneT / 0.3) if cl else 0.0
+	var spread: float = min(1.0, S.cloneT / 0.3) * absf(clampf(float(S.get("mixT", 9.0)) / (moves.MIX * 0.5) - 1.0, -1.0, 1.0)) if cl else 0.0   # 자리를 바꿀 때 한가운데로 모였다 흩어진다
 	var CX: = [-45.0, 0.0, 45.0]
 	var CY: = [-36.0, 0.0, 36.0]
 	if cl: fx = clamp(fx, 95, 175) + CX[S.cloneReal] * spread
@@ -1872,7 +1874,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	S.diveOff += (((58 + 42 * F) * move_visual() if S.beh == "dive" else float({"nose": 6.0, "sulk": 60.0, "w_sulk": 44.0, "w_sand": 34.0}.get(S.beh, 0.0))) - S.diveOff) * _ease(5 + 4 * F if S.beh == "dive" else 3.0, dtd)
 	S.diveDX += (((S.diveDir) * (30 + 22 * F) * move_visual() if S.beh == "dive" else 0.0) - S.diveDX) * _ease(2.5 + 3 * F if S.beh == "dive" else 1.2, dtd)
 	fx = clamp(fx + S.diveDX, 33, 252);fy = min(uw_bot - 10, fy + S.diveOff)
-	if S.beh == "jump": fy = WATER - sin(min(1.0, S.jumpT / float(S.get("jumpDuration", 1.2))) * PI) * (42 + 10 * S.star / 4.0 + 30 * F) * minf(move_visual(), 1.3)
+	if S.beh == "jump": fy = WATER - sin(min(1.0, S.jumpT / float(S.get("jumpDuration", 1.2))) * PI) * pow(float(S.get("jumpDuration", 1.2)) / 1.2, 1.4) * (42 + 10 * S.star / 4.0 + 30 * F) * minf(move_visual(), 1.3)
 	S.orbit = lerpf(S.orbit, 1.0 if S.beh == "circle" else 0.0, _ease(4.0, dtd))
 	if S.orbit > 0.01:   # 맴돌기 시작과 끝에 순간이동하지 않게 반지름이 서서히 커졌다 줄어든다
 		var R: float = (30.0 + 30.0 * F) * move_visual() * S.orbit
@@ -1881,7 +1883,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	if S.sandK > 0.0:   # 바닥으로 숨었다가 반짝이는 자리로 옮겨 나온다
 		fy = lerpf(fy, uw_bot - 20.0, smoothstep(0.0, 1.0, S.sandK));S.sandX = lerpf(float(S.get("sandX", 0.0)), float(S.saX) if S.saT > S.saAt - 0.2 else 0.0, _ease(16.0, dtd));fx = clamp(fx + S.sandX * S.sandK, 33, 252)
 	if S.beh == "hop":   # 물수제비처럼 세 번 튄다. 떨어지는 순간이 탭할 때다
-		var hop_u: float = clampf(S.hopT / (moves.HOP * moves.HOPS), 0.0, 1.0);var hop_p: float = clampf(S.hopT / moves.HOP - floorf(S.hopT / moves.HOP), 0.0, 1.0) if hop_u < 1.0 else 0.0
+		var hop_u: float = clampf(S.hopT / moves.hop_beats(S)[-1], 0.0, 1.0);var hop_p: float = moves.hop_step(S, S.hopT).y
 		fx = clamp(fx + S.skimDir * 74.0 * hop_u, 40, 236);fy = WATER + 9 - sin(hop_p * PI) * (32 + 16 * F)
 	elif S.get("hopT", 0.0) > 0.0 and S.beh != "hop": S.dartX += clampf(S.skimDir * 74.0, 40.0 - fx, 236.0 - fx);S.hopT = 0.0;fx = clamp(S.fx + S.dartX, 33, 252)
 	if S.beh == "skim":

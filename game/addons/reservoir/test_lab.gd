@@ -53,7 +53,7 @@ func summon(m) -> void:
 # 고른 몸짓을 바로 시작한다 (전조가 있는 몸짓은 전조부터)
 func force(m, beh: String) -> void:
 	if m.S.get("phase", "") != "fight": return
-	m.S.fakeTell = false;m.S.fakeRest = false;m.S.chain = false;m.S.spikeWarn = 0.0;m.S.spike = 0.0
+	m.S.fakeTell = false;m.S.fakeRest = false;m.S.spikeWarn = 0.0;m.S.spike = 0.0
 	if beh == "spike": m.moves.idle(m, "swim", 2.0);m.S.spikeWarn = m.fight_telegraph.SPIKE_WARNING
 	elif beh == "tired": m.S.mo = m.moves.MAX;m.S.landUntil = 0.0;m.moves.open(m, 1.0)
 	else: m.moves.begin(m, beh)

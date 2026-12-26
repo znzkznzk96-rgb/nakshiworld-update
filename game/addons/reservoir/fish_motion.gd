@@ -64,11 +64,11 @@ func step(m, dt: float, at: Vector2, face: float) -> Dictionary:
 		"w_clone": tk.x = sin(tick * 44.0) * 3.0 * e;tf.x = 1.0 + sin(tick * 30.0) * 0.08 * e
 		"w_hop": tk.y = - absf(sin(k * PI * 3.0)) * 9.0;tf.y = 1.0 + 0.10 * e
 		"hop":
-			var p: float = fposmod(float(s.hopT) / m.moves.HOP, 1.0);tl = -cos(p * PI) * 0.62;tf = Vector2(1.0 + 0.10 * absf(cos(p * PI)), 1.0 - 0.07 * absf(cos(p * PI)));stiff = 420.0
+			var p: float = m.moves.hop_step(s, float(s.hopT)).y;tl = -cos(p * PI) * 0.62;tf = Vector2(1.0 + 0.10 * absf(cos(p * PI)), 1.0 - 0.07 * absf(cos(p * PI)));stiff = 420.0
 		"jump": tl = -cos(clampf(float(s.jumpT) / 1.2, 0.0, 1.0) * PI) * 0.72;tf = Vector2(1.06, 0.96)
 		"w_gather": tf = Vector2(1.0 - 0.10 * e, 1.0 + 0.13 * e);tk.x = 4.0 * e
 		"gather":
-			var g: float = float(s.gaT) / m.moves.GATHER
+			var g: float = float(s.gaT) / m.moves.gather_end(s)
 			if g < 1.0: tf = Vector2(0.90 - 0.08 * g, 1.13 + 0.07 * g + sin(tick * lerpf(12, 40, g)) * 0.03);tk = Vector2(sin(tick * 47.0), cos(tick * 39.0)) * 2.2 * g * g
 			else: stiff = 420.0;tk = Vector2(36.0 * big * (1.0 - clampf((g - 1.0) * 2.4, 0.0, 1.0)), 6.0);tf = Vector2(1.18, 0.88)
 		"w_tug": tk = Vector2(9.0 * e, 4.0 * e);tl = 0.24 * e
@@ -79,7 +79,7 @@ func step(m, dt: float, at: Vector2, face: float) -> Dictionary:
 		"shake":
 			stiff = 460.0
 			if int(s.shI) >= 0:
-				var u: float = clampf(float(s.shT) / m.moves.SWAY, 0.0, 1.0);var swing: float = sin(minf(1.0, u * 2.6) * PI * 0.5) * (1.0 - smoothstep(0.72, 1.0, u))
+				var u: float = clampf(float(s.shT) / m.moves.sway(s), 0.0, 1.0);var swing: float = sin(minf(1.0, u * 2.6) * PI * 0.5) * (1.0 - smoothstep(0.72, 1.0, u))
 				if s.shDone: swing *= -0.5 if float(s.get("hitAt", -9.0)) > m.clock - 1.0 else 1.0
 				tk = Vector2( - float(s.shSide) * 26.0 * swing, sin(tick * 18.0) * 2.0);tl = - float(s.shSide) * 0.30 * swing
 		"w_sand": tl = -0.34 * e;tk.y = 4.0 * e
@@ -100,7 +100,7 @@ func _tint(m, s: Dictionary, k: float) -> Color:
 	var c: Color = signal_color(s);var on := 0.0
 	if m.moves.is_warning(beh): on = 1.0 if fposmod(k * (1.0 + k) * 2.6, 1.0) < 0.36 or k > 0.92 else 0.0      # 뒤로 갈수록 빨리 번쩍인다
 	elif beh == "feint": on = 0.7 if fposmod(_span(s) * 3.0, 1.0) < 0.3 else 0.0
-	elif beh == "gather" and float(s.gaT) < m.moves.GATHER: on = float(s.gaT) / m.moves.GATHER * (0.6 + 0.4 * sin(tick * 24.0));c = Color("ffe08a")
+	elif beh == "gather" and float(s.gaT) < m.moves.gather_end(s): on = float(s.gaT) / m.moves.gather_end(s) * (0.6 + 0.4 * sin(tick * 24.0));c = Color("ffe08a")
 	elif beh == "sand" and float(s.saT) >= float(s.saAt): on = 1.0;c = BLUE
 	if on <= 0.0: return Color.WHITE
 	return Color.WHITE.lerp(Color(0.95 + c.r * 1.05, 0.95 + c.g * 1.05, 0.95 + c.b * 1.05), on)
@@ -160,7 +160,7 @@ func _trail(m, dt: float, at: Vector2, _face: float) -> void:
 	for g in ghosts: g.t += dt
 	ghosts = ghosts.filter(func(g): return g.t < 0.26)
 	ghost_t -= dt
-	var bursting: bool = beh == "gather" and float(m.S.gaT) > m.moves.GATHER
+	var bursting: bool = beh == "gather" and float(m.S.gaT) > m.moves.gather_end(m.S)
 	if (beh in FAST or bursting) and ghost_t <= 0.0 and m.aura.has("quads") and not (beh == "thrash" and not m.moves.thrashing(m.S)):
 		ghost_t = 0.05;ghosts.append({"q": m.aura.quads, "tex": m.aura.tex, "t": 0.0})
 		if ghosts.size() > 5: ghosts.pop_front()
@@ -175,7 +175,7 @@ func _trail(m, dt: float, at: Vector2, _face: float) -> void:
 			if m.parts.size() < 100: m.parts.append({"kind": "bubble", "p": at + Vector2(cos(a), sin(a) * 0.7) * far, "v": - Vector2(cos(a), sin(a) * 0.7) * far * 2.2, "life": 0.42, "max": 0.42, "col": Color("ffe9a8"), "ph": 0.0, "sz": 1})
 		elif beh == "circle" and m.parts.size() < 90: bubbles(m, at, 1, 14.0)
 	if beh == "hop":
-		var n: float = floorf(float(m.S.hopT) / m.moves.HOP)
+		var n: float = m.moves.hop_step(m.S, float(m.S.hopT)).x
 		if n > beat: beat = n;splash(m, at.x, 0.9);form_v = Vector2(-6.0, 5.0);m.shake_t = maxf(m.shake_t, 0.07)
 	elif beh == "gather" and beat != -1.0 and bursting: beat = -1.0;boom(m, at, 1.5, Color("ffe08a"));form_v = Vector2(10.0, -8.0)
 	elif beh != "gather" and beh != "hop": beat = 0.0
@@ -192,7 +192,7 @@ func draw_behind(m, at: Vector2, face: float, length: float, half: float) -> voi
 			if (i * 7 + int(u * 9)) % 5 == 0 and u > 0.35: continue      # 퍼질수록 고리가 끊어진다
 			var a: float = TAU * i / count;m._fish_effect_rect(Rect2((r.p + Vector2(cos(a) * far, sin(a) * far * 0.62)).round(), Vector2(2, 2) if u < 0.4 else Vector2.ONE), c)
 	var beh: String = m.S.beh
-	if beh in ["run", "charge", "dive", "skim"] or (beh == "gather" and float(m.S.gaT) > m.moves.GATHER):
+	if beh in ["run", "charge", "dive", "skim"] or (beh == "gather" and float(m.S.gaT) > m.moves.gather_end(m.S)):
 		var down: bool = beh == "dive"
 		for i in 7:      # 몸을 스쳐 뒤로 흐르는 물살
 			var run: float = fposmod(tick * (3.4 + 0.5 * (i % 3)) + i * 0.37, 1.0);var side: float = (i / 6.0 - 0.5) * 2.0;var span: float = 9.0 + 13.0 * (1.0 - run)
@@ -216,11 +216,11 @@ func draw_front(m, at: Vector2) -> void:
 			if tall < 1.0: continue
 			var x: float = roundf(c.x + side * wide);var y: float = roundf(m.WATER - tall)
 			m._fish_effect_rect(Rect2(x, y, 2 if i % 3 else 3, roundf(tall * (1.0 - u * 0.7)) + 1), Color(0.70, 0.90, 1.0, 0.75 * (1.0 - u)));m._fish_effect_rect(Rect2(x, y, 2, 2), Color(1, 1, 1, 1.0 - u * u))
-	if s.beh == "gather" and float(s.gaT) < m.moves.GATHER:      # 고리가 몸에 닿는 순간이 손을 뗄 때다
-		var g: float = float(s.gaT) / m.moves.GATHER;var c: Color = LIME.lerp(Color("ffd166"), g) if g < 0.93 else CORAL
+	if s.beh == "gather" and float(s.gaT) < m.moves.gather_end(s):      # 고리가 몸에 닿는 순간이 손을 뗄 때다
+		var g: float = float(s.gaT) / m.moves.gather_end(s);var c: Color = LIME.lerp(Color("ffd166"), g) if g < 0.93 else CORAL
 		m.rhythm.ring_spans(m, at, lerpf(58.0, 17.0, g), 5.0, Color(0.02, 0.06, 0.14, 0.45));m.rhythm.ring_spans(m, at, lerpf(58.0, 17.0, g), 2.0, Color(c, 0.55 + 0.45 * g));m.rhythm.ring_spans(m, at, 15.0, 1.0, Color(1, 1, 1, 0.75))
-	if s.beh == "hop" and float(s.hopT) < m.moves.HOP * m.moves.HOPS:      # 떨어질 자리의 과녁이 좁아진다
-		var p: float = fposmod(float(s.hopT) / m.moves.HOP, 1.0);var x: float = clampf(at.x + float(s.skimDir) * 25.0 * (1.0 - p), 36, 240);var far: float = lerpf(20.0, 4.0, p);var hot: Color = BLUE if p < 0.75 else Color.WHITE
+	if s.beh == "hop" and float(s.hopT) < m.moves.hop_beats(s)[-1]:      # 떨어질 자리의 과녁이 좁아진다
+		var p: float = m.moves.hop_step(s, float(s.hopT)).y;var x: float = clampf(at.x + float(s.skimDir) * 25.0 * (1.0 - p), 36, 240);var far: float = lerpf(20.0, 4.0, p);var hot: Color = BLUE if p < 0.75 else Color.WHITE
 		m._fish_effect_rect(Rect2(roundf(x - far) - 5, m.WATER - 1, 6, 2), hot);m._fish_effect_rect(Rect2(roundf(x + far), m.WATER - 1, 6, 2), hot);m._fish_effect_rect(Rect2(roundf(x) - 1, m.WATER - 2, 3, 3), Color(hot, 0.4 + 0.6 * p))
 	if s.beh == "shake" and not s.shDone:      # 당길 쪽을 화면 끝에서 크게 알려 준다
 		var way: float = float(s.shSide);var edge: float = 26.0 if way < 0 else m.VW - 26.0

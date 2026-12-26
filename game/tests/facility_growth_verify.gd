@@ -23,7 +23,7 @@ func run()->void:
 		check(m.aqua[0].stamp=="keep-7" and m.bag[0].stamp=="keep-9","independent restart keeps exact specimens")
 		print("FACILITY_GROWTH_RESUME_VERIFY failures=",failures)
 		m.audio_feedback.dispose();m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1);return
-	check(m.pond_max()==30 and m.pond_stock==30 and m.pond_recovery()==30,"new game starts with30 and baseline recovery")
+	check(m.pond_max()==30 and m.pond_stock==30 and m.pond_recovery()==60,"new game starts with30 and baseline recovery")
 	var template:Dictionary={"gold":123456,"pearl":7,"souls":8,"testing_grants":["0.78","1.08","unrelated"],"mail_read":["1.12"],"mail_deleted":["0.91"],"bag":[fish(31)],"time":Time.get_unix_time_from_system(),"pond_stock":0,"aqua":[]}
 	for base in [40,80]:
 		for lv in 6:

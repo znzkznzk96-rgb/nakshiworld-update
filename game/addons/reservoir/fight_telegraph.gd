@@ -81,20 +81,20 @@ func sample(m) -> Dictionary:
 	if b=="beat" or b=="storm":
 		# 리듬 몸짓 전조: 파랑. 시작 직후 준비 구간에서만 뜨고, 본 동작에서는 링/숫자가 이어받는다.
 		var lead:float=0.9 if b=="beat" else 0.7
-		var el:float=float(m.rhythm.elapsed(m)) if b=="beat" else float(m.rhythm.STORM_TOTAL)-bt
+		var el:float=float(m.rhythm.elapsed(m)) if b=="beat" else float(m.rhythm.storm_elapsed(m))
 		if b=="beat": return cue("disc",BLUE,el/lead,"center") if el<lead else {}
 		# 폭풍 연타: 박자(원)와 다른 번쩍 모양. 준비는 파랑, 연타 구간은 연두로 계속 떠 있고 탭마다 차오른다
 		if el<lead: return cue("burst",BLUE,el/lead,"center")
-		return {} if bool(m.S.get("stormDone",false)) else cue("burst",LIME,float(m.S.get("stormG",0.0)),"center")
+		return {} if bool(m.S.get("stormDone",false)) else cue("burst",CORAL if float(m.S.get("stormStop",0.0))>0 else LIME,float(m.S.get("stormG",0.0)),"center")
 	if WARN_SHAPE.has(b): return cue(WARN_SHAPE[b],MOTION.signal_color(m.S),1.0-bt/maxf(duration,0.001),"center" if b in ["w_gather","w_sand"] else ("radial" if b=="w_circle" else "right"))
 	match b:
-		"hop": return cue("ring",BLUE,fposmod(float(m.S.get("hopT",0))/MOVES.HOP,1.0),"radial")
+		"hop": return cue("ring",BLUE,MOVES.hop_step(m.S,float(m.S.get("hopT",0))).y,"radial")
 		"gather":
-			var g: float=float(m.S.get("gaT",0))/MOVES.GATHER
+			var g: float=float(m.S.get("gaT",0))/MOVES.gather_end(m.S)
 			return cue("burst",LIME if g<0.95 else CORAL,g,"center") if g<1.15 else {}
-		"tug": return cue("clamp",LIME if absf(float(m.S.get("tension",0))-MOVES.tug_center(m.S))<=MOVES.tug_half(m.S) else CORAL,float(m.S.get("tugT",0))/MOVES.TUG,"right")
-		"shake": return {} if bool(m.S.get("shDone",true)) else cue("left" if int(m.S.get("shSide",1))<0 else "right",BLUE,float(m.S.get("shT",0))/MOVES.SWAY,"right")
-		"sand": return cue("disc",BLUE,1.0-bt/MOVES.GLINT,"center") if float(m.S.get("saT",0))>=float(m.S.get("saAt",1)) else {}
+		"tug": return cue("clamp",LIME if absf(float(m.S.get("tension",0))-MOVES.tug_center(m.S))<=MOVES.tug_half(m.S) else CORAL,float(m.S.get("tugT",0))/MOVES.tug_span(m.S),"right")
+		"shake": return {} if bool(m.S.get("shDone",true)) else cue("left" if int(m.S.get("shSide",1))<0 else "right",BLUE,float(m.S.get("shT",0))/MOVES.sway(m.S),"right")
+		"sand": return cue("disc",BLUE,1.0-bt/MOVES.glint(m.S),"center") if float(m.S.get("saT",0))>=float(m.S.get("saAt",1)) else {}
 		"feint": return cue("right",VIOLET,MOTION._span(m.S),"right")
 		"tired": return cue("burst",BLUE,1.0-bt/MOVES.TIRED,"center")
 	if WARNINGS.has(b):
@@ -121,12 +121,15 @@ func word(m) -> String:
 	if b=="swim" and m.S.get("tut",false): return "꾹 감아!"
 	match b:
 		"rest": return "지금 감아!"
-		"sulk": return "톡톡! %d/6"%mini(6,int(m.S.get("pumps",0)))
+		"sulk": return "톡톡! %d/%d"%[mini(MOVES.pumps_needed(m.S),int(m.S.get("pumps",0))),MOVES.pumps_needed(m.S)]
 		"circle": return "감아!" if MOVES.near(m.S) else "떼!"
 		"thrash": return "떼!" if MOVES.thrashing(m.S) else "감아!"
-		"beat","storm": if sample(m).is_empty(): return ""
-		"hop": if absf(MOVES.hop_gap(float(m.S.get("hopT",0))))<=0.2: return "탭!"
-		"gather": return "" if float(m.S.gaT)>MOVES.GATHER+0.3 else ("떼!!" if float(m.S.gaT)>=MOVES.GATHER-0.12 else "꾹 감다가…")
+		"storm":
+			if float(m.S.get("stormStop",0.0))>0: return "멈춰!"
+			if sample(m).is_empty(): return ""
+		"beat": if sample(m).is_empty(): return ""
+		"hop": if absf(MOVES.hop_gap(m.S,float(m.S.get("hopT",0))))<=0.2: return "탭!"
+		"gather": return "" if float(m.S.gaT)>MOVES.gather_end(m.S)+0.3 else ("떼!!" if float(m.S.gaT)>=MOVES.gather_end(m.S)-0.12 else "꾹 감다가…")
 		"shake": return "" if bool(m.S.get("shDone",true)) else ("왼쪽 탭!" if int(m.S.shSide)<0 else "오른쪽 탭!")
 		"sand": return "지금 탭!" if float(m.S.saT)>=float(m.S.saAt) else "기다려…"
 	return WORDS.get(b,"")
@@ -224,13 +227,29 @@ func layout(m, center: Vector2, body_length: float, group: bool=false, hud_overr
 	var width:float=(15.0 if not data.is_empty() else 0.0)+(ceilf(m._text_w(say,12))+8.0 if say!="" else 0.0)
 	var badge:bool=int(m.S.get("grade",0))>0
 	var badge_left:bool=h.x>=16
-	var place:=Vector2(h.x+22.0-width*0.5,h.y-21.0)
+	var strip:float=5.0 if say!="" and has_strip(m) else 0.0      # 글자 위 얇은 줄: 몸짓 단계와 손을 바꿀 때
+	if strip>0: width=maxf(width,44.0)
+	var place:=Vector2(h.x+22.0-width*0.5,h.y-21.0-strip)
 	if place.y<m.top_y+66-m.oy:
 		place=Vector2(h.x+47.0+(15.0 if badge and not badge_left else 0.0),h.y-3.0)
 		if place.x+width>m.VW-2:place.x=h.x-width-3.0-(15.0 if badge and badge_left else 0.0)
 	place.x=clampf(place.x,2.0,maxf(2.0,m.VW-width-2.0));place=place.round()
 	var hud_rect:=Rect2(hud,Vector2(44,8)).grow(2)
-	return {"data":data,"word":say,"anchor":place+Vector2(1,1),"bounds":Rect2(place,Vector2(width,15)) if width>0 else Rect2(),"hud":hud_rect}
+	return {"data":data,"word":say,"strip":strip,"anchor":place+Vector2(1,1+strip),"bounds":Rect2(place,Vector2(width,15+strip)) if width>0 else Rect2(),"hud":hud_rect}
+
+## 단계 줄이 붙는 때: 몸짓을 하는 동안과 그 전조. 헤엄·빈틈·연습 때는 없다
+static func has_strip(m) -> bool:
+	var key:String=MOVES.lesson_key(str(m.S.get("beh","")))
+	return not m.S.get("tut",false) and float(m.S.get("spikeWarn",0))<=0 and float(m.S.get("spike",0))<=0 and MOVES.UNLOCK.has("run" if key=="tell" else key)
+## 점 세 개는 단계. 손을 바꾸는 전조에는 흰 칸이 흘러가 금색 끝에 닿을 때가 가장 높은 판정이다
+func draw_strip(m, r: Rect2) -> void:
+	var tier:int=int(m.S.get("tier",1));var ink:Color=[Color("b9f27c"),Color("ffc24a"),Color("ff6a55")][clampi(tier,1,3)-1]
+	for i in 3: m._ui_rect(Rect2(r.position+Vector2(i*4,0),Vector2(3,3)),ink if i<tier else Color("3a4356"))
+	if str(m.S.beh) not in ["tell","turn","nose","rise","w_skim"]: return
+	var bar:=Rect2(r.position+Vector2(14,0),Vector2(r.size.x-14,3));var span:float=maxf(0.01,float(m.S.get("warningDuration",1.0)))
+	var gold:float=roundf(bar.size.x*minf(1.0,0.2/span));var pale:float=roundf(bar.size.x*minf(1.0,0.42/span))
+	m._ui_rect(bar,Color("3a4356"));m._ui_rect(Rect2(bar.end.x-pale,bar.position.y,pale,3),Color("8d7a45"));m._ui_rect(Rect2(bar.end.x-gold,bar.position.y,gold,3),Color("ffd24a"))
+	m._ui_rect(Rect2(roundf(bar.position.x+(bar.size.x-2)*clampf(1.0-float(m.S.bt)/span,0,1)),bar.position.y-1,2,5),Color.WHITE)
 
 func draw(m, center: Vector2, body_length: float, group: bool=false) -> void:
 	m.drawing_telegraph=true
@@ -245,7 +264,8 @@ func draw(m, center: Vector2, body_length: float, group: bool=false) -> void:
 		var hurry:bool=float(data.get("progress",0.0))>0.72 and fposmod(m.clock*9.0,1.0)<0.5      # 터지기 직전에는 판이 깜빡인다
 		m._ui_rect(Rect2(plate.position+shift+Vector2(-1,-1),plate.size+Vector2(2,2)),ink if not hurry else Color.WHITE)
 		m._ui_rect(Rect2(plate.position+shift,plate.size),BORDER)
-		m._text(geometry.word,Vector2(plate.end.x-ceilf(m._text_w(geometry.word,12))*0.5-4.0,plate.position.y+12.0+m.oy),12,Color.WHITE if hurry else ink.lerp(Color.WHITE,0.35),true,120)
+		m._text(geometry.word,Vector2(plate.end.x-ceilf(m._text_w(geometry.word,12))*0.5-4.0,plate.position.y+12.0+geometry.strip+m.oy),12,Color.WHITE if hurry else ink.lerp(Color.WHITE,0.35),true,120)
+		if geometry.strip>0: draw_strip(m,Rect2(plate.position+shift+Vector2(2,1),Vector2(plate.size.x-4,4)))
 	if not data.is_empty():
 		paint(m,data,anchor)
 		if data.shape in ["right","left","up","down","bolt"]:

@@ -22,7 +22,7 @@ func run()->void:
   check(not f.sample(m).get("shape","") in ["right","left","up","down"],"warning vanishes at actual execution")
  prepare(m,"tell");m.S.fakeTell=true;m.S.bt=0;m.update_fight(.01)
  check(m.S.beh=="swim" and f.sample(m).shape=="cancel","fake warning breaks apart only on actual cancellation")
- prepare(m,"run");m.active_region=2;m.S.chain=true;m.S.bt=0;m.update_fight(.01)
+ prepare(m,"run");m.active_region=2;m.S.combo=["run"];m.S.bt=0;m.update_fight(.01)
  check(m.S.beh=="tell" and f.ring(m).is_empty(),"chain cannot show safe reeling ring")
  prepare(m,"rest");m.active_region=2;m.S.fakeRest=true;m.S.bt=0;m.update_fight(.01)
  check(m.S.beh=="tell" and f.ring(m).is_empty(),"fake rest retracts safe signal when next warning starts")

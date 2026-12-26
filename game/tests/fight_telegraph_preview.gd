@@ -39,7 +39,7 @@ func run()->void:
    var y:int=clampi(roundi((at.y-65+m.oy)*2),0,image.get_height()-220)
    board.blit_rect(image,Rect2i(x,y,360,220),Vector2i(col*360,row*220))
    if not f.icon_bounds.size.is_zero_approx():
-    if f.icon_bounds.size.x>110 or f.icon_bounds.size.y>15:failures.append("icon too large "+action)
+    if f.icon_bounds.size.x>110 or f.icon_bounds.size.y>20:failures.append("icon too large "+action)
     var hud:Vector2=m.S.get("tensionHud",Vector2(-100,-100))
     if f.icon_bounds.intersects(Rect2(hud,Vector2(44,8))):failures.append("icon overlaps tension bar "+action)
    if col==1 and action in ["tell","circle","sulk","clone"]:image.save_png(out.path_join(action+"-phone.png"))

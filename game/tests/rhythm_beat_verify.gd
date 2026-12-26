@@ -20,7 +20,7 @@ func run() -> void:
 		if m.S.beh!="beat":break
 		var e:float=R.elapsed(m)
 		for i in 4:
-			if not pressed[i] and e>=R.target(i):pressed[i]=true;m.holding=false;check(R.on_press(m,true),"perfect tap accepted "+str(i))
+			if not pressed[i] and e>=R.target(m,i):pressed[i]=true;m.holding=false;check(R.on_press(m,true),"perfect tap accepted "+str(i))
 		step(m,dt)
 		m.holding=false
 	check(m.S.beatJ==[1,1,1,1],"all perfect: "+str(m.S.beatJ))
@@ -40,7 +40,7 @@ func run() -> void:
 	# 먼 탭은 무시, 이른 연타는 한 박자만 소비
 	prepare(m)
 	check(not R.on_press(m,true),"tap far from beat ignored")
-	for f in int(R.target(0)*60): step(m,dt)
+	for f in int(R.target(m,0)*60): step(m,dt)
 	check(R.on_press(m,true) and not R.on_press(m,true) or m.S.beatJ[0]!=0,"one tap judges one beat")
 	check(not R.on_press(m,false),"held press is not a tap")
 	# 다른 몸짓 중에는 무반응

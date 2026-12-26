@@ -39,7 +39,7 @@ func run() -> void:
 		store.write("user://save.json",saved);m._load_game()
 		var expected_income:int=int(clampf(hours,0,3)*30)
 		check(m.gold==10000+expected_income,"offline income capped3h at %s hours"%hours)
-		check(absf(m.pond_stock-minf(130.0,maxf(0,hours)*30.0))<.1,"pond recovery remains8h independent of income cap at %s"%hours)
+		check(absf(m.pond_stock-minf(130.0,maxf(0,hours)*60.0))<.1,"pond recovery remains8h independent of income cap at %s"%hours)
 		var paid_once:int=m.gold;m._load_game()
 		check(m.gold==paid_once,"repeat reload never duplicates capped income at %s"%hours)
 	m.gold=settled
