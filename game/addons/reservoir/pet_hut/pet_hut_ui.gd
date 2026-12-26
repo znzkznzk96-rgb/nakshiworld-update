@@ -389,12 +389,12 @@ func _draw_pets_tab(body: Rect2) -> void:
 		var k: String = equipped[i]
 		var g := grade_of(k)
 		draw_texture_rect_region(_u("crew"), sr, Rect2(g * 76, 0, 76, 100))
-		_clip = Rect2(sr.position + Vector2(5, 5), Vector2(66, 55));_card_fx(k, _clip);_clip = Rect2();_stand(k, sr.position + Vector2(38, 57), 1.0, true)
+		_clip = Rect2(sr.position + Vector2(5, 5), Vector2(66, 55));_card_fx(k, _clip);_stand(k, sr.position + Vector2(38, 57), 1.0, true, Color.WHITE, true);_clip = Rect2()
 		_shade_txt(GRADE_NAME[g], sr.position + Vector2(8, 17), 12, THEME[g][3], false, 30)
 		if get_leader() == k: draw_texture(_u("crown"), sr.position + Vector2(59, 8))
 		_txt(NAME[k], sr.position + Vector2(38, 80), 12, INK, true, 72)
 		_txt("시간당 +%.2f" % RATE[g], sr.position + Vector2(38, 93), 10, MUTED, true, 72)
-## 펫을 발밑(foot)에 맞춰 세운다. live면 높은 등급의 오라도 함께 두른다. clip이면 _clip 밖을 자른다
+## 펫을 발밑(foot)에 맞춰 세운다. live면 그 펫의 오라도 함께 두른다. clip이면 _clip 밖을 자른다
 func _stand(k: String, foot: Vector2, sc: float, live := false, ink := Color.WHITE, clip := false) -> void:
 	var tex: Texture2D = _strip(k, "move")
 	var th := tex.get_height()
@@ -403,7 +403,7 @@ func _stand(k: String, foot: Vector2, sc: float, live := false, ink := Color.WHI
 	var at := Vector2(roundf(foot.x - (used.position.x + used.size.x / 2.0) * sc), roundf(foot.y - used.end.y * sc - bob * sc))
 	var put: Callable = _cr if clip else draw_texture_rect_region
 	put.call(tex, Rect2(at, Vector2(th, th) * sc), Rect2(0, 0, th, th), ink)
-	if live and grade_of(k) >= 3:
+	if live:
 		var fx: Texture2D = _strip(k, "fx_idle")
 		var s := fx.get_height()
 		var pad := floorf((s - th) * 0.5)
@@ -935,12 +935,14 @@ func _card_face(k: String, cr: Rect2, have: int, marks: bool) -> void:
 	var known := have >= 1
 	_cr(_u("card"), cr, Rect2((g if known else 7) * 54, 0, 54, 70))
 	if known: _card_fx(k, Rect2(cr.position + Vector2(4, 4), Vector2(46, 45)))
-	_stand(k, cr.position + Vector2(27, 47), 1.0, known and g >= 5, Color.WHITE if known else Color(0.05, 0.04, 0.05, 0.92), true)
+	var list := _clip;_clip = list.intersection(Rect2(cr.position + Vector2(4, 4), Vector2(46, 45)))      # 오라가 카드 창 밖으로 넘치지 않게
+	_stand(k, cr.position + Vector2(27, 47), 1.0, known, Color.WHITE if known else Color(0.05, 0.04, 0.05, 0.92), true);_clip = list
 	if not known: _ctxt("?", cr.position + Vector2(27, 35), 16, Color("b8a898"), true, 30)
 	if known and g >= 4:      # 높은 등급 카드에는 가끔 빛이 스친다
 		var x := fposmod(_clock * 60.0 + cr.position.x * 0.9 + cr.position.y * 0.5, 260.0) - 20.0
 		if x < 64.0:
 			for i in 23: _crect(Rect2(cr.position.x + x - i, cr.position.y + 4 + i * 2, 6, 2).intersection(cr.grow(-4)), Color(1, 1, 1, 0.28))
+	if known and g >= 4: _crect(Rect2(cr.position + Vector2(4, 5), Vector2(4 + 5 * GRADE_NAME[g].length(), 11)), Color(0.06, 0.03, 0.06, 0.62))
 	_ctxt(GRADE_NAME[g], cr.position + Vector2(6, 15), 10, Color(0, 0, 0, 0.6) if known else Color(0, 0, 0, 0.4), false, 30)
 	_ctxt(GRADE_NAME[g], cr.position + Vector2(6, 14), 10, THEME[g][3] if known else Color("9a8e84"), false, 30)
 	if marks and equipped.has(k):

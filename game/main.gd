@@ -3284,9 +3284,6 @@ func _shot_mode() -> void :
 	if state == "forge_clean":
 		_switch_scene("village");V.open_shop(self, "forge");V.forge_tab = "upgrade"
 		gold = 50000;souls = 500;V.enhancement.start(self, 0.0);V.enhancement.elapsed = 0.3
-	if "--regional-dex-preview" in args:
-		V.bundle_preview.legacy_dex=true;V.museum_region=1
-		for sp in range(20,40): DEX[fish_key(sp)]=[0,1,2,3,4]
 	Engine.time_scale = 1.0 if state == "result_rec" else 0.15
 	if "--vfx-check" in args:
 		Engine.time_scale = 1.0;TUT.done = true;tip_t = 0.0;toast_t = 0.0;judge_t = 0.0;reveal_pending = false;reveal_t = 0.0

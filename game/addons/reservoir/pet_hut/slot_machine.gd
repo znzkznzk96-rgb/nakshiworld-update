@@ -542,11 +542,11 @@ func _draw_reveal() -> void:
 	if q.a > 0.0:
 		var look := _look(maxf(0.0, t1 if g >= 3 else t0));var strip: Texture2D = look[0];var cut: Rect2 = look[1];var cell := cut.size.x;var z: float = q.z;var size_ := Vector2(cell * z * (1.0 + q.sq), cell * z * (1.0 - q.sq));var at := ground + Vector2(0, q.y);var box := Rect2((at - Vector2(size_.x * 0.5, size_.y - _under(_tex("rv_%s_00" % _rv_pet)) * z)).round(), size_.round())
 		if g != 2 or t1 >= 0.0: Room.oval(rv, ground, (cell * 1.6 + 8.0) * clampf(1.0 + q.y / 260.0, 0.3, 1.0), Color(0.06, 0.02, 0.05, 0.5 * q.a), 5.0)
-		if t1 >= 0.0 and q.ink.a < 0.6: var af: float = look[3].size.x;rv.draw_texture_rect_region(look[2], Rect2((box.get_center() - Vector2(af, af) * z * 0.5).round(), Vector2(af, af) * z), look[3])
 		if t1 < 0.0 and g >= 3:      # 그림자 모습을 두르는 빛 테
 			for o in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5), Vector2(0, 5)]: rv.draw_texture_rect_region(S.shade(strip), Rect2(box.position + o, box.size), cut, Color(S.INK[g].lerp(Color.WHITE, 0.4), 0.8 * q.a))
 		rv.draw_texture_rect_region(strip, box, cut, Color(1, 1, 1, q.a))
 		if q.ink.a > 0.0: rv.draw_texture_rect_region(S.shade(strip), box, cut, Color(q.ink, q.ink.a * q.a))
+		if t1 >= 0.0: var af: float = look[3].size.x;rv.draw_texture_rect_region(look[2], Rect2((box.get_center() - Vector2(af, af) * z * 0.5).round(), Vector2(af, af) * z), look[3], Color(1, 1, 1, clampf(1.0 - q.ink.a * 1.6, 0.0, 1.0)))      # 앞을 지나는 기운이 몸을 가리도록 펫 다음에 그린다
 	_stage_front(g, t0, ground, all)
 	if g != 6 or t0 > HIT + 0.6: S.air(rv, Rect2(all.position, Vector2(all.size.x, ground.y + 20.0 - all.position.y)), _rv_pet, clock, 2.0, ground.y, false, _open() if g != 6 else clampf(t0 - HIT - 0.6, 0.0, 1.0))
 ## 펫 뒤에서 벌어지는 일

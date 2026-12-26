@@ -132,7 +132,7 @@ func _xform(cmds: Array, items: Array, r: Rect2, s: float, shift: Vector2) -> vo
 				continue
 		if idx < 0: continue
 		var rr: Rect2 = cmd[idx]
-		if not box.encloses(rr): continue
+		if not box.encloses(Rect2(rr.position, rr.size.abs())): continue      # 뒤집어 그린 그림은 폭이 음수다
 		var nc: Array = cmd.duplicate()
 		nc[idx] = Rect2((c + (rr.position - c) * s + shift).round(), (rr.size * s).round())
 		cmds[i] = nc

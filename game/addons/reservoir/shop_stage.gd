@@ -285,7 +285,7 @@ func _pets(v, m) -> void:
 # ── 천막 술: 물결치며, 들어설 때 위에서 툭 떨어진다
 func _cloth(m) -> void:
 	if band < 18.0: return
-	var pic := sheet("cloth_" + shop);var t: float = m.ui_clock;var y: float = top(m) - 3.0;var roll := maxf(0.1, _pop(clampf((t - t0) / 0.42, 0.0, 1.0)));var n := ceili((270.0 + 2.0 * m.ox) / 16.0) + 1;var x0: float = -m.ox - fposmod(-m.ox, 32.0)
+	var pic := sheet("cloth_" + shop);var t: float = m.ui_clock;var y: float = top(m) - 3.0;var roll := maxf(0.1, _pop(clampf((t - t0) / 0.42, 0.0, 1.0)));var n := ceili((270.0 + 2.0 * m.ox) / 16.0) + 2;var x0: float = -m.ox - fposmod(-m.ox, 32.0)
 	for i in n:
 		var dip := roundf(sin(t * 1.7 + i * 0.6) * 1.1 + 2.6 * exp(-maxf(0.0, t - t0 - 0.2) * 5.0) * sin((t - t0) * 16.0 + i * 0.9));var x := x0 + i * 16.0
 		m._ui_texture_rect_region(pic, Rect2(x, y, 16, roundf((CLOTH_H + dip) * roll)), Rect2(16.0 * (i % int(pic.get_width() / 16.0)), 0, 16, 24))

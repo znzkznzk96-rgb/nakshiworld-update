@@ -157,7 +157,7 @@ func cat(m,kind: String,local: float) -> void:
 		m.draw_texture_rect(image,Rect2(p+off,size),false,c*tint)
 	m.draw_texture_rect(image,Rect2(p,size),false,tint)
 	debug.cat_action=action;debug.cat_frame=frame;debug.cat_air=air
-const AURA:={"d":Color(.9,.9,.85),"c":Color(.55,.95,.6),"b":Color(.5,.75,1),"a":Color(.75,.55,1),"s":Color(1,.85,.35),"ss":Color(1,.55,.3),"sss":Color(1,.6,.9)}
+const AURA:={"a_fennec":Color("ffd27a"),"a_otter":Color("86dcff"),"a_owl":Color("b0b4ff"),"s_fairy":Color("58ee9c"),"s_tome":Color("c07cff"),"s_wisp":Color("ffa53a"),"ss_golem":Color("58ee9c"),"ss_knight":Color("a183ff"),"ss_storm":Color("5cecdc"),"sss_apostle":Color("8f7bff"),"sss_demon":Color("ff7a24"),"sss_lunar":Color("b9ccff"),"sss_seraph":Color("ffd35c")}
 const AURA_POWER:={"a":.75,"s":1.0,"ss":1.2,"sss":1.5}
 var pet_cache:={}
 # 낚시 화면 캔버스에서는 불러온 압축 텍스처가 흰 사각형으로 그려져, 이미지로 풀어 새 텍스처를 만든다
@@ -181,7 +181,7 @@ func pet(m,k: String,kind: String,local: float,air: float) -> void:
 	var cx: float=m.CATX+18.0
 	var y: float=roundf(m.SURF-sz-fly+bob)
 	var grade: String=k.get_slice("_",0)
-	var col: Color=AURA.get(grade,Color(1,1,1))
+	var col: Color=AURA.get(k,Color(1,1,1))
 	m.draw_set_transform(Vector2(0,m.oy))
 	# 바닥 그림자
 	m.draw_rect(Rect2(cx-8.0,m.SURF,16,1),Color(.11,.13,.1,.3))
@@ -198,7 +198,7 @@ func pet(m,k: String,kind: String,local: float,air: float) -> void:
 	for off in [Vector2(-.5,0),Vector2(.5,0),Vector2(0,-.5),Vector2(0,.5)]:
 		m.draw_texture_rect_region(tex,Rect2(cx-sz*.5+off.x,y+off.y,sz,sz),Rect2(frame*h,0,h,h),Color(.18,.1,.2,.55)*tint)
 	m.draw_texture_rect_region(tex,Rect2(cx-sz*.5,y,sz,sz),Rect2(frame*h,0,h,h),tint)
-	# 11/22에 만든 펫별 오라(윤곽·발광·파티클) 오버레이: 몸 칸을 사방 14픽셀 넓힌 칸
+	# 펫별 오라(automation/pet_art/aura.py): 몸 칸보다 사방으로 넓은 칸이고, 몸 앞을 지나는 기운도 들어 있다
 	var fx: Texture2D=pet_tex(k,"fx_work" if kind=="success" else "fx_idle")
 	if fx!=null:
 		var fs: int=fx.get_height()

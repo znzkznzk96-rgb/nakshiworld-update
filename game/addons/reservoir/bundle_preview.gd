@@ -9,7 +9,6 @@ var anim: Dictionary={}
 var complete_t := -10.0
 var reward_at := -1.0
 var rects := {}
-var legacy_dex := false
 var licenses := {}
 var reward_open := false
 var bulk_open := false
@@ -368,7 +367,7 @@ func press(m,p: Vector2) -> void:
 			else: bulk_plan=m.progression.donation_plan(m,region,tab);dialog_notice="목록 또는 저장 확인 후 다시 눌러 주세요"
 		return
 	if pick.open: pick.tap(self,m,p);return
-	if rects.get("dex",Rect2()).has_point(p): legacy_dex=true;return
+	if rects.get("dex",Rect2()).has_point(p): m.personal_dex.open(m);m.personal_dex.region=region;return      # 박물관에서 보던 낚시터 쪽을 편다
 	if rects.get("close",Rect2()).has_point(p): m.V.shop="";return
 	if rects.get("prev",Rect2()).has_point(p): region=maxi(0,region-1);return
 	if rects.get("next",Rect2()).has_point(p): region=mini(5,region+1);return

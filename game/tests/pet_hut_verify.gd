@@ -131,5 +131,16 @@ func run() -> void:
 	var ok: bool=m._save_game()
 	var txt:=FileAccess.get_file_as_string("user://save.json")
 	check(ok and txt.find("pet_hut")>=0,"세이브에 pet_hut 저장")
+	# 오라 띠: 몸 띠보다 사방으로 고르게 넓은 아홉 칸이고, 칸 끝에서 잘리지 않고, 장면마다 움직인다
+	for k in load("res://addons/reservoir/pet_hut/pet_hut_ui.gd").PETS:
+		for kind in ["idle","move","rv","dig","work"]:
+			var fx: Image=load("res://art/pet_hut/pets/%s_fx_%s.png"%[k,kind]).get_image();var body: Texture2D=load("res://art/pet_hut/"+("slot/rv_%s_00.png"%k if kind=="rv" else "pets/%s_%s.png"%[k,"move" if kind=="idle" else kind]));var n:=fx.get_height();var wide:=n-body.get_height()
+			if fx.is_compressed():fx.decompress()
+			var cut:=0;var same:=0
+			for f in 9:
+				for q in n:
+					for e in [Vector2i(q,0),Vector2i(q,n-1),Vector2i(0,q),Vector2i(n-1,q)]:cut+=int(fx.get_pixel(f*n+e.x,e.y).a>0.0)
+				same+=int(fx.get_region(Rect2i(f*n,0,n,n)).get_data()==fx.get_region(Rect2i((f+1)%9*n,0,n,n)).get_data())
+			check(fx.get_width()==n*9 and wide>=16 and wide%2==0 and cut==0 and same==0,"오라 %s_%s: 폭 %d, 여유 %d, 잘림 %d, 멈춤 %d"%[k,kind,fx.get_width(),wide,cut,same])
 	print("통과 %d/%d, 실패 %d" % [total-failures.size(),total,failures.size()]," failures=",failures)
 	quit(0 if failures.is_empty() else 1)
