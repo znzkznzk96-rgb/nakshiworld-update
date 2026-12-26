@@ -12,10 +12,7 @@ const GRADE_NAME := ["D", "C", "B", "A", "S", "SS", "SSS"]
 const GCOL := [Color("8a98ab"), Color("6fd08c"), Color("4aa3ff"), Color("b07cff"), Color("ff7a59"), Color("ffd24a"), Color("ff5fa8")]   # 등급별 테두리 색
 const RATE := [0.1, 0.2, 0.35, 0.6, 1.0, 1.6, 2.5]   # 시간당 진주
 const CAP_HOURS := 12.0
-const WALK_X0 := 44.0   # 모래바닥 좌우 끝 (양옆 바위 안쪽)
-const WALK_X1 := 188.0
 const FLYERS := ["a_owl", "s_fairy", "s_tome", "s_wisp", "ss_storm", "sss_lunar", "sss_seraph"]
-const SCENE := Vector2(230, 128)
 ## 창 높이(예전 380에서 세로로 늘림)
 const PH := 440.0
 const TABS := [["pets", "내 펫"], ["box", "보관함"], ["gacha", "뽑기"], ["plans", "도면"]]
@@ -38,11 +35,9 @@ var stored := 0.0
 var pearl_total := 0
 var pulls := 0   # 펫 뽑기 누적 횟수(도전 과제용)
 var pity := 0    # SS 이상이 안 나온 연속 횟수
-var _dust: Array = []
 var time_scale := 1.0          # 시험용: 시간 가속
 var picker := -1               # 펫 고르는 슬롯 번호, -1이면 닫힘
-var _pets: Array = []
-var _fx: Array = []
+var _mine = preload("res://addons/reservoir/pet_hut/pearl_mine.gd").new()      # 진주밭 풍경과 펫들의 움직임
 var _clock := 0.0
 var _rng := RandomNumberGenerator.new()
 var rects := {}
@@ -305,55 +300,13 @@ func _strip(k: String, kind: String) -> Texture2D:
 	if not _tex.has(n): _tex[n] = load(A + n + ".png")
 	return _tex[n]
 
-func _reset_pets() -> void:
-	_pets = []
-	for i in equipped.size():
-		var x := clampf(60.0 + i * 50.0, WALK_X0, WALK_X1)
-		_pets.append({"k": equipped[i], "x": x, "y": 112.0 + (i % 2) * 8.0, "puff": 0.0, "tx": x, "face": 1, "state": "walk", "t": 0.0, "wait": _rng.randf_range(0.2, 1.5)})
-
-func _half_w(k: String) -> float:
-	return _strip(k, "move").get_height() / 2.0   # 1배 폭의 절반
-
-func _pick_target(i: int) -> float:
-	var lo := WALK_X0
-	var hi := WALK_X1
-	for _n in 8:
-		var x := _rng.randf_range(lo, hi)
-		var ok := true
-		for j in _pets.size():
-			if j != i and absf(_pets[j].x - x) < 26.0: ok = false
-		if ok: return x
-	return _rng.randf_range(lo, hi)
+func _reset_pets() -> void: _mine.reset(self)
 
 # dt초만큼 진행 (시험에서 직접 호출 가능)
 func step(dt: float) -> void:
 	_clock += dt
 	stored = minf(stored + rate_per_hour() * dt * time_scale / 3600.0, rate_per_hour() * CAP_HOURS)
-	for i in _pets.size():
-		var p: Dictionary = _pets[i]
-		p.t += dt
-		match p.state:
-			"walk":
-				var d: float = p.tx - p.x
-				if p.wait > 0.0:
-					p.wait -= dt
-				elif absf(d) < 1.5:
-					p.state = "work"; p.t = 0.0
-				else:
-					p.face = 1 if d > 0 else -1
-					p.x += signf(d) * minf(absf(d), 15.0 * dt)
-					p.puff -= dt
-					if p.puff <= 0.0 and not (p.k in FLYERS):
-						p.puff = 0.14
-						_dust.append({"x": p.x - p.face * 4.0 + _rng.randf_range(-2, 2), "y": p.y - 1.0, "t": 0.0})
-			"work":
-				if p.t >= 9.0 / 7.0:       # 동작 한 번(9프레임, 초당 7프레임)
-					_fx.append({"x": p.x, "y": p.y, "t": 0.0})
-					p.state = "walk"; p.t = 0.0; p.tx = _pick_target(i); p.wait = _rng.randf_range(0.3, 1.2)
-	for f in _fx: f.t += dt
-	for d in _dust: d.t += dt
-	_dust = _dust.filter(func(d): return d.t < 0.6)
-	_fx = _fx.filter(func(f): return f.t < 1.0)
+	_mine.step(dt)
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -365,63 +318,12 @@ func _process(delta: float) -> void:
 		_slot.queue_redraw()
 
 func _draw_pets_tab(body: Rect2) -> void:
-	var scene := Rect2(body.position + Vector2(0, 5), SCENE)
-	draw_texture_rect_region(_t("bg_sea"), scene, Rect2(1, 0, SCENE.x, SCENE.y))
-	var props := [["pearls", Vector2(56, 126), 6.0]]
-	for pr in props:
-		var tex: Texture2D = _t("prop_" + pr[0])
-		var fi := int(_clock * 6.0 + pr[2]) % 9
-		draw_texture_rect_region(tex, Rect2(scene.position + pr[1] - Vector2(0, 32), Vector2(32, 32)), Rect2(fi * 32, 0, 32, 32))
-	for d in _dust:
-		var u: float = d.t / 0.6
-		var r := roundf(1.5 + u * 2.5)
-		var c := Color(0.93, 0.85, 0.7, 0.75 * (1.0 - u))
-		var cp := scene.position + Vector2(roundf(d.x), roundf(d.y - u * 6.0))
-		draw_rect(Rect2(cp - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), c)
-	var order := range(_pets.size())
-	order.sort_custom(func(a, b): return _pets[a].y < _pets[b].y)
-	for i in order:
-		var p: Dictionary = _pets[i]
-		var kind: String = "work" if p.state == "work" else "move"
-		var tex: Texture2D = _strip(p.k, kind)
-		var h := tex.get_height()
-		var fr := int(p.t * 7.0) % 9 if kind == "work" else (int(_clock * 8.0) % 9 if absf(p.tx - p.x) > 1.5 and p.wait <= 0.0 else 0)
-		var sc := 1
-		var lift := 0.0
-		if p.k in FLYERS: lift = 6.0 + sin(_clock * 3.0 + i) * 2.0
-		var pos := (scene.position + Vector2(p.x, p.y - lift)).round()   # 정수 칸에만 그려야 픽셀이 깨지지 않는다
-		var dest := Rect2(pos.x - floorf(h * sc / 2.0), pos.y - h * sc, h * sc, h * sc).abs()
-		if p.face < 0:
-			draw_set_transform(Vector2(pos.x, 0), 0.0, Vector2(-1, 1))
-			draw_texture_rect_region(tex, Rect2(-floorf(h * sc / 2.0), dest.position.y, h * sc, h * sc), Rect2(fr * h, 0, h, h))
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		else:
-			draw_texture_rect_region(tex, dest, Rect2(fr * h, 0, h, h))
-		# 11/22에 만든 펫별 오라 오버레이(윤곽·발광·파티클): 몸 칸을 사방 14픽셀 넓힌 칸
-		var moving: bool = absf(p.tx - p.x) > 1.5 and p.wait <= 0.0
-		var fxk: String = "work" if kind == "work" else ("move" if moving else "idle")
-		var fxt: Texture2D = _strip(p.k, "fx_" + fxk)
-		if fxt != null:
-			var fs := fxt.get_height()
-			var ff := fr if fxk != "idle" else int(_clock * 8.0) % 9
-			var pad := floorf((fs - h) * 0.5)
-			if p.face < 0:
-				draw_set_transform(Vector2(pos.x, 0), 0.0, Vector2(-1, 1))
-				draw_texture_rect_region(fxt, Rect2(-floorf(fs / 2.0), pos.y - h - pad, fs, fs), Rect2(ff * fs, 0, fs, fs))
-				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			else:
-				draw_texture_rect_region(fxt, Rect2(pos.x - floorf(fs / 2.0), pos.y - h - pad, fs, fs), Rect2(ff * fs, 0, fs, fs))
-	for f in _fx:
-		var yy: float = scene.position.y + f.y - 30.0 - f.t * 26.0
-		var xx: float = scene.position.x + f.x
-		var a: float = 1.0 - f.t
-		draw_rect(Rect2(xx - 3, yy - 2, 6, 4), Color(0.2, 0.17, 0.25, a))
-		draw_rect(Rect2(xx - 2, yy - 3, 4, 6), Color(0.2, 0.17, 0.25, a))
-		draw_rect(Rect2(xx - 2, yy - 2, 4, 4), Color(1, 1, 1, a))
+	var scene := Rect2(body.position + Vector2(-4, 0), _mine.SIZE)
+	var cap := rate_per_hour() * CAP_HOURS
+	_mine.draw(self, scene.position, stored / cap if cap > 0.0 else 0.0)
 	# 상태 줄
 	var y0 := scene.end.y + 15.0
 	_txt("일하는 펫 %d마리 · 시간당 진주 %.2f" % [equipped.size(), rate_per_hour()], Vector2(body.position.x + body.size.x / 2.0, y0), 9, INK, true, body.size.x - 8)
-	var cap := rate_per_hour() * CAP_HOURS
 	var bar := Rect2(body.position.x + 6, y0 + 7, body.size.x - 12, 6)
 	draw_rect(bar, Color("163d43"))
 	draw_rect(Rect2(bar.position, Vector2(floorf(bar.size.x * clampf(stored / maxf(cap, 0.001), 0.0, 1.0)), bar.size.y)), Color("53c9bd"))

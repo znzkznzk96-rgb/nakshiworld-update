@@ -274,7 +274,7 @@ func _pets(v, m) -> void:
 	for i in names.size():
 		var strip: Texture2D = hut._strip(names[i], "move");var side := float(strip.get_height());var n := maxi(1, int(strip.get_width() / side));var lap := 150.0;var way := fposmod(t * (15.0 + i * 5.0) + i * 97.0, lap * 2.0);var right := way < lap;var x := 34.0 + i * 16.0 + (way if right else lap * 2.0 - way)
 		var hop := absf(sin(t * 7.0 + i)) * 2.0;var r := Rect2(roundf(x), roundf(ground() - side - 1.0 - hop), side, side);var frame := int(t * 9.0 + i * 3) % n
-		m._ui_rect(Rect2(r.position.x + 4, ground() - 3, side - 8, 2), Color(0, 0, 0, 0.22));m._ui_texture_rect_region(strip, r if right else Rect2(r.position.x + side, r.position.y, -side, side), Rect2(frame * side, 0, side, side))
+		m._ui_rect(Rect2(r.position.x + 4, ground() - 3, side - 8, 2), Color(0, 0, 0, 0.22));m._ui_texture_rect_region(strip, r if right else Rect2(r.position, Vector2(-side, side)), Rect2(frame * side, 0, side, side))
 
 # ── 천막 술: 물결치며, 들어설 때 위에서 툭 떨어진다
 func _cloth(m) -> void:
