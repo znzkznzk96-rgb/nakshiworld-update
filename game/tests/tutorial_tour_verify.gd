@@ -25,11 +25,14 @@ func run() -> void:
 	m.catch_show.begin(m);m.tour.line = "지난 말";for i in 3: await process_frame
 	check(m.tour.line == "" and m.tour.target.size == Vector2.ZERO, "quiet while measuring")
 	m.S.phase = "result";m.result_t = 0.0;for i in 3: await process_frame
-	check(m.tour.line == "" and m.TUT.get("tour_caught", false), "first card opens without words")
+	var cheer := func(): return m.tour.overlay.items.filter(func(it): return str(it[2]) == "첫 낚시 성공!")
+	check(m.tour.line == "" and m.TUT.get("tour_caught", false) and cheer.call().is_empty(), "first card opens without words")
 	m.result_t = 0.6;for i in 3: await process_frame
+	m.ui_clock += 0.3;for i in 2: await process_frame
+	check(cheer.call().size() > 0 and cheer.call()[0][1].y > m.ui_rects.rel.end.y, "the cheer pops below the buttons")
 	check(m.tour.intercept(m, m.ui_rects.rel.get_center()) and m.S.phase == "result" and m.result_t >= m.tour.CARD_SHOW, "a tap opens the whole card")
 	for i in 3: await process_frame
-	check(m.tour.target == m.ui_rects.keep and m.tour.rects.skip.position.y > m.ui_rects.keep.end.y, "words stay below the buttons")
+	check(m.tour.target == m.ui_rects.keep and m.tour.rects.skip.position.y > m.ui_rects.keep.end.y and cheer.call().is_empty(), "words stay below the buttons, without the cheer on top")
 	check(m.tour.intercept(m, m.ui_rects.rel.get_center()) and not m.tour.intercept(m, m.ui_rects.keep.get_center()), "only the keep button answers")
 	m.S = {"phase": "idle"};m.scene = "village"
 	m.tour._go(m, 3);for i in 3: await process_frame

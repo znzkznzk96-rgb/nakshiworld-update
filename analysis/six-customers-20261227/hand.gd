@@ -173,9 +173,18 @@ func fish_once(lag: float, miss: float) -> String:
 					if absf(float(m.S.pos) - float(m.S.zc) - err) < .05: await tap(mid());break
 					await fr(1)
 			"fight": await fight(lag, miss)
-			"catch": await sec(3.4 if watching else .8);await tap(mid());await fr(4)
+			"catch":
+				await sec(3.4 if watching else .8)
+				if m.tour.active(m) and m.S.get("t", 0.0) > 2.9: await shot("첫낚시재기")
+				await tap(mid());await fr(4)
 			"result":
-				if guide_busy() and m.tour.target.size.x > 0: await sec(.8);await tap(m.tour.target.get_center());return "잡음"
+				if m.tour.active(m) and m.tour.step(m) == 0:      # 첫 카드: 성급하게 놓아주기를 눌러 보고, 고양이 말을 들은 뒤 넣는다
+					await shot("첫낚시카드시작")
+					while m.result_t < .6: await fr(1)
+					await tap(m.ui_rects.get("rel", Rect2(150, 400, 80, 30)).get_center());check(m.S.phase == "result", "첫 카드에서 일찍 눌러도 놓아주지 않는다");await fr(6);await shot("첫낚시일찍누름")
+					var waited := 0
+					while m.tour.target.size.x <= 0 and waited < 400: waited += 1;await fr(1)
+					check(m.tour.target.size.x > 0, "고양이가 단추를 가리킨다");await sec(1.4);await shot("첫낚시카드");await tap(m.tour.target.get_center());await fr(8);await shot("첫낚시고른뒤");check(m.S.phase == "idle", "첫 물고기를 챙겼다");return "잡음"
 				await sec(.7);await tap(m.ui_rects.get("keep", Rect2()).get_center());await fr(6)
 				if m.S.phase == "idle": return "잡음"
 			"fail":
@@ -865,3 +874,60 @@ func who_13() -> void:
 			got = await fish_once(.2, .02);say("%s 와 낚시: %s" % [k, got])
 			if got == "잡음": break
 		watching = false;await fr(4);check(got == "잡음", "%s 와 함께 잡았다" % k)
+
+# ══ 14: 잡은 뒤 연출(2.43). 진짜로 낚아 올려 재는 화면 → 카드 → 고르기 → 바로 다음 던지기. 등급과 크기만 돌려 가며 바꾼다
+func who_14() -> void:
+	await village();m.TUT.done = true;m.TUT.seen = m.BOOK_KEYS.duplicate();m.TUT.hints = m.tour.HINT_ORDER.duplicate();m.tour.walk = "";m.bag = [];m.pond_stock = 60.0
+	await menu(0);await sec(1.6)
+	for k in 20:
+		if m.scene == "fish": break
+		if m.scene == "spots" and m.trans.is_empty(): await tap(m.spots.rects.get("enter", Rect2()).get_center())
+		await sec(.8)
+	check(m.scene == "fish", "낚시터로 간다");m.equipment.rod_equipped = true;m.rod_lv = maxi(m.rod_lv, 5);m.bag_lv = 9
+	say("주인 게이지 보임 %s, 탐험 띠 보임 %s, 날씨 %s" % [m.owner_ui.visible(m), m.expedition.fishing_strip_visible(m), m.weather.active(m)])
+	var sizes := [1.0, 0.8, 1.15, 1.3, 1.45, 1.6, 0.6];var done := 0;var i := 0
+	while done < int(A.get("fish", 10)) and i < 40:
+		var got := "";i += 1;m.pond_stock = 60.0;m.bag = [] if i % 4 == 0 else m.bag;var dressed := false;var seen_board := false;var asked := false
+		for guard in 9000:
+			if m.lesson_open: await sec(1.0);await tap(mid());continue
+			var ph := str(m.S.get("phase", ""))
+			if ph == "idle":
+				if m.bag_shoulder(): m.bag = []
+				await tap(mid());await fr(3)
+				if guard < 3 and done > 0: check(str(m.S.get("phase", "")) != "idle", "고른 뒤 곧바로 던져진다(%d번째)" % done)
+			elif ph == "wait":
+				if m.clock >= float(m.S.biteAt) + .12: await tap(mid());await fr(2)
+				else: await fr(1)
+			elif ph == "hook":
+				for q in 200:
+					if m.S.phase != "hook": break
+					if absf(float(m.S.pos) - float(m.S.zc)) < .05: await tap(mid());break
+					await fr(1)
+			elif ph == "fight":
+				if not dressed: dressed = true;m.S.grade = done % 5;m.S.lf = sizes[done % 7];m.S.len = float(m.FISH_LEN[int(m.S.sp)]) * m.S.lf;m.catch_show.warm(m)
+				await fight(.15, .0)
+			elif ph == "catch":
+				if m.S.t < m.S.netEnd: await fr(1)
+				elif not seen_board:
+					seen_board = true;var T: float = 0.75 if done % 2 == 0 else m.catch_show.MEASURE.RUN[m.tier_of(m.S.lf)][1] + 0.35
+					while m.S.phase == "catch" and m.S.t < m.S.netEnd + T: await fr(1)
+					await shot("%02d_재기_%s_%s" % [done, m.GRADE_N[int(m.S.grade)], m.TIER_NAME[m.tier_of(m.S.lf)]])
+				else:
+					if done % 3 == 0: await tap(mid())
+					await fr(1)
+			elif ph == "result" and m.S.get("ok", false):
+				var intro: float = m.catch_show.CARD.intro(m)
+				if done % 3 == 1 and intro > 0.0 and m.result_t < intro * 0.5: await fr(6);await tap(Vector2(196, VH() * 0.78));check(m.S.phase == "result", "앞 장면을 누르면 카드로만 간다");await fr(4);await tap(m.ui_rects.get("rel", Rect2(150, 400, 80, 40)).get_center());check(m.S.phase == "result", "곧바로 이어진 손은 놓아주기에 닿지 않는다")
+				while m.result_t < intro + 1.9 and m.S.phase == "result": await fr(1)
+				if not asked and done in [2, 6]:
+					asked = true
+					for n in [1, 2, 3, 4]:
+						await menu(n);await sec(.5);await shot("%02d_카드위_메뉴%d" % [done, n]);check(covered(), "카드 위로 창이 열린다 %d" % n);await back();await fr(8);if covered(): await back();await fr(8)
+						check(str(m.S.get("phase", "")) == "result", "창을 닫아도 카드가 그대로다 %d" % n)
+				await shot("%02d_카드_%s_%s" % [done, m.GRADE_N[int(m.S.grade)], m.TIER_NAME[m.tier_of(m.S.lf)]])
+				var bag0: int = m.bag.size();var keep := done % 3 != 2;var r: Rect2 = m.ui_rects.get("keep" if keep else "rel", Rect2());check(r.size.x > 40, "단추가 있다");await tap(r.get_center());await fr(7);await shot("%02d_고른뒤" % done)
+				check(m.S.phase == "idle" and m.bag.size() == bag0 + (1 if keep else 0), "넣기와 놓아주기가 한 번에 된다");got = "잡음";break
+			elif ph == "fail": await sec(2.6);got = "놓침";break
+			else: await fr(1)
+		say("%d번째 %s" % [done, got]);if got == "잡음": done += 1
+	check(done >= int(A.get("fish", 10)), "%d마리를 끝까지 잡았다" % done)

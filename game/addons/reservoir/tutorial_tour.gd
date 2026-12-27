@@ -820,8 +820,12 @@ func _confirm(m, h: float) -> void:
 
 ## 큰 팡: 첫 낚시 성공·도감 등록 때만
 func _paint_pop(m, h: float) -> void:
+	var c := Vector2(135, h * 0.38)
+	if step(m) == 0 and _card(m):      # 첫 카드에서는 단추가 놓인 다음 그 아래에서 팡 하고, 고양이가 말을 시작하면 거둔다
+		if not m.ui_rects.has("rel"): pop_t = m.ui_clock;return
+		if line != "": return
+		c.y = m.ui_rects.rel.end.y + 30.0
 	var k: float = m.ui_clock - pop_t
-	var c := Vector2(135, m.ui_rects.rel.end.y + 30.0 if _card(m) and m.ui_rects.has("rel") else h * 0.38)
 	var s: float = lerpf(0.4, 1.15, k / 0.18) if k < 0.18 else (lerpf(1.15, 1.0, (k - 0.18) / 0.12) if k < 0.3 else 1.0)
 	var a: float = clampf((1.4 - k) / 0.3, 0.0, 1.0)
 	var sz := (Vector2(150, 34) * s).round()
