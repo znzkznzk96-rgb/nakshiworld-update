@@ -7,15 +7,17 @@ func check(ok:bool,label:String):
  if not ok:failures.append(label);push_error(label)
 func _initialize():call_deferred("run")
 func run():
- var m=Probe.new();root.add_child(m)
- var p:="user://smooth-hash.bin";var data:=PackedByteArray();data.resize(64*1024*1024);data.fill(71)
+ var m=Probe.new();root.add_child(m);DirAccess.make_dir_recursive_absolute(m.UPD_DIR)
+ var u=preload("res://boot/updater.gd").new();root.add_child(u);var p:String=u.PART;var data:=PackedByteArray();data.resize(64*1024*1024);data.fill(71)
  var f:=FileAccess.open(p,FileAccess.WRITE);f.store_buffer(data);f=null
+ u.size=data.size();u.sha=FileAccess.get_sha256(p);u.code=1;u.label="0.01"
  var before:float=m.animation_time;var frames:int=Engine.get_process_frames()
- var digest:String=await preload("res://root.gd").digest_file(m,p)
- check(digest==FileAccess.get_sha256(p),"chunked SHA equals canonical SHA")
- check(Engine.get_process_frames()-frames>=15,"64MiB hash spans at least15 completed frames with4MiB maximum batches")
+ await u._build()
+ check(u.state=="ready" and FileAccess.get_sha256(u.NEXT)==u.sha,"verified file becomes the next update")
+ check(Engine.get_process_frames()-frames>=15,"64MiB hash spans at least15 completed frames")
  check(m.animation_time>before,"animation advances during verification")
- check(await preload("res://root.gd").digest_file(m,"user://absent.bin")=="","unreadable candidate rejected")
+ for q in [u.NEXT,u.NEXT_VER]:DirAccess.remove_absolute(q)
+ u.free()
  for phase in ["ready","applying","verifying","loading"]:
   m.update_phase=phase;m.progress=.98;m.received_bytes=980;m.total_bytes=1000
   check(not "%" in m.transfer_detail(),"no frozen percentage during "+phase)

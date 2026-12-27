@@ -21,10 +21,13 @@ static func gem(m, p: Vector2, g: int) -> void:
 	m._ui_rect(Rect2(p, Vector2(9, 9)), Color("3a2414"))
 	m._ui_rect(Rect2(p + Vector2(1, 1), Vector2(7, 7)), m._aura_col(g, m.ui_clock * 1000, 1))
 
+## 100만부터는 만·억으로 줄여 쓴 금액
+static func short(price: int) -> String: return num(price) if price < 1000000 else "%d만" % (price / 10000) if price < 100000000 else "%.1f억" % (floorf(price / 10000000.0) / 10.0)
+
 # 비늘 아이콘과 겹치지 않게: 6자리는 작은 글씨, 100만부터는 만·억으로 줄여 쓴다
 static func price_button(m, b: Rect2, price: int, word: String, ink: Color, word_ink: Color) -> void:
 	m._ui_texture_rect(m.icons.scale, Rect2(b.position + Vector2(4, 7), Vector2(15, 15)), false)
-	var s := num(price) if price < 1000000 else "%d만" % (price / 10000) if price < 100000000 else "%.1f억" % (floorf(price / 10000000.0) / 10.0)
+	var s := short(price)
 	var size := 9 if price >= 100000 and price < 1000000 else 11
 	m._text(s, Vector2(b.end.x - 32 - m._text_w(s, size), b.position.y + 20), size, ink)
 	m._text(word, Vector2(b.end.x - 17, b.position.y + 19), 9, word_ink, true, 24)

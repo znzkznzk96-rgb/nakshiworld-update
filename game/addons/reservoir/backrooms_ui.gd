@@ -51,7 +51,7 @@ func draw_result(m, rooms, r: Rect2) -> void:
 	m._text(line, Vector2(135, box.position.y + 14), 10, GOLD if rooms.next == "down" else CREAM, true, 220)
 	bar(m, Rect2(box.position.x + 14, box.position.y + 20, box.size.x - 28, 7), v.gauge)
 	var b := Rect2(60, box.end.y + 5, 150, 32)
-	m._ui_style_box(m.sb_btn, b);m._text("아래층으로" if rooms.next == "down" else "계속 낚시하기", b.get_center() + Vector2(0, 4), 11, INK, true, 138)
+	ART.draw_art(m, "button", b);m._text("아래층으로" if rooms.next == "down" else "계속 낚시하기", b.get_center() + Vector2(0, 4), 12, CREAM, true, 138)
 
 func panel_rect(m) -> Rect2:
 	var h: float = m.get_viewport_rect().size.y

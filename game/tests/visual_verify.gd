@@ -15,7 +15,7 @@ func run() -> void:
 		for action in actions:
 			m.S = {"phase": "fight", "grade": grade, "beh": action}
 			m.aura = {"g": grade, "pts": [Vector2(160, 350), Vector2(145, 350), Vector2(130, 350)], "nrms": [Vector2.UP, Vector2.UP, Vector2.UP], "c": Vector2(145, 350), "hw": 6.0, "L": 30.0, "face": 1.0}
-			m.parts.clear();m.spawn_acc = 0.0;m.water_spawn_acc = 0.0;m.reveal_pending = false
+			m.parts.clear();m.water_spawn_acc = 0.0;m.reveal_pending = false
 			for frame in 600:
 				m._fx_update(1.0 / 60.0, frame * 1000.0 / 60.0)
 				check(m.parts.size() <= 90, "budget grade=%d action=%s" % [grade, action])

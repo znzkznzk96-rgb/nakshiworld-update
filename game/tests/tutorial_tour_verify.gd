@@ -20,6 +20,21 @@ func run() -> void:
 	check(m.tour.home(m) == "fish", "new player goes straight to the lake")
 	m.TUT.tour = 4;m.TUT.tour_v = 1;m.TUT.tour_caught = true;m.TUT.tour_sold = true;m.tour.setup(m);check(m.tour.step(m) == 3 and m.tour.home(m) == "village", "old progress moves to the new order")
 	m.TUT.tour = 0;m.TUT.tour_v = 1;m.TUT.erase("tour_caught");m.TUT.erase("tour_sold");m.tour.setup(m);check(m.tour.step(m) == 0 and m.TUT.tour_v == 2, "fresh start keeps chapter one")
+	# 첫 카드: 재는 동안과 카드가 펼쳐지는 동안은 비켜 있고, 누르면 놓아주지 않고 다 펼친다. 말판은 단추 아래에 뜬다
+	m.scene = "fish";m._layout();m.S = {"phase": "catch", "ok": true, "sp": 1, "star": 0, "grade": 0, "lf": 1.0, "len": m.FISH_LEN[1], "weight": 0.1, "persona": "느긋함", "judge": "GREAT", "newRec": true, "prevRec": 0.0, "rank": "", "extras": [], "netEnd": 0.0, "catchEnd": 99.0, "t": 1.0, "beh": "swim", "size": 1, "tutFish": true}
+	m.catch_show.begin(m);m.tour.line = "지난 말";for i in 3: await process_frame
+	check(m.tour.line == "" and m.tour.target.size == Vector2.ZERO, "quiet while measuring")
+	m.S.phase = "result";m.result_t = 0.0;for i in 3: await process_frame
+	var cheer := func(): return m.tour.overlay.items.filter(func(it): return str(it[2]) == "첫 낚시 성공!")
+	check(m.tour.line == "" and m.TUT.get("tour_caught", false) and cheer.call().is_empty(), "first card opens without words")
+	m.result_t = 0.6;for i in 3: await process_frame
+	m.ui_clock += 0.3;for i in 2: await process_frame
+	check(cheer.call().size() > 0 and cheer.call()[0][1].y > m.ui_rects.rel.end.y, "the cheer pops below the buttons")
+	check(m.tour.intercept(m, m.ui_rects.rel.get_center()) and m.S.phase == "result" and m.result_t >= m.tour.CARD_SHOW, "a tap opens the whole card")
+	for i in 3: await process_frame
+	check(m.tour.target == m.ui_rects.keep and m.tour.rects.skip.position.y > m.ui_rects.keep.end.y and cheer.call().is_empty(), "words stay below the buttons, without the cheer on top")
+	check(m.tour.intercept(m, m.ui_rects.rel.get_center()) and not m.tour.intercept(m, m.ui_rects.keep.get_center()), "only the keep button answers")
+	m.S = {"phase": "idle"};m.scene = "village"
 	m.tour._go(m, 3);for i in 3: await process_frame
 	# 이어하기: 다시 켜도 같은 단계
 	m.get_parent().remove_child(m);m.free();await process_frame

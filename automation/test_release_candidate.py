@@ -74,6 +74,12 @@ class CandidateTests(unittest.TestCase):
   files={'res://x.gd':b'hello','res://y.bin':bytes(range(256))*40};raw=dp.write_pck(files);self.assertEqual(dp.read_pck(raw),files)
   bad=bytearray(raw);bad[-20]^=1
   with self.assertRaises(AssertionError):dp.read_pck(bytes(bad))
+ def test_recently_changed_files_come_first(self):
+  import delta_pack as dp
+  now={'a':b'old','b':b'new','c':b'last','d':b'old2'};table=lambda f:dp.read_table(dp.write_pck(f))
+  tables=[table({'a':b'old','b':b'x','c':b'last','d':b'old2'}),table({'a':b'old','c':b'x','d':b'old2'})]
+  raw=dp.write_pck(now,tables);self.assertEqual(dp.read_pck(raw),now)
+  self.assertEqual(list(dp.read_table(raw)),['b','c','a','d']);self.assertLess(raw.index(b'new'),raw.index(b'last'));self.assertLess(raw.index(b'last'),raw.index(b'old2'))
  def test_pck_without_apk_base_cannot_be_published(self):
   self.assertFalse(self.meta['delta'])
   os.environ['GITHUB_REPOSITORY']='test/project'

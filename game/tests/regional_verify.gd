@@ -51,7 +51,6 @@ func run() -> void:
 	m.keep_fish()
 	check(m.bag[-1].price==850000 and m.bag[0].price==13,"new owner gets 1.7x500000 while legacy specimen retains13")
 	check(m.AQUARIUM_OFFLINE_HOURS==3,"three-hour offline cap preserved")
-	check(m.measurement_max_cm(25)==10 and m.measurement_max_cm(28)==60 and m.measurement_max_cm(39)==300,"species-fixed valley ruler ranges")
 	seed(92469)
 	for sp in range(20,40):
 		var total := 0.0

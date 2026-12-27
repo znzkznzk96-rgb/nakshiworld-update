@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "c360fc5c5b741c955af4bdb44e2410630b625e3e",
-  "reason": "가방 검사 고침 뒤 다시",
-  "requested_at": "2026-12-27T00:43:13.844960+00:00"
+  "source_before_request": "8f44367fc20dc8e261dbf95d68567c4c9517b994",
+  "reason": "뒤 낚시터의 큰 덤 금액을 시장처럼 만·억으로 줄여 글판 안에 두고, 덤 검사를 새 카드에 맞춤",
+  "requested_at": "2026-12-27T06:15:17.601987+00:00"
 }

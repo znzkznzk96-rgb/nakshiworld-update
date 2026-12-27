@@ -132,3 +132,4 @@ pet_box_detail_verify
 pet_hut_verify
 pet_mine_verify
 pet_pity_verify
+catch_show_verify
