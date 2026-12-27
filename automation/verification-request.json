@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "48eb43c4d3cfd5d734c58606ed3716c83549089d",
-  "reason": "새 펫 그림을 넣은 2.41",
-  "requested_at": "2026-12-27T00:00:26.382773+00:00"
+  "source_before_request": "db1e0cfe89e45ad948dc880ae4417ce3fc10ba02",
+  "reason": "펫 크기를 줄인 2.41",
+  "requested_at": "2026-12-27T00:21:35.577675+00:00"
 }
