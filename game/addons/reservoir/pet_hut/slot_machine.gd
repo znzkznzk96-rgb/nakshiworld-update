@@ -43,9 +43,9 @@ const PET_NAME := {
 	"ss_storm": "폭풍룡", "sss_apostle": "별의 사도", "sss_demon": "심연의 악마", "sss_lunar": "달의 여인", "sss_seraph": "세라핌",
 }
 ## 내려서지 않고 떠 있는 펫
-const FLOAT := ["c_puffbird", "b_sparrow", "a_owl", "s_fairy", "sss_lunar", "sss_seraph"]
-## 재주가 제자리에서 도는 것이라, 평소 몸짓만 보여 주는 펫
-const STILL := ["b_hedgehog", "s_fairy"]
+const FLOAT := ["s_fairy", "ss_knight", "ss_storm", "sss_seraph"]
+## 등장할 때 펫 그림 한 점의 크기(폰 9픽셀, 키가 큰 두 등급은 8픽셀)
+const DOT := [3.0, 3.0, 3.0, 3.0, 3.0, 8.0 / 3.0, 8.0 / 3.0]
 const INK := [Color("c9d2de"), Color("6fe39a"), Color("5ab4ff"), Color("c58aff"), Color("ffc94a"), Color("ff6a5a"), Color("ffe9a0")]
 const SAY := [Color("4a5260"), Color("1f6a3a"), Color("1d4a96"), Color("5a3aa0"), Color("a05c08"), Color("a82820"), Color("14204a")]
 ## 뚜껑이 덜컹거릴 때마다 새어 나오는 빛의 색이 한 등급씩 오르며 기대하게 한다
@@ -509,7 +509,7 @@ func _cosmos(all: Rect2, t0: float, ground: float) -> void:
 		var q: Vector2 = pts[i].lerp(pts[i + 1], on);var n := int(pts[i].distance_to(q) / 6.0)
 		for s in n: sky.draw_rect(Rect2(pts[i].lerp(q, float(s) / maxf(1.0, n)).round(), Vector2(3, 3)), Color(1, 0.95, 0.72, 0.85))
 		S.spark(sky, all, pts[i], 4.0 + sin(clock * 7.0 + i), 2.0, Color(1, 0.98, 0.84))
-## 그 순간의 펫: 자리, 크기, 덧칠
+## 그 순간의 펫: 자리, 크기(5가 다 큰 것), 덧칠
 func _pose(t0: float) -> Dictionary:
 	var g := _rv_grade;var land: float = LAND[g];var u := clampf(t0 / land, 0.0, 1.0);var t1 := t0 - land;var y := 0.0;var z := 5;var a := 1.0;var ink := Color(1, 1, 1, 0)
 	match g:
@@ -528,9 +528,8 @@ func _pose(t0: float) -> Dictionary:
 	var since := t0 - _hop_t;return {"y": y, "z": z, "a": a, "ink": ink, "sq": 0.20 * exp(-since * 10.0) * cos(since * 24.0) if since < 0.8 else 0.0}
 ## 그 순간의 펫 그림 [그림, 자를 칸, 기운, 기운 칸]. 내려서며 재주를 한 번 부리고, 그 뒤로는 평소 몸짓 세 바퀴마다 다시 부린다
 func _look(t: float) -> Array:
-	var n := int(t * 10.0) % 36;var f := n % 9;var trick := n < 9 and not STILL.has(_rv_pet);var aura := _res("res://art/pet_hut/pets/%s_fx_%s.png" % [_rv_pet, "rv" if trick else "move"]);var a := aura.get_height()
-	var strip := _tex("rv_%s_%02d" % [_rv_pet, f]) if trick else _res("res://art/pet_hut/pets/%s_move.png" % _rv_pet);var h := strip.get_height()
-	return [strip, Rect2(0 if trick else f * h, 0, h, h), aura, Rect2(f * a, 0, a, a)]
+	var n := int(t * 8.0) % 32;var f := n % 8;var act := "trick" if n < 8 else "idle";var strip := _res("res://art/pet_hut/pets/%s_%s.png" % [_rv_pet, act]);var aura := _res("res://art/pet_hut/pets/%s_fx_%s.png" % [_rv_pet, act]);var h := strip.get_height();var a := aura.get_height()
+	return [strip, Rect2(f * h, 0, h, h), aura, Rect2(f * a, 0, a, a)]
 ## B: 펫을 떠받치는 물기둥의 높이
 func _lift(t0: float) -> float: return 0.0 if t0 >= LAND[2] else (165.0 * _ease(t0 / 0.5) if t0 < 0.5 else 165.0 * (1.0 - pow((t0 - 0.5) / (LAND[2] - 0.5), 2.0)))
 func _draw_reveal() -> void:
@@ -540,8 +539,8 @@ func _draw_reveal() -> void:
 	_stage_back(g, t0, ground, all)
 	var q := _pose(t0)
 	if q.a > 0.0:
-		var look := _look(maxf(0.0, t1 if g >= 3 else t0));var strip: Texture2D = look[0];var cut: Rect2 = look[1];var cell := cut.size.x;var z: float = q.z;var size_ := Vector2(cell * z * (1.0 + q.sq), cell * z * (1.0 - q.sq));var at := ground + Vector2(0, q.y);var box := Rect2((at - Vector2(size_.x * 0.5, size_.y - _under(_tex("rv_%s_00" % _rv_pet)) * z)).round(), size_.round())
-		if g != 2 or t1 >= 0.0: Room.oval(rv, ground, (cell * 1.6 + 8.0) * clampf(1.0 + q.y / 260.0, 0.3, 1.0), Color(0.06, 0.02, 0.05, 0.5 * q.a), 5.0)
+		var look := _look(maxf(0.0, t1 if g >= 3 else t0));var strip: Texture2D = look[0];var cut: Rect2 = look[1];var cell := cut.size.x;var z: float = q.z / 5.0 * DOT[g];var size_ := Vector2(cell * z * (1.0 + q.sq), cell * z * (1.0 - q.sq));var at := ground + Vector2(0, q.y);var box := Rect2((at - Vector2(size_.x * 0.5, size_.y)).round(), size_.round())
+		if g != 2 or t1 >= 0.0: Room.oval(rv, ground, 64.0 * clampf(1.0 + q.y / 260.0, 0.3, 1.0), Color(0.06, 0.02, 0.05, 0.5 * q.a), 5.0)
 		if t1 < 0.0 and g >= 3:      # 그림자 모습을 두르는 빛 테
 			for o in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5), Vector2(0, 5)]: rv.draw_texture_rect_region(S.shade(strip), Rect2(box.position + o, box.size), cut, Color(S.INK[g].lerp(Color.WHITE, 0.4), 0.8 * q.a))
 		rv.draw_texture_rect_region(strip, box, cut, Color(1, 1, 1, q.a))
@@ -611,8 +610,3 @@ func _draw_tags() -> void:
 		if note: _text(tags, Vector2(138, py + 50), reveal_note, 1, Color("8a3a1c") if fresh else Color("6a5038"))
 		if fresh and pk >= 1.0: var s := Vector2(69, 33) * (1.0 + 0.6 * exp(-(t1 - 0.5) * 9.0));tags.draw_texture_rect(S.pic("res://art/shops/stamp_new.png"), Rect2((Vector2(30, py - 4.0 + roundf(sin(clock * 4.0) * 2.0)) - s * 0.5).round(), s), false)
 	if _rv_wait: _text(tags, Vector2(138, ground.y + 112), "화면을 눌러 계속", 1, Color(1, 0.96, 0.86, 0.6 + 0.4 * sin(clock * 4.0)), Color("2a1409"))
-static var _low := {}
-static func _under(t: Texture2D) -> float:
-	var key := t.resource_path
-	if not _low.has(key): _low[key] = float(t.get_height() - t.get_image().get_used_rect().end.y)
-	return _low[key]

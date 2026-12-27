@@ -56,6 +56,7 @@ class Pen:
 var pen: Pen
 var actor: CanvasGroup
 var air: Sprite2D
+var glow: Node2D      # 대표 펫의 오라. 묶음 뒤에 두어야 짙은 테두리가 둘리지 않는다
 # 뒤 배경을 살짝 물리는 공기 빛깔과 바깥 테두리 빛깔: 저수지·계곡·타일 바다·균열·심해 사무실·우주·백룸
 const AIR := [Color(.60,.80,.96,.46), Color(.80,.95,.93,.50), Color(.80,.96,.98,.46), Color(.80,.73,1,.46), Color(.12,.07,.04,.62), Color(.60,.70,1,.44), Color(.05,.07,.08,.55)]
 const RIM := [Color(.90,.97,1,.62), Color(.95,1,.96,.62), Color(1,1,.95,.62), Color(.97,.92,1,.62), Color(1,.90,.66,.42), Color(.90,.95,1,.62), Color(.92,.98,.90,.40)]
@@ -71,9 +72,10 @@ func clear_stage(m) -> void:
 		air=Sprite2D.new();air.name="ActorAir";air.texture=load("res://art/ui/actor_air.png");air.z_index=-3;air.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;m.add_child(air)
 		actor=CanvasGroup.new();actor.name="Actor";actor.z_index=-1;actor.fit_margin=8.0;actor.clear_margin=8.0
 		actor.material=ShaderMaterial.new();actor.material.shader=load("res://addons/reservoir/actor_outline.gdshader")
+		glow=Node2D.new();glow.z_index=-2;glow.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;m.add_child(glow)
 		var body:=Node2D.new();actor.add_child(body);m.add_child(actor);pen=Pen.new();pen.rid=body.get_canvas_item()
-	RenderingServer.canvas_item_clear(pen.rid);air.modulate.a=0.0
-	actor.visible=m.scene=="fish"      # 마을에서는 꺼 둔다: 켜져 있으면 마을 색을 입히는 셰이더가 읽을 화면을 가로채 지도가 검게 된다
+	RenderingServer.canvas_item_clear(pen.rid);RenderingServer.canvas_item_clear(glow.get_canvas_item());air.modulate.a=0.0
+	glow.visible=m.scene=="fish";actor.visible=m.scene=="fish"      # 마을에서는 꺼 둔다: 켜져 있으면 마을 색을 입히는 셰이더가 읽을 화면을 가로채 지도가 검게 된다
 
 func offset_xf(p: Vector2) -> Transform2D: return Transform2D(0,p)
 func scale_xy(x: float,y: float) -> Transform2D: return Transform2D(Vector2(x,0),Vector2(0,y),Vector2.ZERO)
@@ -143,7 +145,7 @@ func cat(m,kind: String,local: float) -> void:
 		action="look";frame=clampi(int(clampf((local-.3)/1.0,0,1)*12),0,11);pkind="failure"
 	var leader: String=PetEffects.leader(m.pet_hut)
 	if leader!="":
-		pet(m,leader,pkind,local,air);return
+		pet(m,leader,pkind,local);return
 	var image: Texture2D=cats[action][frame]
 	var p: Vector2=Vector2(m.CATX-.5,m.SURF-36.0*247/256.0)
 	var size: Vector2=Vector2(36,36)
@@ -160,6 +162,7 @@ func cat(m,kind: String,local: float) -> void:
 const AURA:={"a_fennec":Color("ffd27a"),"a_otter":Color("86dcff"),"a_owl":Color("b0b4ff"),"s_fairy":Color("58ee9c"),"s_tome":Color("c07cff"),"s_wisp":Color("ffa53a"),"ss_golem":Color("58ee9c"),"ss_knight":Color("a183ff"),"ss_storm":Color("5cecdc"),"sss_apostle":Color("8f7bff"),"sss_demon":Color("ff7a24"),"sss_lunar":Color("b9ccff"),"sss_seraph":Color("ffd35c")}
 const AURA_POWER:={"a":.75,"s":1.0,"ss":1.2,"sss":1.5}
 var pet_cache:={}
+var pet_body:={}   # 가만히 선 펫이 차지하는 칸
 # 낚시 화면 캔버스에서는 불러온 압축 텍스처가 흰 사각형으로 그려져, 이미지로 풀어 새 텍스처를 만든다
 func pet_tex(k: String,kind: String) -> Texture2D:
 	var key:=k+"_"+kind
@@ -169,41 +172,41 @@ func pet_tex(k: String,kind: String) -> Texture2D:
 		pet_cache[key]=ImageTexture.create_from_image(src.get_image()) if src!=null else null
 	return pet_cache[key]
 
-# 대표 펫이 있으면 고양이 자리에 그린다(20px 스프라이트 2배, 낚시꾼 쪽을 봄)
-func pet(m,k: String,kind: String,local: float,air: float) -> void:
-	var tex: Texture2D=pet_tex(k,"work" if kind=="success" else "move")
+# 대표 펫이 있으면 고양이 자리에 그린다. 앞이 넓은 펫은 낚시꾼을 덜 가리게 왼쪽으로 비켜 선다. 잡으면 재주를 한 번 부린다
+func pet(m,k: String,kind: String,local: float) -> void:
+	var act: String="trick" if kind=="success" and local<1.1 else "idle"
+	var tex: Texture2D=pet_tex(k,act)
 	if tex==null: return
 	var h: int=tex.get_height()
-	var frame: int=clampi(int(clampf(local/1.1,0,1)*9),0,8) if kind=="success" else 0
-	var bob: float=roundf(sin(m.clock*3.0)) if kind!="success" else -roundf(air*7.0)
-	var fly: float=5.0 if k in ["c_puffbird","b_sparrow","s_fairy","s_wisp","s_tome","sss_apostle","sss_lunar","sss_seraph"] else 0.0
-	var sz: float=h*1.0
-	var cx: float=m.CATX+18.0
-	var y: float=roundf(m.SURF-sz-fly+bob)
+	var frame: int=clampi(int(local/1.1*8),0,7) if act=="trick" else int(m.clock*8.0)%8
+	var fly: float=3.0+sin(m.clock*3.0)*1.5 if k in ["s_fairy","ss_knight","ss_storm","sss_seraph"] else 0.0
+	if not pet_body.has(k):pet_body[k]=pet_tex(k,"idle").get_image().get_region(Rect2i(0,0,h,h)).get_used_rect()
+	var body: Rect2i=pet_body[k];var cx: float=m.CATX+18.0;cx-=clampf(body.end.x-h*.5-18.0,0.0,maxf(0.0,cx+m.ox-(h*.5-body.position.x)))
+	var y: float=roundf(m.SURF-h-fly)
 	var grade: String=k.get_slice("_",0)
 	var col: Color=AURA.get(k,Color(1,1,1))
 	m.draw_set_transform(Vector2(0,m.oy))
 	# 바닥 그림자
-	m.draw_rect(Rect2(cx-8.0,m.SURF,16,1),Color(.11,.13,.1,.3))
-	m.draw_rect(Rect2(cx-6.0,m.SURF+1,12,1),Color(.11,.13,.1,.15))
+	var wide: float=roundf(body.size.x*.3)
+	m.draw_rect(Rect2(cx-wide,m.SURF,wide*2,1),Color(.11,.13,.1,.3))
+	m.draw_rect(Rect2(cx-wide+2,m.SURF+1,wide*2-4,1),Color(.11,.13,.1,.15))
 	# 밤에는 오라 색의 빛번짐을 한 겹 깐다(윤곽 오라·발광·파티클은 아래 오버레이)
 	var night: float=m.environment.night_strength()
 	var strength: float=AURA_POWER.get(grade,0.0)*night
 	if strength>0.0:
 		var pulse: float=.75+.25*sin(m.clock*2.4)
 		for i in 3:
-			m.draw_circle(Vector2(cx,y+sz*.55),sz*(.95-i*.2),Color(col.r,col.g,col.b,strength*pulse*(.06+i*.05)))
-	m.environment.shelter(m,Vector2(cx,y),tint)
+			RenderingServer.canvas_item_add_circle(glow.get_canvas_item(),Vector2(cx,m.SURF-body.size.y*.5+m.oy),body.size.y*(.95-i*.2),Color(col.r,col.g,col.b,strength*pulse*(.06+i*.05)))
+	m.environment.shelter(m,Vector2(cx,y+body.position.y),tint)
 	# 펫은 원본 방향(오른쪽 = 낚시꾼 쪽)을 본다
-	for off in [Vector2(-.5,0),Vector2(.5,0),Vector2(0,-.5),Vector2(0,.5)]:
-		m.draw_texture_rect_region(tex,Rect2(cx-sz*.5+off.x,y+off.y,sz,sz),Rect2(frame*h,0,h,h),Color(.18,.1,.2,.55)*tint)
-	m.draw_texture_rect_region(tex,Rect2(cx-sz*.5,y,sz,sz),Rect2(frame*h,0,h,h),tint)
+	m.draw_texture_rect_region(tex,Rect2(cx-h*.5,y,h,h),Rect2(frame*h,0,h,h),tint)
 	# 펫별 오라(automation/pet_art/aura.py): 몸 칸보다 사방으로 넓은 칸이고, 몸 앞을 지나는 기운도 들어 있다
-	var fx: Texture2D=pet_tex(k,"fx_work" if kind=="success" else "fx_idle")
+	var fx: Texture2D=pet_tex(k,"fx_"+act)
 	if fx!=null:
 		var fs: int=fx.get_height()
-		var ff: int=frame if kind=="success" else int(m.clock*8.0)%9
-		m.draw_texture_rect_region(fx,Rect2(cx-fs*.5,y-(fs-h)*.5,fs,fs),Rect2(ff*fs,0,fs,fs),Color(1,1,1,1))
+		var at:=Rect2(cx-fs*.5,y-(fs-h)*.5,fs,fs);var cut:=Rect2(frame*fs,0,fs,fs);var rid:=glow.get_canvas_item()
+		RenderingServer.canvas_item_add_set_transform(rid,Transform2D(0,Vector2(0,m.oy)));fx.draw_rect_region(rid,at,cut)
+		m.draw_texture_rect_region(fx,at,cut,Color(1,1,1,.7))   # 몸 앞을 지나는 기운. 0.72보다 옅으면 테두리가 둘리지 않는다
 
 func draw(host) -> Vector2:
 	if textures.is_empty(): setup()
