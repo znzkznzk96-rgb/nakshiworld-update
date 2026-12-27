@@ -17,8 +17,8 @@ const STAR_AT := 0.42
 static func fit(size: Vector2, tier: int) -> float: return clampf(minf(roundf(LONG[tier] / size.x), roundf(HIGH[tier] / size.y)), 1.0, 24.0)
 ## 카드가 놓일 자리와 줄인 길이 [위, 창에서 줄인 칸, 글판에서 줄인 칸(받은 것이 많으면 -로 늘린다)]
 static func place(show, m) -> Array:
-	var rows := mini(4, (m.S.get("extras", []) as Array).size() + (1 if show.first else 0));var need := maxf(0.0, 91.0 + 23.0 * (rows - 1) + 10.0 + (18.0 if m.S.newRec else 0.0) - 146.0)
-	var area: Rect2 = show.area(m);var room := area.size.y - 24.0 - 92.0;var over := maxf(0.0, 376.0 + need - room);var cw := minf(over, 66.0);var cp := minf(over - cw, 52.0) - need
+	var rows: int = mini(5, show.rows(m).size());var need := maxf(0.0, 91.0 + 23.0 * (rows - 1) + 10.0 + (18.0 if m.S.newRec else 0.0) - 146.0)
+	var area: Rect2 = show.area(m);var room := area.size.y - 24.0 - 92.0;var over := maxf(0.0, 376.0 + need - room);var cw := minf(over, 66.0 if rows < 5 else 88.0);var cp := minf(over - cw, 52.0) - need
 	return [roundf(area.position.y + 24.0 - 16.0 + maxf(0.0, room - 376.0 - need) * 0.30), cw, cp]
 static func bottom(show, m) -> float: var p := place(show, m);return p[0] + 396.0 - p[1] - p[2]
 static func boss(m) -> bool: return int(m.S.star) == 4 and int(m.S.sp) % 20 == 19
@@ -225,19 +225,19 @@ static func _facts(m, show, s: STAGE, S: Dictionary, g: int, tier: int, at: Vect
 	m.text_items.append([m.fonts[3], Vector2(x + 12, y + 2), one, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, big, 1.4]);var w1: float = m.fonts[3].get_string_size(one, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x * 1.4
 	s.pic(s.FRONT, "tag", tier, Vector2((x + 18 + w1) / D + 35.0, at.y + 34.0), Color(1, 1, 1, a))
 	m._text(two, Vector2(x + 12, y + 19), 12, big);m._text("%s · %s" % [S.get("persona", "평범함"), S.get("judge", "GREAT")], Vector2(x + 18 + m._text_w(two, 12), y + 19), 10, soft, false, wide - 6.0 - m._text_w(two, 12))
-	var list: Array = S.get("extras", []);var line := y + 38.0
-	if show.first: list = [["m_book", "도감 첫 발견!", Color("ffe07a")]] + list
-	var step := clampf((high - 101.0 - (18.0 if S.newRec else 0.0)) / maxf(1.0, mini(4, list.size()) - 1.0), 17.5, 23.0) * D      # 낮은 화면에서는 줄 사이를 좁힌다
+	var list: Array = show.rows(m);var line := y + 38.0
+	var step := clampf((high - 101.0 - (18.0 if S.newRec else 0.0)) / maxf(1.0, mini(5, list.size()) - 1.0), 17.5, 23.0) * D      # 낮은 화면에서는 줄 사이를 좁힌다
 	if list.is_empty():
 		var row: Array = m.catch_counts.get(m.fish_key(int(S.sp)), [0, 0, 0, 0, 0]);var sum := 0
 		for v in row: sum += int(v)
 		m._text("지금까지 %d마리" % sum, Vector2(x + 12, line), 10, soft, false, wide);m._text("최대어 %.1fcm" % maxf(float(S.len), float(S.get("prevRec", 0.0))), Vector2(x + 12, line + step - 1.0), 10, soft, false, wide)
-	for i in mini(list.size(), 4):
-		var q := (B - 1.05 - i * 0.15) / 0.18
+	var nth := 0
+	for i in mini(list.size(), 5): for row in list[i]:
+		var q := (B - 1.05 - nth * 0.15) / 0.18;nth += 1
 		if q <= 0.0: continue
-		var row: Array = list[i];var on := M.pop(q);var p := Vector2(x + 12 - (1.0 - on) * 26.0, line - 11.0 + i * step);var pic: Texture2D = show.icon(m, row[0]);var size := Vector2(13, 13) * Vector2(pic.get_size()) / maxf(pic.get_width(), pic.get_height())
-		m._ui_texture_rect(pic, Rect2(p + (Vector2(14, 14) - size) * 0.5, size));m._text(row[1], p + Vector2(19, 11), 10, big, false, wide - 16.0);s.play(s.TOP, "twinkle", B - 1.05 - i * 0.15, 15.0, (p + Vector2(7, 7)) / D)
-		if show.cue("gift%d" % i, B - 1.05 - i * 0.15): show.snd(m, "gift", -5.0, 0.95 + i * 0.07)
+		var on := M.pop(q);var p := Vector2(x + 12 + float(row[2]) - (1.0 - on) * 26.0, line - 11.0 + i * step);var pic: Texture2D = show.icon(m, row[0]);var size := Vector2(13, 13) * Vector2(pic.get_size()) / maxf(pic.get_width(), pic.get_height())
+		m._ui_texture_rect(pic, Rect2(p + (Vector2(14, 14) - size) * 0.5, size));m._text(row[1], p + Vector2(17, 11), 10, big, false, wide - 17.0);s.play(s.TOP, "twinkle", q * 0.18, 15.0, (p + Vector2(7, 7)) / D)
+		if show.cue("gift%d" % nth, q): show.snd(m, "gift", -5.0, 0.90 + nth * 0.06)
 	if ranked:
 		var q := B - 0.95
 		if q > 0.0:

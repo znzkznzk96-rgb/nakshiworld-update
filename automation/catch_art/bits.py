@@ -119,5 +119,6 @@ def pack(L,name,gap=0):
 if __name__=='__main__':
     import json
     A={'name':[name_plate(k) for k in range(5)],'grade':[grade_plate(k) for k in range(5)],'star':[star(k) for k in range(5)],'seal':[seal(k) for k in range(4)],'stamp':[size_stamp(k) for k in range(3)],'tag':[size_tag(k) for k in range(7)],'float':[float_(k,o) for k in range(7) for o in (0,1)],'nail':[nail(k) for k in range(3)],'tape':[tape()],'lens':[lens()],'ribbon':[ribbon()],'roll':[roll()]}
-    M={k:pack(v,k) for k,v in A.items()};d=dial();save(d,'dial');M['dial']=[[i*56,0,56,72] for i in range(17)];(OUT/'cells.json').write_text(json.dumps(M,separators=(',',':')))
+    M={k:pack(v,k) for k,v in A.items()};d=dial();save(d,'dial');M['dial']=[[i*56,0,56,72] for i in range(17)];save(star(3,r0=9.5),'star_s')      # 받은 것 줄에 놓는 작은 별
+    (OUT/'cells.json').write_text(json.dumps(M,separators=(',',':')))
     look(A['name'],cols=2,z=1,f='/tmp/ca/b1.png');look(A['grade']+A['stamp']+A['ribbon'],cols=3,z=1,f='/tmp/ca/b2.png');look(A['star']+A['seal']+A['tag']+A['float'][6:]+A['nail']+A['tape']+A['roll']+[d[:,:56],d[:,56*9:56*10]]+A['lens'],cols=8,z=2,f='/tmp/ca/b3.png');print(M['dial'][0],d.shape,{k:v[0] for k,v in M.items()})

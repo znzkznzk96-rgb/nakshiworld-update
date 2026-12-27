@@ -17,6 +17,7 @@ var swim_at := Vector2.ZERO
 var stars := {}      # 종마다 별자리로 이을 윤곽
 var past := {}      # 고른 뒤의 짧은 장면
 var gone := false      # 카드에서 물고기가 이미 나갔다
+var mute := false      # 지난 화면을 이어 그리는 동안. 이미 낸 소리를 또 내지 않는다
 var last := -1.0
 
 func ready(m) -> void:
@@ -31,15 +32,30 @@ func warm(m) -> void:
 	if g == 4 or sp == 59: outline(m, sp)      # 별자리와 유리 조각이 따라갈 윤곽
 ## 한 번만 울리는 때. t가 0을 넘는 순간 참이다
 func cue(key: String, t: float) -> bool:
-	if t < 0.0 or heard.has(key): return false
+	if mute or t < 0.0 or heard.has(key): return false
 	heard[key] = true;return t < 0.4
 func snd(m, name: String, db := -4.0, pitch := 1.0) -> void: m.audio_feedback.sound(m, "cs_" + name, db, pitch)
+## 재는 판이나 결과 카드가 떠 있는지
+func covers(m) -> bool: return (m.S.phase == "catch" and float(m.S.t) >= float(m.S.get("netEnd", INF))) or (m.S.phase == "result" and m.S.get("ok", false))
 ## 위 표시줄과 아래 단추 사이(칸)
 func area(m) -> Rect2:
 	var top: float = (m.top_y + 74.0) / STAGE.DOT;var low: float = (m.get_viewport_rect().size.y - 108.0 - m.bot_pad + (36.0 if m.S.phase == "catch" else 0.0)) / STAGE.DOT
 	return Rect2(0, top, 360, low - top)
 ## 받은 것의 그림
-func icon(m, key: String) -> Texture2D: return m.V.art.get("pouch", m.icons["coin_s"]) if key == "pouch" else m.icons[key]
+func icon(m, key: String) -> Texture2D:
+	match key:
+		"pouch": return STAGE.tex("pouch_s")
+		"soul": return m.V.tool_icons.get("soul", m.icons["scale"])
+		"star": return STAGE.tex("star_s")
+	return m.icons[key]
+## 카드에 놓을 줄들. 줄마다 [그림, 글, 왼쪽에서 떨어진 자리]를 담고, 짧은 것은 한 줄에 나란히 놓는다
+func rows(m) -> Array:
+	var all: Array = ([["m_book", "도감 첫 발견!"]] if first else []) + m.S.get("extras", []);var room := 150.0 if m.S.get("rank", "") != "" and not m.S.get("tutFish", false) else 205.0;var out: Array = [];var x := 0.0
+	for one in all:
+		var wide: float = 17.0 + minf(m._text_w(one[1], 10), room - 17.0) + 6.0
+		if out.is_empty() or x + wide > room + 6.0: out.append([]);x = 0.0
+		out[-1].append([one[0], one[1], x]);x += wide
+	return out
 func begin(m) -> void: heard = {};past = {};swimmer = [];last = -1.0;rig.reset(-1.0);twin.reset(-1.0)
 func _open(m, t: float) -> void:
 	ready(m);stage.begin(m);dt = clampf(t - last, 0.0, 0.05) if last >= 0.0 else 0.016;last = t
@@ -51,7 +67,7 @@ func draw_card(m) -> void:
 	if not heard.has("card"): heard = {"card": true};last = -1.0;swim.reset(1.0)
 	_open(m, m.result_t);var D: float = STAGE.DOT
 	if m.result_t < 0.20 and m.S.has("catchEnd"):      # 물결이 덮칠 때까지 재던 판이 그대로 있다. 글씨는 물결보다 위에 그려지므로 먼저 거둔다
-		var words: int = m.text_items.size();var marks: int = m.ui_commands.size();MEASURE.draw(m, self, stage, m.S.catchEnd - m.S.netEnd + m.result_t);m.text_items.resize(words);m.ui_commands.resize(marks)
+		var words: int = m.text_items.size();var marks: int = m.ui_commands.size();mute = true;MEASURE.draw(m, self, stage, m.S.catchEnd - m.S.netEnd + m.result_t);mute = false;m.text_items.resize(words);m.ui_commands.resize(marks)
 		stage.sink(roundf(stage.tall * pow(m.result_t / 0.20, 2.0)) if CARD.intro(m) > 0.0 else 0.0)
 	CARD.draw(m, self, stage, m.result_t)
 	var spot := CARD.place(self, m);var high: float = 404.0 - spot[1] - spot[2];m.result_rect = Rect2(13, (spot[0] + 16.0) * D, 244, (high - 28.0) * D)
@@ -81,7 +97,7 @@ func draw_after(m) -> void:
 	if t > float(AFTER.LONG[past.kind]) or m.scene != "fish" or m.S.phase in ["catch", "result"]: past = {};return
 	_open(m, t)
 	if t < 0.30:      # 카드는 글씨 없이 아래로 떨어진다
-		var now: Dictionary = m.S;var words: int = m.text_items.size();var marks: int = m.ui_commands.size();m.S = past.S;gone = true;CARD.draw(m, self, stage, float(past.card) + t);gone = false;m.S = now;m.text_items.resize(words);m.ui_commands.resize(marks);stage.sink(roundf(stage.tall * 1.1 * pow(t / 0.30, 2.0)), 1.0 - t / 0.30)
+		var now: Dictionary = m.S;var words: int = m.text_items.size();var marks: int = m.ui_commands.size();m.S = past.S;gone = true;mute = true;CARD.draw(m, self, stage, float(past.card) + t);gone = false;mute = false;m.S = now;m.text_items.resize(words);m.ui_commands.resize(marks);stage.sink(roundf(stage.tall * 1.1 * pow(t / 0.30, 2.0)), 1.0 - t / 0.30)
 	AFTER.draw(m, self, stage, past, t)
 
 ## 별자리로 이을 물고기 윤곽(그림 칸을 0~1로)

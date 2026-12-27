@@ -3,7 +3,7 @@ extends RefCounted
 ## 등급은 판의 재질과 물빛을, 크기는 떨어지는 무게와 길이를 정한다. T = 판이 나온 뒤 흐른 시간(초)
 const STAGE := preload("res://addons/reservoir/catch_show/stage.gd")
 const LAND := 0.24      # 떨어져 닿는 때
-const RUN := [[0.38, 1.0], [0.38, 1.0], [0.38, 1.0], [0.42, 1.0], [0.46, 1.45], [0.55, 1.95], [0.75, 3.1]]      # 크기마다 줄자가 달리는 때
+const RUN := [[0.38, 1.0], [0.60, 1.0], [0.38, 1.0], [0.42, 1.0], [0.46, 1.45], [0.55, 1.95], [0.75, 3.1]]      # 크기마다 줄자가 달리는 때
 const EXTRA := [0.0, 0.0, 0.0, 0.0, 0.6, 1.2, 2.5]      # 크기마다 더 보여 주는 시간
 const LONG := [165.0, 320.0, 430.0, 570.0, 760.0, 1090.0, 1900.0]      # 크기마다 판에 놓이는 몸길이(폰 픽셀)
 const HIGH := [260.0, 330.0, 400.0, 430.0, 520.0, 660.0, 1050.0]
@@ -45,9 +45,10 @@ static func draw(m, show, s: STAGE, T: float) -> void:
 	var w := {"head": 0.0, "rate": 30.0, "face": -1.0, "turn": 30.0, "coil": 0.0, "snap": 420.0, "damp": 22.0, "neck": 0.0, "wave": 0.05, "beat": 2.0, "reach": 0.7, "flick": 0.16, "lag": 0.05}
 	var body := Vector2(at.x - 4 + NOSE + fish_l * 6.0 / 14.0, ground - fish_h * 0.5)
 	if hit < 0.0:
-		var f := clampf(T / LAND, 0.0, 1.0);body.y = lerpf(-fish_h, ground - fish_h * 0.5, f * f);w.head = -0.55 * (1.0 - f);w.coil = 0.9;rig.head = w.head
+		var f := clampf(T / LAND, 0.0, 1.0);body.y = lerpf(-fish_h, ground - fish_h * 0.5, f * f);body.x += 300.0 - fish_l if tier == 1 else 0.0;w.head = -0.55 * (1.0 - f);w.coil = 0.9;rig.head = w.head
 	else:
-		w.coil = lively * 2.1 * calm * sin(hit * 24.0 + 1.2);body.y -= roundf(absf(sin(hit * 12.0)) * 26.0 * calm * lively)
+		w.coil = lively * 2.1 * calm * sin(hit * 24.0 + 1.2);body.y -= roundf(absf(sin(hit * 12.0)) * (26.0 if tier != 1 else 44.0) * calm * lively)
+		if tier == 1: body.x += roundf((300.0 - fish_l) * (1.0 - smoothstep(0.0, 1.0, hit / 0.36)))      # 소형은 판 구석에 떨어져 폴짝폴짝 뛰어온다
 		var rest := fmod(hit, 1.25)      # 가만히 있다가도 가끔 꼬리를 친다
 		if calm <= 0.0 and rest < 0.34: w.coil = lively * 0.85 * sin(rest / 0.34 * TAU) * (1.0 - rest / 0.34)
 	rig.step(show.dt, w)
@@ -55,7 +56,7 @@ static func draw(m, show, s: STAGE, T: float) -> void:
 	if hit > -0.1: s.shade(s.BACK, one, Vector2(3, 4), Color(0, 0, 0, 0.42 * clampf(1.0 + hit * 10.0, 0.0, 1.0)))
 	if g > 0 and hit > 0.0: s.gleam(one, fposmod(hit * 0.9 - 0.2, 2.2), [0.0, 0.55, 0.5, 0.75, 0.7][g])
 	s.lay(s.FISH, one)
-	_splash(s, tier, row, at.x - 4 + NOSE, fish_l, ground, hit)
+	_splash(s, tier, row, at.x - 4 + NOSE + (300.0 - fish_l if tier == 1 else 0.0), fish_l, ground, hit)
 	if tier == 0: _lens(m, show, s, sp, g, k, Vector2(at.x - 4 + NOSE + fish_l * 0.5, ground - fish_h * 0.5), T)
 	_ruler(m, s, S, g, tier, at, fish_l, tip, p, pan, T)
 	_stamp(s, tier, at.x + pan, by + quake.y, stamped)

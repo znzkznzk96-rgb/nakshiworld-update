@@ -1086,9 +1086,10 @@ func sfx_update(dt: float) -> void :
 
 func start_catch() -> void :
 	var first_capture: bool=not S.get("capture_logged",false)
+	S.extras = S.get("extras", [])   # 받은 것은 결과 카드에 하나씩 놓인다. 알림으로 띄우면 재는 동안 가려져 볼 수 없다
 	if first_capture and not S.get("tutFish",false) and not S.get("owner",false) and int(S.star)<4:
-		if int(S.grade)<4 and randf()<pet_fx("upgrade"): S.grade=int(S.grade)+1;show_toast("별의 사도 · 품질 등급 UP!",Color("ffe066"))
-		if randf()<pet_fx("extra"): souls+=1;show_toast("마도서 · 비늘조각 +1",Color("9fd8ff"))
+		if int(S.grade)<4 and randf()<pet_fx("upgrade"): S.grade=int(S.grade)+1;extra("star", "별의 사도 · 등급 UP!", Color("ffe066"))
+		if randf()<pet_fx("extra"): souls+=1;extra("soul", "마도서 · 비늘조각 +1", Color("9fd8ff"))
 	if first_capture: pet_missed=false
 	_migrate_fish_records()
 	_settle_owner(true)
@@ -1108,12 +1109,11 @@ func start_catch() -> void :
 	if first_capture and not rooms.active:   # 백룸에서는 진주와 어혼이 나오지 않는다
 		var pearls: int = PEARL_DROP.get(int(S.star), 0) if randf() < PEARL_CHANCE else 0
 		pearl += pearls
-		if expedition.data.on_capture(int(S.sp)): show_toast("어혼 주머니 +1 · 진주 +%d" % pearls if pearls > 0 else "어혼 주머니 +1 · 가방 인벤토리에서 열기",Color("91e8dc"))
-		elif pearls > 0: show_toast("진주 +%d" % pearls,Color("fff0f5"))
+		if expedition.data.on_capture(int(S.sp)): extra("pouch", "어혼 주머니 +1", Color("91e8dc"))
+		if pearls > 0: extra("pearl_s", "진주 +%d" % pearls, Color("fff0f5"))
 	S.rank = moves.rank(self);S.rankGold = 0
 	if first_capture and S.rank != "" and not rooms.active and not S.get("tutFish", false) and not S.get("owner", false) and not lab.active:   # 솜씨 보너스는 한 번만, 그 자리에서 받는다
 		S.rankGold = roundi(fish_price(int(S.sp), int(S.star), int(S.grade), float(S.lf)) * float(moves.RANKS[S.rank]));gold += S.rankGold
-	S.extras = S.get("extras", [])
 	if first_capture: twist.settle(self)
 	if first_capture and S.get("guest", false): pearl += 2;extra("pearl_s", "균열을 넘어온 물고기 +2", Color("e0c0ff"))
 	if first_capture and weather.scale_bonus() > 0.0 and not S.get("owner", false):
@@ -1243,7 +1243,9 @@ func press(pos: = Vector2.ZERO) -> void :
 			if S.phase == "result" and S.get("ok", false):
 				holding = false
 				if result_t < CARD_TAP_GUARD: return   # 넘기던 탭이 '놓아주기'에 닿지 않게
-				if result_t < catch_show.CARD.intro(self): result_t = catch_show.CARD.intro(self);return   # 전설·신화의 앞 장면은 눌러서 넘긴다
+				var scene_end: float = catch_show.CARD.intro(self)
+				if result_t < scene_end: result_t = scene_end;return   # 전설·신화·주인의 앞 장면은 눌러서 넘긴다
+				if result_t < scene_end + CARD_TAP_GUARD: return
 				if rooms.active: play("ui");_after_choice();return
 				if ui_rects.get("keep", Rect2()).has_point(pos): keep_fish()
 				elif ui_rects.get("rel", Rect2()).has_point(pos): release_fish()
@@ -2414,9 +2416,11 @@ func _draw_ui(t: float, h: float) -> void :
 	if rooms.active: rooms.ui.draw_hud(self, rooms, top_y + tex_hud_bar.get_height() + 1)
 	else: _draw_weight(top_y + tex_hud_bar.get_height() + 1)
 	if scene == "fish":
-		owner_ui.draw(self)
-		expedition.draw_fishing_strip(self)
-		weather_ui.draw(self, get_process_delta_time())
+		if catch_show.covers(self): owner_ui.clear_bounds()   # 재는 판과 결과 카드가 그 자리까지 쓴다
+		else:
+			owner_ui.draw(self)
+			expedition.draw_fishing_strip(self)
+			weather_ui.draw(self, get_process_delta_time())
 	if scene == "village":
 		V.draw_bottom(self, h)
 		if V.shop == "" and not _overlay_panel_open():
@@ -2472,7 +2476,7 @@ func tip_rect() -> Rect2:
 
 func _draw_notes() -> void :
 
-	if S.phase in ["fail", "result"]: return
+	if S.phase in ["fail", "result"] or catch_show.covers(self): return
 	if tip_t > 0 and not (S.phase=="pre" and S.get("owner",false)):
 		var box: Rect2=tip_rect()
 		var tip_y: float=box.position.y

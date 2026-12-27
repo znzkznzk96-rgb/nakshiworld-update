@@ -1,6 +1,10 @@
 extends SceneTree
 # 잡은 뒤 연출: 등급 5 × 크기 7 × 별 5와 120종 모두를 시간마다 그려 보고, 글씨가 화면을 벗어나지 않는지, 단추가 제자리에 있는지, 수치를 건드리지 않는지 본다
 var failures: Array = []
+# 낸 소리의 이름을 적어 두는 지휘자
+class Ear extends "res://addons/reservoir/catch_show/catch_show.gd":
+	var log: Array = []
+	func snd(_m, name: String, _db := -4.0, _pitch := 1.0) -> void: log.append(name)
 func check(ok: bool, label: String) -> void:
 	if not ok and label not in failures: failures.append(label);push_error(label)
 func _initialize() -> void: call_deferred("run")
@@ -46,5 +50,26 @@ func run() -> void:
 		for i in 40: m.ui_clock += 0.05;m.text_items = [];m.ui_commands = [];show.draw_after(m);await process_frame;check(m.S.phase == "idle", "after never changes the phase")
 		check(show.past.is_empty() and not show.stage.visible, "after ends by itself " + kind);m.S = was
 	m.S.phase = "result";show.draw_card(m);show.after(m, "keep");m.S = {"phase": "idle"};m.scene = "village";show.draw_after(m);check(show.past.is_empty(), "leaving the spot ends it")
+	# 소리는 장면마다 한 번씩만 난다: 재던 판이 카드 밑에 남아 있는 동안, 고른 뒤 카드가 내려가는 동안 되풀이하지 않는다
+	m.scene = "fish";var ear := Ear.new();m.catch_show = ear
+	for early in [false, true]:
+		m.S = {"phase": "catch", "ok": true, "sp": 14, "star": 2, "grade": 1, "lf": 1.3, "len": m.FISH_LEN[14] * 1.3, "weight": 0.5, "persona": "느긋함", "judge": "PERFECT", "newRec": true, "prevRec": m.FISH_LEN[14], "rank": "A", "rankGold": 3, "extras": [["pearl_s", "진주 +2", Color.WHITE]], "netEnd": 2.68, "t": 2.68}
+		m.S.catchEnd = m.S.netEnd + measure.span(m);ear.begin(m);ear.first = false;ear.log = []
+		while m.S.t < m.S.catchEnd: m.S.t += 1.0 / 30;m.text_items = [];m.ui_commands = [];ear.draw_measure(m);await process_frame
+		check(ear.log.count("gate") == 4 and ear.log.count("line") == 1 and ear.log.count("stamp") == 1 and ear.log.count("slap_l") == 1, "each sound on the board once %s" % [ear.log])
+		ear.log = [];m.S.phase = "result";m.result_t = 0.0
+		while m.result_t < (0.7 if early else 2.6): m.result_t += 1.0 / 30;m.text_items = [];m.ui_commands = [];ear.draw_card(m);await process_frame
+		check(not ear.log.any(func(n): return n in ["gate", "line", "stamp", "slap_l", "tape"]), "the board stays silent under the card %s" % [ear.log])
+		if not early: check(ear.log.count("star") == 3 and ear.log.count("plate") == 1 and ear.log.count("seal") == 1 and ear.log.count("ribbon") == 1 and ear.log.count("wash") == 1 and ear.log.count("gift") == 1, "each sound on the card once %s" % [ear.log])
+		ear.log = [];ear.after(m, "keep");m.S = {"phase": "idle"}
+		for i in 40: m.ui_clock += 1.0 / 30;m.text_items = [];m.ui_commands = [];ear.draw_after(m);await process_frame
+		check(ear.log == ["plop"], "only the bucket is heard after choosing %s" % [ear.log])
+	# 전설의 앞 장면을 넘긴 바로 다음 탭이 놓아주기에 닿지 않는다
+	m.S = {"phase": "result", "ok": true, "sp": 17, "star": 3, "grade": 3, "lf": 1.0, "len": 90.0, "weight": 0.5, "newRec": false, "extras": []};m.result_t = 0.6;m.ui_rects = {"rel": Rect2(0, 0, 270, 660)}
+	m.press(Vector2(135, 400));check(m.S.phase == "result" and is_equal_approx(m.result_t, card.intro(m)), "first tap ends the scene");m.result_t += 0.2;m.press(Vector2(135, 400));check(m.S.phase == "result", "second quick tap does not release a legend");m.result_t += 0.25;m.press(Vector2(135, 400));check(m.S.phase == "idle", "the button works after the guard")
+	# 받은 것은 짧으면 한 줄에 나란히, 길면 다음 줄에 놓이고 글판을 벗어나지 않는다
+	m.S = {"phase": "result", "ok": true, "sp": 14, "star": 2, "grade": 1, "lf": 1.0, "rank": "A", "extras": [["pouch", "어혼 주머니 +1", Color.WHITE], ["pearl_s", "진주 +2", Color.WHITE], ["coin_s", "쌍걸이 한 마리 더 +1.2만", Color.WHITE], ["coin_s", "신전의 축복 +300", Color.WHITE], ["soul", "마도서 · 비늘조각 +1", Color.WHITE]]};ear.first = true;var lines: Array = ear.rows(m);var put := 0
+	for line in lines: for one in line: put += 1;check(float(one[2]) + 17.0 + minf(m._text_w(one[1], 10), 133.0) <= 151.0, "reward stays on its line: " + one[1])
+	check(put == 6 and lines.size() <= 5, "every reward is placed %d lines" % lines.size())
 	m.audio_feedback.dispose();m.queue_free();await process_frame
 	print("CATCH_SHOW_VERIFY failures=", failures);quit(0 if failures.is_empty() else 1)

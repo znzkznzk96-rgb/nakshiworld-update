@@ -4,7 +4,7 @@
 
 ## 한눈에
 - 2.38 공개(2026-12-26 19:16, 12:28 지시에 따라 묻지 않음). main b73cee0e(work/shops-238 f0ac7bbf), 후보 51930392074, 전체 검증 수동 51930412280 통과, 배포 파일 49,180,432바이트 sha256 47b48520…0477 일치 확인. 폰 실기와 귀로 듣는 소리 확인은 아직.
-- **만드는 중: 잡은 뒤 연출 전면 개편**(2026-12-27 11:36 요청, 목록은 `docs/design/catch-show/PLAN.md`, **11:49 "만들어줘 디테일살리고 연츌화려하게 개선해서 ㄱ고"로 허락받음**. 공개 승인은 아니다). 다음 버전(2.43)에 들어간다. 견본 영상 둘을 13시 40분쯤 보냈고, 말씀을 기다리지 않고 나머지를 이어 만든다.
+- **만드는 중: 잡은 뒤 연출 전면 개편**(2026-12-27 11:36 요청, 목록은 `docs/design/catch-show/PLAN.md`, **11:49 "만들어줘 디테일살리고 연츌화려하게 개선해서 ㄱ고"로 허락받음**. 공개 승인은 아니다). 다음 버전(2.43)에 들어간다. 견본 영상 둘을 12시 40분쯤 보냈고, 말씀을 기다리지 않고 나머지를 이어 만든다.
   - 그림: `automation/catch_art/`(kit·boards·cardset·bits·fx·windows) → `game/art/catch/`. 물 그림은 색 대신 번호로 저장하고 `water.gdshader`가 등급 색으로 칠한다. 칸 자리는 `cells.json` 한 표.
   - 코드: `game/addons/reservoir/catch_show/` — `stage.gd`(붓과 층), `measure.gd`(재는 화면), `card.gd`(결과 카드), `catch_show.gd`(지휘). main.gd의 옛 `_draw_catch`·`_draw_result`·`_draw_rank`는 없앴다. 폰 해상도 층(hires_layer)에 한 칸 = 폰 3픽셀로 그린다.
   - 함정: `res://addons/reservoir/ui_theme.gd` 같은 바탕 파일은 저장소에 없고 설치 묶음에만 있다. main.gd에서 안 쓰는 것처럼 보이는 변수(`tex_hud_gauge`)도 바탕 파일이 쓰므로 지우면 켜지지 않는다.

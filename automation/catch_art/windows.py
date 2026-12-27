@@ -34,3 +34,6 @@ if __name__=='__main__' and len(sys.argv)==1:
     for r in range(6):
         for t in range(4):a=window(r,t);save(a,'win_%d_%d'%(r,t));L.append(a)
     look([L[r*4+t] for t in (1,3) for r in range(6)],cols=3,z=1,f='/tmp/ca/v.png')
+if __name__=='__main__' and sys.argv[1:]==['pouch']:      # 받은 것 줄에 놓는 어혼 주머니: 원래 그림(art/items/soul_pouch_brown.png)을 도트 22칸으로 줄인다
+    c=Image.open(os.environ.get('POUCH','/home/claude/p238/art/items/soul_pouch_brown.png')).convert('RGBA').crop((270,209,1122,1051));q=np.asarray(c).astype(float);f=q[...,3:]/255
+    a=np.asarray(c.getchannel('A').resize((22,22),Image.BOX)).astype(float)/255;v=np.asarray(Image.fromarray((q[...,:3]*f).clip(0,255).astype(np.uint8)).resize((22,22),Image.BOX)).astype(float)/np.maximum(a,1e-3)[...,None];m=a>.45;u=v[m].mean(0);v=(v-u)*1.18+u*1.06;o=np.zeros((22,22,4),np.uint8);o[m]=np.dstack([v.clip(0,255),np.full((22,22),255)])[m].astype(np.uint8);o[...,:3]=np.asarray(Image.fromarray(o[...,:3]).quantize(18).convert('RGB'));o[~m]=0;save(o,'pouch_s')
