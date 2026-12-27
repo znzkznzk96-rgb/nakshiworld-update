@@ -18,7 +18,7 @@ func run() -> void:
 	check(m.SET.has("bag_seen"),"existing items start as seen")
 	check(not m.text_items.any(func(it):return str(it[2])=="NEW"),"no NEW on first open")
 	var panel: Rect2=m.inventory.rects.panel
-	check(panel.position.x==10 and panel.size.x==250,"same popup frame as fish tab")
+	check(panel.position.x==8 and panel.size.x==254,"same popup frame as fish tab")
 	m.region_shop.stocks[2]=4;paint(m)
 	check(m.text_items.any(func(it):return str(it[2])=="NEW") or m.ui_commands.any(func(c):return c[0]=="clip_group" and c[3].any(func(it):return str(it[2])=="NEW")),"new item shows NEW")
 	var key: String=s.slot_rects.back().key

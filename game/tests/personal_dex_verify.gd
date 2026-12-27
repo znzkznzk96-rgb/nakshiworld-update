@@ -29,6 +29,14 @@ func run() -> void:
 	d.press(m,d.rects.back.get_center());check(d.selected==-1,"return to collection")
 	m.scene="fish";m.S={"phase":"idle"};m.clock=10;m._process(.03);check(m.clock==10,"dex modal pauses fishing")
 	d.press(m,d.rects.close.get_center());check(not d.opened,"close works")
+	# 낚시터 메뉴에서 도감을 고른 손가락이(가짜 마우스 다음에 손가락 사건이 온다) 방금 열린 도감의 칸까지 누르지 않는다
+	d.open(m);d.draw(m,660);var under: Vector2=d.rects.fish[1][0].get_center();d.shut(m);m.menu_open=true
+	var items: Array=[];for i in 6:items.append(Rect2(under-Vector2(20,20),Vector2(40,40)) if i==2 else Rect2(-90,-90,1,1))
+	m.ui_rects["m_items"]=items
+	for on in [true,false]:
+		var mouse:=InputEventMouseButton.new();mouse.device=-1;mouse.button_index=MOUSE_BUTTON_LEFT;mouse.pressed=on;mouse.position=under+Vector2(m.ox,0);m._unhandled_input(mouse)
+		var finger:=InputEventScreenTouch.new();finger.pressed=on;finger.position=mouse.position;m._unhandled_input(finger)
+	check(d.opened and d.selected<0 and not m.menu_finger,"the finger that opens the dex does not pick a fish");d.shut(m)
 	d.restore({"records":{"r0_s01":{"weight":{"grade":3,"len":10,"w":-1}}}});check(d.records.is_empty(),"invalid saved specimen ignored")
 	m.audio_feedback.dispose();m.queue_free();await process_frame
 	print("PERSONAL_DEX_VERIFY failures=",failures);quit(0 if failures.is_empty() else 1)

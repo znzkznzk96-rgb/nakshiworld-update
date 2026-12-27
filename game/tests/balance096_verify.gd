@@ -17,7 +17,7 @@ func _initialize():
     check(loaded.battle.reward==expected,"saved reward revision")
     var saved=loaded.serialize();var done=Model.new();done.restore(saved)
     check(done.claim().gold==expected and done.claim().is_empty(),"pending reward once")
- var m=load("res://main.gd").new()
+ var m=load("res://main.gd").new();m.SET.sfx=0;m.SET.music=0
  check(m.V.ROD_COST==[0,8000,140000,2800000,18000000,180000000],"rod fourfold")
  for i in 4:check(m.region_shop.price(m,0,i)==[660,1320,2376,3960][i],"initial parts fourfold")
  check(m.spots.PRICES==[0,19800,936000,23175000,120600000,1200000000],"entry threefold")

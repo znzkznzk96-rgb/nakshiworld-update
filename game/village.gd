@@ -40,7 +40,6 @@ const POND_CAP_COST = FACILITIES.CAP_COST
 const POND_REGEN_COST = FACILITIES.REGEN_COST
 const ROD_NAME: = ["대나무 낚싯대", "카본 낚싯대", "원투 낚싯대", "선상 낚싯대", "심해 낚싯대", "은하 낚싯대"]
 const ROD_COST: = [0, 8000, 140000, 2800000, 18000000, 180000000]
-var museum_region := 0
 var bundle_preview = preload("res://addons/reservoir/bundle_preview.gd").new()
 var market_list = preload("res://addons/reservoir/market_list.gd").new()
 var commerce = preload("res://addons/reservoir/commerce.gd").new()
@@ -527,7 +526,7 @@ func _shop_badge(k: String) -> Texture2D:
 func open_shop(m, k: String) -> void :
 	commerce.notice=""
 	aqua_manage = false;aqua_page = 0;aqua_pick_page = 0;aqua_selected = -1;aqua_notice = ""
-	bundle_preview.legacy_dex=false;bundle_preview.reset_ui()
+	bundle_preview.reset_ui()
 	aquarium.reset()
 	market_list.reset();clean_high=false
 	shop = k;tab = "sell";forge_tab = "rods";rod_page = mini(m.rod_owned+1,5) if k=="forge" else m.rod_lv;pick_slot = -1;m.play("ui", -8.0)
@@ -544,6 +543,7 @@ func _open_hut(m) -> void :
 	hut.state_changed.connect(func():
 		m.pet_hut = hut.serialize();m.pearl = hut.pearl_total;m.apply_pet_effects();m._save_game())
 	hut.closed.connect(func(): _close_hut(m))
+	hut.noise.connect(func(n, db, pitch): m.audio_feedback.sound(m, n, db, pitch))
 	hut.pearls_collected.connect(func(_n): m.audio_feedback.sound(m, "spend_coin_2", -7.0, 1.2))
 	m.add_child(hut)
 
@@ -564,7 +564,7 @@ func _draw_hut(m, h: float) -> void :
 	if hut.dim: m.ui_commands = [];m.text_items = []
 	var drop: float = roundf(26.0 * (1.0 - stage._pop(clampf((m.ui_clock - stage.t0) / 0.34, 0.0, 1.0))))      # 들어설 때 아래에서 올라온다
 	hut.dim_margin = m.ox;hut.position.y = drop
-	hut.size = Vector2(m.VW, h)
+	hut.size = Vector2(m.VW, h);hut.loud = float(m.SET.sfx)
 	hut.panel_y = r.position.y
 	hut.queue_redraw()
 	for it in hut.texts():
@@ -574,7 +574,7 @@ func _draw_hut(m, h: float) -> void :
 func draw_shop(m, h: float) -> void :
 	if shop == "": stage.leave(m, h);return
 	if shop == "pet": _draw_hut(m, h);return
-	if shop=="museum" and not bundle_preview.legacy_dex:
+	if shop=="museum":
 		bundle_preview.draw(m,h);return
 	var top: float = m.top_y + 78
 	m.text_items = m.text_items.filter( func(it): return it[1].y < top)
@@ -583,7 +583,7 @@ func draw_shop(m, h: float) -> void :
 		aquarium.draw_room(self,m,h)
 		return
 	var robot_shop: bool=shop=="forge" and forge_tab=="robot"
-	var r: Rect2 = stage.fit(m, h, {"hall": 430.0, "forge": 460.0, "up": 460.0, "museum": 440.0}.get(shop, 380.0))
+	var r: Rect2 = stage.fit(m, h, {"hall": 430.0, "forge": 460.0, "up": 460.0}.get(shop, 380.0))
 	stage.at_tab(m, forge_tab if shop=="forge" else tab, {"sell": 0, "bait": 1, "clean": 1, "pouches": 2, "buyback": 2, "gear_sell": 3, "rods": 0, "upgrade": 1, "robot": 2}.get(forge_tab if shop=="forge" else tab, 0))
 	stage.begin(self, m, h, r)
 	commerce.feedback_rect=Rect2(r.position+Vector2(9,-17),Vector2(r.size.x-18,18)) if stage.roomy() else Rect2(r.position+Vector2(47,14),Vector2(r.size.x-87,20))      # 거래 결과는 판 위로 쪽지처럼 올라온다. 낮은 화면에서는 가게 이름 자리에 잠깐 뜬다
@@ -605,11 +605,7 @@ func draw_shop(m, h: float) -> void :
 	if shop != "forge" or not enhancement.busy(): m._ui_texture(m.icons.close, cr.position)
 	stage.body(m)
 	rects = {"close": cr.grow(3), "panel": r, "rows": []}
-	if shop=="museum":
-		var back:=Rect2(82,r.position.y+46,106,24)
-		m._ui_style_box(m.sb_btn,back);m._text("번들 보기",back.get_center()+Vector2(0,4),10,active_style.ink,true,92)
-		rects.rows.append([back,"bundles"])
-	elif not robot_shop and shop!="work" and shop!="up" and shop!="forge": m._text(GREET[shop], Vector2(135, r.position.y + 59), 9, active_style.ink, true, 232)
+	if not robot_shop and shop!="work" and shop!="up" and shop!="forge": m._text(GREET[shop], Vector2(135, r.position.y + 59), 9, active_style.ink, true, 232)
 	var y: float = r.position.y + (50 if robot_shop or shop=="forge" else 78)
 	match shop:
 		"up":
@@ -627,7 +623,6 @@ func draw_shop(m, h: float) -> void :
 			else: _draw_up(m, r, y)
 		"bait": _draw_bait(m, r, y)
 		"aqua": _draw_aqua(m, r, y)
-		"museum": _draw_museum(m, r, y)
 		"work": _draw_work(m, r, y)
 		"harbor": _draw_growth(m, r, y, true)
 		"hall": _draw_hall(m, r, y)
@@ -686,38 +681,6 @@ func _draw_bait(m, r: Rect2, y: float) -> void :
 func _draw_aqua(m, r: Rect2, y: float) -> void :
 	aquarium.draw(self, m, r, y)
 
-
-func _draw_museum(m, r: Rect2, y: float) -> void :
-	for area in 2:
-		var b := Rect2(r.position.x+14+area*114,y-3,110,21)
-		m._ui_style_box(m.sb_primary if area==museum_region else m.sb_btn,b)
-		m._text("저수지" if area==0 else "거꾸로 폭포",b.get_center()+Vector2(0,3),9,Color("fff0d1") if area==museum_region else Color("513b29"),true,104)
-		rects.rows.append([b,"museum_region:%d" % area])
-	y += 23
-	var got := 0;var grades := 0
-	for local in 20:
-		var seen: Array = m.fish_grades(museum_region*20+local)
-		if not seen.is_empty(): got += 1
-		grades += seen.size()
-	m._text("어종 %d/20 · 등급 %d/100" % [got,grades],Vector2(135,y+6),10,Color("382619"),true)
-	m._text("어종을 눌러 최대어 보기",Vector2(135,y+19),8,Color("68533d"),true,230)
-	y += 27
-	var pitch: float = minf(60,floorf((r.end.y-y-7)/5.0))
-	for local in 20:
-		var sp: int = museum_region*20+local
-		var cell := Rect2(r.position.x+14+local%4*57,y+floori(local/4.0)*pitch,54,pitch-2)
-		m._ui_style_box(m.sb_chip,cell)
-		var seen: Array = m.fish_grades(sp)
-		var known: bool = not seen.is_empty()
-		var image := Rect2(cell.position+Vector2(5,3),Vector2(44,21))
-		if known: m._ui_fish(sp,image)
-		else:
-			var used: Rect2i = m.fish_used[sp]
-			var size: Vector2 = Vector2(used.size)*minf(44.0/used.size.x,21.0/used.size.y)
-			m._ui_texture_rect_region(m.fish_silhouette(sp),Rect2(image.get_center()-size/2,size),Rect2(used),Color("3a4946"))
-		m.inventory.label(m,m.FISH_NAME[sp] if known else "???",Vector2(cell.get_center().x,cell.position.y+33),42,8)
-		for g in 5: m._ui_rect(Rect2(cell.position+Vector2(8+g*8,pitch-7),Vector2(6,3)),m._aura_col(g,m.ui_clock*1000,1) if g in seen else Color(0.3,0.25,0.2,0.25))
-		if known: rects.rows.append([cell,"species:%d" % sp])
 
 func _draw_work(m, r: Rect2, y: float) -> void :
 	if tab!="buyback" or true: preload("res://addons/reservoir/market_ui.gd").draw(self,m,r);return
@@ -785,7 +748,7 @@ func _shop_press(m, pos: Vector2) -> void :
 	if shop == "pet":
 		if hut != null and is_instance_valid(hut): hut.press(pos)
 		return
-	if shop=="museum" and not bundle_preview.legacy_dex:
+	if shop=="museum":
 		bundle_preview.press(m,pos);return
 	if stage.press(m,pos): return
 	m.play("ui")
@@ -806,7 +769,6 @@ func _act(m, a: String) -> void :
 	if a.begins_with("rodselect:"): rod_page=clampi(int(a.get_slice(":",1)),0,5);return
 	if a=="robot:manage": m.capture_robot.opened=true;return
 	if m.capture_robot.action(m,a): return
-	if a=="bundles": bundle_preview.legacy_dex=false;return
 	if m.equipment.act(m, a): return
 	if enhancement.act(self, m, a): return
 	if aquarium.act(self, m, a): return
@@ -838,7 +800,6 @@ func _act(m, a: String) -> void :
 				m.gold=before_gold;m.expedition.data.pouches=before_count
 				pouch_error="저장하지 못했어요. 구매가 취소됐어요."
 			return
-		"museum_region": museum_region=clampi(n,0,1);return
 		"region": m.region_shop.region=clampi(n,0,5);return
 		"baitmore":
 			preload("res://addons/reservoir/fish_shop_ui.gd").others_open=(n==1);return
@@ -860,7 +821,6 @@ func _act(m, a: String) -> void :
 			else: m.region_shop.stocks[n]+=count
 			if m.region_shop.bait_usable(m,n): m.region_shop.selected_bait=n
 			m.play("ui")
-		"species": m.inventory.open_species(n);return
 		"open": open_shop(m, k[1]);return
 		"rod":
 			if n < 0 or n > m.rod_owned + 1 or n >= ROD_NAME.size() or n in m.equipment.rods or m.gold < ROD_COST[n]: return

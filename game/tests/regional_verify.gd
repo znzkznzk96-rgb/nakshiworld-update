@@ -101,18 +101,5 @@ func run() -> void:
 	check(v.layers.size()==3 and v.clouds!=null and v.sea_surface!=null,"separate plate light and wildlife layers plus clouds and water reflection")
 	m.active_region=0;m._layout();m.environment.show_scene(true)
 	check(not v.root.visible and m.bg_node.visible and m.WATER==roundi(m.environment.point(Vector2(0,m.environment.WATER_Y)).y),"return to reservoir restores reservoir plate anchors and scene")
-	m.V.museum_region=1
-	for sp in range(20,40): m.DEX[m.fish_key(sp)]=[0,1,2,3,4]
-	m.text_items=[];m.ui_commands=[];m.V.rects={"rows":[]}
-	m.V._draw_museum(m,Rect2(8,112,254,420),190)
-	var names_checked := 0
-	for item in m.text_items:
-		var normalized: String=str(item[2]).replace("\n","").replace(" ","")
-		for sp in range(20,40):
-			if normalized==str(m.FISH_NAME[sp]).replace(" ",""):
-				var rows: int=str(item[2]).split("\n").size()
-				check(item[1].y+float(rows-1)*item[0].get_height(item[5])+item[0].get_descent(item[5]) < 190+23+27+(sp-20)/4*57+50,"long museum name above medals")
-				names_checked+=1
-	check(names_checked==20,"all valley names visible without truncation")
 	m.S={"phase":"idle"};m.scene="village";print("REGIONAL_VERIFY failures=",failures)
 	m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)

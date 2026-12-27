@@ -42,7 +42,7 @@ func run() -> void:
 				m.ui_commands=[];m.text_items=[];m.guide.draw(m,height)
 				for item in m.text_items: check(item[1].y<height,"guide fits")
 	m.guide.draw(m,540);m.guide.page=5;m.guide.press(m,m.guide.rects.tabs[0].get_center());check(m.guide.page==0,"category resets page")
-	m.mailbox.detail=m.mailbox.letters[0].id;m.mailbox.draw(m,540)
-	m.mailbox.detail_page=5;m.mailbox.press(m,m.mailbox.rects.toggle.get_center());check(m.mailbox.detail_page==0,"mail detail toggle resets page")
+	m.mailbox.detail="";m.mailbox.tab=1;m.mailbox.draw(m,540);m.mailbox.paper.y=90.0
+	m.mailbox.press(m,m.mailbox.rects.rows[0][0].get_center());check(m.mailbox.detail!="" and m.mailbox.paper.y==0.0,"opening a letter starts at its first line")
 	print("READER_VERIFY failures=",failures)
 	m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)

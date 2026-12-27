@@ -6,12 +6,11 @@ func check(ok: bool, label: String) -> void:
 func _initialize() -> void: call_deferred("run")
 func draw(u) -> void: u.queue_redraw();await process_frame;await process_frame
 func run() -> void:
-	var U = load("res://addons/reservoir/pet_hut/pet_hut_ui.gd");var M = load("res://addons/reservoir/pet_hut/pearl_mine.gd")
-	# 펫 스물둘 모두 캐는 동작과 닿는 자리가 있다
+	var U = load("res://addons/reservoir/pet_hut/pet_hut_ui.gd");var M = load("res://addons/reservoir/pet_hut/pearl_mine.gd");var S = load("res://addons/reservoir/pet_hut/pet_stage.gd")
+	# 펫 스물둘 모두 일하는 동작과 닿는 자리가 있다
 	for k in U.PETS:
-		check(M.DIG.has(k) and M.DIG[k][0] >= 0 and M.DIG[k][0] <= 8, "캐는 자리 " + k)
-		for kind in ["dig", "fx_dig", "spin"]: check(ResourceLoader.exists("res://art/pet_hut/pets/%s_%s.png" % [k, kind]), "그림 %s %s" % [k, kind])
-		var a: Texture2D = load("res://art/pet_hut/pets/%s_dig.png" % k);check(a.get_width() == a.get_height() * 9, "아홉 장면 " + k)
+		check(M.DIG.get(k, 0) > 0, "캐는 자리 " + k)
+		check(S.scene(k) != null and S.scene(k).get_size() == S.SIZE, "등장 풍경 " + k)      # 뽑기에서 나오는 곳이자 보관함의 무대
 	# 어떤 펫이든 조개를 열고, 진주를 이고, 상자에 넣는다. 진주 계산은 시간만큼만 는다
 	var u = U.new();u.size = Vector2(270, 660);u.panel_y = 190.0;root.add_child(u);u.set_process(false)
 	for i in range(0, U.PETS.size(), 3):

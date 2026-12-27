@@ -39,7 +39,7 @@ static func close_top(m)->bool:
  if m.personal_dex.opened:
   if m.personal_dex.photo.opened:m.personal_dex.photo.close()
   elif m.personal_dex.selected>=0:m.personal_dex.selected=-1
-  else:m.personal_dex.opened=false
+  else:m.personal_dex.shut(m)
   return true
  if not m.equipment.pending_sale.is_empty():m.equipment.pending_sale="";return true
  if m.guide.opened:
@@ -50,7 +50,7 @@ static func close_top(m)->bool:
  if m.quest_panel.opened:
   m.quest_panel.opened=false;return true
  if m.mailbox.opened:
-  if m.mailbox.detail!="":m.mailbox.detail="";m.mailbox.topic=0;m.mailbox.detail_page=0;m.mailbox.full_text=false
+  if m.mailbox.detail!="":m.mailbox.detail=""
   elif m.mailbox.deleting:m.mailbox.deleting=false;m.mailbox.checked.clear()
   else:m.mailbox.opened=false
   return true

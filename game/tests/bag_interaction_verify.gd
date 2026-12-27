@@ -10,7 +10,7 @@ func mouse(m,p: Vector2,pressed: bool,device: int=0) -> void:
 func touch(m,p: Vector2,pressed: bool) -> void:
 	var e=InputEventScreenTouch.new();e.index=0;e.position=p+Vector2(m.ox,0);e.pressed=pressed;m._unhandled_input(e)
 func run() -> void:
-	var m=load("res://main.gd").new();m.title_open=false;root.add_child(m);await process_frame;m.set_process(false)
+	var m=load("res://main.gd").new();m.title_open=false;m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false)   # 소리가 나는 채로 끝나면 남은 소리가 오류로 잡힌다
 	m.title_open=false;m.trans={};m.scene="village";m.V.shop="";m.settings_open=false;m.market_open=true;m.market_sell=false;m.ui_clock=20;m.inventory.sync(m);m.ui_clock=21
 	m.bag=[]
 	for i in 20: m.bag.append({"sp":i,"grade":0,"w":0.01,"len":10.0,"price":100,"star":0,"shoulder":false})

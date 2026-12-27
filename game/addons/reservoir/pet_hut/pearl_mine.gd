@@ -7,8 +7,9 @@ const CHEST := Vector2(119, 126)
 const MOUTH := Vector2(119, 108)      # 진주가 떨어지는 상자 안쪽
 ## 조개 자리, 펫이 보는 쪽, 진주를 던지는 자리
 const SPOT := [[Vector2(28, 143), -1, Vector2(80, 134)], [Vector2(210, 143), 1, Vector2(158, 134)], [Vector2(149, 173), 1, Vector2(104, 151)]]
-## 캐는 동작에서 조개에 닿는 장면과, 닿는 자리(몸 가운데에서 앞으로 몇 칸)
-const DIG := {"d_chick": [3, 10], "d_frog": [4, 14], "d_mouse": [3, 10], "c_mushroom": [4, 12], "c_puffbird": [3, 10], "c_slime": [3, 12], "b_hamster": [2, 9], "b_hedgehog": [3, 10], "b_sparrow": [3, 12], "a_fennec": [3, 13], "a_otter": [4, 9], "a_owl": [5, -9], "s_fairy": [4, 10], "s_tome": [5, 14], "s_wisp": [5, 13], "ss_golem": [4, 14], "ss_knight": [4, 15], "ss_storm": [4, 17], "sss_apostle": [3, 15], "sss_demon": [5, 15], "sss_lunar": [4, 14], "sss_seraph": [4, 15]}
+## 일하는 동작에서 조개에 닿는 장면과, 몸 가운데에서 거기까지의 거리
+const HIT := 4
+const DIG := {"d_chick": 10, "d_frog": 22, "d_mouse": 9, "c_mushroom": 14, "c_puffbird": 13, "c_slime": 16, "b_hamster": 10, "b_hedgehog": 14, "b_sparrow": 14, "a_fennec": 16, "a_otter": 11, "a_owl": 14, "s_fairy": 16, "s_tome": 22, "s_wisp": 22, "ss_golem": 22, "ss_knight": 22, "ss_storm": 17, "sss_apostle": 16, "sss_demon": 22, "sss_lunar": 22, "sss_seraph": 21}
 const BLOWS := 3              # 조개를 여는 데 두드리는 횟수
 const FPS := 9.0
 const KELP := [[0, Vector2(4, 107)], [1, Vector2(13, 105)], [0, Vector2(232, 107)], [1, Vector2(223, 105)], [2, Vector2(60, 104)], [2, Vector2(177, 104)]]
@@ -38,13 +39,12 @@ func reset(hut) -> void:
 		var p := {"k": k, "i": i, "st": "dig", "t": -0.35 * i, "n": i % BLOWS, "face": 1, "pos": Vector2.ZERO, "to": Vector2.ZERO, "hit": false, "carry": false, "tall": _tall(hut, k)}
 		p.pos = _stand(p);p.face = _side(p);pets.append(p)
 func _tall(hut, k: String) -> float:
-	var t: Texture2D = hut._strip(k, "move");var h := t.get_height();return float(h - hut._plan_used(k, t, h).position.y)
+	return (hut._strip(k, "idle").get_height() - hut._body(k).position.y) * 0.75
 ## 조개를 칠 때 서는 자리
 func _stand(p: Dictionary) -> Vector2:
-	var s: Array = SPOT[p.i];return s[0] + Vector2(-float(s[1]) * (absf(DIG[p.k][1]) + 9.0), 1)
-## 그림을 뒤집을지: 부엉이는 뒤쪽 발로 캔다
-func _side(p: Dictionary) -> int: return int(SPOT[p.i][1]) * (1 if DIG[p.k][1] >= 0 else -1)
-func _hover(p: Dictionary) -> float: return (6.0 + sin(clock * 3.0 + p.i * 2.0) * 2.0) if p.k in PetHutUI.FLYERS else 0.0
+	var s: Array = SPOT[p.i];return s[0] + Vector2(-float(s[1]) * (DIG[p.k] + 9.0), 1)
+func _side(p: Dictionary) -> int: return int(SPOT[p.i][1])
+func _hover(p: Dictionary) -> float: return (3.0 + sin(clock * 3.0 + p.i * 2.0) * 1.5) if p.k in PetHutUI.FLYERS else 0.0
 func _head(p: Dictionary) -> Vector2: return p.pos - Vector2(0, p.tall + _hover(p) + 3.0)
 func big(k: String) -> int: return 1 if PetHutUI.grade_of(k) >= 3 else 0
 
@@ -90,13 +90,13 @@ func _live(p: Dictionary, dt: float) -> void:
 			if _walk(p, _stand(p), dt) and c.open <= 0.0: p.st = "dig";p.t = -0.25;p.n = 0;p.hit = false;p.face = _side(p)
 		"dig":
 			var last: bool = p.n >= BLOWS - 1
-			if not p.hit and p.t * FPS >= float(DIG[p.k][0]):
+			if not p.hit and p.t * FPS >= HIT:
 				p.hit = true;c.shake = 0.28;var lip: Vector2 = spot[0] + Vector2(-float(spot[1]) * 10.0, -12.0)
 				_fx("hit", lip, 0.05);_fx("poof", spot[0] + Vector2(-float(spot[1]) * 13.0, -4.0), 0.07);c.aim = [1.0, 2.0, 4.0][p.n];c.hold = 0.0
 				if last:
 					_fx("shine", spot[0] + Vector2(0, -20), 0.07)
 					for i in 4: _bubble(spot[0] + Vector2(rng.randf_range(-12, 12), -20), i % 3)
-			if p.t * FPS >= (9.0 if last else 7.0):
+			if p.t * FPS >= (8.0 if last else 7.0):
 				if last: p.st = "take";p.t = 0.0
 				else: p.t = -0.12;p.n += 1;p.hit = false
 		"take":      # 진주가 튀어 올라 머리 위로
@@ -171,16 +171,16 @@ func _clam(h, o: Vector2, i: int) -> void:
 	if c.pearl and f >= 2: _pearl(h, at + Vector2(dx, -19), 0 if c.g < 3 else 1)
 func _pearl(h, at: Vector2, size: int) -> void: h.draw_texture_rect_region(art("pearl"), Rect2((at - Vector2(6, 6)).round(), Vector2(13, 13)), Rect2(size * 13, 0, 13, 13))
 func _pet(h, o: Vector2, p: Dictionary) -> void:
-	var digging: bool = p.st == "dig" and p.t >= 0.0;var walking: bool = p.st in ["go", "carry"];var kind := "dig" if digging else "move";var strip: Texture2D = h._strip(p.k, kind);var s := strip.get_height()
-	var fr := clampi(int(p.t * FPS), 0, 8) if digging else (int(clock * 9.0) % 9 if walking else 0);var lift := _hover(p);var joy := absf(sin(p.t * 9.0)) * 4.0 if p.st == "take" else (2.0 if p.st == "toss" and p.t < 0.22 else 0.0);var at: Vector2 = (o + p.pos - Vector2(0, lift + joy)).round()
-	_shadow(h, (o + p.pos).round(), 18.0 + s * 0.14)
+	var digging: bool = p.st == "dig" and p.t >= 0.0;var walking: bool = p.st in ["go", "carry"];var kind := "work" if digging else ("move" if walking else "idle");var strip: Texture2D = h._tiny(p.k, kind);var s := strip.get_height()
+	var fr := clampi(int(p.t * FPS), 0, 7) if digging else int(clock * (9.0 if walking else 8.0)) % 8;var lift := _hover(p);var joy := absf(sin(p.t * 9.0)) * 4.0 if p.st == "take" else (2.0 if p.st == "toss" and p.t < 0.22 else 0.0);var at: Vector2 = (o + p.pos - Vector2(0, lift + joy)).round()
+	_shadow(h, (o + p.pos).round(), 8.0 + h._body(p.k).size.x * 0.4)
 	_flip(h, strip, at, s, fr, p.face, 0)
-	var glow: Texture2D = h._strip(p.k, "fx_dig" if digging else ("fx_move" if walking else "fx_idle"));var g := glow.get_height();_flip(h, glow, at, g, fr if digging or walking else int(clock * 8.0) % 9, p.face, int((g - s) * 0.5))
+	var glow: Texture2D = h._tiny(p.k, "fx_" + kind);var g := glow.get_height();_flip(h, glow, at, g, fr, p.face, (g - s) * 0.5)
 	if p.carry: _pearl(h, o + _head(p) - Vector2(0, absf(sin(clock * 10.0)) * 1.6), big(p.k))
 	elif p.st == "take":
 		var k := clampf(p.t / 0.5, 0.0, 1.0);var a: Vector2 = SPOT[p.i][0] + Vector2(0, -19);_pearl(h, o + a.lerp(_head(p), k) - Vector2(0, sin(k * PI) * 22.0), big(p.k))
 ## 가운데 아래를 at에 맞춰 한 장면을 그린다. drop=몸 칸보다 넓은 그림이 아래로 넘치는 만큼
-static func _flip(h, t: Texture2D, at: Vector2, s: int, f: int, face: int, drop: int) -> void:
-	h.draw_texture_rect_region(t, Rect2(at.x - floorf(s * 0.5), at.y - s + drop, s if face > 0 else -s, s), Rect2(f * s, 0, s, s))
+static func _flip(h, t: Texture2D, at: Vector2, s: int, f: int, face: int, drop: float) -> void:
+	h.draw_texture_rect_region(t, Rect2(at.x - s * 0.5, at.y - s + drop, s * face, s), Rect2(f * s, 0, s, s))
 func _show(h, o: Vector2, e: Dictionary) -> void:
 	var s: Vector2 = {"hit": Vector2(19, 19), "poof": Vector2(25, 15), "shine": Vector2(31, 31)}[e.k];var f := int(e.t / e.d) % (4 if e.k == "shine" else int(e.n));h.draw_texture_rect_region(art("fx_" + e.k), Rect2((o + e.p - s * 0.5).round(), s), Rect2(f * s.x, 0, s.x, s.y), Color(1, 1, 1, clampf((e.n * e.d - e.t) * 6.0, 0.0, 1.0) if e.k == "shine" else 1.0))

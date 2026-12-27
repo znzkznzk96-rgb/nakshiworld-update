@@ -159,7 +159,7 @@ func update(m, _dt: float) -> void:
 			if m.personal_dex.opened:
 				if finish_t < 0.0: finish_t = m.ui_clock;_pop(m, "도감 등록!")
 				line = "방금 잡은 물고기가 도감에 올라갔어!\n하나씩 채워 보자."
-				if m.ui_clock - finish_t > 2.6: m.personal_dex.opened = false;_finish(m)
+				if m.ui_clock - finish_t > 2.6: m.personal_dex.shut(m);_finish(m)
 				return
 			if m.scene != "village": line = "마을로 돌아가자!";target = _menu_item(m, 0);return
 			if v.shop != "": line = "가게를 닫고 나가자.";target = v.rects.get("close", Rect2());return

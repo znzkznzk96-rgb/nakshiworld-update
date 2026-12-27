@@ -131,5 +131,22 @@ func run() -> void:
 	var ok: bool=m._save_game()
 	var txt:=FileAccess.get_file_as_string("user://save.json")
 	check(ok and txt.find("pet_hut")>=0,"세이브에 pet_hut 저장")
+	# 펫 띠와 오라 띠: 정사각형 여덟 칸. 발밑은 칸의 맨 아래고, 칸 끝에서 잘리거나 옆 칸이 묻지 않고, 오라는 장면마다 움직인다
+	var U=load("res://addons/reservoir/pet_hut/pet_hut_ui.gd")
+	for k in U.PETS:
+		var cells:={}
+		for kind in ["idle","trick","fx_idle","fx_trick","small/idle","small/move","small/work","small/trick","small/fx_idle","small/fx_move","small/fx_work","small/fx_trick"]:
+			var fx: bool="fx_" in kind;var pic: Image=load("res://art/pet_hut/pets/%s%s_%s.png"%["small/" if "/" in kind else "",k,kind.get_file()]).get_image();var n:=pic.get_height();cells[kind]=n
+			if pic.is_compressed():pic.decompress()
+			var cut:=0;var same:=0;var low:=0
+			for f in 8:
+				for q in n:
+					cut+=int(pic.get_pixel(f*n,q).a>0.0)+int(pic.get_pixel(f*n+n-1,q).a>0.0)+int(pic.get_pixel(f*n+q,0).a>0.0)
+					low+=int(pic.get_pixel(f*n+q,n-1).a>0.0)
+				same+=int(pic.get_region(Rect2i(f*n,0,n,n)).get_data()==pic.get_region(Rect2i((f+1)%8*n,0,n,n)).get_data())
+			check(pic.get_width()==n*8 and cut==0 and (low==0 and same==0 if fx else low>0 or k in U.FLYERS),"그림 %s %s: 폭 %d, 잘림 %d, 바닥 %d, 멈춤 %d"%[k,kind,pic.get_width(),cut,low,same])
+		check(cells.trick==cells.idle and cells["small/idle"]*4==cells.idle*3 and cells["small/move"]==cells["small/idle"] and cells["small/work"]==cells["small/idle"] and cells["small/trick"]==cells["small/idle"] and (cells.fx_idle-cells.idle)%2==0 and (cells["small/fx_idle"]-cells["small/idle"])%2==0,"칸 크기가 짝이 맞음 %s %s"%[k,cells])
+		var tall: Image=load("res://art/pet_hut/pets/small/%s_idle.png"%k).get_image();if tall.is_compressed():tall.decompress()
+		check(tall.get_region(Rect2i(0,0,cells["small/idle"],cells["small/idle"])).get_used_rect().size.y<=50,"낚시꾼(56칸)보다 작음 "+k)
 	print("통과 %d/%d, 실패 %d" % [total-failures.size(),total,failures.size()]," failures=",failures)
 	quit(0 if failures.is_empty() else 1)

@@ -7,9 +7,9 @@ const CREAM := Color("fff4d8")
 const BAND := 118.0      # 풍경이 보이는 가장 큰 높이
 const CLOTH_H := 24.0
 # 주인: 그림, 서는 자리(왼쪽 아래)
-const KEEPER := {"work": ["k_bait", 18.0], "up": ["k_up", 14.0], "forge": ["k_work", 12.0], "aqua": ["k_aqua", 24.0], "museum": ["k_museum", 14.0], "hall": ["keeper_chief", 14.0], "harbor": ["keeper_captain", 14.0], "pet": ["", 0.0]}
-const GLOW := {"work": Color("ffb45e"), "up": Color("ffd98a"), "forge": Color("ff7a2e"), "aqua": Color("8ff4ff"), "hall": Color("ffe09a"), "museum": Color("ffcf7a"), "harbor": Color("ffe9b0"), "pet": Color("ffc98a")}
-const SHADE := {"work": Color("1d0f08"), "up": Color("24140b"), "forge": Color("17131a"), "aqua": Color("0a2a33"), "hall": Color("211408"), "museum": Color("1c0b12"), "harbor": Color("1a3f63"), "pet": Color("2a170c")}      # 판 옆으로 살짝 보이는 그늘
+const KEEPER := {"work": ["k_bait", 18.0], "up": ["k_up", 14.0], "forge": ["k_work", 12.0], "aqua": ["k_aqua", 24.0], "museum": ["k_museum", 14.0], "hall": ["keeper_chief", 14.0], "harbor": ["keeper_captain", 14.0], "pet": ["", 0.0], "quest": ["keeper_chief", 12.0]}
+const GLOW := {"work": Color("ffb45e"), "up": Color("ffd98a"), "forge": Color("ff7a2e"), "aqua": Color("8ff4ff"), "hall": Color("ffe09a"), "museum": Color("ffcf7a"), "harbor": Color("ffe9b0"), "pet": Color("ffc98a"), "mail": Color("ffd98a"), "guide": Color("ffcf7a"), "quest": Color("fff0b0"), "bag": Color("ffdc9a"), "dex": Color("ffdf9a"), "set": Color("ffe9b0")}
+const SHADE := {"work": Color("1d0f08"), "up": Color("24140b"), "forge": Color("17131a"), "aqua": Color("0a2a33"), "hall": Color("211408"), "museum": Color("1c0b12"), "harbor": Color("1a3f63"), "pet": Color("2a170c"), "mail": Color("14202c"), "guide": Color("1a0c06"), "quest": Color("2c4a24"), "bag": Color("3a2412"), "dex": Color("10261c"), "set": Color("12222c")}      # 판 옆으로 살짝 보이는 그늘
 const LINES := {
 	"work": {"hi": ["어서 와요! 오늘은 뭘 잡았어요?", "싱싱할 때 가져와야 제값이에요!", "저울은 벌써 준비해 뒀어요."], "clean": ["비늘조각은 대장간에서 써요.", "한 번 손질하면 되돌릴 수 없어요!"], "buyback": ["아쉬우면 다시 데려가도 돼요."], "sold": ["고마워요! 물이 참 좋네요.", "이런 건 언제든 환영이에요!", "또 와요, 기다릴게요!"], "buy": ["잘 생각했어요!"], "poor": ["비늘이 조금 모자라요."]},
 	"up": {"hi": ["오늘은 입질이 좋겠구먼.", "장비가 반이라네, 허허.", "천천히 둘러보게나."], "bait": ["미끼는 넉넉히 챙기게.", "낚시터마다 잘 듣는 게 따로 있지."], "pouches": ["뭐가 들었는지는 열어 봐야 알지."], "gear_sell": ["안 쓰는 건 내가 사겠네."], "sold": ["좋은 값에 쳐줬네."], "buy": ["좋은 걸 골랐구먼!", "아껴 쓰게나.", "큰 놈 잡거든 보여 주게!"], "poor": ["비늘이 조금 모자라구먼."]},
@@ -18,6 +18,9 @@ const LINES := {
 	"hall": {"hi": ["어장은 우리 마을의 밥줄이라네.", "쉬는 동안에도 물고기는 자란다네.", "어장을 관리해 보게!"], "buy": ["마을이 한결 좋아졌구먼!", "고맙네, 다들 기뻐할 걸세."], "sold": ["고맙네."], "poor": ["비늘이 조금 모자라는구먼."]},
 	"museum": {"hi": ["기록은 오래 남는 법이지요.", "어떤 물고기를 만나셨습니까?", "조심히 다뤄 주시지요."], "buy": ["귀한 자료군요!"], "sold": ["귀한 자료군요!"], "poor": ["아직은 이르군요."]},
 	"harbor": {"hi": ["곧 배가 들어옵니다!", "오늘은 바람이 좋군요.", "더 큰 배면 손님도 늘지요."], "buy": ["출항 준비 완료!", "손님이 더 많이 오겠어요!"], "sold": ["고맙습니다!"], "poor": ["비늘이 조금 모자랍니다."]},
+	"mail": {"hi": ["끼룩! 편지 왔어요.", "끼룩끼룩, 배달이요!", "바람 타고 왔지요."], "news": ["마을 소식도 챙겨 왔어요."], "gift": ["선물은 안 떨어뜨렸어요!"], "read": ["찬찬히 읽어 봐요."], "buy": ["끼룩! 잘 받았죠?", "또 배달 올게요!"], "none": ["오늘은 조용하네요."]},
+	"guide": {"hi": ["뭐든 물어봐!", "어디가 궁금해?", "내가 다 적어 뒀어."], "topics": ["골라 봐, 짧게 알려 줄게."], "article": ["천천히 읽어 봐.", "그림이랑 같이 보면 쉬워."]},
+	"quest": {"hi": ["오늘도 부탁하네!", "할 일이 많구먼, 허허.", "마을이 자네 덕을 보네."], "week": ["한 주 동안 천천히 하게."], "main": ["자네 모험이 다 적혀 있다네."], "buy": ["수고했네! 받아 가게.", "역시 믿음직하구먼!"], "chest": ["허허, 다 해냈구먼!"]},
 }
 # 들어설 때 종소리에 곁들이는 그 가게의 소리(이미 있는 소리를 작게)
 const HUM := {"forge": ["hammer", -17.0], "aqua": ["bubbles", -15.0], "harbor": ["gull1", -17.0], "work": ["water", -20.0]}
@@ -144,16 +147,19 @@ func bare(m, name: String) -> void:
 	for i in range(first_text, m.text_items.size()): var it: Array = m.text_items[i];it[1] += Vector2(0, q[0]);it[6] = Color(it[6], it[6].a * q[1])
 
 # ── 풍경
+## 그림(폭 400)보다 넓은 화면(펼친 폴드)에서는 그림 끝을 뒤집어 양옆을 잇는다
+func _wings(m, name: String, at: float, w: float, y: float, tall: float, from: Rect2) -> void:
+	var gap := minf(at + m.ox, 400.0);if gap > 0.0: for q in [[at - gap, 0.0], [at + w, 400.0 - gap]]: m._ui_texture_rect_region(sheet(name), Rect2(q[0], y, -gap, tall), Rect2(q[1], from.position.y, gap, from.size.y))
 func _scene(v, m, h: float, dt: float) -> void:
-	var y0 := top(m);var wide: float = m.VW + 2.0 * m.ox;var x0: float = -m.ox;var cut := maxf(0.0, m.ox - 65.0);var w := wide - cut * 2.0;var at := x0 + cut;var src_x := 200.0 - 135.0 + at      # 아주 넓은 화면은 양옆을 어둡게 둔다
+	var y0 := top(m);var wide: float = m.VW + 2.0 * m.ox;var x0: float = -m.ox;var cut := maxf(0.0, m.ox - 65.0);var w := wide - cut * 2.0;var at := x0 + cut;var src_x := 200.0 - 135.0 + at
 	var bh := band + 10.0;var fy := panel.end.y - 14.0
 	if shop != "pet": m._ui_rect(Rect2(x0 - 1.0, y0, wide + 2.0, h - y0), SHADE[shop])
 	else:      # 오두막 창은 이 그림보다 아래층에 그려지므로 창 자리는 비워 둔다
 		for q in [Rect2(x0 - 1.0, y0, wide + 2.0, panel.position.y - y0), Rect2(x0 - 1.0, panel.position.y, 9.0 - x0, h - panel.position.y), Rect2(panel.end.x, panel.position.y, x0 + wide + 1.0 - panel.end.x, h - panel.position.y), Rect2(8, panel.end.y, 254, h - panel.end.y)]: m._ui_rect(q, SHADE[shop])
 	if shop == "pet": bh -= 9.0;fy = panel.end.y
-	m._ui_texture_rect_region(sheet("wall_" + shop), Rect2(at, y0, w, bh), Rect2(src_x, 150.0 - band - 10.0, w, bh))
+	m._ui_texture_rect_region(sheet("wall_" + shop), Rect2(at, y0, w, bh), Rect2(src_x, 150.0 - band - 10.0, w, bh));_wings(m, "wall_" + shop, at, w, y0, bh, Rect2(src_x, 150.0 - band - 10.0, w, bh))
 	if shop != "pet": m._ui_rect(Rect2(x0, panel.position.y + 10.0, wide, 2), Color(0, 0, 0, 0.35))
-	var fh := minf(h - fy, 190.0);m._ui_texture_rect_region(sheet("floor_" + shop), Rect2(at, fy, w, h - fy), Rect2(src_x, 0, w, fh))
+	var fh := minf(h - fy, 190.0);m._ui_texture_rect_region(sheet("floor_" + shop), Rect2(at, fy, w, h - fy), Rect2(src_x, 0, w, fh));_wings(m, "floor_" + shop, at, w, fy, h - fy, Rect2(src_x, 0, w, fh))
 	_cat(m, h)
 	if shop == "harbor" and roomy(): _harbor(m)
 	if not roomy(): return
@@ -272,17 +278,17 @@ func _pets(v, m) -> void:
 	for k in ["d_chick", "d_hedgehog", "d_rabbit"]: if names.size() < 2 and hut.PETS.has(k) and k not in names: names.append(k)
 	var t: float = m.ui_clock - t0
 	for i in names.size():
-		var strip: Texture2D = hut._strip(names[i], "move");var side := float(strip.get_height());var n := maxi(1, int(strip.get_width() / side));var lap := 150.0;var way := fposmod(t * (15.0 + i * 5.0) + i * 97.0, lap * 2.0);var right := way < lap;var x := 34.0 + i * 16.0 + (way if right else lap * 2.0 - way)
-		var hop := absf(sin(t * 7.0 + i)) * 2.0;var r := Rect2(roundf(x), roundf(ground() - side - 1.0 - hop), side, side);var frame := int(t * 9.0 + i * 3) % n
-		m._ui_rect(Rect2(r.position.x + 4, ground() - 3, side - 8, 2), Color(0, 0, 0, 0.22));m._ui_texture_rect_region(strip, r if right else Rect2(r.position, Vector2(-side, side)), Rect2(frame * side, 0, side, side))
+		var strip: Texture2D = hut._tiny(names[i], "move");var side := float(strip.get_height());var lap := 150.0;var way := fposmod(t * (15.0 + i * 5.0) + i * 97.0, lap * 2.0);var right := way < lap;var x := 34.0 + i * 16.0 + (way if right else lap * 2.0 - way)
+		var r := Rect2(roundf(x), roundf(ground() - side - 1.0), side, side);var frame := int(t * 9.0 + i * 3) % 8;var wide: float = hut._body(names[i]).size.x * 0.75
+		m._ui_rect(Rect2(r.get_center().x - wide * 0.4, ground() - 3, wide * 0.8, 2), Color(0, 0, 0, 0.22));m._ui_texture_rect_region(strip, r if right else Rect2(r.position, Vector2(-side, side)), Rect2(frame * side, 0, side, side))
 
 # ── 천막 술: 물결치며, 들어설 때 위에서 툭 떨어진다
 func _cloth(m) -> void:
 	if band < 18.0: return
-	var pic := sheet("cloth_" + shop);var t: float = m.ui_clock;var y: float = top(m) - 3.0;var roll := maxf(0.1, _pop(clampf((t - t0) / 0.42, 0.0, 1.0)));var n := ceili((270.0 + 2.0 * m.ox) / 16.0) + 1;var x0: float = -m.ox - fposmod(-m.ox, 32.0)
+	var pic := sheet("cloth_" + shop);var t: float = m.ui_clock;var y: float = top(m) - 3.0;var roll := maxf(0.1, _pop(clampf((t - t0) / 0.42, 0.0, 1.0)));var n := ceili((270.0 + 2.0 * m.ox) / 16.0) + 2;var x0: float = -m.ox - fposmod(-m.ox, 32.0)
 	for i in n:
 		var dip := roundf(sin(t * 1.7 + i * 0.6) * 1.1 + 2.6 * exp(-maxf(0.0, t - t0 - 0.2) * 5.0) * sin((t - t0) * 16.0 + i * 0.9));var x := x0 + i * 16.0
-		m._ui_texture_rect_region(pic, Rect2(x, y, 16, roundf((CLOTH_H + dip) * roll)), Rect2(16.0 * (i % 2), 0, 16, 24))
+		m._ui_texture_rect_region(pic, Rect2(x, y, 16, roundf((CLOTH_H + dip) * roll)), Rect2(16.0 * (i % int(pic.get_width() / 16.0)), 0, 16, 24))
 	m._ui_rect(Rect2(-m.ox, y - 2.0, 270.0 + 2.0 * m.ox, 4), DARK);m._ui_rect(Rect2(-m.ox, y - 1.0, 270.0 + 2.0 * m.ox, 1), Color("a3653a"));m._ui_rect(Rect2(-m.ox, y, 270.0 + 2.0 * m.ox, 1), Color("6f3f20"))
 
 # ── 머리판에 몇 초마다 빛이 스친다

@@ -132,7 +132,7 @@ func _xform(cmds: Array, items: Array, r: Rect2, s: float, shift: Vector2) -> vo
 				continue
 		if idx < 0: continue
 		var rr: Rect2 = cmd[idx]
-		if not box.encloses(rr): continue
+		if not box.encloses(Rect2(rr.position, rr.size.abs())): continue      # 뒤집어 그린 그림은 폭이 음수다
 		var nc: Array = cmd.duplicate()
 		nc[idx] = Rect2((c + (rr.position - c) * s + shift).round(), (rr.size * s).round())
 		cmds[i] = nc
@@ -149,7 +149,10 @@ func apply(m) -> void:
 	for f in fx:
 		var age: float = now - f.t0
 		_xform(m.ui_commands, m.text_items, f.rect, _scale(age), Vector2.ZERO)
-		_coins(m, f, age)
+	var mark: int = m.ui_commands.size()
+	for f in fx: _coins(m, f, now - f.t0)
+	if m.desk.shop != "" and m.ui_commands.size() > mark:      # 목록은 따로 잘린 층이라, 그 위로 날아가는 코인은 맨 위 층에 올린다
+		var coins: Array = m.ui_commands.slice(mark);m.ui_commands.resize(mark);m.ui_commands.append(["clip_group", Rect2(-m.ox, 0, m.VW + 2.0 * m.ox, m.get_viewport_rect().size.y), coins, []])
 	fx = fx.filter(func(f): return now - f.t0 < 0.1 + COIN_GAP * f.n + FLY_T + 0.5)
 	for d in denies:
 		var age: float = now - d.t0

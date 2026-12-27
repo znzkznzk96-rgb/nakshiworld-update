@@ -15,6 +15,7 @@ static func paint(n: Node2D, commands: Array) -> void :
 			"reset_transform": n.draw_set_transform(Vector2.ZERO)
 			"rotated_texture":
 				n.draw_set_transform(c[2], c[3]);n.draw_texture(c[1], - c[1].get_size() / 2);n.draw_set_transform(Vector2.ZERO)
+			"spin": n.draw_set_transform(c[2], c[3]);n.draw_texture_rect(c[1], Rect2(-c[4] / 2.0, c[4]), false, c[5]);n.draw_set_transform(Vector2.ZERO)
 			"texture": n.draw_texture_rect(c[1], c[2], c[3], c[4], c[5])
 			"region": n.draw_texture_rect_region(c[1], c[2], c[3], c[4], c[5])
 			"style": n.draw_style_box(c[1], c[2])

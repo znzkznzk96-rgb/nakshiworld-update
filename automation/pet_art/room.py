@@ -148,9 +148,9 @@ def tile(pet):
         for _ in range(16):
             x,y=r.randint(4,w-5),r.randint(4,h-8);d.point((x,y),fill=rgb('ffffff'))
             if r.random()<.35:d.point([(x-1,y),(x+1,y),(x,y-1),(x,y+1)],fill=hi)
-    m=Image.open(HERE.parents[2]/('game/art/pet_hut/pets/%s_move.png'%pet)).convert('RGBA');s=m.height;p=m.crop((0,0,s,s));p=p.crop(p.getbbox());p=p.resize((p.width*2,p.height*2),Image.NEAREST);low=p.height<=h-8;px=(w-p.width)//2;py=h-5-p.height if low else 5
+    m=Image.open(HERE.parents[2]/('game/art/pet_hut/pets/%s_idle.png'%pet)).convert('RGBA');s=m.height;p=m.crop((0,0,s,s));bx=p.getbbox();low=bx[3]-bx[1]<=h-3;px=w//2-((bx[0]+bx[2])//2 if bx[2]-bx[0]<=w-6 else s//2);py=(h-4 if h-4-bx[3]+bx[1]>=2 else h-2)-bx[3] if low else 4-bx[1]      # 키가 크면 윗몸만
     if low:sh=Image.new('RGBA',(w,h));ImageDraw.Draw(sh).ellipse((w//2-17,h-10,w//2+17,h-4),fill=ed+(170,));im.alpha_composite(sh)
-    im.alpha_composite(p,(max(0,px),py),(max(0,-px),0,min(p.width,w+max(0,-px)),min(p.height,h-py)))
+    on=Image.new('RGBA',(w,h));on.paste(p,(px,py));im.alpha_composite(on)
     d=ImageDraw.Draw(im);line=rgb('140a10');fl,fd=(hi,md) if g<6 else (rgb('ffe99a'),rgb('b0782a'));d.rectangle((0,0,w-1,h-1),outline=line);d.rectangle((1,1,w-2,h-2),outline=fd);d.line((1,1,w-2,1),fill=fl);d.line((1,1,1,h-2),fill=fl);d.rectangle((2,2,w-3,h-3),outline=ed)
     for x,y in((0,0),(w-1,0),(0,h-1),(w-1,h-1)):im.putpixel((x,y),(0,0,0,0))
     for x,y in((1,1),(w-2,1),(1,h-2),(w-2,h-2)):im.putpixel((x,y),line+(255,))

@@ -66,17 +66,9 @@ func _draw() -> void:
 
 func _draw_front() -> void:
 	for f in fans:
-		var t: Texture2D = art("res://art/pet_hut/pets/%s_move.png" % f.k);var s := t.get_height();var up: float = absf(sin((clock + f.ph) * 9.0)) * 22.0 * f.hop
-		var low := 2.0 if f.hop <= 0.0 and fposmod(clock * 0.7 + f.ph, 1.0) < 0.5 else 0.0      # 숨 쉬듯 한 칸 오르내린다
-		oval(front, f.at, s * 0.62 * (1.0 - up / 70.0), Color(0.10, 0.04, 0.02, 0.45))
-		front.draw_texture_rect_region(t, Rect2(f.at.x - s, f.at.y - s * 2.0 + under(t, s) * 2.0 - roundf(up) + low, s * 2.0 * f.face, s * 2.0 - low), Rect2((int(clock * 9.0) % 9 if f.hop > 0.0 else 0) * s, 0, s, s), Color(1, 1, 1).lerp(Color(0.42, 0.38, 0.46), dark))
+		var t: Texture2D = art("res://art/pet_hut/pets/%s_%s.png" % [f.k, "trick" if f.hop > 0.0 else "idle"]);var s := t.get_height();var up: float = absf(sin((clock + f.ph) * 9.0)) * 22.0 * f.hop
+		oval(front, f.at, 24.0 * (1.0 - up / 70.0), Color(0.10, 0.04, 0.02, 0.45))
+		front.draw_texture_rect_region(t, Rect2(f.at.x - s * 0.5, f.at.y - s - roundf(up), s * f.face, s), Rect2(int((clock + f.ph) * 8.0) % 8 * s, 0, s, s), Color(1, 1, 1).lerp(Color(0.42, 0.38, 0.46), dark))
 
 static func oval(c: CanvasItem, at: Vector2, w: float, ink_: Color, tall := 3.0) -> void:
 	for i in 5: var k := absf(i - 2.0) / 2.6;var x := roundf(w * sqrt(1.0 - k * k));c.draw_rect(Rect2(roundf(at.x) - x, roundf(at.y) + (i - 2) * tall - 1.0, x * 2.0, tall), ink_)
-
-## 그림 칸 아래쪽의 빈 줄 수(발이 바닥에 닿게)
-static var _empty := {}
-static func under(t: Texture2D, cell: int) -> float:
-	var key := t.resource_path
-	if not _empty.has(key): _empty[key] = float(cell - t.get_image().get_region(Rect2i(0, 0, cell, cell)).get_used_rect().end.y)
-	return _empty[key]
