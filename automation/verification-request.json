@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "bf18e2bfab2331b9ae68e5dc0e4586cced24d394",
-  "reason": "업데이트 받는 코드를 새로 바꾼 2.42",
-  "requested_at": "2026-12-27T02:07:25.652514+00:00"
+  "source_before_request": "04df8025efa274e5ac5aba5597b3cba4e3886e8f",
+  "reason": "잡은 뒤 연출을 새로 만든 2.43",
+  "requested_at": "2026-12-27T04:50:34.158705+00:00"
 }
