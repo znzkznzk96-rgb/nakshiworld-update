@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "db1e0cfe89e45ad948dc880ae4417ce3fc10ba02",
-  "reason": "펫 크기를 줄인 2.41",
-  "requested_at": "2026-12-27T00:21:35.577675+00:00"
+  "source_before_request": "c360fc5c5b741c955af4bdb44e2410630b625e3e",
+  "reason": "가방 검사 고침 뒤 다시",
+  "requested_at": "2026-12-27T00:43:13.844960+00:00"
 }
