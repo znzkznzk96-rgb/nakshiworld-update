@@ -1,0 +1,72 @@
+extends RefCounted
+## 잡은 뒤 연출의 지휘자. main.gd가 재는 동안(phase catch)과 결과(phase result)에 매 프레임 부른다. 수치·보상·저장은 건드리지 않는다.
+const STAGE := preload("res://addons/reservoir/catch_show/stage.gd")
+const MEASURE := preload("res://addons/reservoir/catch_show/measure.gd")
+const CARD := preload("res://addons/reservoir/catch_show/card.gd")
+const ART := preload("res://addons/reservoir/shop_restyle.gd")
+var stage: Node2D
+var rig := STAGE.RIG.new()
+var twin := STAGE.RIG.new()      # 돋보기 속의 물고기
+var swim := STAGE.RIG.new()      # 카드 속의 물고기
+var heard := {}
+var dt := 0.0
+var first := false      # 도감에 처음 오르는 물고기
+var swimmer: Array = []
+var swim_at := Vector2.ZERO
+var stars := {}      # 종마다 별자리로 이을 윤곽
+var last := -1.0
+
+func ready(m) -> void:
+	if is_instance_valid(stage): return
+	stage = STAGE.new();var host: Node = m.get_tree().get_first_node_in_group("hires_layer");(host if host != null else m).add_child(stage)
+## 한 번만 울리는 때. t가 0을 넘는 순간 참이다
+func cue(key: String, t: float) -> bool:
+	if t < 0.0 or heard.has(key): return false
+	heard[key] = true;return t < 0.4
+## 위 표시줄과 아래 단추 사이(칸)
+func area(m) -> Rect2:
+	var top: float = (m.top_y + 74.0) / STAGE.DOT;var low: float = (m.get_viewport_rect().size.y - 108.0 - m.bot_pad + (36.0 if m.S.phase == "catch" else 0.0)) / STAGE.DOT
+	return Rect2(0, top, 360, low - top)
+func begin(m) -> void: heard = {};swimmer = [];last = -1.0;rig.reset(-1.0);twin.reset(-1.0)
+func _open(m, t: float) -> void:
+	ready(m);stage.begin(m);dt = clampf(t - last, 0.0, 0.05) if last >= 0.0 else 0.016;last = t
+
+func draw_measure(m) -> void:
+	if m.S.t < m.S.netEnd: return
+	_open(m, m.S.t);MEASURE.draw(m, self, stage, m.S.t - m.S.netEnd)
+func draw_card(m) -> void:
+	if not heard.has("card"): heard = {"card": true};last = -1.0;swim.reset(1.0)
+	_open(m, m.result_t);var D: float = STAGE.DOT
+	if m.result_t < 0.20:      # 물결이 덮칠 때까지 재던 판이 그대로 있다. 글씨는 물결보다 위에 그려지므로 먼저 거둔다
+		var words: int = m.text_items.size();var marks: int = m.ui_commands.size();MEASURE.draw(m, self, stage, m.S.catchEnd - m.S.netEnd + m.result_t);m.text_items.resize(words);m.ui_commands.resize(marks)
+		stage.sink(roundf(stage.tall * pow(m.result_t / 0.20, 2.0)) if int(m.S.grade) >= 3 else 0.0)
+	CARD.draw(m, self, stage, m.result_t)
+	var spot := CARD.place(self, m);var high: float = 404.0 - spot[1] - spot[2];m.result_rect = Rect2(13, (spot[0] + 16.0) * D, 244, (high - 28.0) * D)
+	if m.result_t < CARD.intro(m) + 0.28: m.ui_rects.erase("keep");m.ui_rects.erase("rel");return
+	if m.rooms.active: m.rooms.ui.draw_result(m, m.rooms, m.result_rect);return
+	_choices(m, (spot[0] + high + (4.0 if m.S.newRec else -4.0)) * D)
+## 보관통에 얼마나 차는지, 그리고 넣기와 놓아주기
+func _choices(m, y: float) -> void:
+	var S: Dictionary = m.S;var cap: float = m.bag_cap();var now: float = m.bag_weight();var after := now + float(S.weight);var over: bool = float(S.weight) > cap - now
+	var r := Rect2(15, y, 240, 21);m._ui_style_box(m.hud_reference_style, r)
+	m._text("보관통", Vector2(24, y + 14), 10, Color("fff0d1"));var bar := Rect2(62, y + 7, 104, 7);m._ui_rect(bar.grow(1), Color("120d09"));m._ui_rect(bar, Color("3a2c20"))
+	var a := clampf(now / cap, 0.0, 1.0);var b := clampf(after / cap, 0.0, 1.0);var ink: Color = m._wcol(a);m._ui_rect(Rect2(bar.position, Vector2(roundf(104.0 * a), 7)), ink);m._ui_rect(Rect2(bar.position, Vector2(roundf(104.0 * a), 1)), ink.lightened(0.3))
+	m._ui_rect(Rect2(bar.position + Vector2(roundf(104.0 * a), 0), Vector2(maxf(2.0, roundf(104.0 * (b - a))), 7)), Color(Color("e0503c") if over else Color("b8f5a8"), 0.6 + 0.4 * sin(m.ui_clock * 7.0)))
+	m._text("%s / %s" % [m._wtxt(after), m._wtxt(cap)], Vector2(248 - m._text_w("%s / %s" % [m._wtxt(after), m._wtxt(cap)], 10), y + 14), 10, Color("ff9d86") if over else Color("fff0d1"))
+	y += 25.0;m.ui_rects.keep = Rect2(15, y, 118, 34);m.ui_rects.rel = Rect2(137, y, 118, 34)
+	ART.draw_art(m, "button", m.ui_rects.keep);ART.draw_art(m, "card", m.ui_rects.rel)
+	m._text("어깨에 메기" if over else "보관통에 넣기", m.ui_rects.keep.get_center() + Vector2(0, 5), 12, Color("fff0d1"), true, 104);m._text("놓아주기", m.ui_rects.rel.get_center() + Vector2(0, 5), 12, Color("4a3422"), true, 104)
+
+## 별자리로 이을 물고기 윤곽(그림 칸을 0~1로)
+func outline(m, sp: int) -> PackedVector2Array:
+	if stars.has(sp): return stars[sp]
+	var look: Array = STAGE.skin(m, sp, 0.0);var img: Image = look[0].get_image();var src: Rect2 = look[1];var back: bool = STAGE.BODY.faces_left(sp);var up: Array = [];var down: Array = []
+	if img.is_compressed(): img.decompress()
+	for i in 8:
+		var u := (i + 0.35) / 7.7;var x := int(src.position.x + src.size.x * ((1.0 - u) if back else u));var a := -1;var b := -1
+		for y in int(src.size.y):
+			if img.get_pixel(clampi(x, 0, img.get_width() - 1), int(src.position.y) + y).a > 0.5:
+				if a < 0: a = y
+				b = y
+		if a >= 0: up.append(Vector2(u, a / src.size.y));down.push_front(Vector2(u, b / src.size.y))
+	stars[sp] = PackedVector2Array(up + down);return stars[sp]

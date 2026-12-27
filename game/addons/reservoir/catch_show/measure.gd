@@ -1,0 +1,193 @@
+extends RefCounted
+## 재는 화면. 젖은 판에 물고기가 떨어지고, 줄자가 꼬리까지 따라가며 크기 관문을 하나씩 넘는다.
+## 등급은 판의 재질과 물빛을, 크기는 떨어지는 무게와 길이를 정한다. T = 판이 나온 뒤 흐른 시간(초)
+const STAGE := preload("res://addons/reservoir/catch_show/stage.gd")
+const LAND := 0.24      # 떨어져 닿는 때
+const RUN := [[0.38, 1.0], [0.38, 1.0], [0.38, 1.0], [0.42, 1.0], [0.46, 1.45], [0.55, 1.95], [0.75, 3.1]]      # 크기마다 줄자가 달리는 때
+const EXTRA := [0.0, 0.0, 0.0, 0.0, 0.6, 1.2, 2.5]      # 크기마다 더 보여 주는 시간
+const LONG := [230.0, 320.0, 430.0, 570.0, 760.0, 1090.0, 1900.0]      # 크기마다 판에 놓이는 몸길이(폰 픽셀)
+const HIGH := [260.0, 330.0, 400.0, 430.0, 520.0, 660.0, 1050.0]
+const NOSE := 28.0      # 코를 대는 자리(판 눈금의 0)
+const RULE := ["5a3a1c", "2c4a70", "e6ccff", "6a1a08", "c8ecff"]      # 판 눈금 글씨
+const NAME_INK := ["fff3d8", "ffffff", "f6e6ff", "ffe9a8", "e8f8ff"]
+const NAME_RIM := ["3a1e0c", "12305c", "2a0f46", "4a0c08", "0a1440"]
+
+static func span(m) -> float:
+	var S: Dictionary = m.S;return 1.9 + (0.6 if S.get("newRec", false) else 0.0) + EXTRA[m.tier_of(S.lf)] + (1.1 if S.get("chest", false) else 0.0)
+static func fit(size: Vector2, tier: int) -> float: return clampf(minf(roundf(LONG[tier] / size.x), roundf(HIGH[tier] / size.y)), 1.0, 24.0)
+## 줄자가 나아간 정도. 월척부터는 한 번 걸렸다가 더 풀려 나간다
+static func pulled(T: float, tier: int) -> float:
+	var u := clampf((T - RUN[tier][0]) / (RUN[tier][1] - RUN[tier][0]), 0.0, 1.0)
+	if tier < 4: return u
+	return 0.80 * smoothstep(0.0, 0.52, u) + 0.20 * smoothstep(0.66, 1.0, u)
+static func out(k: float) -> float: return 1.0 - pow(1.0 - clampf(k, 0.0, 1.0), 3.0)
+static func pop(k: float) -> float: var q := clampf(k, 0.0, 1.0);return 1.0 + 2.7 * pow(q - 1.0, 3.0) + 1.7 * pow(q - 1.0, 2.0)      # 조금 넘쳤다 돌아온다
+static func noise(n: float) -> float: return fposmod(sin(n * 127.1 + 11.7) * 43758.5453, 1.0)
+
+static func draw(m, show, s: STAGE, T: float) -> void:
+	var S: Dictionary = m.S;var sp := int(S.sp);var tier: int = m.tier_of(S.lf);var g := int(S.grade);var row: int = [0, 1, 2, 3, 4][g]
+	var area: Rect2 = show.area(m);var by := roundf(area.position.y + 46.0 + maxf(0.0, area.size.y - 350.0) * 0.34)
+	var into := pop(T / 0.20);var slide := roundf((1.0 - into) * (s.tall - by) * 0.75)
+	var hit := T - LAND;var heavy: float = [0.0, 1.0, 2.0, 5.0, 8.0, 11.0, 15.0][tier]
+	var quake := Vector2(0, roundf(heavy * maxf(0.0, 1.0 - hit / 0.32) * cos(hit * 46.0))) if hit > 0.0 else Vector2.ZERO
+	var stamped: float = T - RUN[tier][1] - 0.18
+	if tier >= 4 and stamped > 0.0 and stamped < 0.25: quake += Vector2(roundf(sin(stamped * 90.0) * 4.0), roundf(cos(stamped * 74.0) * 5.0)) * (1.0 - stamped / 0.25)
+	var at := Vector2(4, by + slide) + quake
+	s.box(s.BACK, Rect2(-s.edge - 20, -20, 400 + s.edge * 2, s.tall + 40), Color(0.02, 0.04, 0.09, 0.62 * out(T / 0.18)))
+	# 물고기: 떨어지고, 파닥거리고, 잠잠해진다
+	var size: Vector2 = s.size_of(m, sp);var k := fit(size, tier);var fish_l := size.x * k / 3.0;var fish_h := size.y * k / 3.0;var ground := at.y + 142.0
+	var p := pulled(T, tier);var tip := NOSE + fish_l * p;var pan := roundf(clampf(tip - 306.0, 0.0, maxf(0.0, NOSE + fish_l - 306.0)))
+	at.x -= pan
+	_board(s, g, tier, at, hit)
+	var rig = show.rig;var calm := clampf(1.0 - hit / 0.62, 0.0, 1.0);var lively: float = [1.25, 1.2, 1.0, 0.9, 0.75, 0.6, 0.42][tier]
+	var w := {"head": 0.0, "rate": 30.0, "face": -1.0, "turn": 30.0, "coil": 0.0, "snap": 420.0, "damp": 22.0, "neck": 0.0, "wave": 0.05, "beat": 2.0, "reach": 0.7, "flick": 0.16, "lag": 0.05}
+	var body := Vector2(at.x - 4 + NOSE + fish_l * 6.0 / 14.0, ground - fish_h * 0.5)
+	if hit < 0.0:
+		var f := clampf(T / LAND, 0.0, 1.0);body.y = lerpf(-fish_h, ground - fish_h * 0.5, f * f);w.head = -0.55 * (1.0 - f);w.coil = 0.9;rig.head = w.head
+	else:
+		w.coil = lively * 2.1 * calm * sin(hit * 24.0 + 1.2);body.y -= roundf(absf(sin(hit * 12.0)) * 26.0 * calm * lively)
+		var rest := fmod(hit, 1.25)      # 가만히 있다가도 가끔 꼬리를 친다
+		if calm <= 0.0 and rest < 0.34: w.coil = lively * 0.85 * sin(rest / 0.34 * TAU) * (1.0 - rest / 0.34)
+	rig.step(show.dt, w)
+	var one: Array = s.mesh(m, sp, rig, body, k, T)
+	if hit > -0.1: s.shade(s.BACK, one, Vector2(3, 4), Color(0, 0, 0, 0.42 * clampf(1.0 + hit * 10.0, 0.0, 1.0)))
+	if g > 0 and hit > 0.0: s.gleam(one, fposmod(hit * 0.9 - 0.2, 2.2), [0.0, 0.55, 0.5, 0.75, 0.7][g])
+	s.lay(s.FISH, one)
+	_splash(s, tier, row, at.x - 4 + NOSE, fish_l, ground, hit)
+	if tier == 0: _lens(m, show, s, sp, g, k, Vector2(at.x - 4 + NOSE + fish_l * 0.5, ground - fish_h * 0.5), T)
+	_ruler(m, s, S, g, tier, at, fish_l, tip, p, pan, T)
+	_stamp(s, tier, at.x + pan, by + quake.y, stamped)
+	# 이름판
+	var drop := pop((T - 0.10) / 0.20);var plate := Vector2(180, by - 22.0 - (1.0 - drop) * 220.0) + quake * 0.5
+	s.pic(s.FRONT, "name", g, plate);m._text(m.FISH_NAME[sp], (plate + Vector2(0, 6)) * s.DOT, 14, Color(NAME_INK[g]), true, 142)
+	_numbers(m, show, s, S, tier, by + slide, p, T)
+	_sound(m, show, S, tier, p, T, hit, stamped)
+
+## 판. 대물은 금이 가고 못이 튀며, 괴물은 두 동강이 난다
+static func _board(s: STAGE, g: int, tier: int, at: Vector2, hit: float) -> void:
+	var t: Texture2D = s.tex("board_%d" % g)
+	if tier < 6 or hit < 0.10:
+		var sag := roundf(4.0 * maxf(0.0, 1.0 - hit / 0.5)) if tier >= 5 and hit > 0.0 else 0.0
+		s.region(s.BACK, t, Rect2(at + Vector2(0, sag), Vector2(352, 212)), Rect2(0, 0, 352, 212))
+		if tier >= 5 and hit > 0.0: s.pic(s.BACK, "split" if tier == 6 else "crack", floori(hit * 26.0), at + Vector2(176, 106 + sag))
+	else:
+		var fall := out((hit - 0.10) / 0.35);s.pic(s.BACK, "split", 3, at + Vector2(176, 106))
+		for side in 2:      # 갈라진 두 쪽이 가운데로 내려앉는다
+			var way := -1.0 if side == 0 else 1.0;var c := at + Vector2(88 + side * 176, 106) + Vector2(way * 7.0 * fall, 9.0 * fall)
+			s.lists[s.BACK].append([3, c, -way * 0.075 * fall, Vector2.ONE]);s.region(s.BACK, t, Rect2(-88, -106, 176, 212), Rect2(side * 176, 0, 176, 212));s.lists[s.BACK].append([4])
+	if tier >= 5 and hit > 0.02:
+		for i in 14:
+			var q := hit - 0.02 - noise(i) * 0.05;var v := Vector2((noise(i + 3.0) - 0.5) * 420.0, -170.0 - 190.0 * noise(i + 7.0));var p := at + Vector2(30 + 292 * noise(i + 1.0), 40 + 120 * noise(i + 5.0)) + v * q + Vector2(0, 620.0 * q * q)
+			if q > 0.0 and q < 1.1: s.pic(s.TOP, "nail" if i < 5 else "splinter", (i + floori(q * 16.0)) % (3 if i < 5 else 6), p, Color.WHITE, i % 2 == 0, 2.0 if i < 5 or tier == 6 else 1.0)
+
+static func _splash(s: STAGE, tier: int, row: int, x: float, long: float, y: float, hit: float) -> void:
+	if hit < 0.0: return
+	var c := x + long * 0.5
+	if tier <= 1:      # 작은 물고기: 물방울 몇 개가 톡톡
+		for i in 5 + tier * 4:
+			var q := hit - 0.02 * i;s.play(s.WET, "pop", q * 0.8, 20.0, Vector2(c + (noise(i) - 0.5) * (long + 40.0), y - 8.0 - noise(i + 4.0) * 34.0), s.dye(row))
+	else:
+		s.play(s.WET, "land", hit, 23.0, Vector2(c, y + 12), s.dye(row), false, 1.0, true)
+		if tier >= 3:
+			for side in [-1.0, 1.0]: s.play(s.WET, "land", hit - 0.06, 21.0, Vector2(c + side * minf(long * 0.36, 130.0), y + 12), s.dye(row), side > 0.0, 1.0, true)
+			for side in 2: s.play(s.TOP, "dust", hit, 18.0, Vector2(c + (side * 2 - 1) * 60.0, y + 44), Color(1, 1, 1, 0.9), side == 0)
+	for i in 10 + tier * 5:      # 파닥거릴 때마다 튀는 방울
+		var born := 0.12 + noise(i * 1.7) * 0.75;var q := hit - born;var v := Vector2((noise(i + 9.0) - 0.5) * 190.0, -90.0 - 120.0 * noise(i + 2.0))
+		if q > 0.0 and q < 0.55: s.drop(s.WET, clampi(3 - floori(q * 6.0) + i % 2, 0, 4), Vector2(x + long * noise(i * 2.3), y - 20.0) + v * q + Vector2(0, 460.0 * q * q), row)
+
+## 치어는 돋보기로 들여다본다
+static func _lens(m, show, s: STAGE, sp: int, g: int, k: float, c: Vector2, T: float) -> void:
+	var u := out((T - 0.46) / 0.26)
+	if u <= 0.0: return
+	var eye := (c + Vector2((1.0 - u) * 240.0, sin(T * 2.3) * 3.0 - (1.0 - u) * 50.0)).round();s.glass.set_shader_parameter("hole", Vector3(eye.x, eye.y, 43.0));s.glass.set_shader_parameter("box", Vector4(-9999, -9999, 9999, 9999))
+	s.region(s.GLASS, s.tex("board_%d" % g), Rect2(eye - Vector2(66, 66), Vector2(132, 132)), Rect2(120, 60, 44, 44), Color(1.12, 1.12, 1.12))
+	show.twin.step(show.dt, {"head": 0.0, "rate": 20.0, "face": -1.0, "turn": 30.0, "coil": 0.5 * sin(T * 9.0) * exp(-fmod(T, 1.1) * 3.0), "snap": 300.0, "damp": 20.0, "neck": 0.0, "wave": 0.14, "beat": 2.4, "reach": 0.8, "flick": 0.4, "lag": 0.08})
+	var big: Array = s.mesh(m, sp, show.twin, c + (eye - c) * 1.0 + Vector2(-1, 0), k * 3.0, T);s.shade(s.GLASS, big, Vector2(4, 5), Color(0, 0, 0, 0.4));s.lay(s.GLASS, big)
+	s.pic(s.TOP, "lens", 0, eye + Vector2(4, 18.5))
+
+## 눈금, 줄자, 크기 관문의 찌, 지난 기록 줄
+static func _ruler(m, s: STAGE, S: Dictionary, g: int, tier: int, at: Vector2, long: float, tip: float, p: float, pan: float, T: float) -> void:
+	var x0 := at.x - 4 + NOSE;var cm: float = long / float(S.len);var step := 1.0
+	for v in [0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0]:
+		step = v
+		if v * cm >= 40.0: break
+	var ink := Color(RULE[g]);var y := at.y + 148.0;var i := 0
+	while i * step * cm / 5.0 < 318.0 + pan:
+		var x := roundf(x0 + i * step * cm / 5.0)
+		if x > -s.edge - 4 and x < 364 + s.edge:
+			var on: bool = x - at.x < 330.0
+			if on: s.box(s.FRONT, Rect2(x, y, 2 if i % 5 == 0 else 1, 10 if i % 5 == 0 else 5), Color(ink, 0.95))
+			if on and i % 5 == 0: m._text(m.measurement_tick(i / 5 * step), Vector2(x * s.DOT, (y + 22.0) * s.DOT), 8, ink, true, 30)
+		i += 1
+	var seen := clampf((T - 0.30) / 0.15, 0.0, 1.0)
+	# 지난 기록
+	var prev := float(S.get("prevRec", 0.0))
+	if prev > 0.0 and seen > 0.0:
+		var rx := roundf(x0 + prev * cm);var broke: float = T - _when(prev / float(S.len), tier)
+		if broke < 0.0 or prev > float(S.len):
+			for j in 14: s.box(s.TOP, Rect2(rx, at.y + 24 + j * 9, 2, 5), Color(1.0, 0.36, 0.28, 0.9 * seen))
+			m._text("지난 기록", Vector2(clampf(rx, 30, 330) * s.DOT, (at.y + 19.0) * s.DOT), 8, Color(1.0, 0.78, 0.70, seen), true, 60, true)
+		else:
+			for j in 14:
+				var v := Vector2((_n(j) - 0.5) * 150.0, -60.0 * _n(j + 5.0));var q := broke
+				if q < 0.6: s.box(s.TOP, Rect2((Vector2(rx, at.y + 24 + j * 9) + v * q + Vector2(0, 420.0 * q * q)).round(), Vector2(2, 5)), Color(1.0, 0.46, 0.34, 1.0 - q / 0.6))
+			s.play(s.TOP, "twinkle", broke, 14.0, Vector2(rx, at.y + 60))
+	# 줄자: 날이 풀려 나가고 몸통이 꼬리를 따라간다
+	if T > 0.26:
+		var length := maxf(0.0, tip - NOSE);var t: Texture2D = s.tex("blade");var x := 0.0
+		while x < length:
+			var part := minf(330.0, length - x);s.region(s.FRONT, t, Rect2(x0 + x, y - 12, part, 14), Rect2(0, 0, part, 14));x += 330.0
+		var tug := roundf(sin(T * 60.0) * 1.5) if tier >= 4 and p > 0.795 and p < 0.86 else 0.0
+		s.pic(s.TOP, "tape", 0, Vector2(roundf(x0 + length) + 21.0 + tug, y - 16.0) + Vector2(0, (1.0 - out((T - 0.26) / 0.12)) * -90.0))
+	# 관문의 찌
+	var last := -1
+	for i2 in range(1, 7):
+		if float(S.lf) * p >= m.TIER_MIN[i2] and p > 0.0: last = i2
+	for i2 in range(1, 7):
+		var gx := roundf(x0 + long * m.TIER_MIN[i2] / float(S.lf))
+		if gx < -s.edge - 20 or gx > 352 or seen <= 0.0: continue
+		var lit := i2 <= last;var ago: float = T - _when(m.TIER_MIN[i2] / float(S.lf), tier) if lit else -1.0
+		var jump := roundf(-9.0 * sin(clampf(ago / 0.26, 0.0, 1.0) * PI)) if lit else 0.0;var bob := roundf(sin(T * 3.0 + i2 * 1.3))
+		s.pic(s.FRONT, "float", i2 * 2 + (1 if lit else 0), Vector2(gx, at.y + 190 + jump + bob + (1.0 - seen) * 30.0), Color(1, 1, 1, 1.0 if lit else 0.86))
+		if lit and ago < 0.45:
+			s.play(s.TOP, "twinkle", ago, 15.0, Vector2(gx, at.y + 186));s.play(s.WET, "ripple", ago, 18.0, Vector2(gx, at.y + 200), s.dye([0, 1, 2, 3, 4][g]))
+		var gap: float = long * (m.TIER_MIN[i2] - m.TIER_MIN[i2 - 1]) / float(S.lf)
+		if i2 == last or (i2 == last + 1 and (i2 == 1 or gap > 44.0)): m._text(m.TIER_NAME[i2], Vector2(gx * s.DOT, (at.y + 220.0) * s.DOT), 9, Color("ffe27a") if lit else Color(0.78, 0.84, 0.92, 0.75 * seen), true, 40, true)
+## 줄자가 몸의 그만큼까지 갔을 때의 시간
+static func _when(part: float, tier: int) -> float:
+	var a := 0.0;var b := 6.0
+	for i in 18:
+		var c := (a + b) * 0.5
+		if pulled(c, tier) >= part: b = c
+		else: a = c
+	return b
+static func _n(n: float) -> float: return noise(n)
+
+static func _stamp(s: STAGE, tier: int, x: float, y: float, t: float) -> void:
+	if tier < 4 or t < 0.0: return
+	var c := Vector2(x + [268.0, 246.0, 226.0][tier - 4], y + 50.0);var z := 3.0 if t < 0.04 else 2.0 if t < 0.09 else 1.0
+	s.pic(s.TOP, "stamp", tier - 4, c, Color(1, 1, 1, 0.55 if z > 1.0 else 1.0), false, z)
+	if t > 0.09:
+		for side in [-1.0, 1.0]: s.play(s.FRONT, "dust", t - 0.09, 20.0, c + Vector2(side * 56.0, 34), Color.WHITE, side < 0.0)
+
+## 올라가는 길이, 바늘이 휘청이는 저울, 크기 이름표
+static func _numbers(m, show, s: STAGE, S: Dictionary, tier: int, by: float, p: float, T: float) -> void:
+	var y := by + 246.0;var on := out((T - 0.22) / 0.16)
+	if on <= 0.0: return
+	var done: float = T - RUN[tier][1];var jump := roundf(-7.0 * sin(clampf(done / 0.2, 0.0, 1.0) * PI)) if done > 0.0 else 0.0
+	m._outline_text("%.1fcm" % (float(S.len) * p), Vector2(180, y + 14 + jump) * s.DOT, Color("fff6d8") if done < 0.0 else (Color("ffe27a") if S.newRec else Color.WHITE), Color("241408"), 1.9)
+	# 저울: 바늘이 넘쳤다가 돌아온다
+	var u := clampf((T - 0.34) / 0.9, 0.0, 1.0);var swing := (1.0 - exp(-6.0 * u) * cos(u * 19.0)) if u > 0.0 else 0.0;var load := clampf(sqrt(float(S.weight) / maxf(0.001, m.bag_cap())), 0.06, 1.0)
+	s.pic(s.FRONT, "dial", clampi(roundi(swing * load * 16.0), 0, 16), Vector2(310, y + 4 + (1.0 - on) * 60.0))
+	m._text(m._wtxt(S.weight), Vector2(310 * s.DOT, (y + 52.0) * s.DOT), 11, Color("fff3d8"), true, 60, true)
+	if done > 0.03:
+		var q := pop((done - 0.03) / 0.16);s.pic(s.FRONT, "tag", tier, Vector2(52, y + 6 - (1.0 - q) * 40.0))
+		s.play(s.TOP, "twinkle", done - 0.05, 14.0, Vector2(26, y - 4))
+	if done > 0.35: m._text("터치하면 결과 보기", Vector2(135, (y + 76.0) * s.DOT), 10, Color(1.0, 0.96, 0.84, 0.55 + 0.35 * sin(T * 6.0)), true, 200, true)
+	if S.get("chest", false): m.twist.payoff(m, (y + 78.0) * s.DOT)
+
+static func _sound(m, show, S: Dictionary, tier: int, p: float, T: float, hit: float, stamped: float) -> void:
+	if show.cue("land", hit): m.play("splash_b", [-9.0, -7.0, -3.0, -1.0, 0.0, 1.0, 2.0][tier], [1.3, 1.22, 1.08, 0.95, 0.88, 0.8, 0.72][tier]);m.buzz([[8], [10], [18], [40], [60, 30, 40], [90, 40, 60], [140, 50, 90]][tier])
+	for i in range(1, 7):
+		if float(S.lf) * p >= m.TIER_MIN[i] and p > 0.0 and show.cue("gate%d" % i, 0.0): m.play("ui", -2.0, 0.84 + i * 0.08)
+	if tier >= 4 and show.cue("stamp", stamped): m.play("hammer", 1.0, 0.9);m.buzz([90, 30, 60])
