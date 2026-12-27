@@ -749,7 +749,7 @@ func start_fight() -> void :
 	parts.clear();aura_hist.clear();reveal_c = Vector2.INF;water_spawn_acc = 0.0
 	S.tut = false
 	if S.get("tutFish", false): S.tut = true;S.tutState = {"i": 0};tut_begin_step()
-	twist.roll(self)
+	twist.roll(self);catch_show.warm(self)
 	if S.grade > 0:
 		reveal_t = 1.0;reveal_pending = true
 		pass # Grade encounter text is drawn separately, without a toast card.
@@ -1138,7 +1138,7 @@ func update_catch(dt: float) -> void :
 func show_result(ok: bool) -> void :
 	S.phase = "result";S.ok = ok;result_t = 0.0
 	if ok:
-		play("catch");buzz([60, 60, 120]);set_anim("idle")
+		set_anim("idle")   # 소리와 진동은 카드가 낸다(catch_show/card.gd)
 	msg = "보관통에 넣거나 놓아줘요" if ok else "터치하면 다시 던지기"
 
 
@@ -2297,11 +2297,6 @@ func species_max_cm(sp: int) -> float:
 	if sp >= 60 and sp < 120: return float(FISH_LEN[sp])*1.65
 	if sp >= 20 and sp < 60: return float(CATALOG.VALLEY_MAX[sp%20])
 	return minf(RESERVOIR_MAX_CM, FISH_LEN[clampi(sp, 0, FISH_LEN.size()-1)] * 1.65)
-func measurement_max_cm(sp: int) -> float:
-	if sp >= 20: return species_max_cm(sp)
-	for cap in [10.0, 20.0, 30.0, 50.0, 100.0, 150.0]:
-		if species_max_cm(sp) <= cap: return cap
-	return RESERVOIR_MAX_CM
 func measurement_tick(value: float) -> String:
 	return str(int(value)) if is_equal_approx(value, roundf(value)) else "%.1f" % value
 func _hook_speed_at(pos: float, center: float, base: float) -> float:
@@ -2462,6 +2457,7 @@ func _draw_ui(t: float, h: float) -> void :
 		if S.get("ok", false): catch_show.draw_card(self)
 		else: _draw_failure()
 	if S.phase == "fail": _draw_failure()
+	catch_show.draw_after(self)
 	encounter.draw(self)
 	_draw_notes()
 
@@ -2609,10 +2605,10 @@ func keep_fish() -> void :
 		bag=before;show_toast("저장하지 못했어요. 보관을 다시 눌러 주세요",Color("ffdc96"));return
 	if sh:show_tip("shoulder","너무 커서 어깨에 멨어요. 이제 마을로!")
 	elif bag_cap()-bag_weight()<.1*bag_cap():show_tip("full","보관통이 가득! 마을에 가서 팔거나 수족관에 넣어요")
-	play("ui");_after_choice()
+	catch_show.after(self, "shoulder" if sh else "keep");play("ui");_after_choice()
 
 func release_fish() -> void :
-	play("splash_s", -6.0);_after_choice()
+	catch_show.after(self, "release");play("ui");_after_choice()
 
 func _after_choice() -> void :
 	S = {"phase": "idle"}

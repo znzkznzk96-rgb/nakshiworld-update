@@ -12,12 +12,6 @@ func run() -> void:
 	check(B.pressed({"beh":"land","k":.4,"at":.2,"span":.5,"index":3,"loop":0}), "landing tap")
 	check(B.pressed({"beh":"tell","k":.5,"at":.45,"span":.9,"index":1,"loop":0}) and not B.pressed({"beh":"tell","k":.9,"at":.81,"span":.9,"index":1,"loop":0}), "release during crouch telegraph")
 	check(m.measurement_tick(12.5)=="12.5" and m.measurement_tick(50)=="50", "numeric ruler labels")
-	for sp in m.FISH_NAME.size():
-		var u: Rect2 = Rect2(m.fish_used[sp])
-		check(m.measurement_width(sp) * u.size.y / u.size.x <= 130.01, "proportional fish fits measurement area")
-	m.S={"phase":"idle","sp":3}
-	check(m.measurement_max_cm(3)==20.0,"loach fixed 20cm ruler")
-	check(m.measurement_x(10.0)==135.0,"10cm loach occupies half ruler")
 	for sp in 20: check(m.species_max_cm(sp)<=150.0,"reservoir cap")
 	m.mailbox.read_ids=[];m.mailbox.deleted_ids=[]
 	var ids: Array=[]

@@ -5,7 +5,7 @@ const RIG := preload("res://addons/reservoir/fish_rig.gd")
 const BODY := preload("res://addons/reservoir/fish_body.gd")
 const DOT := 0.75
 enum {BACK, WET_BACK, GLASS, FISH, FRONT, WET, TOP}      # 뒤 · 뒤쪽 물 · 창과 유리 속 · 물고기 · 앞 · 앞쪽 물 · 맨 위
-const DYES := ["0d3a86 1f6fdc 45b4fb 9fecff ffffff", "123a9c 2a72f0 58b8ff b4eaff ffffff", "3a1470 8a3ee0 c07cff ecc4ff ffffff", "7a3408 e07a14 ffb82e ffe99a ffffff", "145a78 2fb8b0 8af0d8 d8fff4 ffffff", "5a1030 c02c5c ff6c86 ffc0c8 ffffff", "0a1228 14264a 24406e 3c639a 6f9ccc", "4a5468 8492a8 b8c6d8 e4eef8 ffffff"]
+const DYES := ["0d3a86 1f6fdc 45b4fb 9fecff ffffff", "123a9c 2a72f0 58b8ff b4eaff ffffff", "2a1060 5c34c8 9468f4 cdb0ff ffffff", "7a3408 e07a14 ffb82e ffe99a ffffff", "145a78 2fb8b0 8af0d8 d8fff4 ffffff", "5a1030 c02c5c ff6c86 ffc0c8 ffffff", "0a1228 14264a 24406e 3c639a 6f9ccc", "4a5468 8492a8 b8c6d8 e4eef8 ffffff"]
 static var cells := {}
 static var bin := {}
 var layers: Array = []
@@ -16,8 +16,12 @@ var tall := 880.0      # 화면 높이(칸)
 var edge := 0.0      # 넓은 화면에서 양옆으로 남는 칸
 
 static func tex(name: String) -> Texture2D:
-	if not bin.has(name): bin[name] = load("res://art/catch/%s.png" % name)
+	if not bin.has(name):
+		var path := "res://art/catch/%s.png" % name;bin[name] = load(path) if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE else ResourceLoader.load_threaded_get(path)
 	return bin[name]
+## 곧 쓸 그림을 겨루는 동안 뒤에서 미리 읽어 둔다
+static func warm(names: Array) -> void:
+	for name in names: if not bin.has(name): ResourceLoader.load_threaded_request("res://art/catch/%s.png" % name)
 static func cell(name: String, i: int) -> Rect2:
 	if cells.is_empty(): cells = JSON.parse_string(FileAccess.get_file_as_string("res://art/catch/cells.json"))
 	var all: Array = cells[name];var c: Array = all[clampi(i, 0, all.size() - 1)]
@@ -61,22 +65,24 @@ func region(layer: int, t: Texture2D, dst: Rect2, src: Rect2, ink := Color.WHITE
 ## 한 조각을 가운데 자리로 놓는다. zoom은 정수 배, flip은 좌우 뒤집기
 func pic(layer: int, name: String, i: int, at: Vector2, ink := Color.WHITE, flip := false, zoom := 1.0) -> void:
 	var c := cell(name, i);var s := c.size * zoom;var p := (at - s * 0.5).round()
-	region(layer, tex(name), Rect2(p, s), Rect2(c.end.x, c.position.y, -c.size.x, c.size.y) if flip else c, ink)
+	region(layer, tex(name), Rect2(p, s), Rect2(c.position, Vector2(-c.size.x, c.size.y)) if flip else c, ink)
 ## 바닥 가운데를 자리로 놓는다
 func foot(layer: int, name: String, i: int, at: Vector2, ink := Color.WHITE, flip := false, zoom := 1.0) -> void: pic(layer, name, i, at - Vector2(0, cell(name, i).size.y * 0.5 * zoom), ink, flip, zoom)
 ## 돌리거나 눌러서 놓는다
 func spun(layer: int, name: String, i: int, at: Vector2, turn: float, size := Vector2.ONE, ink := Color.WHITE) -> void:
 	var c := cell(name, i);lists[layer].append([3, at, turn, size]);lists[layer].append([0, tex(name), Rect2(-c.size * 0.5, c.size), c, ink]);lists[layer].append([4])
 ## 지금까지 놓은 것을 통째로 d칸 내리고 맨 위 층을 앞 층에 합친다(물결이나 물기둥이 그 위를 덮게)
-func sink(d: float) -> void:
+func sink(d: float, gloom := 1.0) -> void:
 	lists[FRONT].append_array(lists[TOP]);lists[TOP].clear()
-	if d == 0.0: return
+	if d == 0.0 and gloom == 1.0: return
 	for l in lists:
 		var spun_now := false
 		for c in l:
 			match c[0]:
 				0: if not spun_now: c[2].position.y += d
-				1: if c[1].size.x < 380.0: c[1].position.y += d      # 화면을 덮는 어둠은 그대로 둔다
+				1:
+					if c[1].size.x < 380.0: c[1].position.y += d
+					else: c[2].a *= gloom      # 화면을 덮는 어둠은 제자리에서 걷힌다
 				2: c[1][1] = Transform2D(0, Vector2(0, d)) * (c[1][1] as PackedVector2Array)
 				3: c[1].y += d;spun_now = true
 				4: spun_now = false

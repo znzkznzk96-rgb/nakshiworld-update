@@ -231,7 +231,115 @@ def blade():
     g=np.zeros((14,336,4),np.uint8);C5=[rgba(c) for c in ('5a3408','c07c10','f0b42c','ffd85a','fff2b0')];g[0]=C5[0];g[1]=C5[4];g[2:4]=C5[3];g[4:9]=C5[2];g[9:12]=C5[1];g[12]=C5[0];g[13]=(0,0,0,90)
     for x in range(0,336,6):l=8 if x%30==0 else 4;g[2:2+l,x]=rgba('4a2404')
     return Image.fromarray(g)
-STRIPS={'wave':(wave,360),'wave_in':(wave_in,360),'column':(column,132),'plume':(plume,260),'lap':(lap,64),'blade':(lambda:np.asarray(blade()),336),'land':(land,264),'pop':(pop,52),'ripple':(ripple,72),'twinkle':(twinkle,27),'dust':(dust,150),'meteor':(meteor,112),'drops':(drops,10),'grow':(grow,144),'crack':(crack,352),'split':(lambda:crack(4,True),352),'splinter':(splinter,24),'hook':(hook,16),'bucket':(bucket,100)}
+def fall(n=8,w=120,h=96):
+    """폭포 물막: 가로세로로 이어 붙고 아래로 쏟아진다"""
+    out=[];yy,xx=np.mgrid[0:h,0:w];a=np.stack([pnoise(h,w+1,34,3.2,s0)[:w] for s0 in (4,)],0)[0].T;a=np.concatenate([a]*1,1);S0=pnoise(w,h+1,9,60,6)[:h];r=np.random.default_rng(3)
+    g=r.random((14,40));B=np.zeros((h,w))
+    for i in range(40):      # 세로 물줄기마다 밝기와 길이가 다르다
+        x0=i*3;v=np.interp(np.arange(h),np.linspace(0,h,15),np.r_[g[:,i],g[0,i]]);B[:,x0:x0+3]=v[:,None]
+    B=.55*B+.45*np.roll(B,2,1)
+    for f in range(n):
+        q=(yy-f*h//n)%h;v=B[q,xx]*.75+.25*np.sin(xx/w*2*math.pi*3+1)*.5+.12;k=np.where(v>.80,4,np.where(v>.58,3,np.where(v>.30,2,1)));out.append(codes(k))
+    return sheet(out)
+def mist(n=8,w=360,h=60):
+    """폭포 밑에 피어오르는 물안개. 가로로 이어 붙는다"""
+    out=[];R=np.random.default_rng(14);L=[(R.uniform(0,w),R.uniform(24,54),R.uniform(9,19),R.uniform(0,1)) for _ in range(46)]
+    for f in range(n):
+        F=np.zeros((h*W8.S,(w+80)*W8.S));Y,X=np.mgrid[0:F.shape[0],0:F.shape[1]].astype(float)/W8.S;M=np.zeros_like(F)
+        for x,y,r,p in L:
+            t=(p+f/n)%1;rr=r*math.sin(t*math.pi)**.6*.95;yy=y-t*16
+            for dx in (-w,0,w):
+                if -40<x+dx<w+40 and rr>1:ball(F,M,X,Y,x+dx+40,yy,rr)
+        a=body(F,M);out.append(a[:,40:40+w])
+    return sheet(out)
+def aurora(n=8,w=360,h=150):
+    """오로라 휘장. 색은 물 번호로 저장하고(신화 색으로 물들인다) 도트 무늬로 옅어진다"""
+    out=[];yy,xx=np.mgrid[0:h,0:w];T=2*math.pi;BAY8=np.array([[0,32,8,40,2,34,10,42],[48,16,56,24,50,18,58,26],[12,44,4,36,14,46,6,38],[60,28,52,20,62,30,54,22],[3,35,11,43,1,33,9,41],[51,19,59,27,49,17,57,25],[15,47,7,39,13,45,5,37],[63,31,55,23,61,29,53,21]])/64.
+    N=pnoise(w,4,14,2,3)[0];N2=pnoise(w,4,7,2,4)[0]
+    for f in range(n):
+        p=T*f/n;a=np.zeros((h,w,4))
+        for j,(am,ph,y0,ln,pw) in enumerate(((13,0.,96,72,1.),(9,2.2,122,86,.8))):
+            low=y0+am*np.sin(xx[0]/w*T*2+p+ph)+am*.5*np.sin(xx[0]/w*T*5-p+ph*2);up=np.clip((low-yy)/(ln*(.55+.75*N[(xx[0]+j*90)%w])),-1,1);ray=.55+.6*N2[(xx[0]*1+j*40)%w]*(.75+.25*np.sin(p+xx[0]/w*T*7));v=np.where((up>=0)&(up<1),(1-up)**1.35*np.clip(up*9,0,1)*ray*pw,0);b=BAY8[yy%8,xx%8];on=v>b*.95+.03;k=np.where(up<.10,4,np.where(up<.30,3,np.where(up<.62,2,1)));al=np.where(up<.10,235,np.where(up<.30,215,np.where(up<.62,180,130)))
+            c=codes(k,on);c[...,3]=np.where(on,al,0);m=on&(c[...,3]>a[...,3]);a[m]=c[m]
+        out.append(a)
+    return sheet(out)
+def hole(n=8,s=196):
+    """검은 구멍: 비스듬한 빛 고리가 돈다"""
+    out=[];yy,xx=np.mgrid[0:s,0:s];c=s/2;u,v=(xx+.5-c)/88.,(yy+.5-c)/88.
+    ca,sa=math.cos(-.32),math.sin(-.32);x,y=u*ca-v*sa,u*sa+v*ca;Rn=pnoise(720,24,26,1.4,9)
+    for f in range(n):
+        a=np.zeros((s,s,4));e=np.hypot(x,y/.30);an=np.arctan2(y/.30,x);r0=np.hypot(x,y)
+        def disk(m):
+            q=np.clip((e-.40)/.60,0,1);t=(((an/(2*math.pi)+q*.55)*720-f*720/n)%720).astype(int)%720;w0=Rn[np.clip((q*22).astype(int),0,23),t];lit=1.15-q*1.15+(w0-.5)*1.2+np.cos(an-.6)*.18;on=m&(e>.40)&(e<1)&((lit>.18));k=np.where(lit>1.05,4,np.where(lit>.74,3,np.where(lit>.44,2,1)));z=codes(k,on);a[on]=z[on]
+        disk(y<0);ring=(r0<.375)&(r0>.33);k=np.where(np.cos(np.arctan2(y,x)+f*2*math.pi/n)>.1,4,3);z=codes(k,ring);a[ring]=z[ring];core=r0<=.335;a[core]=(8,6,16,255);disk((y>=0)&((r0>.375)|(e>.44)))
+        ink=np.array([rgba(q) for q in ('4a1a52','a8387c','ff7a3a','ffc86a','fff6dc')],float);m=(a[...,3]>0)&~(core&(a[...,0]<20));a[m]=ink[np.clip((a[m,0]/50).astype(int),0,4)];out.append(a)
+    return sheet(out)
+def bolt(n=4,w=96,h=230):
+    """번개 네 가지. 물 번호로 저장한다"""
+    out=[]
+    for f in range(n):
+        R=np.random.default_rng(70+f);k=np.full((h,w),-1);x,y=w/2+R.uniform(-14,14),0.;P=[(x,y)]
+        while y<h-4:y+=R.uniform(12,26);x=np.clip(x+R.uniform(-19,19),10,w-10);P.append((x,min(y,h-2)))
+        def path(P,w0,w1):
+            for wd,c in ((3,2),(1.2,3),(0,4)):
+                for i in range(len(P)-1):
+                    t=i/(len(P)-1);W0=(w0*(1-t)+w1*t)+wd;cv2.line(M1:=np.zeros((h,w),np.uint8),(int(P[i][0]),int(P[i][1])),(int(P[i+1][0]),int(P[i+1][1])),1,max(1,int(round(W0))));k[M1>0]=c
+        for j in range(3):
+            i=R.integers(1,len(P)-2);bx,by=P[i];d=R.choice([-1,1]);B=[(bx,by)]
+            for _ in range(3):bx+=d*R.uniform(7,15);by+=R.uniform(8,18);B.append((np.clip(bx,1,w-2),min(by,h-2)))
+            path(B,1.2,.6)
+        path(P,3.4,1.4);out.append(codes(k,k>=0))
+    return sheet(out)
+def cloud(n=3,w=190,h=84):
+    """먹구름 셋"""
+    pal=hexes(['0a1024','1a2442','2c3a62','46588a','7088b8']);out=[]
+    for f in range(n):
+        R=np.random.default_rng(90+f);a=np.zeros((h,w,4));B=[]
+        for i in range(26):u=R.uniform(-1,1);B.append((w/2+u*(w/2-26),h*.58-(1-u*u)*20+R.uniform(-9,13),R.uniform(12,24)*(1-.35*abs(u)),R.uniform(-.2,.2)))
+        a=W8.puffs(a,sorted(B,key=lambda e:-e[1]),pal);out.append(a)
+    return sheet(out)
+def halo(s=132,soft=1.25):
+    """등불 둘레의 빛: 네 겹이 도트 무늬로 옅어진다"""
+    yy,xx=np.mgrid[0:s,0:s];d=np.hypot(xx+.5-s/2,yy+.5-s/2)/(s/2);BAY4=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16.;v=np.clip(1-d,0,1)**soft;on=v>BAY4[yy%4,xx%4]*.55+.02;k=np.where(v>.70,4,np.where(v>.44,3,np.where(v>.2,2,1)));a=codes(k,on);a[...,3]=np.where(on,np.where(v>.7,230,np.where(v>.44,170,np.where(v>.2,120,80))),0);return a
+def shard(n=8,s=26):
+    """유리 조각"""
+    out=[];P=hexes(['0a2450','1c5cb0','3f9ae8','8fdcff','f0fcff'])
+    for f in range(n):
+        R=np.random.default_rng(30+f);m=R.integers(3,6);A=np.sort(R.uniform(0,2*math.pi,m));rr=R.uniform(6,12,m);p=[(s/2+math.cos(q)*r,s/2+math.sin(q)*r) for q,r in zip(A,rr)];im=Image.new('RGBA',(s,s),(0,0,0,0));d=ImageDraw.Draw(im);d.polygon(p,fill=tuple(P[2].astype(int)[:3])+(225,),outline=tuple(P[0].astype(int)))
+        c=(s/2,s/2);d.polygon([p[0],p[1],c],fill=tuple(P[3].astype(int)[:3])+(235,));d.line([p[0],p[1]],fill=tuple(P[4].astype(int)));d.line([p[0],c],fill=tuple(P[4].astype(int)));out.append(np.asarray(im))
+    return sheet(out)
+def chest():
+    """보물상자: 닫힘, 들썩, 반쯤, 활짝"""
+    out=[]
+    def wood(r,seed):return C('9a5a2a')*(.72+.42*props.grain((r.X)*.9,r.Y*.55,seed))[...,None]*(1-.45*((r.Y%15)<1.5))[...,None]
+    def band(g,x0,y0,x1,y1,z,n=(0,-.1,1)):
+        r=g.box(x0,y0,x1,y1);t=(r.X-(x0+x1)/2)/((x1-x0)/2);g.put(r,C('d8a030')*(.80+.36*fbm(r.X,r.Y,7,7,3,2))[...,None],(t*.8,n[1],.7),z,1,line=1.1)
+    for o in (0.,.16,.6,1.):
+        g=G(210,190);x0,x1,y0,y1=22,188,112,176
+        if o>0:      # 뚜껑 안쪽과 뚜껑
+            lift=o*46;yt=y0-14-lift-20*(1-o);r=g.box(x0-4,yt,x1+4,y0+2);d=rrect(r,x0-4,yt,x1+4,y0+30,16);u=(r.Y-yt)/(y0-yt);g.put(r.sub(d>0),'c88a34',(0,-.8,.6),1,1,line=1.4);r2=g.box(x0+4,yt+8,x1-4,y0+2);d2=rrect(r2,x0+4,yt+8,x1-4,y0+30,11);A=C('6a1420')*(.55+.6*fbm(r2.X,r2.Y,13,10,8,3))[...,None];g.put(r2.sub(d2>0),A,(0,.55,.8),2,1,line=1.)
+            for x in (x0+22,105,x1-22):band(g,x-5,yt+1,x+5,yt+11,3)
+            r=g.box(x0+3,y0-12,x1-3,y0+8);g.put(r,'2a0f08',(0,.4,1),3,1)
+            if o>.3:      # 쌓인 금화
+                R=np.random.default_rng(4);L=[]
+                for i in range(74):u=R.uniform(-1,1);L.append((105+u*70,y0+4-(1-u*u)*R.uniform(0,26)*min(1,o+.2)+R.uniform(-1,3)))
+                for x,y in sorted(L,key=lambda e:e[1]):
+                    q=g.box(x-9,y-6,x+9,y+6);d=np.hypot((q.X-x)/8.2,(q.Y-y)/4.8);g.put(q.sub(d<1),mixc('ffd84a','f0a020',sm(.55,.75,d)),((q.X-x)/16,(q.Y-y)/9-.25,.8),6+y*.02,1,line=.8,emis=C('ffb020')*.25)
+                for x,y,c in ((78,y0-13,'58c8ff'),(121,y0-19,'ff5a7a'),(140,y0-8,'8ff0b0')):crystal(g,x,y+7,12,6,-math.pi/2,9,c,.35)
+        else:
+            yt=66;r=g.box(x0-4,yt,x1+4,y0+2);d=rrect(r,x0-4,yt,x1+4,y0+40,26);v=np.clip((r.Y-yt)/(y0-yt),0,1);g.put(r.sub(d>0),wood(r,3),(0,-np.cos(v*1.45)*1.0,.35+v*.7),4,1,line=1.5)
+            for x in (x0+22,105,x1-22):band(g,x-7,yt+(3 if x!=105 else 1),x+7,y0+2,6,(0,-.55,1))
+            band(g,x0-4,y0-9,x1+4,y0+2,7)
+        yb=y0
+        r=g.box(x0,yb,x1,y1);d=rrect(r,x0,yb-20,x1,y1,8);g.put(r.sub(d>0),wood(r,7),(0,-.05,1),10,1,line=1.5)
+        for x in (x0+22,x1-22):
+            band(g,x-7,yb,x+7,y1-1,12)
+            for y in (yb+12,yb+32,yb+52):rivet(g,x,y,14,'fff0b0',2.4)
+        band(g,x0,yb,x1,yb+9,13);band(g,x0+3,y1-9,x1-3,y1,13)
+        r=g.box(88,yb-3,122,yb+34);d=rrect(r,88,yb-3,122,yb+34,8);g.put(r.sub(d>0),C('f0c040')*(.84+.3*fbm(r.X,r.Y,8,8,2,2))[...,None],(0,-.2,1),16,1,line=1.4);q=g.box(98,yb+6,112,yb+28);d=np.minimum(np.hypot(q.X-105,q.Y-(yb+12))/5.4,np.where((np.abs(q.X-105)<2.6)&(q.Y>yb+12)&(q.Y<yb+25),0,9));g.put(q.sub(d<1),'2a1206',(0,0,1),18,1)
+        out.append(lit(g,k=56,ks=.9))
+    return sheet(out)
+STRIPS={'chest':(chest,140),'fall':(fall,120),'mist':(mist,360),'aurora':(aurora,360),'hole':(hole,196),'bolt':(bolt,96),'cloud':(cloud,190),'halo':(halo,132),'halo_big':(lambda:halo(260,1.5),260),'shard':(shard,26),'wave':(wave,360),'wave_in':(wave_in,360),'column':(column,132),'plume':(plume,260),'lap':(lap,64),'blade':(lambda:np.asarray(blade()),336),'land':(land,264),'pop':(pop,52),'ripple':(ripple,72),'twinkle':(twinkle,27),'dust':(dust,150),'meteor':(meteor,112),'drops':(drops,10),'grow':(grow,144),'crack':(crack,352),'split':(lambda:crack(4,True),352),'splinter':(splinter,24),'hook':(hook,16),'bucket':(bucket,100)}
 PAL=[['0d3a86','1f6fdc','45b4fb','9fecff','ffffff'],['1a3f9a','2a80f0','5cc8ff','b4f2ff','ffffff'],['3a1470','8a3ee0','c07cff','ecc4ff','ffffff'],['7a3408','e07a14','ffb82e','ffe99a','ffffff'],['145a78','2fb8b0','8af0d8','d8fff4','ffffff']]
 def dye(a,k):
     a=a.copy();c=np.array([rgba(x)[:3] for x in PAL[k]]);m=a[...,3]>0;a[m,:3]=c[np.clip(a[m,0]//50,0,4)];return a

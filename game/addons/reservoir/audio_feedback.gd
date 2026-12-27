@@ -49,7 +49,7 @@ func setup(m) -> void:
 	village_music=AudioStreamPlayer.new();village_fx=AudioStreamPlayer.new();m.add_child(village_music);m.add_child(village_fx)
 	village_horn=AudioStreamPlayer.new();m.add_child(village_horn)
 	village_music.stream=streams.village.duplicate();village_music.stream.loop=true
-	for i in 6:
+	for i in 10:
 		var p := AudioStreamPlayer.new();m.add_child(p);pool.append(p)
 	for name in ["music","sea","arrive","thunder1","thunder2","thunder3","rumble1","rumble2","giant1","giant2","deep1","deep2"]: streams["title_"+name]=load("res://sfx/title/"+name+".ogg")
 	for name in STORM: storm[name]=AudioStreamPlayer.new();m.add_child(storm[name])
@@ -62,6 +62,7 @@ func setup(m) -> void:
 	for name in ["hit","slash","heavy","shot","throw","zap","splash","guard","heal","charge","roar","break","cast","cut","step","wave","win"]: streams["ex_"+name]=load("res://sfx/battle/"+name+".ogg")
 	for name in ["open","close","slip"]: streams["shop_"+name]=load("res://sfx/shop/"+name+".ogg")
 	for name in ["page","unfold","stamp","tick","pack","pin","gear"]: streams["ui_"+name]=load("res://sfx/panel/"+name+".ogg")
+	for name in ["slap_s","slap_m","slap_l","flop","tape","gate","line","stamp","crack","lens","wash","pillar","night","crystal","plate","star","pop","skip","reel","meteor","seal","ribbon","gift","plop","thud","back","thunder","glass","hole","lamp"]: streams["cs_"+name]=load("res://sfx/catch/"+name+".ogg")   # 잡은 뒤 연출
 	for one in [["rain",-19.0],["starfall",-22.0],["wind",-18.0],["flood",-15.0],["hum",-20.0]]:
 		var p:=AudioStreamPlayer.new();m.add_child(p);p.stream=(streams.rain if one[0]=="rain" else load("res://sfx/weather/%s.ogg"%one[0])).duplicate();p.stream.loop=true;sky_sounds.append([p,one[0],one[1]])
 func stop_all() -> void:

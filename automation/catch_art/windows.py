@@ -19,6 +19,16 @@ def window(r,t,W=300,H=168):
     a=np.asarray(scene(r,t).convert('RGB')).astype(float);x0,y0,h,s0,sh,wl,bed,mix=CUT[r];a=a[:,x0:x0+W];U=H-h-sh;A=a[wl:wl+U];B=a[bed-U:bed]
     yy,xx=np.mgrid[0:U,0:W];k=np.clip((yy-mix)/34.,0,1);k=np.floor(k*6+BAY[yy%4,xx%4])/6;under=A*(1-k[...,None])+B*k[...,None]
     o=np.concatenate([a[y0:y0+h],a[s0:s0+sh],under],0);o[h+sh:h+sh+1]=o[h+sh:h+sh+1]*.35+np.array([225,245,255])*(.65 if t<3 else .38);return np.dstack([o.clip(0,255),np.full((H,W),255)]).astype(np.uint8)
+ROOMS=['base','pool','store','hotel','boiler','server']      # backrooms_environment.gd THEMES 차례
+def room(n,W=225,H=126):
+    """백룸 창. 백룸 그림은 한 도트가 폰 4픽셀이라 창도 그 도트로 담는다(225x126)"""
+    a=np.asarray(Image.open(P.parent/('rooms_%s.png'%n)).convert('RGB').resize((201,490),0)).astype(float);m=(W-201)//2;a=np.concatenate([a[:,1:m+1][:,::-1],a,a[:,-m-1:-1][:,::-1]],1)
+    top=a[126:170];sea=a[268:279];U=H-len(top)-len(sea);A=a[280:280+U];B=a[490-U:490];yy,xx=np.mgrid[0:U,0:W];k=np.clip((yy-20)/22.,0,1);k=np.floor(k*5+BAY[yy%4,xx%4])/5;o=np.concatenate([top,sea,A*(1-k[...,None])+B*k[...,None]],0);r=len(top)+len(sea);o[r-1]=o[r-1]*.4+np.array([225,245,255])*.6
+    return np.dstack([o.clip(0,255),np.full((H,W),255)]).astype(np.uint8)
+if __name__=='__main__' and sys.argv[1:]==['rooms']:
+    L=[]
+    for i,n in enumerate(ROOMS):a=room(n);save(a,'win_room_%d'%i);L.append(np.kron(a,np.ones((2,2,1),np.uint8)))
+    look(L,cols=3,z=1,f='/tmp/ca/v.png')
 if __name__=='__main__' and len(sys.argv)==1:
     L=[]
     for r in range(6):

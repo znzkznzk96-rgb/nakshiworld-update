@@ -3,6 +3,7 @@ extends RefCounted
 const STAGE := preload("res://addons/reservoir/catch_show/stage.gd")
 const MEASURE := preload("res://addons/reservoir/catch_show/measure.gd")
 const CARD := preload("res://addons/reservoir/catch_show/card.gd")
+const AFTER := preload("res://addons/reservoir/catch_show/after.gd")
 const ART := preload("res://addons/reservoir/shop_restyle.gd")
 var stage: Node2D
 var rig := STAGE.RIG.new()
@@ -14,20 +15,30 @@ var first := false      # 도감에 처음 오르는 물고기
 var swimmer: Array = []
 var swim_at := Vector2.ZERO
 var stars := {}      # 종마다 별자리로 이을 윤곽
+var past := {}      # 고른 뒤의 짧은 장면
+var gone := false      # 카드에서 물고기가 이미 나갔다
 var last := -1.0
 
 func ready(m) -> void:
 	if is_instance_valid(stage): return
 	stage = STAGE.new();var host: Node = m.get_tree().get_first_node_in_group("hires_layer");(host if host != null else m).add_child(stage)
+const ALWAYS := ["land", "drops", "pop", "ripple", "twinkle", "dust", "tape", "blade", "float", "dial", "tag", "name", "grade", "star", "seal", "wave", "wave_in", "bucket"]
+const BY_GRADE := [[], ["lap"], ["grow"], ["column", "plume"], ["lap", "aurora"]]
+const BY_OWNER := [["fall", "mist", "cloud", "bolt"], ["fall"], ["shard"], ["cloud", "bolt"], ["halo", "halo_big"], ["hole"]]
+func warm(m) -> void:
+	var g := int(m.S.grade);var sp := int(m.S.sp);STAGE.warm(ALWAYS + BY_GRADE[g] + ["board_%d" % g, "card_%d" % g, CARD.view(m)] + (BY_OWNER[sp / 20] if sp % 20 == 19 else []))
 ## 한 번만 울리는 때. t가 0을 넘는 순간 참이다
 func cue(key: String, t: float) -> bool:
 	if t < 0.0 or heard.has(key): return false
 	heard[key] = true;return t < 0.4
+func snd(m, name: String, db := -4.0, pitch := 1.0) -> void: m.audio_feedback.sound(m, "cs_" + name, db, pitch)
 ## 위 표시줄과 아래 단추 사이(칸)
 func area(m) -> Rect2:
 	var top: float = (m.top_y + 74.0) / STAGE.DOT;var low: float = (m.get_viewport_rect().size.y - 108.0 - m.bot_pad + (36.0 if m.S.phase == "catch" else 0.0)) / STAGE.DOT
 	return Rect2(0, top, 360, low - top)
-func begin(m) -> void: heard = {};swimmer = [];last = -1.0;rig.reset(-1.0);twin.reset(-1.0)
+## 받은 것의 그림
+func icon(m, key: String) -> Texture2D: return m.V.art.get("pouch", m.icons["coin_s"]) if key == "pouch" else m.icons[key]
+func begin(m) -> void: heard = {};past = {};swimmer = [];last = -1.0;rig.reset(-1.0);twin.reset(-1.0)
 func _open(m, t: float) -> void:
 	ready(m);stage.begin(m);dt = clampf(t - last, 0.0, 0.05) if last >= 0.0 else 0.016;last = t
 
@@ -37,9 +48,9 @@ func draw_measure(m) -> void:
 func draw_card(m) -> void:
 	if not heard.has("card"): heard = {"card": true};last = -1.0;swim.reset(1.0)
 	_open(m, m.result_t);var D: float = STAGE.DOT
-	if m.result_t < 0.20:      # 물결이 덮칠 때까지 재던 판이 그대로 있다. 글씨는 물결보다 위에 그려지므로 먼저 거둔다
+	if m.result_t < 0.20 and m.S.has("catchEnd"):      # 물결이 덮칠 때까지 재던 판이 그대로 있다. 글씨는 물결보다 위에 그려지므로 먼저 거둔다
 		var words: int = m.text_items.size();var marks: int = m.ui_commands.size();MEASURE.draw(m, self, stage, m.S.catchEnd - m.S.netEnd + m.result_t);m.text_items.resize(words);m.ui_commands.resize(marks)
-		stage.sink(roundf(stage.tall * pow(m.result_t / 0.20, 2.0)) if int(m.S.grade) >= 3 else 0.0)
+		stage.sink(roundf(stage.tall * pow(m.result_t / 0.20, 2.0)) if CARD.intro(m) > 0.0 else 0.0)
 	CARD.draw(m, self, stage, m.result_t)
 	var spot := CARD.place(self, m);var high: float = 404.0 - spot[1] - spot[2];m.result_rect = Rect2(13, (spot[0] + 16.0) * D, 244, (high - 28.0) * D)
 	if m.result_t < CARD.intro(m) + 0.28: m.ui_rects.erase("keep");m.ui_rects.erase("rel");return
@@ -56,6 +67,19 @@ func _choices(m, y: float) -> void:
 	y += 25.0;m.ui_rects.keep = Rect2(15, y, 118, 34);m.ui_rects.rel = Rect2(137, y, 118, 34)
 	ART.draw_art(m, "button", m.ui_rects.keep);ART.draw_art(m, "card", m.ui_rects.rel)
 	m._text("어깨에 메기" if over else "보관통에 넣기", m.ui_rects.keep.get_center() + Vector2(0, 5), 12, Color("fff0d1"), true, 104);m._text("놓아주기", m.ui_rects.rel.get_center() + Vector2(0, 5), 12, Color("4a3422"), true, 104)
+
+## 넣기·메기·놓아주기를 고른 순간. 카드가 내려가고 물고기가 제 갈 길로 간다
+func after(m, kind: String) -> void:
+	if m.S.get("phase", "") != "result" or swimmer.is_empty(): return
+	past = {"kind": kind, "S": m.S, "since": m.ui_clock, "card": m.result_t, "at": swim_at, "k": CARD.fit(STAGE.size_of(m, int(m.S.sp)), m.tier_of(m.S.lf)), "face": 1.0 if swim.yaw < PI * 0.5 else -1.0};heard = {"card": true};last = -1.0
+func draw_after(m) -> void:
+	if past.is_empty(): return
+	var t: float = m.ui_clock - float(past.since)
+	if t > float(AFTER.LONG[past.kind]) or m.scene != "fish" or m.S.phase in ["catch", "result"]: past = {};return
+	_open(m, t)
+	if t < 0.30:      # 카드는 글씨 없이 아래로 떨어진다
+		var now: Dictionary = m.S;var words: int = m.text_items.size();var marks: int = m.ui_commands.size();m.S = past.S;gone = true;CARD.draw(m, self, stage, float(past.card) + t);gone = false;m.S = now;m.text_items.resize(words);m.ui_commands.resize(marks);stage.sink(roundf(stage.tall * 1.1 * pow(t / 0.30, 2.0)), 1.0 - t / 0.30)
+	AFTER.draw(m, self, stage, past, t)
 
 ## 별자리로 이을 물고기 윤곽(그림 칸을 0~1로)
 func outline(m, sp: int) -> PackedVector2Array:
