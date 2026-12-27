@@ -18,6 +18,7 @@ func run() -> void:
 	m.set_process(false);m.development_preview = true;m.title_open = false;m.TUT.done = true;m.scene = "fish"
 	var show = m.catch_show;var measure = show.MEASURE;var card = show.CARD;var names := ["land", "wave", "chest", "plume"]
 	for n in names: check(show.STAGE.tex(n) != null and show.STAGE.count(n) > 0, "art %s" % n)
+	check(show.STAGE.count("tape") == 10 and show.STAGE.count("reel") == 60 and show.STAGE.count("clasp") == 5 and show.STAGE.tex("blade").get_size() == Vector2(336, 100) and show.STAGE.tex("digit") != null, "five tapes, each with twelve turns")
 	for n in ["slap_m", "gate", "stamp", "wash", "plate", "star", "ribbon", "plop", "thunder"]: check(m.audio_feedback.streams.has("cs_" + n), "sound %s" % n)
 	var before := [m.gold, m.pearl, m.bag.size(), m.souls];var turn := 0
 	for sp in 120:
@@ -31,6 +32,8 @@ func run() -> void:
 			if t > 1.0: check(m.text_items.any(func(it): return str(it[2]).ends_with("cm")), "length on the board " + where)
 			await process_frame
 		check(m.text_items.any(func(it): return str(it[2]) == "%.1fcm" % m.S.len), "the full length shows at the end " + where)
+		var kit: Array = show.stage.lists[show.STAGE.TOP].filter(func(it): return it[0] == 0 and it[1] == show.STAGE.tex("tape"))      # 줄자 몸통이 화면 안에 멈추고 단추가 잠긴다
+		check(kit.size() == 2 and kit[-1][2].position.x >= 0.0 and kit[-1][2].end.x <= 360.0 + show.stage.edge + 1.0 and kit[-1][3].position.x >= show.STAGE.cell("tape", 5).position.x, "the tape stops locked on the screen " + where)
 		m.S.phase = "result"
 		var intro: float = card.intro(m)
 		for t in [0.0, 0.1, 0.25, 0.6, 1.0, 1.5, intro + 0.35, intro + 0.9, intro + 1.2, intro + 2.4]:
@@ -57,10 +60,10 @@ func run() -> void:
 		m.S = {"phase": "catch", "ok": true, "sp": 14, "star": 2, "grade": 1, "lf": 1.3, "len": m.FISH_LEN[14] * 1.3, "weight": 0.5, "persona": "느긋함", "judge": "PERFECT", "newRec": true, "prevRec": m.FISH_LEN[14], "rank": "A", "rankGold": 3, "extras": [["pearl_s", "진주 +2", Color.WHITE]], "netEnd": 2.68, "t": 2.68}
 		m.S.catchEnd = m.S.netEnd + measure.span(m);ear.begin(m);ear.first = false;ear.log = []
 		while m.S.t < m.S.catchEnd: m.S.t += 1.0 / 30;m.text_items = [];m.ui_commands = [];ear.draw_measure(m);await process_frame
-		check(ear.log.count("gate") == 4 and ear.log.count("line") == 1 and ear.log.count("stamp") == 1 and ear.log.count("slap_l") == 1, "each sound on the board once %s" % [ear.log])
+		check(ear.log.count("gate") == 4 and ear.log.count("line") == 1 and ear.log.count("stamp") == 1 and ear.log.count("latch") == 2 and ear.log.count("slap_l") == 1, "each sound on the board once %s" % [ear.log])
 		ear.log = [];m.S.phase = "result";m.result_t = 0.0
 		while m.result_t < (0.7 if early else 2.6): m.result_t += 1.0 / 30;m.text_items = [];m.ui_commands = [];ear.draw_card(m);await process_frame
-		check(not ear.log.any(func(n): return n in ["gate", "line", "stamp", "slap_l", "tape"]), "the board stays silent under the card %s" % [ear.log])
+		check(not ear.log.any(func(n): return n in ["gate", "line", "stamp", "slap_l", "tape", "latch"]), "the board stays silent under the card %s" % [ear.log])
 		if not early: check(ear.log.count("star") == 3 and ear.log.count("plate") == 1 and ear.log.count("seal") == 1 and ear.log.count("ribbon") == 1 and ear.log.count("wash") == 1 and ear.log.count("gift") == 1, "each sound on the card once %s" % [ear.log])
 		ear.log = [];ear.after(m, "keep");m.S = {"phase": "idle"}
 		for i in 40: m.ui_clock += 1.0 / 30;m.text_items = [];m.ui_commands = [];ear.draw_after(m);await process_frame

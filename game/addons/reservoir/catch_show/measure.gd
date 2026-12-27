@@ -9,6 +9,8 @@ const LONG := [165.0, 320.0, 430.0, 570.0, 760.0, 1090.0, 1900.0]      # 크기�
 const HIGH := [260.0, 330.0, 400.0, 430.0, 520.0, 660.0, 1050.0]
 const NOSE := 28.0      # 코를 대는 자리(판 눈금의 0)
 const RULE := ["5a3a1c", "2c4a70", "e6ccff", "6a1a08", "c8ecff"]      # 판 눈금 글씨
+const TAPE_INK := ["3a1e08", "1c3a66", "2c1050", "6a1404", "bff4ff"]      # 줄자 날에 찍힌 눈금과 숫자, 큰 눈금
+const TAPE_MARK := ["c8281e", "2f7ad0", "c0288c", "c8200e", "ff9ad8"]
 const NAME_INK := ["fff3d8", "ffffff", "f6e6ff", "ffe9a8", "e8f8ff"]
 const NAME_RIM := ["3a1e0c", "12305c", "2a0f46", "4a0c08", "0a1440"]
 
@@ -38,7 +40,7 @@ static func draw(m, show, s: STAGE, T: float) -> void:
 	s.box(s.BACK, Rect2(-s.edge - 20, -20, 400 + s.edge * 2, s.tall + 40), Color(0.02, 0.04, 0.09, 0.62 * out(T / 0.18)))
 	# 물고기: 떨어지고, 파닥거리고, 잠잠해진다
 	var ground := at.y + 142.0
-	var p := pulled(T, tier);var tip := NOSE + fish_l * p;var pan := roundf(clampf(tip - 306.0, 0.0, maxf(0.0, NOSE + fish_l - 306.0)))
+	var p := pulled(T, tier);var tip := NOSE + fish_l * p;var pan := roundf(clampf(tip - 294.0, 0.0, maxf(0.0, NOSE + fish_l - 294.0)))
 	at.x -= pan
 	_board(s, g, tier, at, hit)
 	var rig = show.rig;var calm := clampf(1.0 - hit / 0.62, 0.0, 1.0);var lively: float = [1.25, 1.2, 1.0, 0.9, 0.75, 0.6, 0.42][tier]
@@ -102,7 +104,7 @@ static func _splash(s: STAGE, tier: int, row: int, x: float, long: float, y: flo
 static func _lens(m, show, s: STAGE, sp: int, g: int, k: float, c: Vector2, T: float) -> void:
 	var u := out((T - 0.46) / 0.26)
 	if u <= 0.0: return
-	var over := c + Vector2(26.0 + sin(T * 1.9) * 7.0, -62.0 + sin(T * 2.3) * 2.0);var eye := (over + Vector2((1.0 - u) * 240.0, -(1.0 - u) * 50.0)).round();s.glass.set_shader_parameter("hole", Vector3(eye.x, eye.y, 43.0));s.glass.set_shader_parameter("box", Vector4(-9999, -9999, 9999, 9999))
+	var over := c + Vector2(26.0 + sin(T * 1.9) * 7.0, -71.0 + sin(T * 2.3) * 2.0);var eye := (over + Vector2((1.0 - u) * 240.0, -(1.0 - u) * 50.0)).round();s.glass.set_shader_parameter("hole", Vector3(eye.x, eye.y, 43.0));s.glass.set_shader_parameter("box", Vector4(-9999, -9999, 9999, 9999))
 	s.region(s.GLASS, s.tex("board_%d" % g), Rect2(eye - Vector2(66, 66), Vector2(132, 132)), Rect2(120, 60, 44, 44), Color(1.12, 1.12, 1.12))
 	show.twin.step(show.dt, {"head": 0.0, "rate": 20.0, "face": -1.0, "turn": 30.0, "coil": 0.5 * sin(T * 9.0) * exp(-fmod(T, 1.1) * 3.0), "snap": 300.0, "damp": 20.0, "neck": 0.0, "wave": 0.14, "beat": 2.4, "reach": 0.8, "flick": 0.4, "lag": 0.08})
 	var big: Array = s.mesh(m, sp, show.twin, eye + Vector2(sin(T * 1.9) * -9.0, 2.0), maxf(2.0, roundf(96.0 * 3.0 / s.size_of(m, sp).x)), T);s.shade(s.GLASS, big, Vector2(4, 5), Color(0, 0, 0, 0.4));s.lay(s.GLASS, big)
@@ -114,13 +116,13 @@ static func _ruler(m, s: STAGE, S: Dictionary, g: int, tier: int, at: Vector2, l
 	for v in [0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0]:
 		step = v
 		if v * cm >= 40.0: break
-	var ink := Color(RULE[g]);var y := at.y + 148.0;var i := 0
-	while i * step * cm / 5.0 < 318.0 + pan:
-		var x := roundf(x0 + i * step * cm / 5.0)
-		if x > -s.edge - 4 and x < 364 + s.edge:
-			var on: bool = x - at.x < 330.0
-			if on: s.box(s.FRONT, Rect2(x, y, 2 if i % 5 == 0 else 1, 10 if i % 5 == 0 else 5), Color(ink, 0.95))
-			if on and i % 5 == 0 and absf(x - 180.0) < 159.0 + s.edge: m._text(m.measurement_tick(i / 5 * step), Vector2(x * s.DOT, (y + 22.0) * s.DOT), 8, ink, true, 30)
+	var ink := Color(RULE[g]);var y := at.y + 148.0;var i := 0;var sub := step * cm / 10.0
+	while i * sub < 318.0 + pan:
+		var x := roundf(x0 + i * sub)
+		if x > -s.edge - 4 and x < 364 + s.edge and x - at.x < 330.0:
+			var deep: float = 10.0 if i % 10 == 0 else 7.0 if i % 5 == 0 else 4.0;var thick: float = 2.0 if i % 10 == 0 else 1.0
+			s.box(s.FRONT, Rect2(x + thick, y + 1.0, 1, deep), Color(1, 1, 1, 0.16 if g in [2, 4] else 0.45));s.box(s.FRONT, Rect2(x, y, thick, deep), Color(ink, 0.95))      # 새긴 자국: 어두운 홈 옆에 빛이 걸린다
+			if i % 10 == 0 and absf(x - 180.0) < 159.0 + s.edge: m._text(m.measurement_tick(i / 10 * step), Vector2(x * s.DOT, (y + 22.0) * s.DOT), 8, ink, true, 30)
 		i += 1
 	var seen := clampf((T - 0.30) / 0.15, 0.0, 1.0)
 	# 지난 기록
@@ -135,13 +137,7 @@ static func _ruler(m, s: STAGE, S: Dictionary, g: int, tier: int, at: Vector2, l
 				var v := Vector2((_n(j) - 0.5) * 150.0, -60.0 * _n(j + 5.0));var q := broke
 				if q < 0.6: s.box(s.TOP, Rect2((Vector2(rx, at.y + 24 + j * 9) + v * q + Vector2(0, 420.0 * q * q)).round(), Vector2(2, 5)), Color(1.0, 0.46, 0.34, 1.0 - q / 0.6))
 			s.play(s.TOP, "twinkle", broke, 14.0, Vector2(rx, at.y + 60))
-	# 줄자: 날이 풀려 나가고 몸통이 꼬리를 따라간다
-	if T > 0.26:
-		var length := maxf(0.0, tip - NOSE);var t: Texture2D = s.tex("blade");var x := 0.0
-		while x < length:
-			var part := minf(330.0, length - x);s.region(s.FRONT, t, Rect2(x0 + x, y - 12, part, 14), Rect2(0, 0, part, 14));x += 330.0
-		var tug := roundf(sin(T * 60.0) * 1.5) if tier >= 4 and p > 0.795 and p < 0.86 else 0.0
-		s.pic(s.TOP, "tape", 0, Vector2(roundf(x0 + length) + 21.0 + tug, y - 16.0) + Vector2(0, (1.0 - out((T - 0.26) / 0.12)) * -90.0))
+	_tape(m, s, g, tier, x0, y, long, step, cm, T)
 	# 관문의 찌
 	var last := -1
 	for i2 in range(1, 7):
@@ -156,6 +152,59 @@ static func _ruler(m, s: STAGE, S: Dictionary, g: int, tier: int, at: Vector2, l
 			s.play(s.TOP, "twinkle", ago, 15.0, Vector2(gx, at.y + 186));s.play(s.WET, "ripple", ago, 18.0, Vector2(gx, at.y + 200), s.dye([0, 1, 2, 3, 4][g]))
 		var gap: float = long * (m.TIER_MIN[i2] - m.TIER_MIN[i2 - 1]) / float(S.lf)
 		if i2 == last or (i2 == last + 1 and (i2 == 1 or gap > 44.0)): m._text(m.TIER_NAME[i2], Vector2(gx * s.DOT, (at.y + 220.0) * s.DOT), 9, Color("ffe27a") if lit else Color(0.78, 0.84, 0.92, 0.75 * seen), true, 40, true)
+## 줄자: 걸쇠를 코에 걸고, 몸통이 손잡이를 돌리며 꼬리까지 달린다. 멈추면 단추가 딸깍 잠기고 날이 떨린다
+static func _tape(m, s: STAGE, g: int, tier: int, x0: float, y: float, long: float, step: float, cm: float, T: float) -> void:
+	if T <= 0.26: return
+	var from: float = RUN[tier][0];var done: float = T - RUN[tier][1];var going: bool = T > from and done < 0.0;var p := pulled(T, tier);var fast := (p - pulled(T - 0.02, tier)) * long / 0.02
+	var stuck: bool = tier >= 4 and p > 0.795 and p < 0.81;var ink := Color(TAPE_INK[g]);var mark := Color(TAPE_MARK[g])
+	var nose := Vector2(x0, y - 13.0 - roundf((1.0 - out((T - 0.26) / 0.10)) * 100.0));var jolt := 0.0
+	if stuck: jolt = roundf(sin(T * 64.0) * 2.0)
+	elif done > 0.0: jolt = roundf(5.0 * sin(done * 22.0) * exp(-done * 9.0))      # 조금 지나쳤다 돌아온다
+	var length := long * p + jolt
+	# 날: 달리는 동안 잔물결이 지나고, 멈추면 튕긴 줄처럼 떨다 잠잠해진다
+	var wave := func(x: float) -> float:
+		var u := clampf(x / maxf(1.0, length), 0.0, 1.0)
+		if done > 0.0: return roundf(sin(u * PI * 3.0) * cos(done * 74.0) * 3.0 * exp(-done * 8.0)) if done < 0.42 else 0.0
+		return roundf(sin(u * PI) * sin(x * 0.07 - T * 44.0) * minf(1.6, fast / 260.0 + (1.2 if stuck else 0.0)))
+	var t: Texture2D = s.tex("blade");var calm: bool = done >= 0.42;var each := 320.0 if calm else 8.0;var at := maxf(0.0, floorf((-s.edge - 8.0 - x0) / each) * each)
+	while at < length and x0 + at < 364.0 + s.edge:
+		var part := minf(each, length - at);s.region(s.FRONT, t, Rect2(x0 + at, nose.y + wave.call(at + each * 0.5), part, 18), Rect2(fmod(at, 320.0), g * 20, part, 18));at += each
+	var sub := step * cm / 10.0;var i := 1
+	while i * sub < length - 3.0:
+		var x := roundf(x0 + i * sub);var top: float = nose.y + wave.call(i * sub)
+		if x > -s.edge - 30.0 and x < 364.0 + s.edge:
+			s.box(s.FRONT, Rect2(x, top + 1.0, 2 if i % 10 == 0 else 1, 13 if i % 10 == 0 else 5 if i % 5 == 0 else 3), mark if i % 10 == 0 else ink)
+			if i % 10 == 0:
+				var pen := x + 4.0
+				for c in m.measurement_tick(i / 10 * step):
+					if c == ".": s.box(s.FRONT, Rect2(pen, top + 11.0, 2, 2), ink);pen += 3.0
+					else: s.region(s.FRONT, s.tex("digit"), Rect2(pen, top + 6.0, 5, 7), Rect2(int(c) * 6, 0, 5, 7), ink);pen += 6.0
+		i += 1
+	if done > 0.05 and done < 0.36:      # 잠긴 자리에서 코까지 빛이 훑고 지나간다
+		var sx := x0 + length * (1.0 - (done - 0.05) / 0.31)
+		for j in 13: for k in 2: s.box(s.FRONT, Rect2(roundf(sx + j * 0.6 + k * 11.0), nose.y + 1.0 + j, 7 - k * 4, 1), Color(1, 1, 1, 0.8 - k * 0.2))
+	# 걸쇠
+	s.pic(s.TOP, "clasp", g, nose + Vector2(4.0, 8.0));s.play(s.TOP, "twinkle", T - 0.35, 17.0, nose + Vector2(-1, 4));s.play(s.TOP, "twinkle", done - 0.36, 17.0, nose + Vector2(0, 5))
+	# 몸통: 지나온 자리에 잔상이 남는다
+	var seat := func(gone: float) -> Vector2: return Vector2(x0 + gone + 29.5, nose.y - 9.0)
+	if going and fast > 140.0:
+		for j in [3, 2, 1]: s.pic(s.TOP, "tape", g, seat.call(long * pulled(T - 0.024 * j, tier)), Color(1.2, 1.2, 1.2, 0.26 - j * 0.06))
+		for j in 5:      # 바람 가르는 줄
+			var streak := roundf(minf(minf(70.0, length), fast * 0.11) * (0.5 + 0.5 * noise(j + floorf(T * 24.0))));s.box(s.TOP, Rect2(roundf(x0 + length - streak - 6.0), nose.y - 36.0 + j * 9.0, streak, 1), Color(1, 1, 1, 0.42))
+	var c: Vector2 = seat.call(length) + Vector2(0, roundf(sin(T * 88.0) * clampf(fast / 420.0, 0.0, 1.0)))
+	s.pic(s.TOP, "tape", g, c + Vector2(3, 4), Color(0, 0, 0, 0.32));s.pic(s.TOP, "tape", g + (5 if done > 0.0 else 0), c);s.pic(s.TOP, "reel", g * 12 + posmod(floori(length / 5.0) + (1 if stuck and sin(T * 50.0) > 0.0 else 0), 12), c + Vector2(2.5, 0))
+	# 날에 묻어 나오는 물방울, 걸려 버틸 때의 불꽃
+	var mouth := c + Vector2(-30.0, 16.0)
+	for j in 14:
+		var born := lerpf(from, RUN[tier][1], (j + 0.5) / 14.0);var q := T - born
+		if q > 0.0 and q < 0.40: s.drop(s.WET, clampi(2 - floori(q * 7.0) + j % 2, 0, 3), Vector2(x0 + long * pulled(born, tier), nose.y + 3.0) + Vector2(-30.0 - 90.0 * noise(j), -100.0 - 90.0 * noise(j + 3.0)) * q + Vector2(0, 540.0 * q * q), g, 1.0 - q * 1.6)
+	if tier >= 4:
+		var grip := _when(0.7951, tier)
+		for j in 26:
+			var q := T - grip - 0.012 * j
+			if q > 0.0 and q < 0.26: s.box(s.TOP, Rect2((mouth + Vector2(-50.0 - 190.0 * noise(j), -130.0 + 200.0 * noise(j + 5.0)) * q + Vector2(0, 420.0 * q * q)).round(), Vector2(3, 2) if j % 3 == 0 else Vector2(2, 2)), Color("fffbd0") if q < 0.07 else Color(Color("ffb02e") if q < 0.16 else Color("e8501c"), 1.0 - q * 2.4))
+	s.play(s.TOP, "twinkle", done, 16.0, c + Vector2(-12.0, -20.0));s.play(s.TOP, "twinkle", done - 0.12, 16.0, c + Vector2(20.0, -9.0))
+
 ## 줄자가 몸의 그만큼까지 갔을 때의 시간
 static func _when(part: float, tier: int) -> float:
 	var a := 0.0;var b := 6.0
@@ -211,7 +260,9 @@ static func _sound(m, show, S: Dictionary, tier: int, p: float, T: float, hit: f
 		show.snd(m, ["slap_s", "slap_s", "slap_m", "slap_m", "slap_l", "slap_l", "slap_l"][tier], [-5.0, -4.0, -4.0, -2.0, -3.0, -2.0, -1.0][tier], [1.2, 1.05, 1.06, 0.92, 1.0, 0.9, 0.78][tier]);m.buzz([[8], [10], [18], [40], [60, 30, 40], [90, 40, 60], [140, 50, 90]][tier])
 		if tier >= 5: show.snd(m, "crack", -3.0, 1.05 if tier == 5 else 0.82)
 	for i in 2: if show.cue("flop%d" % i, hit - 0.262 * (i + 1)): show.snd(m, "flop", -5.0 - i * 4.0, [1.3, 1.2, 1.05, 0.95, 0.88, 0.8, 0.72][tier])
+	if show.cue("hook", T - 0.35): show.snd(m, "latch", -7.0, 1.15)
 	if show.cue("tape", T - RUN[tier][0]): show.snd(m, "tape", -2.0, 1.05 if tier < 4 else 0.95)
+	if show.cue("lock", T - RUN[tier][1]): show.snd(m, "latch", -4.0, 0.86);m.buzz([10])
 	if tier >= 4 and show.cue("tape2", T - RUN[tier][0] - 0.66 * (RUN[tier][1] - RUN[tier][0])): show.snd(m, "tape", -1.0, 0.86)
 	if tier == 0 and show.cue("lens", T - 0.5): show.snd(m, "lens", -4.0)
 	for i in range(1, 7):
