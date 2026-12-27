@@ -5,7 +5,7 @@ const STAGE := preload("res://addons/reservoir/catch_show/stage.gd")
 const LAND := 0.24      # 떨어져 닿는 때
 const RUN := [[0.38, 1.0], [0.38, 1.0], [0.38, 1.0], [0.42, 1.0], [0.46, 1.45], [0.55, 1.95], [0.75, 3.1]]      # 크기마다 줄자가 달리는 때
 const EXTRA := [0.0, 0.0, 0.0, 0.0, 0.6, 1.2, 2.5]      # 크기마다 더 보여 주는 시간
-const LONG := [230.0, 320.0, 430.0, 570.0, 760.0, 1090.0, 1900.0]      # 크기마다 판에 놓이는 몸길이(폰 픽셀)
+const LONG := [165.0, 320.0, 430.0, 570.0, 760.0, 1090.0, 1900.0]      # 크기마다 판에 놓이는 몸길이(폰 픽셀)
 const HIGH := [260.0, 330.0, 400.0, 430.0, 520.0, 660.0, 1050.0]
 const NOSE := 28.0      # 코를 대는 자리(판 눈금의 0)
 const RULE := ["5a3a1c", "2c4a70", "e6ccff", "6a1a08", "c8ecff"]      # 판 눈금 글씨
@@ -101,10 +101,10 @@ static func _splash(s: STAGE, tier: int, row: int, x: float, long: float, y: flo
 static func _lens(m, show, s: STAGE, sp: int, g: int, k: float, c: Vector2, T: float) -> void:
 	var u := out((T - 0.46) / 0.26)
 	if u <= 0.0: return
-	var eye := (c + Vector2((1.0 - u) * 240.0, sin(T * 2.3) * 3.0 - (1.0 - u) * 50.0)).round();s.glass.set_shader_parameter("hole", Vector3(eye.x, eye.y, 43.0));s.glass.set_shader_parameter("box", Vector4(-9999, -9999, 9999, 9999))
+	var over := c + Vector2(26.0 + sin(T * 1.9) * 7.0, -62.0 + sin(T * 2.3) * 2.0);var eye := (over + Vector2((1.0 - u) * 240.0, -(1.0 - u) * 50.0)).round();s.glass.set_shader_parameter("hole", Vector3(eye.x, eye.y, 43.0));s.glass.set_shader_parameter("box", Vector4(-9999, -9999, 9999, 9999))
 	s.region(s.GLASS, s.tex("board_%d" % g), Rect2(eye - Vector2(66, 66), Vector2(132, 132)), Rect2(120, 60, 44, 44), Color(1.12, 1.12, 1.12))
 	show.twin.step(show.dt, {"head": 0.0, "rate": 20.0, "face": -1.0, "turn": 30.0, "coil": 0.5 * sin(T * 9.0) * exp(-fmod(T, 1.1) * 3.0), "snap": 300.0, "damp": 20.0, "neck": 0.0, "wave": 0.14, "beat": 2.4, "reach": 0.8, "flick": 0.4, "lag": 0.08})
-	var big: Array = s.mesh(m, sp, show.twin, c + (eye - c) * 1.0 + Vector2(-1, 0), k * 3.0, T);s.shade(s.GLASS, big, Vector2(4, 5), Color(0, 0, 0, 0.4));s.lay(s.GLASS, big)
+	var big: Array = s.mesh(m, sp, show.twin, eye + Vector2(sin(T * 1.9) * -9.0, 2.0), maxf(2.0, roundf(96.0 * 3.0 / s.size_of(m, sp).x)), T);s.shade(s.GLASS, big, Vector2(4, 5), Color(0, 0, 0, 0.4));s.lay(s.GLASS, big)
 	s.pic(s.TOP, "lens", 0, eye + Vector2(4, 18.5))
 
 ## 눈금, 줄자, 크기 관문의 찌, 지난 기록 줄

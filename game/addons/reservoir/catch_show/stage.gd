@@ -46,6 +46,10 @@ func begin(m) -> void:
 	position = Vector2(m.ox, 0) + m.quake if get_parent() != m else Vector2.ZERO
 	tall = m.get_viewport_rect().size.y / DOT;edge = m.ox / DOT
 	for n in layers: n.queue_redraw()
+## 처음 그릴 때 그래픽 준비로 멈칫하지 않게, 겨루기를 시작할 때 보이지 않을 만큼 옅은 점을 층마다 한 번 그려 둔다
+func prime(m) -> void:
+	begin(m);var tiny := PackedVector2Array([Vector2.ZERO, Vector2(1, 0), Vector2(0, 1)]);var faint := PackedColorArray();faint.resize(3);faint.fill(Color(1, 1, 1, 0.004))
+	for i in layers.size(): pic(i, "drops", 0, Vector2(5, 5), Color(0, 1, 1, 0.004));lists[i].append([2, [PackedInt32Array([0, 1, 2]), tiny, faint, tiny], tex("drops")])
 func _process(_dt: float) -> void:
 	if visible and Engine.get_process_frames() - touched > 1: visible = false
 

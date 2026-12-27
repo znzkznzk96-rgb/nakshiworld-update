@@ -17,7 +17,7 @@ static func draw(m, show, s: STAGE, t: float, cy: float) -> void:
 		3: _storm(m, show, s, sp, k, c, t, fade)
 		4: _lure(m, show, s, sp, k, c, t, fade)
 		5: _abyss(m, show, s, sp, k, c, t, fade)
-	var on := clampf((t - 1.42) / 0.16, 0.0, 1.0) * fade
+	var on := clampf((t - 1.42) / 0.16, 0.0, 1.0) * (1.0 - clampf((t - LONG + 0.22) / 0.10, 0.0, 1.0))
 	if on > 0.0 and t < LONG:
 		var y := (c.y + size.y * k / 6.0 + 58.0) * s.DOT;var push := (1.0 - M.out((t - 1.42) / 0.25)) * 26.0
 		m._text("%d번 낚시터의 주인" % (who + 1), Vector2(135.0 - push, y), 12, Color(Color(GLOW[who]), on), true, 220, true);m._outline_text(m.FISH_NAME[sp], Vector2(135.0 + push, y + 28.0), Color(1, 1, 1, on), Color(Color("0a0a18"), on), 1.5)
@@ -58,7 +58,7 @@ static func _gate(m, show, s: STAGE, sp: int, k: float, c: Vector2, t: float, fa
 
 ## 배후의 산천어: 폭포 뒤를 지나는 그림자, 붉은 눈빛, 물막을 찢고 나온다
 static func _behind(m, show, s: STAGE, sp: int, k: float, c: Vector2, t: float, fade: float) -> void:
-	var tear := M.out((t - 1.16) / 0.26);var gap := 250.0 * tear;var mid := 180.0
+	var tear := M.out((t - 1.16) / 0.26);var gap := 118.0 * tear;var mid := 180.0
 	_tiles(s, s.WET_BACK, "fall", -s.edge - 80.0 - gap, mid - gap, -20.0, s.tall + 20.0, t, 17.0, s.dye(0, fade));_tiles(s, s.WET_BACK, "fall", mid + gap, 460.0 + s.edge + gap, -20.0, s.tall + 20.0, t, 17.0, s.dye(0, fade))
 	s.box(s.FISH, Rect2(-s.edge - 20, -20, 400 + s.edge * 2, s.tall + 40), Color(0.01, 0.04, 0.14, 0.55 * (1.0 - tear) * fade))
 	var one: Array

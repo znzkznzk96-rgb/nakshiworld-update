@@ -73,10 +73,9 @@ static func _window(m, show, s: STAGE, S: Dictionary, tier: int, g: int, box: Re
 		s.pic(s.GLASS, "pop" if i % 5 == 0 else "drops", 0 if i % 5 == 0 else i % 3 + 1, p, Color(0.80, 1.05, 1.25, 0.70))
 	if show.gone: return
 	var sp := int(S.sp);var size: Vector2 = s.size_of(m, sp);var k := fit(size, tier);var rig = show.swim
-	var lap := fmod(B + 1.2, 13.0);var face := 1.0 if lap < 6.5 else -1.0;var near := lap if lap < 6.5 else lap - 6.5
-	var drift := (near / 6.5 - 0.5) * face * (34.0 if tier < 5 else 16.0);var sway := sin(B * 1.7) * 3.0 + sin(B * 2.9) * 1.2
-	var dart := exp(-pow((near - 4.6) / 0.35, 2.0))      # 가끔 꼬리를 세게 친다
-	rig.step(show.dt, {"head": cos(B * 1.7) * 0.07 + 0.02, "rate": 8.0, "face": face, "turn": 4.6, "coil": 0.0, "snap": 150.0, "damp": 15.0, "neck": 0.0, "wave": 0.17 + 0.22 * dart, "beat": 1.25 + 2.6 * dart, "reach": 0.85, "flick": 0.46 + 0.5 * dart, "lag": 0.15})
+	var lap := fmod(B + 2.6, 5.2);var back := smoothstep(0.0, 1.0, lap / 4.4);var rush := smoothstep(0.0, 1.0, (lap - 4.4) / 0.8)      # 물살에 천천히 밀리다가 꼬리를 세게 쳐서 앞으로 나온다
+	var drift := (1.0 - 2.0 * back + 2.0 * rush) * (15.0 if tier < 5 else 7.0);var sway := sin(B * 1.7) * 3.0 + sin(B * 2.9) * 1.2;var dart := exp(-pow((lap - 4.75) / 0.34, 2.0))
+	rig.step(show.dt, {"head": cos(B * 1.7) * 0.07 + 0.02, "rate": 8.0, "face": 1.0, "turn": 9.0, "coil": 0.0, "snap": 150.0, "damp": 15.0, "neck": 0.0, "wave": 0.17 + 0.22 * dart, "beat": 1.25 + 2.6 * dart, "reach": 0.85, "flick": 0.46 + 0.5 * dart, "lag": 0.15})
 	var water := box.end.y - line;var c := Vector2(box.get_center().x + drift, clampf(line + water * 0.52, box.position.y + 30.0, box.end.y - size.y * k / 6.0 - 4.0) if tier < 5 else box.get_center().y + 8.0) + Vector2(0, sway)
 	var one: Array = s.mesh(m, sp, rig, c, k, B)
 	var glint: float = [0.0, 0.62, 0.45, 0.85, 0.8][g]

@@ -27,6 +27,8 @@ const BY_GRADE := [[], ["lap"], ["grow"], ["column", "plume"], ["lap", "aurora"]
 const BY_OWNER := [["fall", "mist", "cloud", "bolt"], ["fall"], ["shard"], ["cloud", "bolt"], ["halo", "halo_big"], ["hole"]]
 func warm(m) -> void:
 	var g := int(m.S.grade);var sp := int(m.S.sp);STAGE.warm(ALWAYS + BY_GRADE[g] + ["board_%d" % g, "card_%d" % g, CARD.view(m)] + (BY_OWNER[sp / 20] if sp % 20 == 19 else []))
+	ready(m);stage.prime(m)
+	if g == 4 or sp == 59: outline(m, sp)      # 별자리와 유리 조각이 따라갈 윤곽
 ## 한 번만 울리는 때. t가 0을 넘는 순간 참이다
 func cue(key: String, t: float) -> bool:
 	if t < 0.0 or heard.has(key): return false
@@ -54,6 +56,7 @@ func draw_card(m) -> void:
 	CARD.draw(m, self, stage, m.result_t)
 	var spot := CARD.place(self, m);var high: float = 404.0 - spot[1] - spot[2];m.result_rect = Rect2(13, (spot[0] + 16.0) * D, 244, (high - 28.0) * D)
 	if m.result_t < CARD.intro(m) + 0.28: m.ui_rects.erase("keep");m.ui_rects.erase("rel");return
+	if m.menu_open: m.ui_rects.erase("keep");m.ui_rects.erase("rel");return      # 펼친 메뉴와 자리가 겹치므로 메뉴를 닫을 때까지 비켜 준다
 	if m.rooms.active: m.rooms.ui.draw_result(m, m.rooms, m.result_rect);return
 	_choices(m, (spot[0] + high + (4.0 if m.S.newRec else -4.0)) * D)
 ## 보관통에 얼마나 차는지, 그리고 넣기와 놓아주기
