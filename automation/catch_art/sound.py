@@ -22,6 +22,8 @@ def tape():      # 쇠 줄자가 드르르 풀린다
     x=buf(.78);r=np.random.default_rng(3);t0=.0
     while t0<.64:put(x,noise(.022,band(2300,8200),40+int(t0*500))*np.exp(-T(.022)/.004)*(.30+.25*r.random())+tone(.022,2900+900*t0,.004)*.20,t0);t0+=.0135-.0045*np.clip(t0/.5,0,1)
     put(x,swish(.66,1500,6500,41,((0,.1),(.7,.5),(.95,.7),(1,0)))*.22,0);put(x,tone(.10,1500,.014,((1,1),(2.7,.5)))*.55+thump(.10,300,170,.02)*.4,.655);return room(x,.06,.35)
+def latch():      # 쇠 걸쇠가 딸깍
+    x=buf(.24);put(x,tone(.05,3300,.0035)*.55+thump(.05,430,270,.009)*.45,0);put(x,tone(.07,2050,.008,((1,1),(2.76,.5),(4.1,.2)))*.75+thump(.07,310,180,.013)*.7,.042);return room(x,.05,.2)
 def gate():x=buf(.9);ding(x,.0,1318.5,.55);put(x,tone(.05,3900,.006)*.25,0);put(x,drip(900,1500,.09,.02)*.25,.01);return room(x,.18,.9)
 def line():      # 지난 기록 줄이 툭 끊긴다
     x=buf(.55);t=T(.30);put(x,np.sin(2*np.pi*np.cumsum(np.interp(t,[0,.02,.30],[980,1500,420]))/SR)*np.exp(-t/.055)*.6,0);put(x,swish(.05,2400,9000,45,((0,1),(1,0)))*.6,0);ding(x,.05,1760.,.22);return room(x,.12,.6)
@@ -90,7 +92,7 @@ def lamp():      # 불이 툭 꺼지고, 등불이 흔들린다
     x=buf(1.9);put(x,tone(.05,1400,.006)*.55+noise(.05,band(1500,7000),132)*np.exp(-T(.05)/.005)*.5,0);t=T(1.2);put(x,np.sin(2*np.pi*60*t)*np.interp(t,[0,.02,.3,1.2],[0,.35,.12,0]),.02)
     for i,a in enumerate((.42,.80,1.14)):t=T(.34);put(x,np.sin(2*np.pi*np.cumsum(520+60*np.sin(2*np.pi*3.1*t+i))/SR)*np.interp(t,[0,.12,.34],[0,1,0])*.13,a)
     return room(x,.36,1.6)
-ALL={'slap_s':(slap_s,-9),'slap_m':(slap_m,-6),'slap_l':(slap_l,-3),'flop':(flop,-11),'tape':(tape,-13),'gate':(gate,-10),'line':(line,-8),'stamp':(stamp,-2),'crack':(crack,-4),'lens':(lens,-11),'wash':(wash,-8),'pillar':(pillar,-4),'night':(night,-6),'crystal':(crystal,-8),'plate':(plate,-6),'star':(star,-9),'pop':(pop,-9),'skip':(skip,-10),'reel':(reel,-11),'meteor':(meteor,-6),'seal':(seal,-6),'ribbon':(ribbon,-6),'gift':(gift,-10),'plop':(plop,-6),'thud':(thud,-5),'back':(back,-7),'thunder':(thunder,-3),'glass':(glass,-7),'hole':(hole,-3),'lamp':(lamp,-8)}
+ALL={'slap_s':(slap_s,-9),'slap_m':(slap_m,-6),'slap_l':(slap_l,-3),'flop':(flop,-11),'tape':(tape,-13),'latch':(latch,-12),'gate':(gate,-10),'line':(line,-8),'stamp':(stamp,-2),'crack':(crack,-4),'lens':(lens,-11),'wash':(wash,-8),'pillar':(pillar,-4),'night':(night,-6),'crystal':(crystal,-8),'plate':(plate,-6),'star':(star,-9),'pop':(pop,-9),'skip':(skip,-10),'reel':(reel,-11),'meteor':(meteor,-6),'seal':(seal,-6),'ribbon':(ribbon,-6),'gift':(gift,-10),'plop':(plop,-6),'thud':(thud,-5),'back':(back,-7),'thunder':(thunder,-3),'glass':(glass,-7),'hole':(hole,-3),'lamp':(lamp,-8)}
 if __name__=='__main__':
     os.makedirs(sys.argv[1],exist_ok=True)
     for k,(f,peak) in ALL.items():

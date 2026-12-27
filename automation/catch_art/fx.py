@@ -226,11 +226,6 @@ def lap(n=6,w=64,h=36):
         for i in range(8):q=((i*.31)%1+f/n)%1;drop(a,50-q*34+i*2,h-24-math.sin(q*math.pi)*(7+i%3*3),1+(i%3)*.5)
         out.append(W8.tidy(a))
     return sheet(out)
-def blade():
-    """줄자 날. 0부터 336칸. 여섯 칸마다 눈금"""
-    g=np.zeros((14,336,4),np.uint8);C5=[rgba(c) for c in ('5a3408','c07c10','f0b42c','ffd85a','fff2b0')];g[0]=C5[0];g[1]=C5[4];g[2:4]=C5[3];g[4:9]=C5[2];g[9:12]=C5[1];g[12]=C5[0];g[13]=(0,0,0,90)
-    for x in range(0,336,6):l=8 if x%30==0 else 4;g[2:2+l,x]=rgba('4a2404')
-    return Image.fromarray(g)
 def fall(n=8,w=120,h=96):
     """폭포 물막: 가로세로로 이어 붙고 아래로 쏟아진다"""
     out=[];yy,xx=np.mgrid[0:h,0:w];a=np.stack([pnoise(h,w+1,34,3.2,s0)[:w] for s0 in (4,)],0)[0].T;a=np.concatenate([a]*1,1);S0=pnoise(w,h+1,9,60,6)[:h];r=np.random.default_rng(3)
@@ -339,7 +334,7 @@ def chest():
         r=g.box(88,yb-3,122,yb+34);d=rrect(r,88,yb-3,122,yb+34,8);g.put(r.sub(d>0),C('f0c040')*(.84+.3*fbm(r.X,r.Y,8,8,2,2))[...,None],(0,-.2,1),16,1,line=1.4);q=g.box(98,yb+6,112,yb+28);d=np.minimum(np.hypot(q.X-105,q.Y-(yb+12))/5.4,np.where((np.abs(q.X-105)<2.6)&(q.Y>yb+12)&(q.Y<yb+25),0,9));g.put(q.sub(d<1),'2a1206',(0,0,1),18,1)
         out.append(lit(g,k=56,ks=.9))
     return sheet(out)
-STRIPS={'chest':(chest,140),'fall':(fall,120),'mist':(mist,360),'aurora':(aurora,360),'hole':(hole,196),'bolt':(bolt,96),'cloud':(cloud,190),'halo':(halo,132),'halo_big':(lambda:halo(260,1.5),260),'shard':(shard,26),'wave':(wave,360),'wave_in':(wave_in,360),'column':(column,132),'plume':(plume,260),'lap':(lap,64),'blade':(lambda:np.asarray(blade()),336),'land':(land,264),'pop':(pop,52),'ripple':(ripple,72),'twinkle':(twinkle,27),'dust':(dust,150),'meteor':(meteor,112),'drops':(drops,10),'grow':(grow,144),'crack':(crack,352),'split':(lambda:crack(4,True),352),'splinter':(splinter,24),'hook':(hook,16),'bucket':(bucket,100)}
+STRIPS={'chest':(chest,140),'fall':(fall,120),'mist':(mist,360),'aurora':(aurora,360),'hole':(hole,196),'bolt':(bolt,96),'cloud':(cloud,190),'halo':(halo,132),'halo_big':(lambda:halo(260,1.5),260),'shard':(shard,26),'wave':(wave,360),'wave_in':(wave_in,360),'column':(column,132),'plume':(plume,260),'lap':(lap,64),'land':(land,264),'pop':(pop,52),'ripple':(ripple,72),'twinkle':(twinkle,27),'dust':(dust,150),'meteor':(meteor,112),'drops':(drops,10),'grow':(grow,144),'crack':(crack,352),'split':(lambda:crack(4,True),352),'splinter':(splinter,24),'hook':(hook,16),'bucket':(bucket,100)}
 PAL=[['0d3a86','1f6fdc','45b4fb','9fecff','ffffff'],['1a3f9a','2a80f0','5cc8ff','b4f2ff','ffffff'],['3a1470','8a3ee0','c07cff','ecc4ff','ffffff'],['7a3408','e07a14','ffb82e','ffe99a','ffffff'],['145a78','2fb8b0','8af0d8','d8fff4','ffffff']]
 def dye(a,k):
     a=a.copy();c=np.array([rgba(x)[:3] for x in PAL[k]]);m=a[...,3]>0;a[m,:3]=c[np.clip(a[m,0]//50,0,4)];return a

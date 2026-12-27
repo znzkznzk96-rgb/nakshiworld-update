@@ -1,4 +1,4 @@
-"""판과 카드에 얹는 것들: 이름판, 등급 글씨, 별, 솜씨 도장, 크기 도장과 꼬리표, 줄자, 관문(찌), 저울, 돋보기, 못, 금, 리본"""
+"""판과 카드에 얹는 것들: 이름판, 등급 글씨, 별, 솜씨 도장, 크기 도장과 꼬리표, 관문(찌), 저울, 돋보기, 못, 금, 리본"""
 from kit import *
 from cardset import leaf,ring
 TIERS=['치어','소형','보통','대형','월척','대물','괴물'];TC=['a8b0b8','7fcf5a','e8dcc0','5fc0ff','ffd24a','ff9a3c','ff4a4a']
@@ -80,9 +80,7 @@ def size_tag(k):
     """크기 꼬리표: 끈이 달린 종이. 크기 색 띠"""
     t=TIERS[k];m=text_mask(t,1,0);w=m.shape[1]*1+34;g=G(int((w+6)*1.5),42);x1=(w+4)*1.5;c=TC[k];p=[(4,21),(14,7),(x1,7),(x1,35),(14,35)];r=g.poly(p);A=C('f6ead0')*(.92+.12*fbm(r.X,r.Y,20,12,k,3))[...,None];A=np.where((r.X>x1-9)[...,None],C(c)*.9,A);d=np.hypot(r.X-15,r.Y-21);r.m&=d>2.6;g.put(r,A,(0,-.05,1),2,1,line=1.3);q=g.box(8,14,22,28);dd=np.hypot(q.X-15,q.Y-21);g.put(q.sub((dd<5)&(dd>2.6)),'b8862c',((q.X-15)/6,(q.Y-21)/6,.6),3,1,line=.8)
     b=lit(g,k=24);h=b.shape[0];y=(h-m.shape[0])//2;x=17;b=b.copy();ink=rgba('3a2414');mm=np.zeros(b.shape[:2],bool);mm[y:y+m.shape[0],x:x+m.shape[1]]=m;b[mm]=ink;return b
-# ── 줄자, 관문, 저울, 돋보기
-def tape():
-    g=G(78,78);slab(g,7,9,71,71,14,2,lambda r,d:C('e0a81e')*(.86+.24*fbm(r.X,r.Y,20,20,3,3))[...,None],5,6);r=g.box(16,16,64,64);d=np.hypot(r.X-39,r.Y-40);g.put(r.sub(d<21),C('3a3f48'),((r.X-39)/40,(r.Y-40)/40,1),9,1,line=1.);g.put(r.sub(d<16.5),mixc('d8dde4','8a929c',sm(0,16,d)),((r.X-39)/22,(r.Y-40)/22,.8),11,1,line=.6);g.put(r.sub(d<5),'c8322a',((r.X-39)/6,(r.Y-40)/6,.6),14,1,line=.8);slab(g,55,3,70,13,3,1,'c8322a',2,2);slab(g,0,58,14,72,2,1,'5a6068',2,2);return lit(g,k=36)
+# ── 관문, 저울, 돋보기 (줄자는 tapes.py)
 def float_(k,on):
     c=TC[k] if on else '9aa0a8';g=G(24,54);cx=12
     r,L,Q,tx,ty,ra=props.tube(g,[(cx,3,1.2),(cx,16,1.3)],2);g.put(r,'f4f4ec' if on else 'b8bcc0',props.round_n(Q,tx,ty),1,1,line=.8)
@@ -118,7 +116,7 @@ def pack(L,name,gap=0):
     save(o,name);return R
 if __name__=='__main__':
     import json
-    A={'name':[name_plate(k) for k in range(5)],'grade':[grade_plate(k) for k in range(5)],'star':[star(k) for k in range(5)],'seal':[seal(k) for k in range(4)],'stamp':[size_stamp(k) for k in range(3)],'tag':[size_tag(k) for k in range(7)],'float':[float_(k,o) for k in range(7) for o in (0,1)],'nail':[nail(k) for k in range(3)],'tape':[tape()],'lens':[lens()],'ribbon':[ribbon()],'roll':[roll()]}
+    A={'name':[name_plate(k) for k in range(5)],'grade':[grade_plate(k) for k in range(5)],'star':[star(k) for k in range(5)],'seal':[seal(k) for k in range(4)],'stamp':[size_stamp(k) for k in range(3)],'tag':[size_tag(k) for k in range(7)],'float':[float_(k,o) for k in range(7) for o in (0,1)],'nail':[nail(k) for k in range(3)],'lens':[lens()],'ribbon':[ribbon()],'roll':[roll()]}
     M={k:pack(v,k) for k,v in A.items()};d=dial();save(d,'dial');M['dial']=[[i*56,0,56,72] for i in range(17)];save(star(3,r0=9.5),'star_s')      # 받은 것 줄에 놓는 작은 별
     (OUT/'cells.json').write_text(json.dumps(M,separators=(',',':')))
-    look(A['name'],cols=2,z=1,f='/tmp/ca/b1.png');look(A['grade']+A['stamp']+A['ribbon'],cols=3,z=1,f='/tmp/ca/b2.png');look(A['star']+A['seal']+A['tag']+A['float'][6:]+A['nail']+A['tape']+A['roll']+[d[:,:56],d[:,56*9:56*10]]+A['lens'],cols=8,z=2,f='/tmp/ca/b3.png');print(M['dial'][0],d.shape,{k:v[0] for k,v in M.items()})
+    look(A['name'],cols=2,z=1,f='/tmp/ca/b1.png');look(A['grade']+A['stamp']+A['ribbon'],cols=3,z=1,f='/tmp/ca/b2.png');look(A['star']+A['seal']+A['tag']+A['float'][6:]+A['nail']+A['roll']+[d[:,:56],d[:,56*9:56*10]]+A['lens'],cols=8,z=2,f='/tmp/ca/b3.png');print(M['dial'][0],d.shape,{k:v[0] for k,v in M.items()})

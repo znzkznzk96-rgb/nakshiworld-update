@@ -23,7 +23,7 @@ var last := -1.0
 func ready(m) -> void:
 	if is_instance_valid(stage): return
 	stage = STAGE.new();var host: Node = m.get_tree().get_first_node_in_group("hires_layer");(host if host != null else m).add_child(stage)
-const ALWAYS := ["land", "drops", "pop", "ripple", "twinkle", "dust", "tape", "blade", "float", "dial", "tag", "name", "grade", "star", "seal", "wave", "wave_in", "bucket"]
+const ALWAYS := ["land", "drops", "pop", "ripple", "twinkle", "dust", "tape", "reel", "clasp", "blade", "digit", "float", "dial", "tag", "name", "grade", "star", "seal", "wave", "wave_in", "bucket"]
 const BY_GRADE := [[], ["lap"], ["grow"], ["column", "plume"], ["lap", "aurora"]]
 const BY_OWNER := [["fall", "mist", "cloud", "bolt"], ["fall"], ["shard"], ["cloud", "bolt"], ["halo", "halo_big"], ["hole"]]
 func warm(m) -> void:
