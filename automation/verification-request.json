@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "8f44367fc20dc8e261dbf95d68567c4c9517b994",
-  "reason": "뒤 낚시터의 큰 덤 금액을 시장처럼 만·억으로 줄여 글판 안에 두고, 덤 검사를 새 카드에 맞춤",
-  "requested_at": "2026-12-27T06:15:17.601987+00:00"
+  "source_before_request": "dce5cee4b5545a6a857101da006d50aea4170ec7",
+  "reason": "재는 화면의 줄자를 새로 그리고 움직임과 소리를 더함",
+  "requested_at": "2026-12-27T07:33:43.389774+00:00"
 }
