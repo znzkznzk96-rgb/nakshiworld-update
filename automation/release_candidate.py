@@ -22,14 +22,14 @@ def metadata(out, source):
     names=['patch.pck','game-source.zip','version.json']
     return {'schema':1,'source_commit':source,'input_fingerprint':fingerprint(),'tools':TOOLS,'run_id':int(os.environ.get('GITHUB_RUN_ID','0')),'files':{n:{'size':(out/n).stat().st_size,'sha256':digest(out/n)} for n in names}}
 APK_BASE = 'automation/apk_base.json'
-def seal(project, out):
+def seal(project, out, tables=()):
     start=time.monotonic();out.mkdir(parents=True,exist_ok=True)
     version=json.loads((ROOT/'automation/release.json').read_text());source=git('rev-parse','HEAD')
     # export-pack이 만든 전체 pck(full.pck)는 APK를 만들 때만 쓴다. 폰이 받는 patch.pck은 APK와 달라진 파일만 담는다.
     full=out/'full.pck';assert full.read_bytes()[:4]==b'GDPC' and full.stat().st_size>100
     patch=out/'patch.pck';base_path=ROOT/APK_BASE;delta=base_path.exists()
     if delta:
-        base=json.loads(base_path.read_text());raw=full.read_bytes();blob,changed=delta_pack.build_delta(raw,base);patch.write_bytes(blob)
+        base=json.loads(base_path.read_text());raw=full.read_bytes();blob,changed=delta_pack.build_delta(raw,base,tables);patch.write_bytes(blob)
         merged={n:hashlib.md5(d).hexdigest() for n,d in delta_pack.read_pck(blob).items()}
         for n,d in delta_pack.read_pck(raw).items():   # APK 기준 + 업데이트 = 전체와 같아야 한다
             if n not in delta_pack.SKIP: assert merged.get(n,base['files'].get(n))==hashlib.md5(d).hexdigest(),n
@@ -132,6 +132,6 @@ def publish(out):
     save(out/'PUBLISH_RESULT.json',{'tag':tag,'candidate_run':c['run_id'],'source_commit':c['source_commit'],'publish_seconds':round(time.monotonic()-start,3),'rebuild':False})
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('action',choices=['seal','publish']);p.add_argument('--project',type=pathlib.Path);p.add_argument('--out',type=pathlib.Path,required=True);a=p.parse_args()
-    if a.action=='seal': seal(a.project,a.out)
+    if a.action=='seal': seal(a.project,a.out,delta_pack.published())
     else: a.out.mkdir(parents=True,exist_ok=True);publish(a.out)
 

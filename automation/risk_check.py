@@ -2,7 +2,7 @@
 import pathlib, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 RISKY_FILES = [
-    'game/root.gd', 'game/project.godot', 'game/export_presets.cfg',
+    'game/root.gd', 'game/boot/updater.gd', 'game/project.godot', 'game/export_presets.cfg',
     'game/addons/reservoir/save_store.gd', 'game/addons/reservoir/commerce.gd',
     'game/addons/reservoir/buyback.gd', 'game/addons/reservoir/facility_growth.gd',
     'game/addons/reservoir/record_gallery.gd', 'game/addons/reservoir/spot_unlock.gd',
