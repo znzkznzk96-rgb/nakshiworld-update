@@ -1117,7 +1117,7 @@ func start_catch() -> void :
 	if first_capture: twist.settle(self)
 	if first_capture and S.get("guest", false): pearl += 2;extra("pearl_s", "균열을 넘어온 물고기 +2", Color("e0c0ff"))
 	if first_capture and weather.scale_bonus() > 0.0 and not S.get("owner", false):
-		var blessing: int = roundi(fish_price(int(S.sp), int(S.star), int(S.grade), float(S.lf)) * weather.scale_bonus());gold += blessing;extra("coin_s", "신전의 축복 +%s" % V.bundle_preview._amount(blessing), Color("ffe08a"))
+		var blessing: int = roundi(fish_price(int(S.sp), int(S.star), int(S.grade), float(S.lf)) * weather.scale_bonus());gold += blessing;extra("coin_s", "신전의 축복 +%s" % preload("res://addons/reservoir/market_ui.gd").short(blessing), Color("ffe08a"))
 	if first_capture: personal_dex.observe(int(S.sp),int(S.grade),float(S.len),float(S.weight),Time.get_date_string_from_system())
 	if S.newRec:
 		REC[fish_key(int(S.sp))] = S.len;_save_rec()

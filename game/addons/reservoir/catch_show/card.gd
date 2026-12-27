@@ -246,7 +246,7 @@ static func _facts(m, show, s: STAGE, S: Dictionary, g: int, tier: int, at: Vect
 				for j in 6: s.play(s.TOP, "twinkle", q - 0.09 - 0.02 * j, 17.0, c + Vector2(cos(j * 1.05 + 0.5) * 40.0, sin(j * 1.05 + 0.5) * 34.0 - 8.0))
 				m._text("솜씨", Vector2(c.x * D, (at.y + 110.0) * D), 9, soft, true, 60)
 				if int(S.get("rankGold", 0)) > 0:
-					var t2 := "+%s" % m.V.bundle_preview._amount(int(S.rankGold));var w: float = m._text_w(t2, 11) + 13.0;var gx: float = c.x * D - w * 0.5;var gy := (at.y + 126.0) * D
+					var t2: String = "+" + preload("res://addons/reservoir/market_ui.gd").short(int(S.rankGold));var w: float = m._text_w(t2, 11) + 13.0;var gx: float = minf(c.x * D - w * 0.5, (at.x + 297.0) * D - w);var gy := (at.y + 126.0) * D
 					m._ui_texture_rect(m.icons["coin_s"], Rect2(gx, gy - 10.0, 11, 11));m._text(t2, Vector2(gx + 13.0, gy), 11, Color("ffe07a") if g == 4 else Color("b0520c"), false, 60)
 	if S.newRec:
 		var q := (B - 1.15) / 0.24

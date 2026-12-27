@@ -32,7 +32,7 @@ func _go() -> void:
 			var gold: int = m.gold;var pearl: int = m.pearl;var pouch: int = m.expedition.data.pouches;m.S.dist = 140.0;m.S.tension = 10.0
 			for i in 5: await step()
 			check(m.S.phase == "catch", tag + ": 잡히지 않는다 " + str(m.S.phase))
-			if kind in ["double", "treasure", "gold"]: check(m.S.extras.size() == 1 and (m.gold > gold or m.pearl > pearl or m.expedition.data.pouches > pouch), tag + ": 덤이 없다")
+			if kind in ["double", "treasure", "gold"]: check(m.S.extras.filter(func(e): return e[1].begins_with({"double": "쌍걸이", "treasure": "보물상자", "gold": "황금 물고기"}[kind])).size() == 1 and (m.gold > gold or m.pearl > pearl or m.expedition.data.pouches > pouch), tag + ": 덤이 없다")
 			for i in 130: await step()
 	# 도중에 끊기는 일들
 	for how in ["설정", "장면", "앱"]:

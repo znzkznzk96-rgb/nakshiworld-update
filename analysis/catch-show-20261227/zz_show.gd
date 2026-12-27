@@ -10,10 +10,10 @@ func _go() -> void:
 	var sp:=int(A[1]);var st:=int(A[2]);var g:=int(A[3]);var lf:=float(A[4]);var rec:=A[5]
 	m._switch_scene("fish");m.active_region=sp/20;m._layout();m.bg_node.show();m.environment.show_scene(true);m.environment.set_hour(11.0)
 	var L:float=m.FISH_LEN[sp]*lf;m.bag_lv=1
-	m.S={"phase":"catch","ok":true,"sp":sp,"star":st,"grade":g,"lf":lf,"len":L,"weight":m.W_BASE[st]*pow(lf,3)*m.W_GRADE[g],"persona":"느긋함","judge":"PERFECT","newRec":rec!="0","prevRec":L*(0.82 if rec=="1" else 1.1 if rec=="0" else 0.0),"rank":["B","A","S"][mini(2,g)],"rankGold":120,"extras":[],"netEnd":2.68,"catchEnd":99.0,"t":2.68,"beh":"swim","size":1}
+	m.S={"phase":"catch","ok":true,"sp":sp,"star":st,"grade":g,"lf":lf,"len":L,"weight":m.W_BASE[st]*pow(lf,3)*m.W_GRADE[g],"persona":"느긋함","judge":"PERFECT","newRec":rec!="0","prevRec":L*(0.82 if rec=="1" else 1.1 if rec=="0" else 0.0),"rank":["B","A","S"][mini(2,g)],"rankGold":int(OS.get_environment("GOLD")) if OS.get_environment("GOLD")!="" else 120,"extras":[],"netEnd":2.68,"catchEnd":99.0,"t":2.68,"beh":"swim","size":1}
 	if rec=="5":m.S.extras=[["pouch","어혼 주머니 +1",Color.WHITE],["pearl_s","진주 +2",Color.WHITE],["coin_s","쌍걸이 한 마리 더 +1.2만",Color.WHITE],["coin_s","신전의 축복 +300",Color.WHITE],["soul","마도서 · 비늘조각 +1",Color.WHITE],["star","별의 사도 · 등급 UP!",Color.WHITE]]
 	if rec=="2":m.S.extras=[["coin_s","황금 물고기 +5,400",Color("ffdf6a")],["pearl_s","균열을 넘어온 물고기 +2",Color("e0c0ff")]]
-	if rec=="3":m.S.chest=true;m.S.guest=true;m.S.extras=[["coin_s","보물상자 +1.2만",Color("ffd45a")],["pearl_s","균열을 넘어온 물고기 +2",Color("e0c0ff")],["coin_s","신전의 축복 +300",Color("ffe08a")]]
+	if rec=="3":m.S.chest=true;m.S.guest=true;m.S.extras=[["coin_s","보물상자 +"+(OS.get_environment("BOX") if OS.get_environment("BOX")!="" else "1.2만"),Color("ffd45a")],["pearl_s","균열을 넘어온 물고기 +2",Color("e0c0ff")],["coin_s","신전의 축복 +300",Color("ffe08a")]]
 	if rec=="4":
 		m.rooms.active=true;m.active_region=5;m._layout();m.S.newRec=false;m.rooms.last_gain=18;m.rooms.gauge=64.0
 	m.catch_counts[m.fish_key(sp)]=[11,1,0,0,0];m.catch_show.begin(m);m.catch_show.first=rec in ["2","3","5"]

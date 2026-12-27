@@ -8,6 +8,7 @@
   - 그림: `automation/catch_art/`(kit·boards·cardset·bits·fx·windows) → `game/art/catch/`. 물 그림은 색 대신 번호로 저장하고 `water.gdshader`가 등급 색으로 칠한다. 칸 자리는 `cells.json` 한 표. `bits.py`를 돌린 뒤에는 `python3 fx.py hook`으로 표를 다시 채운다. 소리 30개는 같은 폴더 `sound.py` → `game/sfx/catch/`.
   - 코드: `game/addons/reservoir/catch_show/` — `stage.gd`(붓과 층), `measure.gd`(재는 화면), `card.gd`(결과 카드), `owners.gd`(주인 여섯 장면), `after.gd`(넣기·메기·놓아주기), `catch_show.gd`(지휘: 소리는 `cue`로 한 번씩, 겹쳐 그리는 동안은 `mute`, 다른 표시는 `covers`일 때 숨는다). main.gd의 옛 `_draw_catch`·`_draw_result`·`_draw_rank`는 없앴다. 폰 해상도 층(hires_layer)에 한 칸 = 폰 3픽셀로 그린다.
   - 잡으며 받은 것(어혼 주머니, 진주, 펫 덤)은 이제 `S.extras`에 모아 카드에 하나씩 놓는다. 전에는 잡는 동안 가려져 보이지 않던 알림이었다.
+  - 카드의 큰 금액은 시장과 같은 표기(`market_ui.short`: 100만부터 만·억)로 쓴다. 뒤 낚시터에서 "+2,568,980"처럼 긴 금액이 글판 밖으로 나가던 것을 고쳤다.
   - 첫 낚시 안내(`tutorial_tour.gd`): 재는 동안과 카드가 펼쳐지는 1.9초(`CARD_SHOW`)는 말하지 않고, 그 사이에 누르면 놓아주지 않고 카드만 다 펼친다. 말판과 "첫 낚시 성공!"은 단추 아래에 뜬다.
   - 함정: `res://addons/reservoir/ui_theme.gd` 같은 바탕 파일은 저장소에 없고 설치 묶음에만 있다. main.gd에서 안 쓰는 것처럼 보이는 변수(`tex_hud_gauge`)도 바탕 파일이 쓰므로 지우면 켜지지 않는다. 그림을 좌우로 뒤집을 때는 `src.position`은 그대로 두고 폭만 음수로 한다(4.4.1).
   - 보는 도구: `analysis/catch-show-20261227/`(시간마다 찍기 `show.sh`, 소리까지 담은 영상 `reel.sh`), 손가락 손님은 `analysis/six-customers-20261227/hand.gd` who_14(열 마리)와 새 손님(첫 낚시).

@@ -22,7 +22,7 @@ func run() -> void:
 	var before := [m.gold, m.pearl, m.bag.size(), m.souls];var turn := 0
 	for sp in 120:
 		var tier := sp % 7;var grade := (sp / 7) % 5;var star := 4 if sp % 20 == 19 else sp % 4;var lf: float = m.TIER_MIN[tier] + 0.02 if tier > 0 else 0.6;var many := sp % 3
-		m.S = {"phase": "catch", "ok": true, "sp": sp, "star": star, "grade": grade, "lf": lf, "len": m.FISH_LEN[sp] * lf, "weight": m.W_BASE[star] * pow(lf, 3) * m.W_GRADE[grade], "persona": "느긋함", "judge": "PERFECT", "newRec": sp % 2 == 0, "prevRec": m.FISH_LEN[sp] * (0.8 if sp % 2 == 0 else 2.0), "rank": ["S", "A", "B", "C", ""][sp % 5], "rankGold": 12345678, "chest": many == 1, "extras": [] if many == 0 else [["coin_s", "보물상자 +1.2만", Color.WHITE], ["pearl_s", "균열을 넘어온 물고기 +2", Color.WHITE], ["coin_s", "신전의 축복 +300", Color.WHITE]], "netEnd": 2.68, "t": 2.68}
+		m.S = {"phase": "catch", "ok": true, "sp": sp, "star": star, "grade": grade, "lf": lf, "len": m.FISH_LEN[sp] * lf, "weight": m.W_BASE[star] * pow(lf, 3) * m.W_GRADE[grade], "persona": "느긋함", "judge": "PERFECT", "newRec": sp % 2 == 0, "prevRec": m.FISH_LEN[sp] * (0.8 if sp % 2 == 0 else 2.0), "rank": ["S", "A", "B", "C", ""][sp % 5], "rankGold": [12345678, 999999, 6000, 710977900][sp % 4], "chest": many == 1, "extras": [] if many == 0 else [["coin_s", "보물상자 +1.2만", Color.WHITE], ["pearl_s", "균열을 넘어온 물고기 +2", Color.WHITE], ["coin_s", "신전의 축복 +300", Color.WHITE]], "netEnd": 2.68, "t": 2.68}
 		m.S.catchEnd = m.S.netEnd + measure.span(m);show.begin(m);show.first = many == 2;m.rooms.active = sp % 11 == 10;turn += 1
 		var where := "sp%d g%d t%d" % [sp, grade, tier]
 		check(m.S.catchEnd - m.S.netEnd >= measure.RUN[tier][1] + 0.5, "time to read the number " + where)
@@ -36,6 +36,7 @@ func run() -> void:
 		for t in [0.0, 0.1, 0.25, 0.6, 1.0, 1.5, intro + 0.35, intro + 0.9, intro + 1.2, intro + 2.4]:
 			m.result_t = t;m.text_items = [];m.ui_commands = [];m.ui_rects = {};show.draw_card(m);inside(m, where);await process_frame
 		check(m.text_items.any(func(it): return str(it[2]) == m.FISH_NAME[sp]) and m.text_items.any(func(it): return str(it[2]) == "%.1fcm" % m.S.len), "name and length on the card " + where)
+		check(m.text_items.all(func(it): return not str(it[2]).begins_with("+") or it[1].x + wide(it) <= 246.0), "bonus stays inside the panel " + where)
 		if not m.rooms.active:
 			var keep: Rect2 = m.ui_rects.get("keep", Rect2());var rel: Rect2 = m.ui_rects.get("rel", Rect2());var low: float = maxf(m.uw_bot + m.oy + 29.0, m.get_viewport_rect().size.y - 108.0 - m.bot_pad) + 40.0
 			check(keep.size.y >= 32.0 and rel.size.y >= 32.0 and not keep.intersects(rel), "two buttons " + where);check(keep.position.y >= m.result_rect.end.y - 4.0 and keep.end.y <= low, "buttons between the card and the slots " + where)
@@ -70,6 +71,9 @@ func run() -> void:
 	# 받은 것은 짧으면 한 줄에 나란히, 길면 다음 줄에 놓이고 글판을 벗어나지 않는다
 	m.S = {"phase": "result", "ok": true, "sp": 14, "star": 2, "grade": 1, "lf": 1.0, "rank": "A", "extras": [["pouch", "어혼 주머니 +1", Color.WHITE], ["pearl_s", "진주 +2", Color.WHITE], ["coin_s", "쌍걸이 한 마리 더 +1.2만", Color.WHITE], ["coin_s", "신전의 축복 +300", Color.WHITE], ["soul", "마도서 · 비늘조각 +1", Color.WHITE]]};ear.first = true;var lines: Array = ear.rows(m);var put := 0
 	for line in lines: for one in line: put += 1;check(float(one[2]) + 17.0 + minf(m._text_w(one[1], 10), 133.0) <= 151.0, "reward stays on its line: " + one[1])
+	var short := func(v: int) -> String: return load("res://addons/reservoir/market_ui.gd").short(v)
+	check(short.call(999999) == "999,999" and short.call(1000000) == "100만" and short.call(710977900) == "7.1억", "big numbers are shortened like the market")
+	for v in [999999, 99999999, 1234567890]: check(m._text_w("쌍걸이 한 마리 더 +" + short.call(v), 10) <= 133.0, "the longest reward is never cut %d" % v)
 	check(put == 6 and lines.size() <= 5, "every reward is placed %d lines" % lines.size())
 	m.audio_feedback.dispose();m.queue_free();await process_frame
 	print("CATCH_SHOW_VERIFY failures=", failures);quit(0 if failures.is_empty() else 1)

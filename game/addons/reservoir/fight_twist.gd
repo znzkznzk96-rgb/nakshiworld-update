@@ -345,7 +345,7 @@ func tint(m, c: Color) -> Color:
 	return c
 ## 잡은 순간의 덤. 물고기 값에 맞춰 주므로 뒤로 갈수록 커진다
 func settle(m) -> void:
-	var price: int = m.fish_price(int(m.S.sp), int(m.S.star), int(m.S.grade), float(m.S.lf));var num := func(v: int) -> String: return m.V.bundle_preview._amount(v)
+	var price: int = m.fish_price(int(m.S.sp), int(m.S.star), int(m.S.grade), float(m.S.lf));var num := func(v: int) -> String: return preload("res://addons/reservoir/market_ui.gd").short(v)
 	if golden: m.gold += price;m.extra("coin_s", "황금 물고기 +%s" % num.call(price), INK.gold)
 	if chest:
 		var r := randf()
