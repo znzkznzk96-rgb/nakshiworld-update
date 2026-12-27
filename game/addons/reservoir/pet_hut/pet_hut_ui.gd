@@ -331,6 +331,8 @@ func rate_per_hour() -> float:
 	for k in equipped: r += RATE[grade_of(k)]
 	return r
 
+## 펫 그림 띠. 받은 크기 그대로인 것은 카드와 큰 무대에, 넷에 셋으로 줄인 것(_tiny)은 돌아다니는 펫에 쓴다
+func _tiny(k: String, kind: String) -> Texture2D: return _strip("small/" + k, kind)
 func _strip(k: String, kind: String) -> Texture2D:
 	var n := "pets/%s_%s" % [k, kind]
 	if not _tex.has(n): _tex[n] = load(A + n + ".png")

@@ -1,12 +1,12 @@
 """펫 오라(2.41): 펫마다 다른 기운. 펫 띠의 겉모양을 재서 여덟 장면이 이어지는 띠를 만든다.
 펫 그림을 바꾸면 pets.py 다음에 이 파일만 다시 돌리면 새 모양에 맞는다. 몸 안쪽은 비어 있고 몸 앞을 지나는 기운도 있어 펫 다음에 겹쳐 그린다.
-사용: python3 automation/pet_art/aura.py [펫…]   → game/art/pet_hut/pets/<펫>_fx_{idle,move,work,trick}.png"""
+사용: python3 automation/pet_art/aura.py [펫…]   → game/art/pet_hut/pets/<펫>_fx_{idle,trick}.png, pets/small/<펫>_fx_{idle,move,work,trick}.png"""
 import pathlib,sys,zlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 from pets import KIN,N
-D=pathlib.Path(__file__).resolve().parents[2]/'game/art/pet_hut/pets';Z=1.25      # 거리와 굵기의 기준. 키우면 모든 오라가 함께 커진다
+D=pathlib.Path(__file__).resolve().parents[2]/'game/art/pet_hut/pets';Z=1.25      # 거리와 굵기의 기준. 키우면 모든 오라가 함께 커진다(작은 펫은 0.95)
 # 기운마다: 바깥, 가운데, 안쪽, 몸에 닿는 빛
 INK=dict(fire=['5c0a12','c42a18','ff7a24','ffdf86'],ember=['7a2a0c','e0641c','ffa53a','fff0b0'],ghost=['26206e','5b3fd0','a183ff','efe4ff'],storm=['0a4a64','17a0b4','5cecdc','e6fffb'],
  cosmos=['2a1560','5a3ad0','8f7bff','f2ecff'],moon=['33407e','6c84cc','b9ccff','ffffff'],holy=['8a5210','e09a24','ffd35c','fff8d2'],jade=['0b4a34','179a62','58ee9c','e4ffee'],
@@ -14,8 +14,8 @@ INK=dict(fire=['5c0a12','c42a18','ff7a24','ffdf86'],ember=['7a2a0c','e0641c','ff
  warm=['8a4a14','e09030','ffcf70','fff4d0'],moss=['2a5a2a','58a848','a8e07a','f2ffd8'],wind=['3a6a80','70b4cc','bfe8f4','ffffff'],spore=['7a2a3a','d8604a','ffb070','fff0c8'],snow=['6a7a9a','a8bcd8','e0ecfa','ffffff'],sun=['8a6a10','e0b830','ffe878','fffbe0'],gold=['7a5a20','e0a83c','ffe08a','fffbe0'])
 def rgb(h):return np.array([int(h[i:i+2],16) for i in (0,2,4)],float)
 def rnd(*k):return (zlib.crc32(repr(k).encode())%100003)/100003.
-def frames(k,kind):
-    a=np.array(Image.open(D/('%s_%s.png'%(k,kind))).convert('RGBA'));h=a.shape[0];return [a[:,i*h:i*h+h] for i in range(N)]
+def frames(k,kind,small=False):
+    a=np.array(Image.open((D/'small' if small else D)/('%s_%s.png'%(k,kind))).convert('RGBA'));h=a.shape[0];return [a[:,i*h:i*h+h] for i in range(N)]
 class Noise:
     """위로 흐르며 여덟 장면 뒤에 처음으로 돌아오는 얼룩"""
     def __init__(s,seed,w,h,py):s.g=np.random.default_rng(seed).random((py,64));s.w,s.h,s.py=w,h,py
@@ -206,10 +206,12 @@ def steady(cs):
         v=np.array([getattr(c,a) for c in cs]);v=(np.roll(v,1)+v*2+np.roll(v,-1))/4
         for c,q in zip(cs,v):setattr(c,a,float(q))
     for c in cs:c.cx=(c.x0+c.x1)/2;c.cy=(c.y0+c.y1)/2
-def make(k,kind):
-    cs=[Cel(b,PAD[k.split('_')[0]]) for b in frames(k,kind)];steady(cs)
+def make(k,kind,small=False):
+    global Z
+    Z=.95 if small else 1.25;pad=PAD[k.split('_')[0]];cs=[Cel(b,pad*3//4+pad%2 if small else pad) for b in frames(k,kind,small)];steady(cs)
     for t,c in enumerate(cs):P(k,c,t)
     a=np.concatenate([c.c for c in cs],1);o=np.zeros(a.shape,np.uint8);o[...,:3]=np.clip(a[...,:3],0,255).round();o[...,3]=np.clip(a[...,3]*255,0,255).round();o[o[...,3]<20]=0;return Image.fromarray(o)
 if __name__=='__main__':
     for k in (sys.argv[1:] or KIN):
-        for kind in ('idle','move','work','trick'):make(k,kind).save(D/('%s_fx_%s.png'%(k,kind)))
+        for kind in ('idle','trick'):make(k,kind).save(D/('%s_fx_%s.png'%(k,kind)))
+        for kind in ('idle','move','work','trick'):make(k,kind,True).save(D/('small/%s_fx_%s.png'%(k,kind)))

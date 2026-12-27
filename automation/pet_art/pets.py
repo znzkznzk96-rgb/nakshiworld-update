@@ -1,8 +1,10 @@
 """펫 그림(2.41): 사용자가 뽑아 준 그림(pets22/<펫>.png, 96칸 네 개 × 세 줄, 발밑 (48,85))을 게임 띠로 만든다.
-띠는 여덟 칸이고 칸은 정사각형, 발밑이 칸의 가운데 아래 끝이다. 한 점은 게임 화면의 반 칸(낚시꾼과 같은 크기)이다.
-사용: python3 automation/pet_art/pets.py   → game/art/pet_hut/pets/<펫>_{idle,move,work,trick}.png (그 뒤 aura.py, room.py, ui.py)"""
+띠는 여덟 칸이고 칸은 정사각형, 발밑이 칸의 가운데 아래 끝이다.
+pets/        받은 크기 그대로. 보관함, 도면, 뽑기에 쓴다 (idle, trick)
+pets/small/  네 점을 세 점으로 줄인 것. 낚시터, 진주밭, 가게 앞에서 캐릭터보다 살짝 작게 (idle, move, work, trick)
+사용: python3 automation/pet_art/pets.py   (그 뒤 aura.py, room.py, ui.py)"""
 import pathlib
-import numpy as np
+import numpy as np,cv2
 from PIL import Image
 from scipy import ndimage as nd
 HERE=pathlib.Path(__file__).resolve().parent;SRC=HERE/'pets22';OUT=HERE.parents[1]/'game/art/pet_hut/pets';N=8
@@ -40,14 +42,30 @@ def breathe(f):
     """허리께 한 줄을 빼서 윗몸을 한 점 내린다"""
     y=np.nonzero(f[...,3].any(1))[0];cut=int(y[0]+(y[-1]-y[0])*.62);o=np.zeros_like(f);o[1:cut+1]=f[:cut];o[cut+1:]=f[cut+1:];return o
 def strips(k):
-    p=poses(k);S=dict(idle=IDLE.get(k,rest('w1')),move=MOVE.get(k,TWICE),work=WORK,trick=TRICK);al=np.max([f[...,3] for f in p.values()],0);y,x=np.nonzero(al);half=max(80-x.min(),x.max()-79)+1;s=max(half*2,86-y.min());s+=s%2;assert y.max()<=84,k;o={}
+    p=poses(k);S=dict(idle=IDLE.get(k,rest('w1')),move=MOVE.get(k,TWICE),work=WORK,trick=TRICK);al=np.max([f[...,3] for f in p.values()],0);y,x=np.nonzero(al);half=max(80-x.min(),x.max()-79)+1;s=max(half*2,86-y.min());s+=-s%8;assert y.max()<=84,k;o={}
     for n,q in S.items():
         z=np.zeros((s,s*N,4),np.uint8)
         for i,c in enumerate(q.split()):
             f=breathe(p[c[:2]]) if c.endswith('b') else p[c];z[:,i*s:i*s+s]=np.pad(f,((90,0),(0,0),(0,0)))[90+85-s:175,80-s//2:80+s//2]
         o[n]=z
     return o
+def lab(x):return cv2.cvtColor(x.astype(np.float32).reshape(1,-1,3)/255,cv2.COLOR_RGB2LAB)[0]
+def shrink(f,crisp):
+    """네 점을 세 점으로 줄인다. 새 점의 색은 그 펫이 쓰던 색에서만 고른다. crisp=넓이를 가장 많이 차지한 색(작은 펫의 눈이 또렷하다), 아니면 섞은 색에 가장 가까운 색"""
+    n=f.shape[0];h=n*3//4;A=np.zeros((h,n))
+    for i in range(h):
+        for j in range(n):A[i,j]=max(0,min((i+1)*4/3,j+1)-max(i*4/3,j))
+    al=(f[...,3]>0).astype(float);m=A@al@A.T/(16/9)>=.5;c=f[...,:3].astype(float);lum=c@[.3,.59,.11];pal=np.unique(c[al>0].astype(int),axis=0).astype(float);o=np.zeros((h,h,4),np.uint8)
+    if crisp:o[...,:3]=pal[np.stack([A@((c==q).all(2)*al)@A.T for q in pal],-1).argmax(-1)]
+    else:
+        near=nd.uniform_filter(lum*al,3)/np.maximum(nd.uniform_filter(al,3),1e-3);w=al*(1+np.clip(np.abs(lum-near)/40,0,1.6));q=np.stack([A@(w*c[...,i])@A.T for i in range(3)],-1)/np.maximum(A@w@A.T,1e-6)[...,None];o[...,:3]=pal[((lab(q)[:,None]-lab(pal)[None])**2).sum(2).argmin(1)].reshape(h,h,3)
+    o[...,3]=m*255;o[~m]=0;cross=np.array([[0,1,0],[1,1,1],[0,1,0]]);rim=lambda z:z&nd.binary_dilation(np.pad(~z,1,constant_values=True),cross)[1:-1,1:-1];src=rim(al>0);cols,cnt=np.unique(c[src].astype(int),axis=0,return_counts=True);dark=cols@[.3,.59,.11]<95      # 줄이면서 끊긴 바깥 선을 잇는다
+    if dark.any():o[rim(m)&(o[...,:3]@np.array([.3,.59,.11])>78)&(A@(src&(lum<95)).astype(float)@A.T>.25),:3]=cols[dark][cnt[dark].argmax()]
+    return o
 if __name__=='__main__':
+    (OUT/'small').mkdir(exist_ok=True)
     for k in KIN:
-        for n,z in strips(k).items():Image.fromarray(z).save(OUT/('%s_%s.png'%(k,n)))
-    print('띠',len(KIN)*4)
+        for n,z in strips(k).items():
+            if n in ('idle','trick'):Image.fromarray(z).save(OUT/('%s_%s.png'%(k,n)))
+            s=z.shape[0];Image.fromarray(np.concatenate([shrink(z[:,i*s:i*s+s],k[0] in 'dcba') for i in range(N)],1)).save(OUT/('small/%s_%s.png'%(k,n)))
+    print('띠',len(KIN)*6)

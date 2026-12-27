@@ -167,12 +167,12 @@ var pet_body:={}   # 가만히 선 펫이 차지하는 칸
 func pet_tex(k: String,kind: String) -> Texture2D:
 	var key:=k+"_"+kind
 	if not pet_cache.has(key):
-		var path:="res://art/pet_hut/pets/%s.png"%key
+		var path:="res://art/pet_hut/pets/small/%s.png"%key
 		var src: Texture2D=load(path) if ResourceLoader.exists(path) else null
 		pet_cache[key]=ImageTexture.create_from_image(src.get_image()) if src!=null else null
 	return pet_cache[key]
 
-# 대표 펫이 있으면 고양이 자리에 그린다. 앞이 넓은 펫은 낚시꾼을 덜 가리게 왼쪽으로 비켜 선다. 잡으면 재주를 한 번 부린다
+# 대표 펫이 있으면 고양이 자리에 그린다. 가장 큰 펫도 낚시꾼보다 살짝 작다(사용자 2026-12-27 09:14). 앞이 넓은 펫은 낚시꾼을 덜 가리게 왼쪽으로 비켜 선다. 잡으면 재주를 한 번 부린다
 func pet(m,k: String,kind: String,local: float) -> void:
 	var act: String="trick" if kind=="success" and local<1.1 else "idle"
 	var tex: Texture2D=pet_tex(k,act)
