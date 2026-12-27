@@ -120,7 +120,7 @@ static func _ruler(m, s: STAGE, S: Dictionary, g: int, tier: int, at: Vector2, l
 		if x > -s.edge - 4 and x < 364 + s.edge:
 			var on: bool = x - at.x < 330.0
 			if on: s.box(s.FRONT, Rect2(x, y, 2 if i % 5 == 0 else 1, 10 if i % 5 == 0 else 5), Color(ink, 0.95))
-			if on and i % 5 == 0 and absf(x - 180.0) < 162.0 + s.edge: m._text(m.measurement_tick(i / 5 * step), Vector2(x * s.DOT, (y + 22.0) * s.DOT), 8, ink, true, 30)
+			if on and i % 5 == 0 and absf(x - 180.0) < 159.0 + s.edge: m._text(m.measurement_tick(i / 5 * step), Vector2(x * s.DOT, (y + 22.0) * s.DOT), 8, ink, true, 30)
 		i += 1
 	var seen := clampf((T - 0.30) / 0.15, 0.0, 1.0)
 	# 지난 기록

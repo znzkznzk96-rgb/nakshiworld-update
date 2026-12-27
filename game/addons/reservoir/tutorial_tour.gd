@@ -36,6 +36,7 @@ var step_t := 0.0
 var rects := {}
 var overlay: Node2D
 const BAND_H := 68.0
+const CARD_SHOW := 1.9      # 잡은 카드가 다 펼쳐지는 데 걸리는 시간
 var hole := Rect2()      # 조여 드는 구멍
 var seen_line := ""
 var line_t := 0.0
@@ -113,6 +114,8 @@ func _pop(m, text: String) -> void:
 	pop_t = m.ui_clock;pop_text = text;face = "happy"
 	m.audio_feedback.sound(m, "catch", -6.0, 1.2)
 
+func _card(m) -> bool: return m.scene == "fish" and m.S.get("phase", "") == "result" and m.S.get("ok", false)
+
 func _blocked(m) -> bool:
 	# 제목 화면·장면 전환·컷신 중에는 기다린다
 	return m.title_open or m.title_screen.leaving or not m.trans.is_empty() or is_instance_valid(m.intro)
@@ -189,9 +192,12 @@ func _step_fish(m) -> void:
 			real_t = -1.0
 			line = {"swim": "꾹 눌러서 감아! 게이지가\n빨개지면 잠깐 놓아 줘.", "tell": "몸을 움츠리면 곧 튀어 나가!\n바로 손을 떼.", "run": "떼고 버텨! 지금 감으면\n줄이 끊어져.", "rest": "지쳤다! 지금이야,\n꾹 눌러 감아!"}.get(m.S.beh, "");face = "wow" if m.S.beh in ["tell", "run"] else "idle"
 		"fail": line = "괜찮아, 누구나 놓쳐.\n다시 던져 보자!";face = "wow"
+		"catch": line = ""      # 길이를 재는 동안은 비켜 준다
 		"result":
 			if not m.S.get("ok", false): return
 			if not m.TUT.get("tour_caught", false): m.TUT.tour_caught = true;m._save_tut();_pop(m, "첫 낚시 성공!")
+			line = ""
+			if m.result_t < CARD_SHOW: return      # 첫 카드가 다 펼쳐진 다음에 말한다
 			line = "해냈다! 여기를 눌러\n챙겨 가자.";target = m.ui_rects.get("keep", Rect2())
 
 ## 2장. 카메라가 건물을 차례로 훑으며 이름을 알려 준다
@@ -620,6 +626,9 @@ func intercept(m, p: Vector2) -> bool:
 		if not _typed(m): line_t = -9.0      # 글자가 다 나오기 전이면 먼저 다 보여 준다
 		else: sub += 1;face = "idle";m.audio_feedback.sound(m, "click", -8.0, 1.3)
 		return true
+	if step(m) == 0 and _card(m) and m.result_t < CARD_SHOW:      # 펼쳐지는 동안 누르면 놓아주지 않고 다 펼쳐 준다
+		if m.result_t > 0.4: m.result_t = CARD_SHOW
+		return true
 	if m.lesson_open or target.size == Vector2.ZERO: return false
 	if target.grow(4).has_point(p): return false
 	bounce_t = m.ui_clock;m.audio_feedback.sound(m, "click", -12.0, 0.8)
@@ -773,6 +782,7 @@ func _bubble(m, h: float) -> void:
 	if not fishing and _band_top(m, h):
 		var ay: float = roundf(target.grow(4).position.y - PAW.get_height() - 16 - BAND_H)      # 눌러야 할 곳이 아래쪽이면 그 바로 위에 띄운다
 		y = ay if target.size != Vector2.ZERO and ay > m.top_y + 60 else m.top_y + 26.0
+		if _card(m): y = clampf(m.ui_rects.get("menu", Rect2()).end.y + 2.0 - BAND_H, target.end.y + 18.0, h - m.bot_pad - BAND_H - 2.0)      # 카드에 적힌 것을 가리지 않게 단추 아래에 띄운다
 	var enter: float = 1.0 - pow(1.0 - clampf((m.ui_clock - line_t) / 0.18, 0.0, 1.0), 3.0)
 	var r := Rect2(8, roundf(y), 254, BAND_H);_plate(m, r)
 	var talk: bool = not _typed(m);var hop: float = roundf(-3.0 * absf(sin(m.ui_clock * 11.0))) if talk else 0.0
@@ -811,7 +821,7 @@ func _confirm(m, h: float) -> void:
 ## 큰 팡: 첫 낚시 성공·도감 등록 때만
 func _paint_pop(m, h: float) -> void:
 	var k: float = m.ui_clock - pop_t
-	var c := Vector2(135, h * 0.38)
+	var c := Vector2(135, m.ui_rects.rel.end.y + 30.0 if _card(m) and m.ui_rects.has("rel") else h * 0.38)
 	var s: float = lerpf(0.4, 1.15, k / 0.18) if k < 0.18 else (lerpf(1.15, 1.0, (k - 0.18) / 0.12) if k < 0.3 else 1.0)
 	var a: float = clampf((1.4 - k) / 0.3, 0.0, 1.0)
 	var sz := (Vector2(150, 34) * s).round()
