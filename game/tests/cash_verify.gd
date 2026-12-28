@@ -58,6 +58,7 @@ func idle_fish() -> void: m.V.shop = "";m.quest_panel.opened = false;m.pass_pane
 func village(shop := "") -> void: idle_fish();m._switch_scene("village");m.trans = {};if shop != "": m.V.open_shop(m, shop)
 func lose(region: int, star: int, rooms := false) -> void:
 	idle_fish();m.rooms.active = rooms;m.active_region = region;m.start_wait();m.S.star = star;m.S.sp = m.CATALOG.by_star(region, star)[0];m.S.grade = 2;m.S.lf = 1.1;m.S.size = 1;m.S.judge = "GREAT";m.S.len = 52.0;m.start_fight();m.fail("줄이 느슨해서 바늘이 빠졌어요", "unhook");m.S.t = float(m.S.failFx) + 0.2
+func chest_card() -> void: idle_fish();m.start_wait();m.S.sp = 14;m.S.star = 2;m.S.grade = 1;m.S.lf = 1.1;m.S.len = 40.0;m.start_fight();m.twist.chest = true;m.start_catch();m.S.catchEnd = m.S.t;m.show_result(true);m.result_t = 9.0
 func _spots() -> void:
 	var D = m.expedition.data;var H := func(): return m.V.hut
 	var cases := [
@@ -67,7 +68,7 @@ func _spots() -> void:
 		["event", func(): idle_fish();var calm: Array = range(6).filter(func(q): return m.weather.event_in(q, m.weather.now()) > 90.0);m.active_region = calm[0];m.weather.fixed = {"sky": 0};m.weather.live = true;m.weather.more = {"spot": calm[0], "until": m.weather.now() + 30.0}, func(): return m.weather.left(m.active_region, m.weather.now()) > 60.0, func(_a): return true],      # 진짜 시간표의 이벤트가 없는 낚시터에서 본다
 		["retry", func(): lose(0, 2), func(): return [m.S.phase, int(m.S.sp), int(m.S.star), int(m.S.grade)], func(a): return ["pre", a[1], a[2], a[3]]],
 		["lamp", func(): m.rooms.floor_now = 7;m.rooms.safe = 5;m.rooms.gauge = 62.0;m.rooms.lights = 1;lose(5, 2, true), func(): return [m.rooms.floor_now, roundi(m.rooms.gauge), m.rooms.lights, m.rooms.next, m.S.phase], func(_a): return [7, 62, 1, "", "idle"]],
-		["chest", func(): idle_fish();m.start_wait();m.S.sp = 14;m.S.star = 2;m.S.grade = 1;m.S.lf = 1.1;m.S.len = 40.0;m.start_fight();m.twist.chest = true;m.start_catch();m.S.catchEnd = m.S.t;m.show_result(true);m.result_t = 9.0, func(): return m.S.extras.size(), func(a): return a + 1],
+		["chest", chest_card, func(): return m.S.extras.size(), func(a): return a + 1],
 		["idle", func(): idle_fish();m.idle_income(9000.0), func(): return [m.gold, A.earned > 0], func(a): return [a[0] + A.get_meta("earned"), false]],
 		["forge", func(): village("forge");m.V.forge_tab = "upgrade";var e = m.V.enhancement;m.forge_lv = 6;e.record = {"rod": 2, "old": 7, "next": 6, "success": false, "protected": false};m.forge_pending = e.record.duplicate();e.phase = "result";e.elapsed = 3.0, func(): return [m.forge_lv, int(m.V.enhancement.record.next), int(m.forge_pending.next)], func(_a): return [7, 7, 7]],
 		["pull", func(): village("pet");m.V.hut.tab = "gacha", func(): return [m.pearl, int(m.pet_hut.get("p", 0))], func(a): return [a[0], a[1] + 1]],
@@ -103,7 +104,13 @@ func _limits() -> void:
 	idle_fish();m.pond_stock = 0.0;A.used = {"pond": 2};await fr(4);check(not A.offers.has("pond"), "제 횟수를 다 쓰면 사라진다")
 	A.used = {"pond": 0, "sell": 3, "retry": 3, "rest": 3, "chest": 2, "bait": 2, "event": 2, "ferry": 2, "exwin": 2, "idle": 1};check(A.total() == 20 and A.left("pond") == 0, "모두 합쳐 20번이면 끝");await fr(3);check(not A.offers.has("pond"), "스무 번 뒤에는 단추가 없다")
 	A.day = "2026-12-01";check(A.left("pond") == 2 and A.total() == 0, "날이 바뀌면 다시 센다");A.used = {};m.TUT.done = false;await fr(3);check(A.offers.is_empty(), "첫 안내를 마치기 전에는 나오지 않는다");m.TUT.done = true
-	m.tour.walk = "forge";check(not A.can(m, "pond"), "고양이가 짚어 주는 동안에는 나오지 않는다");m.tour.walk = "";check(A.can(m, "pond"), "안내가 끝나면 다시 나온다")
+	m.tour.walk = "forge";m.tour.line = "대장간을 눌러 봐";check(not A.can(m, "pond"), "고양이가 짚어 주는 동안에는 나오지 않는다");m.tour.line = "";check(A.can(m, "pond"), "말을 거두고 낚시터에 있으면 나온다");m.tour.walk = ""
+	village("harbor");A.used = {};m.tour.walk = "";A.ferry_until = 0.0;await fr(4);check(A.offers.has("ferry"), "손님 배 단추가 있다");m.V.commerce.pending = {"kind": "x"};check(not A.can(m, "ferry"), "사는 확인 창이 떠 있으면 숨는다");m.V.commerce.pending = {}
+	# 카드 위에 창을 열면 그 밑의 단추는 사라진다
+	A.used = {};lose(0, 2);await fr(4);check(A.offers.has("retry"), "다시 걸기 단추가 있다");m.menu_open = true;await fr(3);check(A.offers.is_empty(), "메뉴를 펼치면 다시 걸기가 숨는다");m.menu_open = false;m.market_open = true;await fr(3);check(not A.offers.has("retry"), "가방을 열면 다시 걸기가 숨는다");m.market_open = false
+	chest_card();await fr(5);check(A.offers.has("chest"), "상자 단추가 있다");m.market_open = true;await fr(3);check(not A.offers.has("chest"), "가방을 열면 상자 단추가 숨는다");m.market_open = false;m.guide.opened = true;await fr(3);check(not A.offers.has("chest"), "안내 책을 열어도 숨는다");m.guide.opened = false
+	m.result_t = 0.0;await fr(2);check(not A.offers.has("chest"), "카드가 펼쳐지는 동안에는 없다")
+	idle_fish();m.pond_stock = 0.0;m.tip_txt = "어장이 비었어요";m.tip_t = 4.0;await fr(4);A.start(m, "pond");A.playing.t = 5.2;A.finish(m);check(m.tip_t <= 0.0 and m.pond_stock >= 10.0, "채우고 나면 비었다는 안내를 거둔다")
 	A.restore({"d": A.today(), "n": {"pond": 99, "엉뚱": 5}, "ferry": 9e12});check(A.used.get("pond") == 2 and not A.used.has("엉뚱") and A.ferry_until <= Time.get_unix_time_from_system() + 601.0, "저장 값이 이상해도 한도 안에서 읽는다");A.restore({})
 	var gold: float = m.aqua_acc;check(is_equal_approx(m.aqua_rate(), m.aqua_rate()) and gold >= 0.0, "수족관 수입 식은 그대로")
 

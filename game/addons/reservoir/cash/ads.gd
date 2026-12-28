@@ -39,8 +39,8 @@ func restore(d) -> void:
 
 # ── 단추 놓기
 func begin() -> void: offers = {}
-## 자리 이름 뒤에 ":"로 덧붙인 것(퀘스트 번호)은 횟수를 셀 때 떼어 낸다
-func can(m, spot: String) -> bool: return playing.is_empty() and left(spot.get_slice(":", 0)) > 0 and m.TUT.get("done", false) and not m.tour.active(m) and m.tour.walk == "" and not m.lab.active
+## 자리 이름 뒤에 ":"로 덧붙인 것(퀘스트 번호)은 횟수를 셀 때 떼어 낸다. 고양이가 말로 짚어 주는 동안에는 숨기고, 말을 거두면(낚시터에 나와 있을 때) 다시 보인다. 사고파는 확인 창이 떠 있을 때도 숨긴다
+func can(m, spot: String) -> bool: return playing.is_empty() and left(spot.get_slice(":", 0)) > 0 and m.TUT.get("done", false) and not m.tour.active(m) and (m.tour.walk == "" or m.tour.line == "") and not m.lab.active and m.V.commerce.pending.is_empty() and m.equipment.pending_sale.is_empty()
 ## 단추를 그리지 않고 자리만 알린다(펫 오두막처럼 스스로 그리는 화면). run은 보상을 주고 되돌리는 함수를 돌려주거나, 스스로 저장했으면 성공 여부를 돌려준다
 func place(m, spot: String, r: Rect2, note: String, run: Callable) -> bool:
 	if not can(m, spot): return false
@@ -109,7 +109,7 @@ func finish(m) -> void:
 	var p := playing;_close(m);_roll();used[p.spot] = int(used.get(p.spot, 0)) + 1
 	var done = p.run.call();var ok: bool = done if done is bool else m._save_game()
 	if ok:
-		m.audio_feedback.sound(m, "record", -7.0, 1.1);m.buzz([40, 30, 60])
+		m.audio_feedback.sound(m, "record", -7.0, 1.1);m.buzz([40, 30, 60]);m.tip_t = 0.0      # "어장이 비었어요" 같은 지난 안내를 거둔다
 		if p.spot not in ["box", "pass", "retry", "pull"]: m.show_toast("받았어요 · " + str(p.note), Color("ffe08a"))
 		return
 	used[p.spot] -= 1
@@ -177,7 +177,7 @@ func hold(m, dt: float) -> void:
 func let_go(m) -> void:
 	if m.S.get("second", "") != "" and float(m.S.get("wait", 7.0)) < 6.2: m.S.second = "";m.S.t = float(m.S.failFx) + 1.7
 func draw_second(m, r: Rect2) -> bool:
-	var kind: String = m.S.get("second", "");if kind == "": return false
+	var kind: String = m.S.get("second", "");if kind == "" or m.menu_open or not m._overlay_free(): return false
 	var label := "%s 다시 걸기" % ("주인" if m.S.get("owner", false) else "★%d" % (int(m.S.star) + 1)) if kind == "retry" else "등불 1개로 이어 하기";var ok := offer(m, kind, Rect2(r.position.x + 16, r.end.y - 58, r.size.x - 32, 28), label, label, (again if kind == "retry" else relight).bind(m))
 	if ok: m._text("다른 곳을 누르면 보내 줘요 %d" % ceili(float(m.S.get("wait", 7.0))), Vector2(135, r.end.y - 14), 9, Color("77644d"), true, 205)
 	return ok
@@ -191,7 +191,7 @@ func relight(m):
 
 # ── 결과 카드: 보물상자 하나 더
 func draw_chest(m) -> void:
-	if not m.S.get("chest", false) or m.rooms.active or not m.ui_rects.has("keep"): return
+	if not m.S.get("chest", false) or m.rooms.active or not m.ui_rects.has("keep") or m.menu_open or not m._overlay_free(): return      # 카드 위에 연 창 밑에서 눌리지 않게
 	var k: Rect2 = m.ui_rects.keep;var r := Rect2(k.position.x + 25, k.end.y + 5, 190, 27);var low: Rect2 = m.ui_rects.get("menu", Rect2())
 	if low.has_area() and r.end.y > low.position.y - 1.0: r = Rect2(90, r.position.y, 170, 27)      # 낮은 화면에서는 메뉴와 미끼 옆으로 비킨다
 	offer(m, "chest", r, "보물상자 하나 더", "보물상자 하나 더", chest.bind(m))
