@@ -1067,7 +1067,7 @@ func who_18() -> void:
 	for k in ["rod", "bag", "ice", "sonar", "reel"]:
 		for i in 14:
 			if C.rects.gear.has(k) and C.rects.gear[k].size.y > 20: break
-			await swipe(mid(.72), mid(.60));await fr(8)
+			await swipe(mid(.72), mid(.60));await sec(1.8)      # 목록이 멎은 뒤에 누른다. 미끄러지는 동안의 첫 누름은 목록만 세운다
 		await tap(C.rects.gear.get(k, Rect2()).get_center());await sec(.5);check(C.ask != "", "사기 전에 묻는다 " + k);await tap(C.rects.get("yes", Rect2()).get_center());await sec(.7);check(m.dia.on(k), "샀다 " + k);await sec(1.2)
 	await shot("다산뒤");check(m.dia.total() == 500, "3,500개를 냈다. 남은 다이아 %d" % m.dia.total());same("장비 사기");await back();await sec(.6);await to_fish();m.rod2.left = 999.0;await sec(.4)
 	# 가게 가방
