@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "9b20dc5ad619ce1e2cba1938231e4ee4541edbc9",
-  "reason": "다이아 장비 다섯 가지(저장 dia·rod2, 낚시 흐름과 겨루기 손), 밸런스 값(각성·물고기 값·시설)",
-  "requested_at": "2026-12-28T13:16:56.840665+00:00"
+  "source_before_request": "9c099ef30a21d19058795f885cc5e269763de20a",
+  "reason": "미끼 값(4~6번 낚시터)과 소식 글",
+  "requested_at": "2026-12-28T13:28:51.291197+00:00"
 }
