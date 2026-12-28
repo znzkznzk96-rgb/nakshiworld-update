@@ -40,7 +40,7 @@ func restore(d) -> void:
 # ── 단추 놓기
 func begin() -> void: offers = {}
 ## 자리 이름 뒤에 ":"로 덧붙인 것(퀘스트 번호)은 횟수를 셀 때 떼어 낸다
-func can(m, spot: String) -> bool: return playing.is_empty() and left(spot.get_slice(":", 0)) > 0 and m.TUT.get("done", false) and not m.tour.active(m) and not m.lab.active
+func can(m, spot: String) -> bool: return playing.is_empty() and left(spot.get_slice(":", 0)) > 0 and m.TUT.get("done", false) and not m.tour.active(m) and m.tour.walk == "" and not m.lab.active
 ## 단추를 그리지 않고 자리만 알린다(펫 오두막처럼 스스로 그리는 화면). run은 보상을 주고 되돌리는 함수를 돌려주거나, 스스로 저장했으면 성공 여부를 돌려준다
 func place(m, spot: String, r: Rect2, note: String, run: Callable) -> bool:
 	if not can(m, spot): return false

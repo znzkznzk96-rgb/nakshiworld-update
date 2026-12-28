@@ -56,7 +56,7 @@ func _box(m, b: Rect2) -> void:
 	m._text("오늘의 공짜 상자", b.position + Vector2(56, 18), 10, CREAM, false, 90);m._text("펫 조각 %d" % BOX.frag, b.position + Vector2(56, 31), 9, Color("e4d0ff"), false, 80);m._text("미끼 %d" % BOX.bait, b.position + Vector2(56, 43), 9, Color("e4d0ff"), false, 80)
 	if not m.ads.offer(m, "box", Rect2(b.end.x - 90, b.position.y + 14, 83, 26), "열기", "펫 조각 %d · 미끼 %d" % [BOX.frag, BOX.bait], func():
 		var f: int = int(m.pet_hut.get("f", 0));var id := Pass.bait_id(m);for k in BOX: Pass.give(m, {"kind": k, "n": BOX[k]})
-		box_t = m.ui_clock;m.desk.react(m, "buy");return func(): m.pet_hut["f"] = f;m.region_shop.stocks[id] -= int(BOX.bait)): m._text("내일 또 받아요", Vector2(b.end.x - 12 - m._text_w("내일 또 받아요", 9), b.position.y + 30), 9, Color("c9b2e8"), false, 90)
+		box_t = m.ui_clock;m.desk.react(m, "buy");return func(): m.pet_hut["f"] = f;m.region_shop.stocks[id] -= int(BOX.bait)) and m.ads.left("box") <= 0: m._text("내일 또 받아요", Vector2(b.end.x - 12 - m._text_w("내일 또 받아요", 9), b.position.y + 30), 9, Color("c9b2e8"), false, 90)
 func _good(m, i: int, b: Rect2, view: Rect2) -> void:
 	var g: Array = GOODS[i];var t: float = m.ui_clock;Art.draw_art(m, "card", b);var buy := Rect2(b.end.x - 78, b.end.y - 34, 70, 26)
 	if i == 0:      # 만선 패스는 짐을 가득 실은 배와 함께 크게

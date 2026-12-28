@@ -46,8 +46,8 @@ func _pass() -> void:
 	var sum := {"pearl": 0, "frag": 0, "bait": 0};for n in range(1, 51): var w: Dictionary = S.free_of(n);sum[w.kind] += int(w.n)
 	check(sum.pearl == 270 and sum.frag == 50 and sum.bait == 105, "공짜 줄을 모두 더한 값 %s" % sum);sum = {"frag": 0};for n in range(1, 51): var w: Dictionary = S.gold_of(n);if w.kind == "frag": sum.frag += int(w.n)
 	check(sum.frag == 1050, "금색 줄의 펫 조각은 1,050개(%d)" % sum.frag)
-	var keep: Dictionary = S.serialize();S.roll(S.START + S.LONG + 5.0);check(S.points == 0 and S.claimed.is_empty() and S.owed.is_empty(), "다음 시즌이 되면 비운다");S.restore(keep);S.season += 3;S.points = 77;S.roll();check(S.points == 77, "시계를 뒤로 돌려도 지워지지 않는다")
-	S.restore({});S.points = 5300;S.claimed = range(1, 48);S.roll(S.START + S.LONG + 5.0);check(S.season == 1 and S.owed == {"pearl": 2 + 100 + 5, "bait": 5} and S.points == 0, "받지 않고 둔 것은 다음 시즌에 남는다 %s" % S.owed)
+	var keep: Dictionary = S.serialize();S.roll(S.START + (S.season + 1) * S.LONG + 5.0);check(S.points == 0 and S.claimed.is_empty() and S.owed.is_empty(), "다음 시즌이 되면 비운다");S.restore(keep);S.season += 3;S.points = 77;S.roll();check(S.points == 77, "시계를 뒤로 돌려도 지워지지 않는다")
+	S.restore({});S.points = 5300;S.claimed = range(1, 48);S.roll(S.START + (S.season + 1) * S.LONG + 5.0);check(S.owed == {"pearl": 2 + 100 + 5, "bait": 5} and S.points == 0, "받지 않고 둔 것은 다음 시즌에 남는다 %s" % S.owed)
 	keep = JSON.parse_string(JSON.stringify(S.serialize()));S.restore(keep);check(int(S.owed.get("pearl", 0)) == 107, "껐다 켜도 남는다");pearl = m.pearl;bait = m.region_shop.stocks[id];m.development_preview = true;check(S.settle(m).is_empty() and m.pearl == pearl and int(S.owed.pearl) == 107, "저장하지 못하면 그대로 둔다");m.development_preview = false
 	S.settle(m);check(m.pearl == pearl + 107 and m.region_shop.stocks[id] == bait + 5 and S.owed.is_empty() and saved().season.o.is_empty(), "지난 시즌 보상을 한 번 준다");S.restore({})
 	S.points = 1240;for one in [m.pass_panel, m.cash_shop]:
@@ -64,7 +64,7 @@ func _spots() -> void:
 		["pond", func(): idle_fish();m.pond_stock = 0.0, func(): return floori(m.pond_stock), func(a): return a + 10],
 		["sell", func(): idle_fish();for i in 4: m.bag.append({"sp": [19, 1, 1, 1][i], "star": 0, "grade": i, "lf": .8, "price": 1000, "w": .7, "len": 30.0}), func(): return [m.gold, m.bag.size(), m.buyback.entries.size()], func(a): return [a[0] + 2000, 2, a[2] + 2]],
 		["bait", func(): idle_fish();m.bait = 0;m.region_shop.selected_bait = 0, func(): return m.bait, func(a): return a + 5],
-		["event", func(): idle_fish();m.weather.fixed = {"sky": 0};m.weather.live = true;m.weather.more = {"spot": 0, "until": m.weather.now() + 30.0}, func(): return m.weather.left(0, m.weather.now()) > 60.0, func(_a): return true],
+		["event", func(): idle_fish();var calm: Array = range(6).filter(func(q): return m.weather.event_in(q, m.weather.now()) > 90.0);m.active_region = calm[0];m.weather.fixed = {"sky": 0};m.weather.live = true;m.weather.more = {"spot": calm[0], "until": m.weather.now() + 30.0}, func(): return m.weather.left(m.active_region, m.weather.now()) > 60.0, func(_a): return true],      # 진짜 시간표의 이벤트가 없는 낚시터에서 본다
 		["retry", func(): lose(0, 2), func(): return [m.S.phase, int(m.S.sp), int(m.S.star), int(m.S.grade)], func(a): return ["pre", a[1], a[2], a[3]]],
 		["lamp", func(): m.rooms.floor_now = 7;m.rooms.safe = 5;m.rooms.gauge = 62.0;m.rooms.lights = 1;lose(5, 2, true), func(): return [m.rooms.floor_now, roundi(m.rooms.gauge), m.rooms.lights, m.rooms.next, m.S.phase], func(_a): return [7, 62, 1, "", "idle"]],
 		["chest", func(): idle_fish();m.start_wait();m.S.sp = 14;m.S.star = 2;m.S.grade = 1;m.S.lf = 1.1;m.S.len = 40.0;m.start_fight();m.twist.chest = true;m.start_catch();m.S.catchEnd = m.S.t;m.show_result(true);m.result_t = 9.0, func(): return m.S.extras.size(), func(a): return a + 1],
@@ -103,6 +103,7 @@ func _limits() -> void:
 	idle_fish();m.pond_stock = 0.0;A.used = {"pond": 2};await fr(4);check(not A.offers.has("pond"), "제 횟수를 다 쓰면 사라진다")
 	A.used = {"pond": 0, "sell": 3, "retry": 3, "rest": 3, "chest": 2, "bait": 2, "event": 2, "ferry": 2, "exwin": 2, "idle": 1};check(A.total() == 20 and A.left("pond") == 0, "모두 합쳐 20번이면 끝");await fr(3);check(not A.offers.has("pond"), "스무 번 뒤에는 단추가 없다")
 	A.day = "2026-12-01";check(A.left("pond") == 2 and A.total() == 0, "날이 바뀌면 다시 센다");A.used = {};m.TUT.done = false;await fr(3);check(A.offers.is_empty(), "첫 안내를 마치기 전에는 나오지 않는다");m.TUT.done = true
+	m.tour.walk = "forge";check(not A.can(m, "pond"), "고양이가 짚어 주는 동안에는 나오지 않는다");m.tour.walk = "";check(A.can(m, "pond"), "안내가 끝나면 다시 나온다")
 	A.restore({"d": A.today(), "n": {"pond": 99, "엉뚱": 5}, "ferry": 9e12});check(A.used.get("pond") == 2 and not A.used.has("엉뚱") and A.ferry_until <= Time.get_unix_time_from_system() + 601.0, "저장 값이 이상해도 한도 안에서 읽는다");A.restore({})
 	var gold: float = m.aqua_acc;check(is_equal_approx(m.aqua_rate(), m.aqua_rate()) and gold >= 0.0, "수족관 수입 식은 그대로")
 

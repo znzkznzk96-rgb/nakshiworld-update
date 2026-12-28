@@ -71,7 +71,7 @@ func draw(m, h: float) -> void:
 	_season(m, Rect2(x, r.position.y + 49, 234, 47), S, lv)
 	var y := r.position.y + 99.0;m._text("일일 20점 · 주간 100점", Vector2(x + 2, y + 11), 9, SOFT, false, 120);m._text("물고기 한 마리 1점", Vector2(x + 2, y + 23), 9, SOFT, false, 120)
 	if not m.ads.offer(m, "pass", Rect2(x + 118, y + 1, 115, 25), "점수 30", "만선 패스 점수 30", func():
-		var was: Dictionary = S.serialize();S.add(Pass.AD);m.desk.react(m, "buy");return func(): S.restore(was)): m._text("광고 점수는 내일 또 받아요", Vector2(x + 176, y + 17), 9, Color("8a7350"), true, 114)
+		var was: Dictionary = S.serialize();S.add(Pass.AD);m.desk.react(m, "buy");return func(): S.restore(was)) and m.ads.left("pass") <= 0: m._text("광고 점수는 내일 또 받아요", Vector2(x + 176, y + 17), 9, Color("8a7350"), true, 114)
 	y += 29.0;m._ui_rect(Rect2(x, y, 234, 17), Color("24335c"));m._ui_rect(Rect2(x + 110, y, 124, 17), Color("a8701c"));m._ui_rect(Rect2(x + 110, y, 124, 1), Color("ffd978"));m._text("칸", Vector2(x + 17, y + 12), 9, CREAM, true, 30);m._text("공짜 줄", Vector2(x + 72, y + 12), 9, CREAM, true, 70);m._text("금색 줄", Vector2(x + 168, y + 12), 9, Color("fff3c8"), true, 70);lock(m, Vector2(x + 218, y + 2))
 	var view := Rect2(x, y + 18, 231, r.end.y - 45 - (y + 18));_rows(m, view, S, lv, dt)
 	var foot := r.end.y - 40.0;var n: int = S.waiting();rects.all = Rect2(x + 2, foot, 108, 29);rects.gold = Rect2(x + 114, foot, 118, 29)
