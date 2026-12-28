@@ -157,11 +157,11 @@ func _gold(m, n: int, b: Rect2, big: bool, S, view: Rect2) -> void:
 		_rod(m, n / 10, b, S, mine, grown, view)
 	if ready: m.desk.dot(m, strip.position + Vector2(strip.size.x - 4, 4))
 	elif got: m.desk.stamp(m, "got", strip.position + Vector2(strip.size.x - 16, strip.size.y * 0.5), t - float(got_t.get(n + 100, -10.0)), -0.2, 0.52)
-## 자라는 낚싯대 그림(136×136 도트를 68칸에). 오른쪽 글은 이름과 그 칸부터 고양이가 맡는 일. 자란 것은 눌러서 들 수 있다
+## 자라는 낚싯대 그림(64×64 도트를 그대로 64칸에). 오른쪽 글은 이름과 그 칸부터 고양이가 맡는 일. 자란 것은 눌러서 들 수 있다
 func _rod(m, s: int, b: Rect2, S, mine: bool, grown: bool, view: Rect2) -> void:
 	var t: float = m.ui_clock;var pit := Rect2(b.position + Vector2(4, 28), Vector2(70, 70));var held: bool = mine and S.look() == s
 	m._ui_rect(pit, Color("5a3208") if not held else Color("fff3b8").lerp(Color("ff9a3c"), 0.5 + 0.5 * sin(t * 4.0)));m._ui_rect(pit.grow(-1), Color("3b4f8c"));m._ui_rect(Rect2(pit.position + Vector2(1, 46), Vector2(68, 23)), Color("2b3a6c"))
-	m._ui_texture_rect(m.desk.sheet("glow"), pit.grow(-1), false, Color(1.0, 0.86, 0.5, (0.75 if grown or not mine else 0.25) + 0.2 * sin(t * 2.0 + s)));m._ui_texture_rect_region(m.desk.sheet("rods_pass"), pit.grow(-1), Rect2(136 * s, 0, 136, 136), Color.WHITE if grown or not mine else Color(0.46, 0.46, 0.58))
+	m._ui_texture_rect(m.desk.sheet("glow"), pit.grow(-1), false, Color(1.0, 0.86, 0.5, (0.75 if grown or not mine else 0.25) + 0.2 * sin(t * 2.0 + s)));m._ui_texture_rect_region(m.desk.sheet("rods_pass"), pit.grow(-3), Rect2(64 * s, 0, 64, 64), Color.WHITE if grown or not mine else Color(0.46, 0.46, 0.58))
 	if mine and not grown: m._text("%d칸" % (s * 10), pit.position + Vector2(55, 65), 9, Color("cfe0ff"), true, 30, true)
 	if mine: var hit := pit.intersection(view);if hit.has_area(): rects.rods.append([hit, s])
 	var x := b.position.x + 78.0;var y := b.position.y + 37.0;var soft := Color("8a5a1c");var ink := Color("5a3208");m._text("낚싯대" if not held else "든 것", Vector2(x, y), 8, soft if not held else Color("b8402c"), false, 40)

@@ -115,6 +115,7 @@ func duty(key: String) -> bool:
 	for i in KEYS.size(): if key in KEYS[i]: return stage() >= i
 	return false
 func switch(key: String) -> void:
+	if key == "send": trial.again = 0
 	if key in trial.off: trial.off.erase(key)
 	else: trial.off.append(key)
 ## 그림이 아직 없는 것(시즌 펫·카드·수족관 배경)은 받을 수 없다
@@ -129,7 +130,7 @@ func claim_gold(m, tiers: Array) -> Dictionary:
 	restore(was);m.pearl = pearl;m.pet_hut = hut;m.region_shop.stocks = stocks;return {"failed": true}
 func try_on(on: bool) -> void:
 	if trial.is_empty(): trial = {"on": on, "plus": 0, "c": [], "look": -1, "off": [], "day": "", "did": {}, "again": 0}
-	else: trial.on = on
+	else: trial.on = on;trial.again = 0
 func try_up() -> void: trial.plus = clampi(((gold_level() / 10) + 1) * 10 - level(), 0, TIERS)
 func try_again() -> void: trial.plus = 0;trial.c = [];trial.look = -1
 ## 고양이가 대신한 일을 센다. 날이 바뀌면 처음부터

@@ -1257,6 +1257,7 @@ func press(pos: = Vector2.ZERO) -> void :
 		else: close_card()
 		return
 	var fresh_press:bool=not holding
+	if helper.late(self): holding = false;return
 	holding = true;helper.hand_over()
 	match S.phase:
 		"idle", "result":

@@ -39,7 +39,8 @@ func _sell() -> void:
 	var out: Array = H.spare(m);var gain: int = m.ads.worth(m, out);check(not out.is_empty() and out.all(func(i): return int(m.bag[i].price) <= 104), "수족관보다 비싼 물고기는 남긴다");step(2);check(m.gold == 1000 + gain and m.bag.size() == 6 - out.size() and S.did("sell") == 1, "차면 그 자리에서 판다")
 	fill(6, 90, 6.2);var gold: int = m.gold;m.resetting = true;step(2);check(m.bag.size() == 6 and m.gold == gold and S.did("sell") == 1, "저장하지 못하면 팔지 않은 것");m.resetting = false;H.hold_t = 0.0
 	fill(3, 900, 3.1);step(2);check(m.bag.size() == 3 and H.line.contains("수족관"), "수족관감만 남으면 알린다");var at: float = H.line_t;step(60);check(H.line_t == at, "되풀이해 말하지 않는다")
-	S.trial.plus = 50;m.aqua[1] = null;m.aqua[2] = fish(19, 99999, 3.0);var had: int = m.ads.loot(m).size();step(4);var tank: Array = m.aqua.map(func(f): return 0 if f == null else int(f.price));check(tank.has(99999) and not tank.has(0), "빈칸부터 채우고 주인은 두고 간다");check(tank.filter(func(v): return v >= 900 and v < 1000).size() == mini(had, m.aqua.size() - 1), "비싼 물고기로 바꾼다");m.bag = []
+	S.trial.plus = 50;m.aqua[1] = null;m.aqua[2] = fish(19, 99999, 3.0);var had: int = m.ads.loot(m).size();step(4);var tank: Array = m.aqua.map(func(f): return 0 if f == null else int(f.price));check(tank.has(99999) and not tank.has(0), "빈칸부터 채우고 주인은 두고 간다");check(tank.filter(func(v): return v >= 900 and v < 1000).size() == mini(had, m.aqua.size() - 1), "비싼 물고기로 바꾼다");m.bag = [];step(2)
+	fill(3, 10, 30.0);step(2);check(H.dry == 3, "바꿔 넣을 것이 없으면 마릿수가 바뀔 때까지 다시 따지지 않는다");m.bag = []
 
 # ── 보상 챙기기와 미끼
 func _care() -> void:
@@ -60,17 +61,29 @@ func _soldiers() -> void:
 	D.start(4, now);D.finish(true, now - 40.0);step(3);check(not D.battle.is_empty(), "처음 깬 방의 보상은 사람이 받는다");D.claim();rest.call()
 	D.start(3, now);D.finish(true, now - 40.0);gold = m.gold;m.resetting = true;step();check(not D.battle.is_empty() and m.gold == gold, "저장하지 못하면 받지 않은 것");m.resetting = false;m.helper.hold_t = 0.0;step();check(D.battle.is_empty(), "다음에 받는다");S.trial.did["send"] = 30;rest.call();step(3);check(D.battle.is_empty(), "하루 30번까지");S.trial.did["send"] = 0;S.trial.again = 0
 	m._switch_scene("village");m.trans = {};rest.call();D.start(3, now);D.finish(true, now - 40.0);step();check(m.expedition.opened == "" and D.battle.is_empty(), "마을에서도 결과 창 없이 받는다");rest.call();step();D.finish(true, now - 40.0);S.switch("send");step(2);check(m.expedition.opened == "explore", "맡기지 않으면 결과 창이 뜬다")
-	m.expedition.opened = "";D.claim();m._switch_scene("fish");m.trans = {}
+	m.expedition.opened = "";D.claim();rest.call();S.switch("send");step(3);check(D.battle.is_empty(), "다시 맡겨도 앞서 보내던 방으로 멋대로 보내지 않는다")
+	# 마을에서 지거나 처음 깬 결과 창을 사람이 받은 뒤에는, 고양이가 앞서 돌리던 방으로 보내지 않는다
+	for q in [[3, false, "마을에서 진 뒤"], [4, true, "마을에서 새 방을 깬 뒤"]]:
+		D.completed = [1, 2, 3];D.unlocked = 4;rest.call();S.trial.again = 3;D.start(q[0], now);D.finish(q[1], now - 40.0);step();check(m.expedition.opened == "explore" and int(S.trial.again) == 0, q[2] + " 결과 창이 뜬다");D.claim();m.expedition.opened = "";rest.call();step(3);check(D.battle.is_empty(), q[2] + "에는 보내지 않는다")
+	rest.call();D.start(3, now);D.finish(true, now - 40.0);m.V.shop = "work";step(2);check(not D.battle.is_empty(), "가게가 열려 있는 동안에는 기다린다");m.V.shop = "";step();check(D.battle.is_empty(), "가게를 닫으면 받는다");S.trial.again = 0;rest.call()
+	m._switch_scene("fish");m.trans = {}
 
 # ── 감기
 func _bite(sp: int, star: int, grade: int) -> void: m.bag = [];m.S = {"phase": "wait", "star": star, "grade": grade, "sp": sp, "lf": 1.0, "size": 1, "owner": false, "owner_region": 0, "fakes": [], "fakeI": 0, "biteBuzzed": true, "biteAt": m.clock - 1.3, "realUntil": m.clock + 0.2, "bare": false, "bait_id": -1}
 func _reel() -> void:
-	var S = m.season;var H = m.helper;S.trial.off = ["send"];S.trial.plus = 0;seed(4);var known: Array = m.catch_counts.get(m.fish_key(1), [1, 0, 0, 0, 0]).duplicate();known[0] = maxi(1, int(known[0]));m.catch_counts[m.fish_key(1)] = known;m.progression.owner_gauge[0] = 0.0
+	var S = m.season;var H = m.helper;S.trial.off = ["send"];S.trial.plus = 0;seed(4);var known: Array = m.catch_counts.get(m.fish_key(1), [1, 0, 0, 0, 0]).duplicate();known[0] = maxi(1, int(known[0]));m.catch_counts[m.fish_key(1)] = known;m.DEX[m.fish_key(1)] = [0, 1, 2, 3, 4];m.progression.owner_gauge[0] = 0.0
 	for q in [[7, 0, 0, "처음 보는 종"], [1, 1, 0, "20칸 전의 ★2"], [1, 2, 0, "★3"], [1, 0, 3, "전설"]]: m.catch_counts.erase(m.fish_key(7));_bite(q[0], q[1], q[2]);check(not H.takes(m), "사람 몫: " + q[3])
 	_bite(1, 0, 0);m.S.guest = true;check(not H.takes(m), "사람 몫: 다른 바다의 물고기")
 	_bite(1, 0, 0);step();check(H.reeling and m.S.phase == "hook", "입질이 끝나 갈 때 고양이가 챈다");var n := 0
 	while m.S.get("phase", "") != "idle" and n < 6000: step();n += 1
 	check(m.bag.size() == 1 and S.did("reel") == 1 and m.S.get("phase", "") == "idle", "감아서 담는 것까지 한다(%d초)" % (n / 60));check(int(m.catch_counts[m.fish_key(1)][0]) + int(m.catch_counts[m.fish_key(1)][1]) >= 2, "잡은 수에 든다")
+	_bite(1, 0, 0);step();check(H.reeling and m.S.phase == "hook", "다시 챈다");m.press(Vector2(135, 400));check(m.S.phase == "hook" and not H.reeling and not m.S.has("judge"), "늦게 챈 손가락은 별 맞추기를 놓치지 않고 이어받는다");m.holding = false;m.S.pos = 0.5;m.press(Vector2(135, 400));check(m.S.phase == "pre" and str(m.S.judge) != "MISS", "이어서 사람이 맞춘다");m.holding = false
+	for q in [[1, 3, "전설로 바뀐 물고기"], [2, 0, "★3으로 바뀐 물고기"]]:
+		_bite(1, 0, 0);step();n = 0
+		while m.S.get("phase", "") != "result" and n < 6000:
+			if m.S.phase == "fight" and n % 30 == 0: m.S.grade = q[0] * 0 + (3 if q[1] == 3 else 0);m.S.star = 2 if q[0] == 2 else 0
+			step();n += 1
+		step(900);check(m.S.get("phase", "") == "result" and m.bag.is_empty(), q[2] + "의 카드는 사람이 볼 때까지 남긴다")
 	_bite(1, 0, 0);n = 0;while m.S.phase != "fight" and n < 900: step();n += 1
 	step(12);check(H.reeling, "고양이가 감는 중");m.press(Vector2(135, 400));check(not H.reeling and m.holding, "누르면 사람 손으로 돌아온다");m.holding = false;m.S = {"phase": "idle"}
 	H.talk(m, "시험");H.draw(m);check(H.seat(m).has_area(), "말풍선 자리")

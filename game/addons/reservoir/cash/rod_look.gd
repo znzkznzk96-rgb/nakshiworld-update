@@ -1,28 +1,28 @@
 extends RefCounted
-# 자라는 낚싯대를 들고 있는 모습(만선 패스). 큰 그림은 automation/shop_art/rods.py, 여기서는 낚시 화면의 대에 한 도트씩 잎과 꽃을 얹는다.
+# 자라는 낚싯대를 들고 있는 모습(만선 패스). 큰 그림은 automation/shop_art/rods.py, 여기서는 낚시 화면의 대에 같은 도트로 잎과 꽃을 얹는다.
 # 색 순서는 angler_scene.gd의 SKINS와 같다: 겉선, 그늘, 밝은 데, 마디, 손잡이
-const SKIN := [["4a2a12", "9a6430", "e8bc78", "4ea245", "7a4a28"], ["3c2410", "85522a", "cf9458", "4ea245", "6a4024"], ["3c2410", "875030", "dca870", "f0709e", "a8703e"], ["4a2018", "8a4e38", "e6b088", "eaa827", "b85c70"], ["33180a", "733e20", "c88a48", "eaa827", "5a3020"], ["5a2c06", "c07a14", "ffe272", "2cc08a", "1c5c4c"]]
-const INK := {"G": "4ea245", "g": "86cc58", "d": "2a6e30", "P": "f0709e", "p": "ffb4cc", "q": "c8427c", "W": "ffffff", "w": "dcd0e4", "Y": "ffd040", "R": "dc3a30", "r": "a81c26", "H": "ffb0a0", "O": "f4921c", "o": "c8640c", "S": "ffe06a", "s": "f6bc34", "L": "fff8d0", "E": "2cc08a", "e": "128064", "F": "b4ffe0"}
+const SKIN := [["3a2010", "9c6634", "f0cf8e", "4fae3c", "6cb84c"], ["33200f", "7e5028", "cf9a5c", "5cc03c", "8a5a30"], ["3a1c1c", "8a5040", "dba47c", "d8dee8", "e07a9a"], ["331418", "6c3438", "b8705c", "f2c04a", "f090b0"], ["2a1208", "643620", "a8683c", "f2c04a", "c03c30"], ["5a2c06", "c98a1e", "ffe98a", "2fd09a", "1f8a6c"]]
+const INK := {"k": "1c1016", "G": "4fae3c", "L": "a8e05a", "D": "256b34", "P": "f5739f", "p": "ffc2d6", "Q": "c23a72", "W": "ffffff", "w": "dfe6f2", "Y": "ffd23e", "R": "ee4a3a", "r": "a81f34", "H": "ffb08c", "O": "ffa32e", "o": "d2641c", "S": "ffe45c", "s": "f2ae2c", "z": "b8701c", "E": "2fd09a", "e": "12806a", "F": "c4ffe6"}
 const ART := {
-	"leaf": [".Gg", "GGg", "dG."], "fael": ["gG.", "gGG", ".Gd"], "down": ["dG.", "GGg", ".Gg"], "sprout": ["gG.Gg", "GGdGG", "..d..", "..d.."],
-	"bud": [".pP", "pPP", "dq."], "dub": ["Pp.", "PPp", ".qd"], "white": [".Ww", "WWw", "dw."],
-	"flower": [".PpP.", "pPPPp", "PPYPP", "qPPPq", ".q.q."], "daisy": [".W.", "WYW", ".w."],
-	"apple": [".dG.", "HRRr", "RRRr", ".Rr."], "orange": [".d.", "HOo", "OOo", ".o."], "berry": ["HR", "Rr"],
-	"star": ["..S..", "SSLSS", ".SLS.", ".SsS.", "S...S"], "gem": [".F.", "FEe", ".e."], "gold": [".Ss", "SSs", "sS."], "dlog": ["sS.", "sSS", ".Ss"]}
+	"leaf": ["..k..", ".kLk.", "kLGk.", "kLGDk", ".kGDk", "..kk."], "side": [".kkk..", "kGLLk.", "kDGGLk", ".kDDk.", "..kk.."], "pair": [".kk...kk.", "kLLk.kLLk", "kGLGkLGGk", ".kGGkGDk.", "..kkGkk.."],
+	"bud": ["..k..", ".kpk.", "kpPQk", "kPPQk", "kGQDk", ".kkk."], "tilt": [".kkkk.", "kGPpk.", "kGPPpk", "kDQPk.", ".kkk.."],
+	"bloom": [".kk.kk.", "kpPkPPk", "kPPYPQk", ".kYYYk.", "kPPYPQk", "kPQkQQk", ".kk.kk."], "daisy": ["..k..", ".kWk.", "kWYWk", ".kwk.", "..k.."],
+	"apple": ["..kLk.", ".kkGk.", "kHRRRk", "kRRRrk", "kRRrrk", ".kkkk."], "orange": ["..kLk.", ".kkGk.", "kYOOOk", "kOOOok", "kOOook", ".kkkk."], "berry": [".kk.", "kRrk", "kRrk", ".kk."],
+	"star": ["...k...", "..kSk..", "kkkSkkk", "kSSSssk", ".kSSsk.", "kSskszk", "kk...kk"], "gem": ["..k..", ".kFk.", "kFEek", ".kek.", "..k.."], "gold": ["..k..", ".kSk.", "kSsk.", "kSszk", ".kszk", "..kk."]}
 ## 단계마다 얹는 것: [그림, 대의 어디쯤(0 손잡이~1 끝), 대에서 떨어진 칸(위가 -)]
 const GROW := [
-	[["sprout", .30, -5], ["leaf", .62, -3], ["fael", .84, -3]],
-	[["leaf", .28, -3], ["down", .38, 2], ["leaf", .48, -3], ["down", .58, 2], ["leaf", .68, -3], ["down", .78, 2], ["leaf", .88, -3]],
-	[["leaf", .27, -3], ["bud", .37, -3], ["down", .46, 2], ["white", .54, -3], ["bud", .67, -3], ["down", .74, 2], ["white", .82, -3], ["bud", .92, -3]],
-	[["down", .30, 2], ["flower", .33, -3], ["daisy", .45, 2], ["flower", .52, -4], ["down", .61, 2], ["daisy", .67, -3], ["flower", .77, -3], ["daisy", .84, 2], ["daisy", .92, -2]],
-	[["leaf", .27, -3], ["apple", .35, -3], ["down", .42, 2], ["orange", .48, 3], ["orange", .54, -3], ["leaf", .62, -3], ["apple", .70, -3], ["berry", .76, 2], ["down", .83, 2], ["orange", .88, -3]],
-	[["gold", .27, -3], ["star", .37, -4], ["dlog", .44, 2], ["gem", .52, -3], ["gold", .59, 2], ["star", .68, -4], ["gem", .75, 2], ["gold", .83, -3], ["gem", .90, -2]]]
+	[["pair", .34, -4], ["leaf", .82, -4]],
+	[["leaf", .30, -4], ["side", .41, 4], ["leaf", .52, -4], ["side", .63, 4], ["leaf", .74, -4], ["side", .85, 4], ["leaf", .96, -3]],
+	[["leaf", .30, -4], ["bud", .42, -4], ["tilt", .53, 4], ["bud", .66, -4], ["side", .76, 4], ["bud", .90, -4]],
+	[["side", .32, 4], ["bloom", .38, -3], ["daisy", .50, 3], ["bloom", .60, -2], ["leaf", .73, -4], ["daisy", .78, 3], ["bloom", .92, -1]],
+	[["leaf", .30, -4], ["apple", .38, 4], ["berry", .46, -3], ["orange", .58, -4], ["side", .66, 4], ["apple", .76, 4], ["leaf", .84, -4], ["berry", .95, -1]],
+	[["gold", .30, -4], ["gem", .40, 3], ["star", .50, -4], ["gem", .63, -3], ["gold", .74, -4], ["gem", .80, 3], ["star", .96, 0]]]
 
 ## cells: 손잡이부터 끝까지 대가 지나는 칸
 static func grow(m, cells: Array, k: int, tone: Color) -> void:
 	var n := cells.size();if n < 12: return
 	for one in GROW[k]:
-		var i := clampi(int((n - 1) * float(one[1])), 2, n - 3);var way: Vector2 = (cells[mini(n - 1, i + 4)] - cells[maxi(0, i - 4)]).normalized();var art: Array = ART[one[0]]
+		var i := clampi(int((n - 1) * float(one[1])), 2, n - 1);var way: Vector2 = (cells[mini(n - 1, i + 4)] - cells[maxi(0, i - 4)]).normalized();var art: Array = ART[one[0]]
 		var c: Vector2 = cells[i] + Vector2(-way.y, way.x) * float(one[2]);var at: Vector2 = (c - Vector2(str(art[0]).length(), art.size()) * 0.5).round()
 		for y in art.size(): for x in str(art[y]).length(): if art[y][x] != ".": m.draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), Color(INK[art[y][x]]) * tone)
 	if k == 5:      # 황금 나무에서 떨어지는 빛 한두 점

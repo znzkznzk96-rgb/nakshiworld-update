@@ -17,12 +17,18 @@ var done := -1             # 이번 몸짓에서 이미 누른 박자
 var rest := false          # 줄이 팽팽해 쉬는 중
 var far := 0.0             # 앞 장면까지 감은 정도
 var stuck := -1            # 팔 것이 없던 때의 마릿수
+var dry := -1              # 수족관에 바꿔 넣을 것이 없던 때의 마릿수. 번들을 따지는 데 몇 밀리초가 걸려 매 순간 하지 않는다
+var took_t := -9.0         # 고양이가 챈 때
 var round_t := 0.0
 var hold_t := 0.0          # 저장하지 못했을 때 다시 해 볼 때
 
 func talk(m, words: String) -> void: line = words;line_t = m.ui_clock;hop_t = m.ui_clock
 static func num(n: int) -> String: return preload("res://addons/reservoir/market_ui.gd").short(n)
 func hand_over() -> void: reeling = false
+## 고양이와 거의 같이 챈 손가락: 별 맞추기를 눌러 버리지 않고, 거기서부터 사람이 한다
+func late(m) -> bool:
+	if not reeling or m.S.get("phase", "") != "hook" or m.clock - took_t > 0.45: return false
+	reeling = false;return true
 func ready(m) -> bool: return m.season.bought() and not m.rooms.active and not m.lab.active and m.TUT.get("done", false) and not m.tour.active(m)
 ## 낚시터에서 매 순간. 창이 떠 있는 동안에는 불리지 않는다
 func update(m, dt: float) -> void:
@@ -31,6 +37,7 @@ func update(m, dt: float) -> void:
 	match str(S.get("phase", "idle")):
 		"idle":
 			reeling = false;if not m.menu_open and m.ui_clock > hold_t: _chores(m, dt)
+		"cast": reeling = false
 		"wait":
 			if m.clock >= float(S.biteAt) and not S.get("cat_seen", false): S.cat_seen = true;if m.season.duty("reel") and not takes(m): talk(m, "이건 직접 채세요!")      # 고양이가 할 줄 알고 놓치지 않게
 			if not reeling and m.clock >= float(S.realUntil) - LATE and m.clock <= float(S.realUntil) and takes(m): _take(m)
@@ -38,7 +45,8 @@ func update(m, dt: float) -> void:
 			t += dt;var off := absf(float(S.pos) - float(S.zc))      # 한가운데(등급이 오르는 자리)는 사람 몫으로 남긴다
 			if t > 0.35 and off < float(m.BAR_GREAT[S.grade]) * m.rooms.hook_mul() * 0.9 and (off >= m._perfect_half_width() or t > 3.0): t = 0.0;m.hook_tap()
 		"fight": if reeling: _hands(m, dt)
-		"result": if reeling and S.get("ok", false) and m.result_t >= m.catch_show.CARD.intro(m) + STAY * (2.0 if S.get("newRec", false) else 1.0): m.season.note("reel");reeling = false;m.keep_fish()
+		"result": if reeling and S.get("ok", false) and m.result_t >= m.catch_show.CARD.intro(m) + STAY * (2.0 if S.get("newRec", false) else 1.0):
+			m.season.note("reel");reeling = false;if not m.catch_show.first and int(S.grade) < 3 and int(S.star) < 2: m.keep_fish()      # 감는 도중 더 귀한 물고기로 바뀌었으면 카드를 남겨 사람이 본다
 		"fail": reeling = false
 
 # ── 감기: 잡아 본 ★1(20칸부터 ★2). 전설·신화와 다른 바다에서 온 물고기, 주인이 나올 때는 사람이 한다
@@ -46,7 +54,7 @@ func takes(m) -> bool:
 	var S: Dictionary = m.S;var star := int(S.get("star", 9))
 	if star > 1 or not m.season.duty("reel" if star == 0 else "reel2") or int(S.grade) >= 3 or S.get("tutFish", false) or S.get("guest", false) or m.progression.owner_ready(m, m.active_region): return false
 	return m.catch_counts.get(m.fish_key(int(S.sp)), []).any(func(n): return int(n) > 0)
-func _take(m) -> void: reeling = true;t = 0.0;beh = "";done = -1;rest = false;far = 0.0;m.start_hook();m.msg = "";talk(m, "제가 감을게요!")
+func _take(m) -> void: reeling = true;took_t = m.clock;t = 0.0;beh = "";done = -1;rest = false;far = 0.0;m.start_hook();m.msg = "";talk(m, "제가 감을게요!")
 func _press(m, at := Vector2(135, 400)) -> void: m.moves.on_press(m, true, at);m.fight_telegraph.on_press(m, true);m.rhythm.on_press(m, true)
 func _hands(m, dt: float) -> void:
 	var s: Dictionary = m.S;t += dt;if str(s.beh) != beh: beh = str(s.beh);done = -1
@@ -100,7 +108,8 @@ func _sell(m) -> bool:
 	stuck = -1;m.spend_fx.gain(m, "gold", gain, was, m.gold, seat(m));talk(m, "%d마리 팔았어요! +%s" % [out.size(), num(gain)]);return true
 ## 수족관의 가장 싼 물고기를 보관통의 더 비싼 물고기와 바꾼다. 한 번에 한 마리
 func _tank(m) -> bool:
-	var best := -1;for i in m.ads.loot(m): if best < 0 or int(m.bag[i].price) > int(m.bag[best].price): best = i
+	if m.bag.is_empty() or dry == m.bag.size(): return false
+	dry = m.bag.size();var best := -1;for i in m.ads.loot(m): if best < 0 or int(m.bag[i].price) > int(m.bag[best].price): best = i
 	if best < 0: return false
 	var slot := -1;var low := INF
 	for i in m.aqua.size():
@@ -109,7 +118,7 @@ func _tank(m) -> bool:
 	if slot < 0 or float(m.bag[best].price) <= low: return false
 	var bag: Array = m.bag.duplicate(true);var old = m.aqua[slot];var fish: Dictionary = m.bag[best].duplicate(true);fish.erase("shoulder");m.bag.remove_at(best);m.aqua[slot] = fish
 	if old != null: old = old.duplicate(true);old.shoulder = m.bag_weight() + float(old.w) > m.bag_cap();m.bag.append(old)
-	m.season.note("aqua");if m._save_game(): stuck = -1;talk(m, "수족관에 넣었어요!" if old == null else "수족관을 더 비싼 물고기로 바꿨어요!");return true
+	dry = -1;m.season.note("aqua");if m._save_game(): stuck = -1;talk(m, "수족관에 넣었어요!" if old == null else "수족관을 더 비싼 물고기로 바꿨어요!");return true
 	m.bag = bag;m.aqua[slot] = null if old == null else bag_free(old);m.season.note("aqua", -1);_failed(m);return true
 static func bag_free(f: Dictionary) -> Dictionary: f.erase("shoulder");return f
 ## 퀘스트, 진주밭, 로봇이 낚은 물고기
@@ -140,11 +149,13 @@ func _bait(m) -> void:
 func won(m) -> bool:      # 고양이가 받을 결과인가(참이면 결과 창을 띄우지 않는다)
 	var b: Dictionary = m.expedition.data.battle;return ready(m) and m.season.duty("send") and b.get("status", "") == "win" and not bool(b.get("first", true))
 func soldiers(m) -> void:
-	if not m.season.duty("send") or m.expedition.opened != "" or m.title_open or not m.trans.is_empty() or not ready(m) or m.ui_clock < hold_t: return
+	if m.scene != "fish": stuck = -1;dry = -1      # 마을에서 보관통이나 수족관을 만졌을 수 있다
+	if not m.season.duty("send") or m.title_open or not m.trans.is_empty() or not ready(m): return
 	var d = m.expedition.data
+	if not d.battle.is_empty() and (int(d.battle.round) != int(m.season.trial.again) or not d.active() and not won(m)): m.season.trial.again = 0      # 사람이 다른 방을 보냈거나, 졌거나, 처음 깬 방이면 고양이는 앞서 보내던 방을 잊는다
+	if m.expedition.opened != "" or m.V.shop != "" or m.ui_clock < hold_t: return
 	if not d.battle.is_empty():
-		if d.active(): return
-		if not won(m): m.season.trial.again = 0;return
+		if d.active() or not won(m): return
 		var old: Dictionary = d.serialize().duplicate(true);var gold: int = m.gold;var pearl: int = m.pearl;var room := int(d.battle.round);var got: Dictionary = d.claim();if got.is_empty(): return
 		m.gold += int(got.gold);m.pearl += int(got.pearls);m.season.trial.again = room
 		if not m._save_game(): d.restore(old);m.gold = gold;m.pearl = pearl;m.season.trial.again = 0;_failed(m);return
