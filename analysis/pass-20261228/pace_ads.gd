@@ -72,7 +72,12 @@ var lag:=0.0;var maxr:=4;var gapx:=1.0;var attempts:=0;var caught:=0;var bought_
 const PN=["d","c","b","a","s","ss","sss"]
 var ad_n:={};var ferry_left:=0.0
 func ad(k:String)->bool:
-	if not P.get("ads",false) or m.ads.left(k)<=0:return false
+	if not P.get("ads",false):return false
+	if P.has("own"):      # 게임에 적힌 횟수 대신 이 횟수로 재 본다
+		if int(m.ads.used.get(k,0))>=int(P.own.get(k,0)) or m.ads.total()>=int(P.get("cap",99)):return false
+	elif m.ads.left(k)<=0:return false
+	if P.has("spots") and k not in P.spots or m.ads.total()>=int(P.get("cap",99)):return false
+	if P.has("lim") and P.lim.has(k) and int(m.ads.used.get(k,0))>=int(P.lim[k]):return false
 	m.ads.used[k]=int(m.ads.used.get(k,0))+1;lag+=8.0;ad_n[k]=int(ad_n.get(k,0))+1;return true
 func new_day()->void:
 	m.ads.used={};m.season.fish_n=0
@@ -496,7 +501,7 @@ func run():
 			process_bag("fish");collect();pearls();pet_day(stime/3600)
 			day+=1;stime=0;qs.day=day
 			var g:=int(m.aqua_rate()*m.AQUARIUM_OFFLINE_HOURS*60);m.gold+=g;inc.aqua+=g;pass_claim();new_day()
-			if ad("idle"):m.gold+=g;inc.aqua+=g
+			if ad("idle"):g=int(g*float(P.get("idle",1.0)));m.gold+=g;inc.aqua+=g
 			m.pond_stock=minf(m.pond_max(),m.pond_stock+m.pond_recovery()*16);pet_day(12);busy=-1.0;qs.refresh(m)
 			if not play:advance(0.0)
 	note("끝")
