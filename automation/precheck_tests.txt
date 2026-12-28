@@ -135,3 +135,4 @@ pet_pity_verify
 catch_show_verify
 cash_verify
 cat_helper_verify
+diamond_verify

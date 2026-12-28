@@ -861,7 +861,7 @@ func draw_training(m,y: float,bottom: float) -> void:
 		button(m,"train",Rect2(22,cost_y+23,226,30),"+%d 강화하기"%int(next.level),not data.active() and not lacking)
 	elif not acost.is_empty():
 		var alack: bool=m.gold<int(acost.gold) or m.pearl<int(acost.pearls) or m.owner_souls<int(acost.owner)
-		m._text("진주 %d개 · %d비늘"%[int(acost.pearls),int(acost.gold)]+(" · 주인의 혼 %d/%d"%[m.owner_souls,int(acost.owner)] if int(acost.owner)>0 else ""),Vector2(135,cost_y+13),9,Color("b03a2e") if alack else Color("513b29"),true,198)
+		m._text("진주 %d · %s 비늘"%[int(acost.pearls),m.spots.price_text(int(acost.gold))]+(" · 주인의 혼 %d/%d"%[m.owner_souls,int(acost.owner)] if int(acost.owner)>0 else ""),Vector2(135,cost_y+13),9,Color("b03a2e") if alack else Color("513b29"),true,232)
 		button(m,"awaken",Rect2(22,cost_y+23,226,30),("초월 (능력치 ×%s)"%str(data.AWAKEN_MULT[3]) if int(acost.next)==3 else "각성 %d단계 (능력치 ×%s)"%[int(acost.next),str(data.AWAKEN_MULT[int(acost.next)])]),not data.active() and not alack)
 	else: m._text("최대 초월 완료" if int(u.star)==3 else "최대 +3 강화 완료",Vector2(135,cost_y+15),12,Color("aa7620"),true,226)
 	var info_y: float=cost_y+(60 if not (cost.is_empty() and acost.is_empty()) else 25)
