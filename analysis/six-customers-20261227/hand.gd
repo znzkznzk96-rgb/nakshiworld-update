@@ -995,6 +995,7 @@ func who_15() -> void:
 	else: say("탐험대가 없어 회복 자리는 건너뜀 %s %s" % [D.team, D.completed.size()])
 	await to_fish();m.weather.fixed = {"sky": 0, "event": false};m.equipment.rod_equipped = true;m.rod_lv = maxi(m.rod_lv, 5);m.rod_owned = maxi(m.rod_owned, m.rod_lv);m.bag_lv = 3;m.pond_stock = 0.0;m.bag = [];await ad("pond", "어장 채우기");check(m.pond_stock >= 1.0, "어장이 찬다 %.1f" % m.pond_stock)
 	m.pond_stock = 60.0;for i in 8: m.bag.append({"sp": 1, "star": 0, "grade": 0, "lf": .8, "price": 1000, "w": m.bag_cap() / 8.0, "len": 30.0, "uid": 700 + i})
+	await fr(6);check(m.ads.total() == m.ads.DAILY and m.ads.offers.is_empty(), "열 번을 다 쓰면 단추가 없다 %d번 %s" % [m.ads.total(), m.ads.offers.keys()]);await shot("열번뒤");same("열 번 뒤");m.ads.used = {};await fr(4)
 	w = wealth();await ad("sell", "여기서 팔기");check(m.gold > w.gold and m.bag.size() < 8, "팔려서 %d마리 남는다" % m.bag.size());m.bag = [];var ids: int = m.region_shop.selected_bait
 	if ids >= 0:
 		if ids == 0: m.bait = 0
@@ -1016,14 +1017,14 @@ func who_15() -> void:
 		for i in 300:
 			if m.result_t > m.catch_show.CARD.intro(m) + 1.9: break
 			await fr(1)
-		if m.S.get("chest", false): var had: int = m.S.extras.size();await ad("chest", "보물상자 하나 더");check(m.S.extras.size() == had + 1, "상자가 하나 더 열린다");await shot("상자_뒤");var under: Vector2 = m.ads.offers.chest.rect.get_center();OS.delay_msec(650);await menu(1);await sec(.6);await tap(under);await fr(4);check(m.ads.playing.is_empty(), "가방 밑의 광고는 눌리지 않는다");await shot("상자위_가방");await village_close()
+		if m.S.get("chest", false): var had: int = m.S.extras.size();var under: Vector2 = m.ads.offers.chest.rect.get_center();OS.delay_msec(650);await menu(1);await sec(.6);await tap(under);await fr(4);check(m.ads.playing.is_empty(), "가방 밑의 광고는 눌리지 않는다");await shot("상자위_가방");await village_close();await sec(.4);await ad("chest", "보물상자 하나 더");check(m.S.extras.size() == had + 1, "상자가 하나 더 열린다");await shot("상자_뒤")
 		else: check(false, "보물상자가 없다")
 		await tap(m.ui_rects.get("rel", Rect2(150, 400, 80, 40)).get_center());await fr(10)
 	await village();same("마지막");say("오늘 본 광고 %d번 %s" % [m.ads.total(), m.ads.used]);var f := FileAccess.open(A.shots + "_끝.json", FileAccess.WRITE);f.store_string(JSON.stringify(wealth()));f.close()
 ## 껐다 켠 뒤에 15번 손님이 둔 그대로인지
 func who_16() -> void:
 	var was: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(A.was));await fr(20);var now := wealth();for k in ["pearl", "frag", "points", "used", "claimed"]: check(str(now[k]) == str(int(was[k]) if was[k] is float else was[k]), "껐다 켠 뒤 %s 그대로 %s → %s" % [k, was[k], now[k]])
-	check(m.gold >= int(was.gold), "비늘은 줄지 않는다");await shot("다시켬");if m.ads.earned > 0: await village();await ad("idle", "쉬는 동안 두 배")
+	check(m.gold >= int(was.gold), "비늘은 줄지 않는다");await shot("다시켬");if m.ads.earned > 0: await village();var g: int = m.gold;var n: int = m.ads.earned;await ad("idle", "쉬는 동안 절반 더");check(m.gold - g in range(n, n + 60), "비늘 %d을 더 받는다 +%d" % [n, m.gold - g])
 ## 17: 탐험 결과, 이벤트, 노란 문의 광고 자리
 func who_17() -> void:
 	await village();m.TUT.done = true;m.TUT.erase("tour");m.TUT.seen = m.BOOK_KEYS.duplicate();m.TUT.hints = m.tour.HINT_ORDER.duplicate();m.tour.walk = "";m.ads.used = {}

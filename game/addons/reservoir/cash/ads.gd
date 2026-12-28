@@ -1,11 +1,12 @@
 extends RefCounted
-# 광고 보상 자리(2.45). 눌러야만 나오고, 자리마다 하루 횟수가 있으며 모두 합쳐 하루 20번까지다.
+# 광고 보상 자리(2.45). 눌러야만 나오고, 자리마다 하루 횟수가 있으며 모두 합쳐 하루 10번까지다.
 # 지금 앱에는 광고가 붙지 않아 영상 대신 5초 카드를 보여 준다. 스토어판에서는 playing이 켜져 있는 동안(update·draw)만 진짜 광고로 바꾸면 된다.
-const DAILY := 20
+const DAILY := 10
 const WAIT := 5.0
 const GUARD := 600        # 단추가 뜨고 나서 눌리기까지(밀리초). 화면을 두드리던 손가락이 잘못 누르지 않게
 const FERRY := 600.0      # 단체 손님 배가 머무는 시간(초)
-const LIMIT := {"pond": 2, "retry": 3, "sell": 3, "idle": 1, "forge": 2, "pull": 1, "box": 1, "pass": 2, "chest": 2, "bait": 2, "event": 2, "mine": 1, "ferry": 2, "exwin": 2, "exlose": 2, "rest": 3, "swap": 1, "lamp": 1}
+# 진도를 가장 당기는 것은 쉬는 동안 번 비늘과 다시 걸기다(analysis/pass-20261228). 횟수를 늘리려면 다시 재 본다
+const LIMIT := {"pond": 2, "retry": 1, "sell": 2, "idle": 1, "forge": 1, "pull": 1, "box": 1, "pass": 2, "chest": 1, "bait": 2, "event": 1, "mine": 1, "ferry": 1, "exwin": 1, "exlose": 1, "rest": 1, "swap": 1, "lamp": 1}
 const Art := preload("res://addons/reservoir/shop_restyle.gd")
 const INK := Color("fff0d1")
 var day := ""
@@ -201,19 +202,19 @@ func chest(m):
 
 func call_ferry(m): var was := ferry_until;ferry_until = Time.get_unix_time_from_system() + FERRY;m.audio_feedback.sound(m, "gull1", -8.0);return func(): ferry_until = was
 
-# ── 다시 들어왔을 때: 쉬는 동안 번 비늘 2배
-var earned := 0
+# ── 다시 들어왔을 때: 쉬는 동안 번 비늘의 절반을 더
+var earned := 0      # 더 받을 비늘
 var greet := 0.0
 func welcome(earn: int, away: float) -> void:
-	if away >= 600.0: earned = earn;greet = 20.0
+	if away >= 600.0: earned = earn / 2;greet = 20.0
 func draw_welcome(m) -> void:
 	if earned <= 0: return
 	if greet <= 0.0 or m.scene not in ["fish", "village"] or m.V.shop != "" or m.menu_open or not m._overlay_free() or str(m.S.get("phase", "")) != "idle": 
 		if greet <= 0.0: earned = 0
 		return
 	greet -= m.get_process_delta_time();var y: float = (m.tip_rect().end.y if m.tip_t > 0.0 else m.top_y + (164.0 if m.scene == "village" else 74.0)) + 6.0
-	offer(m, "idle", Rect2(40, y, 190, 28), "2배로 받기 +%s" % short(earned), "쉬는 동안 번 비늘 %s 더" % short(earned), twice.bind(m))
-func twice(m):
+	offer(m, "idle", Rect2(40, y, 190, 28), "절반 더 받기 +%s" % short(earned), "쉬는 동안 번 비늘 %s 더" % short(earned), bonus.bind(m))
+func bonus(m):
 	var n := earned;var gold: int = m.gold;m.gold += n;earned = 0;return func(): m.gold = gold;earned = n;greet = 10.0
 
 # ── 5초 카드: 텔레비전 앞에 앉은 고양이
