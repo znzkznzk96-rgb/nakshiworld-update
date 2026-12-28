@@ -359,7 +359,7 @@ func draw(m,h: float) -> void:
 ## 판의 높이: 위에 무대가 보이게 남기고, 작은 화면에서는 내용을 먼저 챙긴다
 func tall_for(m,h: float) -> float:
 	var room:float=h-m.top_y-81.0
-	return maxf(room-92.0,minf(room-24.0,430.0))
+	return maxf(room-92.0,minf(room-24.0,466.0 if opened=="explore" else 430.0))
 
 func start_notice_rect(h: float) -> Rect2:
 	return Rect2(16,roundf((h-74)/2.0),238,74)

@@ -85,7 +85,7 @@ static func card(v, m, r: Rect2, n: int, idx: int, t: float, flash: float) -> vo
 		if boss and not cleared: m._ui_rect(r, Color(0.8, 0.1, 0.06, 0.10 + 0.08 * sin(t * 2.6)))
 	var low := r.size.y < 27.0      # 작은 화면: 방 그림 위에 이름만
 	var strip := Rect2(r.position.x, r.end.y - 14, r.size.x, 14);if low: m._ui_rect(r, Color(0.02, 0.05, 0.06, 0.45))
-	else: for k in 3: m._ui_rect(strip.grow_individual(0, 5 - k * 2, 0, 0), Color(0.02, 0.05, 0.06, 0.30))
+	else: for k in 3: m._ui_rect(strip.grow_individual(0, 2 - k * 2, 0, 0), Color(0.02, 0.05, 0.06, 0.26))
 	var fi: int = m._font_idx(8 if low else 9);m.text_items.append(v.management.SoldierCard.FitText.item(m.fonts[fi], m.FONT_PX[fi], m.FONT_SC[fi], v.ROOMS[n - 1], r.get_center().x + (10 if low else 0), r.get_center().y + 4 if low else r.end.y - 4, r.size.x - 26, Color("8fa0a2") if locked else CREAM))
 	# 테두리: 깬 방은 금빛, 갈 수 있는 방은 청록으로 숨 쉬고, 닫힌 방은 어둡다
 	frame(m, "header" if boss and not locked else "teal", r.grow(3), 9.0 if boss and not locked else 5.0, Color(0.42, 0.46, 0.50) if locked else (Color(1.0, 0.92, 0.70) if cleared and not boss else Color.WHITE))
@@ -104,8 +104,6 @@ static func scout(v, m, r: Rect2, t: float) -> void:
 	var u: Dictionary = v.data.unit(int(v.data.team[0]));if u.is_empty(): return
 	var foot := Vector2(clampf(r.get_center().x + 26.0, 40.0, 230.0), r.end.y - 12.0);m._ui_rect(Rect2(foot + Vector2(-9, -1), Vector2(18, 2)), Color(0, 0, 0, 0.5));Q.stand(v, m, int(u.id), v.look(u), foot - Vector2(0, absf(sin(t * 3.0)) * 2.0), 32.0)
 
-static func slot(m, r: Rect2, icon: Texture2D, value: String, ink := INK) -> void:
-	Art.draw_art(m, "equipment", r);var z := minf(15.0 / icon.get_width(), 15.0 / icon.get_height());var s := icon.get_size() * z;m._ui_texture_rect(icon, Rect2((r.position + Vector2(r.size.x * 0.5, 12.0) - s * 0.5).round(), s));m._text(value, Vector2(r.get_center().x, r.end.y - 5), 9, ink, true, r.size.x - 4)
 ## 작은 화면의 정보판: 이름과 보상 한 줄, 오른쪽에 출전 셋
 static func brief(v, m, r: Rect2, locked: bool, first: bool) -> void:
 	var data = v.data;var n: int = v.selected_round;m._text("%s  %s" % [v.stage_name(n), v.ROOMS[n - 1]], r.position + Vector2(9, 16), 10, INK, false, 140)
@@ -116,25 +114,25 @@ static func brief(v, m, r: Rect2, locked: bool, first: bool) -> void:
 static func info(v, m, r: Rect2) -> void:
 	var data = v.data;var n: int = v.selected_round;var cleared: bool = n in data.completed;var locked: bool = n > data.unlocked or v.chapter_state(m, (n - 1) / 10) != "open";var first: bool = not cleared;var x: float = r.position.x + 9;var y: float = r.position.y
 	Art.draw_art(m, "card", r);if r.size.y < 60.0: brief(v, m, r, locked, first);return
-	m._text("%s  %s" % [v.stage_name(n), v.ROOMS[n - 1]], Vector2(x, y + 17), 11, INK, false, 134)
+	m._text("%s  %s" % [v.stage_name(n), v.ROOMS[n - 1]], Vector2(x, y + 16), 11, INK, false, 134)
 	var boss_name: String = "";for k in data.catalog.rounds[n - 1]: if str(k).ends_with("R"): boss_name = enemy_name(v, k)
-	var chip := Rect2(x, y + 23, 54, 14);var tone: Color = Color("5a686a") if locked else (Color("a8741c") if cleared else Color("0f6a62"));Q.plate(m, chip, tone.lightened(0.35), tone);m._text("미개방" if locked else ("클리어" if cleared else "탐험 가능"), chip.get_center() + Vector2(0, 3), 8, CREAM, true, 54)
-	m._text("%d연전" % data.catalog.rounds[n - 1].size() + (" · " + boss_name if boss_name != "" else ""), Vector2(x + 58, y + 34), 9, Color("a8332a") if boss_name != "" else Color("6c553b"), false, 80)
+	var chip := Rect2(x, y + 21, 54, 14);var tone: Color = Color("5a686a") if locked else (Color("a8741c") if cleared else Color("0f6a62"));Q.plate(m, chip, tone.lightened(0.35), tone);m._text("미개방" if locked else ("클리어" if cleared else "탐험 가능"), chip.get_center() + Vector2(0, 3), 8, CREAM, true, 54)
+	m._text("%d연전" % data.catalog.rounds[n - 1].size() + (" · " + boss_name if boss_name != "" else ""), Vector2(x + 58, y + 32), 9, Color("a8332a") if boss_name != "" else Color("6c553b"), false, 80)
 	var prizes: Array = [[m.icons["coin_s"], v.short_num(data.FIRST_GOLD[n - 1] if first else data.REPEAT_GOLD[n - 1])]]
 	if first: prizes.append([PouchIcon.icon(), "×%d" % data.FIRST_POUCHES[n - 1]])
 	elif data.BOSS_POUCH_CHANCE.has(n): prizes.append([PouchIcon.icon(), "%d%%" % roundi(float(data.BOSS_POUCH_CHANCE[n]) * 100.0)])
 	if first and data.FIRST_PEARLS[n - 1] > 0: prizes.append([m.icons["pearl_s"], str(data.FIRST_PEARLS[n - 1])])
-	for i in prizes.size(): slot(m, Rect2(x + i * 37, y + 41, 35, 34), prizes[i][0], prizes[i][1])
-	var px: float = x + prizes.size() * 37 + 3;if px < x + 82: m._text("첫 돌파" if first else "반복", Vector2(px, y + 55), 8, Color("8a6a3a"), false, 40);m._text("보상", Vector2(px, y + 67), 8, Color("8a6a3a"), false, 40)
+	var px: float = x + 1
+	for q in prizes: m._ui_texture_rect(q[0], Rect2(px, y + 41, 17, 17));m._text(q[1], Vector2(px + 19, y + 54), 10, INK, false, 40);px += 26 + m._text_w(q[1], 10)
 	# 출전 셋: 받침대에 나란히
 	var tx: float = r.end.x - 92;for i in 3:
-		var at := 2 - i;var foot := Vector2(tx + 14 + i * 29, y + 47);Q.plinth(m, "expo", foot, 0.36)
+		var at := 2 - i;var foot := Vector2(tx + 14 + i * 29, y + 40);Q.plinth(m, "expo", foot, 0.36)
 		if at < data.team.size():
 			var u: Dictionary = data.unit(int(data.team[at]));if not u.is_empty(): Q.hero(v, m, u, foot + Vector2(0, 1), 32.0)
 		else: m._text("+", foot + Vector2(0, -8), 12, Color("a8875a"), true, 20)
-	v.rects["route_team"] = Rect2(tx, y + 4, 86, 56)
-	if locked: m._text("앞 방을 먼저 돌파해요", Vector2(tx + 43, y + 71), 8, Color("a8332a"), true, 92)
-	else: var lack: float = data.short_of(n);m._text("권장 " + data.growth_text(data.ADVICE[n - 1]), Vector2(tx + 43, y + 71), 8, Color("2f7d4f") if lack < 0.5 else (Color("a8671c") if lack < 2.0 else Color("a8332a")), true, 92)
+	v.rects["route_team"] = Rect2(tx, y + 2, 86, 50)
+	if locked: m._text("앞 방을 먼저 돌파해요", Vector2(tx + 43, y + 60), 8, Color("a8332a"), true, 92)
+	else: var lack: float = data.short_of(n);m._text("권장 " + data.growth_text(data.ADVICE[n - 1]), Vector2(tx + 43, y + 60), 8, Color("2f7d4f") if lack < 0.5 else (Color("a8671c") if lack < 2.0 else Color("a8332a")), true, 92)
 
 static func draw(v, m, y: float, bottom: float) -> void:
 	var data = v.data;var t: float = m.ui_clock;var base: int = v.stage_view * 10
@@ -153,13 +151,13 @@ static func draw(v, m, y: float, bottom: float) -> void:
 	if not tight: for i in 10:
 		var cell := Rect2(bar.position.x + 1 + i * 23.2, bar.position.y + 1, 22.4, 6);var on: bool = base + i + 1 in data.completed;var tone := GOLD if on else Color("2fd0c0").lerp(Color("0f4a46"), 0.5 + 0.5 * sin(t * 3.0))
 		if on or base + i + 1 == data.unlocked and cs == "open": m._ui_rect(cell, tone);m._ui_rect(Rect2(cell.position, Vector2(cell.size.x, 2)), tone.lightened(0.4))
-	var map_y: float = y + (34.0 if tight else 47.0)
+	var map_y: float = y + (34.0 if tight else 44.0)
 	var fresh: bool = data.unlocked not in data.completed and data.wait_left(data.unlocked, now) <= 0.0 and v.chapter_state(m, (data.unlocked - 1) / 10) == "open"
 	if cs != "open": m._text(v.chapter_notice(cs, v.stage_view), Vector2(135, map_y + 2), 9, Color("a8332a"), true, 230);map_y += 10.0
 	elif remaining > 0 and fresh: m._text("쉬는 동안에도 새 방은 바로 갈 수 있어요", Vector2(135, map_y + 2), 9, Color("2f7d4f"), true, 230);map_y += 10.0
-	var info_r := Rect2(17, bottom - 82, 236, 43) if tight else Rect2(17, bottom - 119, 236, 80);var map_h: float = info_r.position.y - 9 - map_y;var pitch: float = clampf((map_h + 9.0) / 5.0, 22.0, 74.0);var map_r := Rect2(15, map_y - 5, 240, pitch * 5.0 + 1.0)
+	var info_r := Rect2(17, bottom - 82, 236, 43) if tight else Rect2(17, bottom - 105, 236, 67);var map_h: float = info_r.position.y - 9 - map_y;var pitch: float = clampf((map_h + 9.0) / 5.0, 22.0, 74.0);var map_r := Rect2(15, map_y - 5, 240, pitch * 5.0 + 1.0)
 	var ground := Q.pic("cavern");m._ui_rect(map_r.grow(1), Color("1a0f0a"));m._ui_texture_rect_region(ground, map_r, Rect2(Vector2(2, 0), Vector2(240, minf(260.0, map_r.size.y))))
-	var boxes: Array = [];for idx in 10: var row: int = idx / 2;var col: int = idx % 2 if row % 2 == 0 else 1 - idx % 2;boxes.append(Rect2(22 + col * 121, map_y + 1 + row * pitch, 105, pitch - (6.0 if tight else 10.0)))
+	var boxes: Array = [];for idx in 10: var row: int = idx / 2;var col: int = idx % 2 if row % 2 == 0 else 1 - idx % 2;boxes.append(Rect2(22 + col * 121, map_y + 1 + row * pitch, 105, pitch - (6.0 if tight else 8.0)))
 	for idx in 9:
 		var lit: float = 1.0 if base + idx + 1 in data.completed else 0.0
 		if anim < 3.0 and v.route_anim_round == base + idx + 1: lit = clampf(anim / 0.8, 0.0, 1.0)
