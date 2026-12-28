@@ -134,6 +134,7 @@ var season = preload("res://addons/reservoir/cash/season_pass.gd").new()   # 만
 var pass_panel = preload("res://addons/reservoir/cash/pass_panel.gd").new()
 var cash_shop = preload("res://addons/reservoir/cash/cash_shop.gd").new()
 var ads = preload("res://addons/reservoir/cash/ads.gd").new()   # 광고 보상 자리
+var helper = preload("res://addons/reservoir/cash/cat_helper.gd").new()   # 만선 패스의 고양이 조수
 var drag_player: AudioStreamPlayer
 var equipment = preload("res://addons/reservoir/equipment.gd").new()
 var lesson_clock := 0.0
@@ -1030,7 +1031,7 @@ func update_fight(dt: float) -> void :
 	if not S.tut and S.bt <= 0:
 		moves.finish(self)
 		var lesson: String = moves.lesson_key(S.beh)
-		if BOOK.DATA.has(lesson) and not (lesson in TUT.seen) and not S.get("tutFish", false): first_lesson(lesson)
+		if BOOK.DATA.has(lesson) and not (lesson in TUT.seen) and not S.get("tutFish", false) and not helper.reeling: first_lesson(lesson)   # 고양이가 감는 동안에는 카드를 미뤄 둔다
 	fight_telegraph.note_behavior(self)
 	var bm: float = moves.update(self, dt)
 	rhythm.update(self)
@@ -1045,7 +1046,7 @@ func update_fight(dt: float) -> void :
 		S.spike -= dt
 	elif active_region > 1 and c > 0 and not S.tut and not (S.beh in moves.QUIET) and not moves.is_warning(S.beh) and S.bt > fight_telegraph.SPIKE_WARNING + 0.3 and randf() < c * 0.35 * dt:
 		S.spikeWarn=fight_telegraph.SPIKE_WARNING
-		if not ("spike" in TUT.seen): first_lesson("spike")
+		if not ("spike" in TUT.seen) and not helper.reeling: first_lesson("spike")
 	var pull: float = PULL[S.star] * S.locMul * (1 + 0.12 * S.grade) * bm * S.noise * (1.8 if S.spike > 0 else 1.0)
 	if S.beh == "tug": pass   # 힘겨루기의 장력과 거리는 moves.gd가 정한다
 	elif holding:
@@ -1123,7 +1124,7 @@ func start_catch() -> void :
 		pearl += pearls
 		if expedition.data.on_capture(int(S.sp)): extra("pouch", "어혼 주머니 +1", Color("91e8dc"))
 		if pearls > 0: extra("pearl_s", "진주 +%d" % pearls, Color("fff0f5"))
-	S.rank = moves.rank(self);S.rankGold = 0
+	S.rank = moves.rank(self) if not helper.reeling else "";S.rankGold = 0
 	if first_capture and S.rank != "" and not rooms.active and not S.get("tutFish", false) and not S.get("owner", false) and not lab.active:   # 솜씨 보너스는 한 번만, 그 자리에서 받는다
 		S.rankGold = roundi(fish_price(int(S.sp), int(S.star), int(S.grade), float(S.lf)) * float(moves.RANKS[S.rank]));gold += S.rankGold
 	if first_capture: twist.settle(self)
@@ -1256,7 +1257,7 @@ func press(pos: = Vector2.ZERO) -> void :
 		else: close_card()
 		return
 	var fresh_press:bool=not holding
-	holding = true
+	holding = true;helper.hand_over()
 	match S.phase:
 		"idle", "result":
 			if S.phase == "result" and S.get("ok", false):
@@ -1318,7 +1319,7 @@ func _process(dt: float) -> void :
 	if is_instance_valid(title_screen.root): title_screen.root.visible = title_open or title_screen.leaving
 	if title_open:
 		title_screen.update(self, dt);queue_redraw();return
-	expedition.update(self,dt)
+	expedition.update(self,dt);helper.soldiers(self)
 	if title_screen.leaving: title_screen.update(self, dt)
 	pass_panel.tick(self)
 	if not settings_open and not market_open and not title_open: weather.update(self, dt);environment.update(dt)
@@ -1344,6 +1345,7 @@ func _process(dt: float) -> void :
 	clock += dt;anim_t += dt;cat_t += dt;result_t += dt
 	fclock += dt * time_scale()
 	judge_t = max(0.0, judge_t - dt);toast_t = max(0.0, toast_t - dt)
+	helper.update(self, dt)
 	match S.phase:
 		"cast":
 			S.t += dt
@@ -2493,7 +2495,7 @@ func _draw_ui(t: float, h: float) -> void :
 	if S.phase == "fail": _draw_failure()
 	catch_show.draw_after(self)
 	encounter.draw(self)
-	_draw_notes()
+	helper.draw(self);_draw_notes()
 
 func _village_toast_rect() -> Rect2:
 	return Rect2(12, get_viewport_rect().size.y - bot_pad - 158, 246, 38)

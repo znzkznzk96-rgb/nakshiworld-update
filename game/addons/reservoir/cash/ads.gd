@@ -157,8 +157,9 @@ func loot(m) -> Array:
 func worth(m, out: Array) -> int:
 	var sum := 0;for i in out: sum += int(m.bag[i].price)
 	return sum
-func sell(m):
-	var out := loot(m);var gain := worth(m, out);var gold: int = m.gold;var bag: Array = m.bag.duplicate(true);var back: Dictionary = m.buyback.serialize();var rest: Array = []
+func sell(m, out: Array = []):
+	if out.is_empty(): out = loot(m)
+	var gain := worth(m, out);var gold: int = m.gold;var bag: Array = m.bag.duplicate(true);var back: Dictionary = m.buyback.serialize();var rest: Array = []
 	for i in m.bag.size():
 		if i in out: m.buyback.remember(m.bag[i])
 		else: rest.append(m.bag[i])

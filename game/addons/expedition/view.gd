@@ -151,7 +151,7 @@ func update(m,dt: float) -> void:
 		if big: m.audio_feedback.sound(m,"ex_win" if data.battle.status=="win" else "ex_break",-6.0,1.0 if data.battle.status=="win" else 0.75)
 	result_notice=maxf(0,result_notice-dt)
 	if not data.battle.is_empty() and not data.active() and not bool(data.battle.get("result_seen",false)):
-		if m.scene=="village" and m.V.shop=="" and opened=="" and not m.menu_open and not m.mailbox.opened and not m.quest_panel.opened and not m.pass_panel.opened and not m.cash_shop.opened and m.ads.playing.is_empty() and not m.guide.opened and not m.personal_dex.opened and not m.settings_open and not m.market_open and m.trans.is_empty():
+		if m.scene=="village" and m.V.shop=="" and opened=="" and not m.menu_open and not m.mailbox.opened and not m.quest_panel.opened and not m.pass_panel.opened and not m.cash_shop.opened and m.ads.playing.is_empty() and not m.guide.opened and not m.personal_dex.opened and not m.settings_open and not m.market_open and m.trans.is_empty() and not m.helper.won(m):
 			open(m,"explore");data.battle.result_seen=true;m._save_game()
 
 func panel(m,r: Rect2) -> void:

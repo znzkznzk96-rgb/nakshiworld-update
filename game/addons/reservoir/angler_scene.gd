@@ -152,9 +152,13 @@ func cat(m,kind: String,local: float) -> void:
 	if leader!="":
 		pet(m,leader,pkind,local)
 		if not m.season.bought():return
+	if m.season.bought() and m.helper.reeling and kind not in ["success","startle","slump"]:
+		action="look";frame=int(m.cat_t*9.0)%12;air=.12*absf(sin(m.cat_t*9.0))
+	elif m.season.bought() and m.ui_clock-m.helper.hop_t<1.0:
+		var k: float=m.ui_clock-m.helper.hop_t;action="hop";frame=clampi(int(k*12),0,11);air=sin(clampf((k-.15)/.6,0,1)*PI)
 	var image: Texture2D=cats[action][frame]
-	# 만선 패스의 고양이 조수는 펫을 앞세워도 자리를 지킨다: 낚시꾼 앞, 물가에 앉는다
-	var p: Vector2=Vector2(m.CATX-.5 if leader=="" else m.PX+HELPER_X,m.SURF-36.0*247/256.0)
+	# 만선 패스의 고양이 조수는 뒷자리를 펫에게 내주고 낚시꾼 앞, 물가에 앉는다
+	var p: Vector2=Vector2(m.PX+HELPER_X if m.season.bought() else m.CATX-.5,m.SURF-36.0*247/256.0)
 	var size: Vector2=Vector2(36,36)
 	var zoom: float=m.angler_zoom
 	m.draw_set_transform(Vector2(m.PX,m.SURF+m.oy)*(1.0-zoom)+Vector2(0,m.oy)*zoom,0.0,Vector2(zoom,zoom))
