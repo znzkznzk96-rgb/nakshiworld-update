@@ -484,7 +484,7 @@ func draw(m, h: float) -> void :
 
 	if shop == "":
 		rects.zoom=[]
-		m.expedition.draw_strip(m)
+		if m.expedition.opened == "": m.expedition.draw_strip(m)
 
 func _bubble(m, c: Vector2, s: String) -> void :
 	var w = minf(m._text_w(s, 9) * 1.15 + 24, 250.0)

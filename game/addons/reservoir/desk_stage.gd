@@ -4,7 +4,7 @@ extends "res://addons/reservoir/shop_stage.gd"
 const PV := preload("res://addons/reservoir/fx_pvfx_data.gd").DATA
 const HIT := {"w": 80, "h": 80, "px": 40, "py": 40, "frames": 7, "t": 0.055}      # fight_fx의 가로로 이어진 그림
 const RING := {"w": 144, "h": 96, "px": 72, "py": 48, "frames": 10, "t": 0.05}
-const MUM := {"pass": ["gull1", -16.0], "cash": ["shop_slip", -11.0], "mail": ["gull1", -15.0], "guide": ["shop_slip", -12.0], "quest": ["shop_slip", -12.0], "bag": ["shop_slip", -11.0], "dex": ["shop_slip", -12.0], "set": ["water", -20.0]}
+const MUM := {"pass": ["gull1", -16.0], "cash": ["shop_slip", -11.0], "mail": ["gull1", -15.0], "guide": ["shop_slip", -12.0], "quest": ["shop_slip", -12.0], "bag": ["shop_slip", -11.0], "dex": ["shop_slip", -12.0], "set": ["water", -20.0], "brew": ["bubbles", -13.0], "expo": ["shop_slip", -12.0]}
 var used := false
 var tops: Array = []      # 목록보다 위에 그릴 것
 var gleams: Array = []    # 가끔 윤기가 흐를 단추
@@ -171,9 +171,9 @@ func _scene(v, m, h: float, dt: float) -> void:
 	m._ui_texture_rect_region(sheet("wall_" + shop), Rect2(at, y0, w, bh), Rect2(src_x, 150.0 - band - 10.0, w, bh));_wings(m, "wall_" + shop, at, w, y0, bh, Rect2(src_x, 150.0 - band - 10.0, w, bh))
 	m._ui_rect(Rect2(x0, panel.position.y + 10.0, wide, 2), Color(0, 0, 0, 0.35))
 	m._ui_texture_rect_region(sheet("floor_" + shop), Rect2(at, fy, w, h - fy), Rect2(src_x, 0, w, minf(h - fy, 190.0)));_wings(m, "floor_" + shop, at, w, fy, h - fy, Rect2(src_x, 0, w, minf(h - fy, 190.0)))
-	if shop not in ["bag", "pass", "cash"]: _cat(m, h)
+	if shop not in ["bag", "pass", "cash", "brew", "expo"]: _cat(m, h)
 	if not roomy(): return
-	if shop not in ["quest", "set", "pass"]: _lamps(m, y0)
+	if shop not in ["quest", "set", "pass", "brew", "expo"]: _lamps(m, y0)
 	if shop == "set": _bridge(m, dt)
 	_life(m, dt)
 	match shop:
@@ -183,6 +183,8 @@ func _scene(v, m, h: float, dt: float) -> void:
 		"quest": _keeper(v, m)
 		"pass": _cargo(v, m)
 		"cash": _counter(m)
+		"brew": _cauldron(m)
+		"expo": _gate(m)
 ## 창자리에 물건을 올린다. 그림의 아래가 판 뒤로 숨는다
 func _behind(m, pic: Texture2D, r: Rect2, src: Rect2, tint := Color.WHITE) -> void:
 	var tall := minf(r.size.y, ground() - r.position.y + 1.0);if tall <= 0.0: return
@@ -272,9 +274,37 @@ func _counter(m) -> void:
 	for i in int(r.size.x / 18.0) + 1: m._ui_rect(Rect2(r.position.x + i * 18.0, r.position.y + 6, 1, 10), Color("3b1f10"))
 	m._ui_texture_rect(sheet("badge_cash"), Rect2(68, foot - 30.0, 20, 20))
 
+# ── 연성소: 끓는 가마솥과 도는 문양. 탐험 관문: 소용돌이치는 문과 횃불. 데리고 있는 병사들이 앞에 나와 있다
+func _troop(m, list: Array, x: float, gap: float) -> void:
+	var e = m.expedition;var t: float = m.ui_clock;var joy := t - cheer_t
+	for i in list.size():
+		var u: Dictionary = list[i];var up := _pop(clampf((t - t0 - 0.10 - i * 0.08) / 0.40, 0.0, 1.0));var hop := absf(sin(joy * 9.0 + i)) * 7.0 * clampf(1.0 - joy / 0.9, 0.0, 1.0) if joy < 0.9 else 0.0;var foot := ground() + 1.0 - hop + 46.0 * (1.0 - up)
+		m._ui_rect(Rect2(x + i * gap + 10.0, ground() - 2.0, 24, 3), Color(0, 0, 0, 0.35));preload("res://addons/expedition/quarters.gd").stand(e, m, int(u.id), e.look(u), Vector2(x + i * gap + 22.0, foot), 38.0, true, Color(1, 1, 1, clampf(up * 1.6, 0.0, 1.0)))
+func _cauldron(m) -> void:
+	var t: float = m.ui_clock;var glow := sheet("glow");var boil := 1.0 + 0.9 * clampf(1.0 - (t - cheer_t) / 1.2, 0.0, 1.0)
+	for q in [[182.0, 96.0, Color("4ab4ff")], [218.0, 96.0, Color("b06cff")]]: var c := spot(q[0], q[1]);var s := 62.0 * boil * (1.0 + 0.06 * sin(t * 3.0 + q[0]));_soft_glow(m, glow, c, s, Color(q[2], 0.34 + 0.08 * sin(t * 4.0 + q[0])))
+	for i in 24:      # 벽 문양을 따라 도는 빛
+		var a := TAU * i / 24.0 + t * (0.22 if i % 2 else -0.16);var p := spot(200.0 + cos(a) * (37.0 if i % 2 else 24.0), 58.0 + sin(a) * (34.0 if i % 2 else 22.0));if p.y > top(m) + 4.0: m._ui_rect(Rect2(p.round(), Vector2(1, 1) if i % 3 else Vector2(2, 2)), Color(0.80, 0.74, 1.0, 0.35 + 0.45 * absf(sin(t * 1.7 + i))))
+	for i in 18:      # 솥에서 피어오르는 거품과 불티
+		var k := fposmod(t * (0.35 + 0.05 * (i % 5)) * boil + i * 0.377, 1.0);var side := 1.0 if i % 2 else -1.0;var p := spot(200.0 + side * (6.0 + (i * 7) % 22) + sin(t * 2.0 + i) * 4.0 * k, 104.0 - 66.0 * k);if p.y > top(m) + 6.0: m._ui_rect(Rect2(p.round(), Vector2.ONE * (2.0 if i % 3 == 0 else 1.0)), Color(Color("8fd4ff") if side < 0.0 else Color("d0a0ff"), sin(k * PI) * 0.95))
+	_troop(m, m.expedition.data.soldiers.slice(-2), 8.0, 38.0)
+func _gate(m) -> void:
+	var t: float = m.ui_clock;var glow := sheet("glow");var c := spot(204.0, 88.0);_soft_glow(m, glow, c, 104.0 * (1.0 + 0.05 * sin(t * 2.0)), Color(0.35, 1.0, 0.86, 0.26 + 0.07 * sin(t * 2.6)))
+	for i in 40:      # 문 안으로 빨려 드는 소용돌이
+		var k := fposmod(t * (0.26 + 0.03 * (i % 4)) + i * 0.618, 1.0);var a := i * 2.4 + 5.0 * k;var p := c + Vector2(cos(a) * 17.0, sin(a) * 29.0) * (1.0 - k);if p.y > top(m) + 4.0: m._ui_rect(Rect2(p.round(), Vector2.ONE * (2.0 if i % 4 == 0 else 1.0)), Color(0.86, 1.0, 0.96, sin(k * PI) * 0.9))
+	var f := spot(100.0, 71.0)      # 횃불
+	if f.y > top(m) + 14.0:
+		_soft_glow(m, glow, f - Vector2(0, 6), 70.0 + 5.0 * sin(t * 11.0), Color(1.0, 0.66, 0.28, 0.36 + 0.06 * sin(t * 13.0)))
+		for layer in 3:
+			for j in 11 - layer * 3: var w := (5.0 - layer * 1.4) * (1.0 - j / (11.0 - layer * 3.0)) + 0.6;var x := sin(t * 9.0 + j * 0.8) * j * 0.22;m._ui_rect(Rect2(roundf(f.x + x - w), f.y - j - 1.0, roundf(w * 2.0), 1), [Color("ff6a1e"), Color("ffb23a"), Color("fff2b0")][layer])
+	_troop(m, m.expedition.data.team.map(func(u): return m.expedition.data.unit(int(u))).filter(func(u): return not u.is_empty()), 2.0, 34.0)
+func _soft_glow(m, pic: Texture2D, c: Vector2, s: float, ink: Color) -> void:
+	var r := Rect2((c - Vector2(s, s) * 0.5).round(), Vector2(s, s).round());var hid := maxf(0.0, top(m) - r.position.y);var low := minf(r.end.y, ground());if low - r.position.y - hid <= 0.0: return
+	var z := pic.get_height() / r.size.y;m._ui_texture_rect_region(pic, Rect2(r.position.x, r.position.y + hid, r.size.x, low - r.position.y - hid), Rect2(0, hid * z, pic.get_width(), (low - r.position.y - hid) * z), ink)
+
 # ── 떠다니는 것
 func _life(m, dt: float) -> void:
-	if shop == "set": return
+	if shop in ["set", "brew", "expo"]: return
 	if shop != "dex": super._life(m, dt);return
 	var p := spot(88.0, 40.0);var kind: int = m.personal_dex.region if m.personal_dex != null else 0;var t: float = m.ui_clock      # 액자 속 낚시터마다 다른 움직임
 	for i in 9:

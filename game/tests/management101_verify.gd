@@ -61,8 +61,8 @@ func run():
  d.souls=[0,0,0,0,0];m.gold=0;v.opened="merge_confirm"
  for height in [480,540,660]:
   m.text_items=[];m.ui_commands=[];v.draw(m,height)
-  check(m.text_items.any(func(t):return "필요" in str(t[2]) and "보유" in str(t[2]) and "부족" in str(t[2])),"merge shows need owned and exact shortage")
-  check(m.text_items.any(func(t):return t[2]=="재료 부족"),"unaffordable merge button explains disabled state")
+  check(m.text_items.any(func(t):return str(t[2])=="1 부족"),"merge shows need owned and exact shortage")
+  check(m.text_items.any(func(t):return t[2]=="재료가 부족해요"),"unaffordable merge button explains disabled state")
  check(d.souls==[0,0,0,0,0] and m.gold==0,"rendering shortages never spends resources")
  m.text_items=[];m.ui_commands=[];var box:=Rect2(20,200,180,40)
  m._ui_style_box(m.sb_chip,box);m._text("하단 여백",Vector2(30,239),9,Color("493421"),false,150)

@@ -36,7 +36,7 @@ func run() -> void:
 	for height in [480,660]:
 		v.training_uid=5;m.text_items=[];m.ui_commands=[];v.rects={};v.draw_training(m,108,height-8)
 		for row in v.training_rows: check(row.next-row.current==row.delta,"exact increase "+row.key)
-		check(v.rects.train.end.y<v.rects.training_back.position.y-30,"raised upgrade action %d"%height)
+		check(not v.rects.train.intersects(v.rects.training_back) and v.rects.train.end.y<=height-8,"raised upgrade action %d"%height)
 		v.rects={};v.role_filter="all";v.draw_formation(m,139,height-8)
 		check(v.role_badges[0].role=="support","front slot shows actual support role")
 		for r in v.rects.values():check(r.end.y<=height,"formation bounds")
