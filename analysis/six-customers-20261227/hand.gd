@@ -695,6 +695,7 @@ func who_8() -> void:
 		if m.scene == "spots" and m.trans.is_empty(): await tap(m.spots.rects.get("enter", Rect2()).get_center())
 		await sec(.8)
 	await sec(12.0);say("낚시터에서 12초 뒤(%s): '%s'" % [m.scene, m.tour.line.replace("\n", " ")]);await shot("낚시터")
+	if "ads" in m: m.ads.used = {};m.pond_stock = 0.0;await sec(.5);check(m.ads.offers.has("pond"), "안내가 남아 있어도(%s) 낚시터에서는 광고 단추가 나온다" % m.tour.walk)
 
 # ══ 10: 목록을 손가락으로 밀기, 조금 느린 두드림 ══
 func who_10() -> void:
@@ -931,3 +932,124 @@ func who_14() -> void:
 			else: await fr(1)
 		say("%d번째 %s" % [done, got]);if got == "잡음": done += 1
 	check(done >= int(A.get("fish", 10)), "%d마리를 끝까지 잡았다" % done)
+
+# ══ 15: 패스·캐시 상점·광고 자리를 손가락만으로 모두 눌러 본다(2.45) ══
+func wealth() -> Dictionary: return {"gold": m.gold, "pearl": m.pearl, "frag": int(m.pet_hut.get("f", 0)), "points": m.season.points, "used": m.ads.total(), "claimed": m.season.claimed.size(), "ferry": m.ads.ferry() > 1.0}
+## 뜬 광고 단추를 눌러 5초를 기다리고 받는다
+func ad(spot: String, what: String) -> bool:
+	var key := ""
+	for i in 150:
+		for k in m.ads.offers: if str(k).get_slice(":", 0) == spot: key = k
+		if key != "": break
+		await fr(1)
+	if key == "": check(false, what + ": 광고 단추가 없다");await shot("없음_" + spot);return false
+	OS.delay_msec(650);await fr(2);var r: Rect2 = m.ads.offers[key].rect;if not on_screen(r): check(false, "%s: 광고 단추가 화면 밖 %s" % [what, r])
+	await shot("광고_" + spot);await tap(r.get_center());await fr(2)
+	if m.ads.playing.is_empty(): check(false, what + ": 눌러도 카드가 뜨지 않는다");return false
+	await tap(mid(.3));await tap(m.ads.claim_rect.get_center());await fr(4);check(not m.ads.playing.is_empty(), what + ": 기다리는 동안 눌러도 그대로다");await sec(5.2);if not on_screen(m.ads.claim_rect): check(false, what + ": 보상 받기가 화면 밖")
+	if spot == "pond": await shot("광고_카드")
+	var n: int = m.ads.total();await tap(m.ads.claim_rect.get_center());OS.delay_msec(400);await fr(3);var ok: bool = m.ads.playing.is_empty() and m.ads.total() == n + 1;check(ok, what + ": 받는다");return ok
+func same(t: String) -> void:      # 수족관 비늘은 저장한 뒤에도 조금씩 쌓인다
+	var d := saved();check(int(d.pearl) == m.pearl and m.gold - int(d.gold) in range(0, 40) and int(d.season.p) == m.season.points and int(d.pet_hut.f) == int(m.pet_hut.f) and d.ads.n.size() == m.ads.used.size(), "%s: 저장 파일이 화면과 같다 진주 %d·%d 비늘 %d·%d" % [t, d.pearl, m.pearl, d.gold, m.gold])
+func to_fish() -> void:
+	if m.scene == "fish": return
+	await menu(0);await sec(1.6)
+	for k in 20:
+		if m.scene == "fish": break
+		if m.scene == "spots" and m.trans.is_empty(): await tap(m.spots.rects.get("enter", Rect2()).get_center())
+		await sec(.8)
+	check(m.scene == "fish", "낚시터로 간다")
+## 던져서 겨루기까지 간다
+func hook_one() -> bool:
+	for guard in 9000:
+		var ph := str(m.S.get("phase", ""))
+		if ph == "fight": return true
+		if ph == "idle": await tap(mid());await fr(3)
+		elif ph == "wait" and m.clock >= float(m.S.biteAt) + .12: await tap(mid());await fr(2)
+		elif ph == "hook" and absf(float(m.S.pos) - float(m.S.zc)) < .05: await tap(mid());await fr(2)
+		elif ph == "fail": await sec(2.6)
+		else: await fr(1)
+	return false
+func who_15() -> void:
+	await village();m.TUT.done = true;m.TUT.erase("tour");m.TUT.seen = m.BOOK_KEYS.duplicate();m.TUT.hints = m.tour.HINT_ORDER.duplicate();m.tour.walk = "";m.ads.used = {};m.season.points = 1240;m.season.claimed = [];await fr(6);await shot("마을")
+	var P = m.pass_panel;var C = m.cash_shop;var w := {}
+	await poke(P.button, "패스 단추");await sec(1.0);check(P.opened, "패스 화면이 열린다");await shot("패스");for k in ["close", "all", "gold"]: check(on_screen(P.rects.get(k, Rect2())), "패스 %s 칸이 화면 안" % k)
+	w = wealth();await tap(P.rects.all.get_center());await sec(.5);await shot("패스_받은뒤");check(m.season.claimed.size() == 12 and m.pearl == w.pearl + 30 + 10 + 5 * 2, "열두 칸을 한꺼번에 받는다 %s → %s" % [w, wealth()]);same("모두 받기")
+	await tap(P.rects.all.get_center());await fr(6);check(m.pearl == w.pearl + 50, "다시 눌러도 더 받지 않는다");await tap(P.rects.gold.get_center());await sec(.3);await shot("패스_잠김");check(P.opened, "금색 줄은 안내만 뜬다")
+	for i in 2: w = wealth();await ad("pass", "패스 점수");check(m.season.points == w.points + 30, "30점이 오른다")
+	await fr(6);check(not m.ads.offers.has("pass"), "두 번 뒤에는 단추가 없다");await pull(mid(.6), 200);await pull(mid(.6), 200);await shot("패스_아래");check(P.list.offset() > 0.0, "목록이 밀린다")
+	await poke(P.rects.close, "패스 X");check(not P.opened, "X로 닫힌다");await sec(.6);await poke(P.button, "패스 단추");check(P.opened, "다시 열린다");await back();check(not P.opened, "뒤로가기로 닫힌다");await sec(.6)
+	await poke(C.button, "상점 단추");await sec(1.0);check(C.opened, "캐시 상점이 열린다");w = wealth();await ad("box", "공짜 상자");check(int(m.pet_hut.f) == w.frag + 5, "조각 5개");await shot("상점");same("공짜 상자")
+	check(not C.rects.buy.is_empty(), "값 단추가 있다");await tap(C.rects.buy[0].get_center());await sec(.3);check(C.opened, "값을 눌러도 안내만 뜬다");await shot("상점_잠김");for i in 3: await pull(mid(.72), 200)
+	await shot("상점_아래");for i in 4: await pull(mid(.72), -200)
+	await poke(C.rects.get("detail", Rect2()), "패스 그림");check(P.opened and not C.opened, "패스 그림을 누르면 패스 화면으로 간다");await back();await sec(.6)
+	check(await enter(0), "선착장에 들어간다");await sec(.8);await ad("ferry", "단체 손님 배");check(m.ads.ferry() == 2.0, "10분 동안 두 배");await shot("선착장_뒤");await village()
+	check(await enter(7), "오두막에 들어간다");await sec(.8);m.pet_hut.c["ss_golem"] = 1;m.pet_hut.c["s_fairy"] = 1;hut().counts["ss_golem"] = 1;hut().counts["s_fairy"] = 1;hut().equipped = ["ss_golem", "s_fairy"];hut().leader = "ss_golem";hut().state_changed.emit();await to_tab("pets");w = wealth();var two := floori(hut().rate_per_hour() * 2.0);await ad("mine", "진주밭 2시간 치");check(m.pearl == w.pearl + two and hut().pearl_total == m.pearl, "진주 %d개" % two)
+	await to_tab("gacha");await sec(.5);var free: Vector2 = m.ads.offers.pull.rect.get_center();OS.delay_msec(650);await hit("odds");await sec(.4);await tap(free);await fr(4);check(m.ads.playing.is_empty(), "확률 창 위에서는 광고가 눌리지 않는다");if hut().show_odds: await hit("odds_close")
+	await sec(.6);w = wealth();var n: int = hut().pulls;await ad("pull", "공짜 뽑기");check(await wait_pull(), "뽑기가 끝난다");await sec(.5);check(hut().pulls == n + 1 and m.pearl == w.pearl, "진주를 쓰지 않고 한 번 뽑는다 %d → %d" % [w.pearl, m.pearl]);await shot("뽑기_뒤");await village();same("오두막")
+	check(await enter(3), "대장간에 들어간다");await sec(.8);var e = m.V.enhancement;m.forge_lv = 6;m.V.forge_tab = "upgrade";e.record = {"rod": m.rod_lv, "old": 7, "next": 6, "success": false, "protected": false};m.forge_pending = e.record.duplicate();e.phase = "result";e.elapsed = 3.0;await fr(4);await ad("forge", "단계 되돌리기");check(m.forge_lv == 7, "7단계로 돌아온다 %d" % m.forge_lv);await shot("대장간_뒤");await tap(m.V.rects.rows.filter(func(row): return str(row[1]) == "forge_done")[0][0].get_center());await fr(10);check(not e.busy(), "확인을 누르면 끝난다");await village()
+	await poke(m.quest_panel.button, "퀘스트 단추");await sec(1.0);var picks: Array = m.quest_panel.quests.daily.picks.duplicate();await ad("swap", "퀘스트 바꾸기");var now: Array = m.quest_panel.quests.daily.picks;var gone := picks.filter(func(q): return q not in now).size();check(gone == 1 and now.size() == picks.size(), "하나만 바뀐다 %s → %s" % [picks, now]);await back();await village()
+	var D = m.expedition.data;D.battle = {};D.recovery_until = 0;D.rest_until = Time.get_unix_time_from_system() + 250
+	if D.team.size() == 3 and D.completed.has(21):
+		m.expedition.selected_round = 21;await menu(3);await sec(1.0);await ad("rest", "바로 회복");check(D.rest_until <= Time.get_unix_time_from_system(), "바로 떠날 수 있다");await shot("탐험_뒤");await back();await village()
+	else: say("탐험대가 없어 회복 자리는 건너뜀 %s %s" % [D.team, D.completed.size()])
+	await to_fish();m.weather.fixed = {"sky": 0, "event": false};m.equipment.rod_equipped = true;m.rod_lv = maxi(m.rod_lv, 5);m.rod_owned = maxi(m.rod_owned, m.rod_lv);m.bag_lv = 3;m.pond_stock = 0.0;m.bag = [];await ad("pond", "어장 채우기");check(m.pond_stock >= 1.0, "어장이 찬다 %.1f" % m.pond_stock)
+	m.pond_stock = 60.0;for i in 8: m.bag.append({"sp": 1, "star": 0, "grade": 0, "lf": .8, "price": 1000, "w": m.bag_cap() / 8.0, "len": 30.0, "uid": 700 + i})
+	await fr(6);check(m.ads.total() == m.ads.DAILY and m.ads.offers.is_empty(), "열 번을 다 쓰면 단추가 없다 %d번 %s" % [m.ads.total(), m.ads.offers.keys()]);await shot("열번뒤");same("열 번 뒤");m.ads.used = {};await fr(4)
+	w = wealth();await ad("sell", "여기서 팔기");check(m.gold > w.gold and m.bag.size() < 8, "팔려서 %d마리 남는다" % m.bag.size());m.bag = [];var ids: int = m.region_shop.selected_bait
+	if ids >= 0:
+		if ids == 0: m.bait = 0
+		else: m.region_shop.stocks[ids] = 0
+		await ad("bait", "미끼 받기");check(m.region_shop.stock(m, ids) == 5, "미끼 5개")
+	check(await hook_one(), "물고기를 건다");m.S.star = 2;m.S.fresh.star = 2;var sp: int = m.S.sp
+	for i in 2400:
+		if m.S.phase != "fight": break
+		await fr(1)
+	check(m.S.phase == "fail" and str(m.S.get("second", "")) == "retry", "놓치면 다시 걸 수 있다 %s" % m.S.phase);await ad("retry", "다시 걸기");check(str(m.S.phase) in ["pre", "fight"] and int(m.S.sp) == sp and int(m.S.star) == 2, "같은 물고기를 다시 건다")
+	for i in 200:
+		if m.S.phase == "fight": break
+		await fr(1)
+	m.twist.chest = true;await fight(.12, .0);var got: String = str(m.S.phase);say("다시 건 결과 " + got)
+	for i in 900:
+		if m.S.phase == "result" or m.S.phase == "fail": break
+		await fr(1)
+	if m.S.phase == "result" and m.S.get("ok", false):
+		for i in 300:
+			if m.result_t > m.catch_show.CARD.intro(m) + 1.9: break
+			await fr(1)
+		if m.S.get("chest", false): var had: int = m.S.extras.size();var under: Vector2 = m.ads.offers.chest.rect.get_center();OS.delay_msec(650);await menu(1);await sec(.6);await tap(under);await fr(4);check(m.ads.playing.is_empty(), "가방 밑의 광고는 눌리지 않는다");await shot("상자위_가방");await village_close();await sec(.4);await ad("chest", "보물상자 하나 더");check(m.S.extras.size() == had + 1, "상자가 하나 더 열린다");await shot("상자_뒤")
+		else: check(false, "보물상자가 없다")
+		await tap(m.ui_rects.get("rel", Rect2(150, 400, 80, 40)).get_center());await fr(10)
+	await village();same("마지막");say("오늘 본 광고 %d번 %s" % [m.ads.total(), m.ads.used]);var f := FileAccess.open(A.shots + "_끝.json", FileAccess.WRITE);f.store_string(JSON.stringify(wealth()));f.close()
+## 껐다 켠 뒤에 15번 손님이 둔 그대로인지
+func who_16() -> void:
+	var was: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(A.was));await fr(20);var now := wealth();for k in ["pearl", "frag", "points", "used", "claimed"]: check(str(now[k]) == str(int(was[k]) if was[k] is float else was[k]), "껐다 켠 뒤 %s 그대로 %s → %s" % [k, was[k], now[k]])
+	check(m.gold >= int(was.gold), "비늘은 줄지 않는다");await shot("다시켬");if m.ads.earned > 0: await village();var g: int = m.gold;var n: int = m.ads.earned;await ad("idle", "쉬는 동안 절반 더");check(m.gold - g in range(n, n + 60), "비늘 %d을 더 받는다 +%d" % [n, m.gold - g])
+## 17: 탐험 결과, 이벤트, 노란 문의 광고 자리
+func who_17() -> void:
+	await village();m.TUT.done = true;m.TUT.erase("tour");m.TUT.seen = m.BOOK_KEYS.duplicate();m.TUT.hints = m.tour.HINT_ORDER.duplicate();m.tour.walk = "";m.ads.used = {}
+	var D = m.expedition.data;m.progression.available_regions = range(6)
+	for r in 5: if not m.region_shop.is_unlocked(r): m.region_shop.unlocked.append(r)
+	D.battle = {};D.soldiers = [];for id in [0, 1, 2]: D.add_unit(id, 3, [1, 1, 1])
+	D.team = D.soldiers.map(func(u): return u.uid);D.unlocked = 25;D.completed = range(1, 25);D.recovery_until = 0;D.rest_until = 0;var now := Time.get_unix_time_from_system()
+	check(D.start(22, now), "방을 다시 돈다");D.finish(true);await village_wait();var g: int = m.gold;var pearl: int = m.pearl;var gain := [int(D.battle.reward), int(D.battle.pearl_reward)];await ad("exwin", "보상 두 배");await shot("탐험_두배");check(int(D.battle.reward) == gain[0] * 2, "보상이 두 배로 바뀐다 %s" % D.battle.reward)
+	await tap(m.expedition.rects.claim.get_center());await sec(.6);check(m.gold >= g + gain[0] * 2 and m.pearl == pearl + gain[1] * 2, "두 배를 받는다 비늘 +%d 진주 +%d" % [m.gold - g, m.pearl - pearl]);same("탐험 두 배");await village()
+	D.recovery_until = 0;D.rest_until = 0;check(D.start(25, now), "새 방에 도전한다");var atk: int = D.battle.fighters[0].atk;D.finish(false);await village_wait();await ad("exlose", "힘을 올려 다시 도전");check(D.battle.get("status", "") == "running" and int(D.battle.fighters[0].atk) == roundi(atk * 1.1), "힘 10%% 세게 다시 떠난다 %d → %d" % [atk, D.battle.fighters[0].atk]);await sec(1.0);await shot("다시도전");D.battle = {};same("다시 도전");await village()
+	await to_fish();m.pond_stock = 60.0;m.bag = [];m.weather.fixed = {};m.weather.live = true;m.weather.more = {"spot": m.active_region, "until": m.weather.now() + 30.0};await sec(.4);await ad("event", "이벤트 더");check(m.weather.left(m.active_region, m.weather.now()) > 60.0, "이벤트가 이어진다 %.0f초" % m.weather.left(m.active_region, m.weather.now()));m.weather.fixed = {"sky": 0, "event": false};m.weather.live = false
+	var R = m.rooms;m.active_region = 5;R.active = true;R.floor_now = 7;R.safe = 5;R.lights = 1;R.gauge = 62.0;m._layout();m.S = {"phase": "idle"};await fr(6);m.start_wait();m.S.star = 2;m.S.grade = 1;m.start_fight();await fr(4)
+	for i in 2400:
+		if m.S.phase != "fight": break
+		await fr(1)
+	check(m.S.phase == "fail" and R.next == "end", "마지막 불이 꺼진다");await ad("lamp", "등불 하나로 잇기");check(R.lights == 1 and R.floor_now == 7 and roundi(R.gauge) == 62 and m.S.phase == "idle" and not R.opened, "같은 층에서 이어 간다 불 %d, %d층, 문 %d%%" % [R.lights, R.floor_now, roundi(R.gauge)]);await sec(.6);await shot("노란문_뒤");same("노란 문")
+## 마을에서 탐험 결과가 뜰 때까지
+func village_wait() -> void:
+	for i in 200:
+		if m.expedition.rects.has("claim") and m.expedition.opened != "": return
+		await fr(1)
+	check(false, "탐험 결과가 뜨지 않는다")
+## 카드 위에 연 창만 닫는다
+func village_close() -> void:
+	for i in 6:
+		if not covered(): return
+		await back();await fr(8)
+

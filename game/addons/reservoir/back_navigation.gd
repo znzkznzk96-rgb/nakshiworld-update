@@ -18,6 +18,9 @@ static func handle(m)->bool:
   m.queue_redraw();m.play("ui",-5.0)
  return handled
 static func close_top(m)->bool:
+ if not m.ads.playing.is_empty():
+  if m.ads.playing.t<m.ads.WAIT:m.ads.cancel(m)
+  return true
  if m.lab.active and not m.settings_open:
   m.lab.close(m);return true
  if m.rooms.opened:m.rooms.close();return true
@@ -49,6 +52,8 @@ static func close_top(m)->bool:
   return true
  if m.quest_panel.opened:
   m.quest_panel.opened=false;return true
+ if m.pass_panel.opened:m.pass_panel.opened=false;return true
+ if m.cash_shop.opened:m.cash_shop.opened=false;return true
  if m.mailbox.opened:
   if m.mailbox.detail!="":m.mailbox.detail=""
   elif m.mailbox.deleting:m.mailbox.deleting=false;m.mailbox.checked.clear()

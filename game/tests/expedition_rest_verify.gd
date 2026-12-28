@@ -34,10 +34,12 @@ func _go() -> void:
 		squad(e.data);e.data.completed = Array(look[0]);e.data.unlocked = look[1];e.data.rest_until = now + M.REST - 40.0
 		if look[1] == 31: m.progression.certificates[2] = false;m.progression.main_completed[2] = false
 		e.open(m, "explore");e.explore_tab = 0;e.selected_round = look[2];m.text_items = [];m.ui_commands = [];e.draw(m, 660)
-		var label := ""
-		for t in m.text_items:
-			for part in t: if part is String and part.begins_with("회복 중"): label = part
-		check(label.begins_with("회복 중 4:") and label.trim_prefix("회복 중 4:").substr(2) == look[3], "쉬는 글 %s" % label)
+		var said := func() -> String:
+			var out: Array = []
+			for t in m.text_items: for part in t: if part is String and (part.begins_with("회복 중") or part.begins_with("새 방은")) and part not in out: out.append(part)
+			return " · ".join(out)
+		var label: String = said.call();check(m.ads.offers.has("rest"), "바로 회복 단추가 없다");check(label.begins_with("회복 중 4:") and label.trim_prefix("회복 중 4:").substr(2) == look[3], "광고 단추가 있을 때의 쉬는 글 %s" % label)
+		m.ads.used = {"rest": 3};m.ads.offers = {};m.text_items = [];m.ui_commands = [];e.draw(m, 660);label = said.call();m.ads.used = {};check(m.ads.offers.is_empty() and label.begins_with("회복 중 4:") and label.trim_prefix("회복 중 4:").substr(2) == look[3], "쉬는 글 %s" % label)
 	squad(e.data);e.data.completed = range(1, 24);e.data.unlocked = 24;e.data.rest_until = now + M.REST - 40.0;e.open(m, "explore");e.explore_tab = 0;e.selected_round = 24;m.text_items = [];m.ui_commands = [];e.draw(m, 660)
 	e.press(m, e.rects.start.get_center());check(e.data.active() and int(e.data.battle.round) == 24, "새 방으로 바로 떠나지 못했다")
 	m.audio_feedback.dispose();print("EXPEDITION_REST_VERIFY failures=", failures);quit(1 if failures else 0)

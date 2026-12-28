@@ -7,9 +7,9 @@ const CREAM := Color("fff4d8")
 const BAND := 118.0      # 풍경이 보이는 가장 큰 높이
 const CLOTH_H := 24.0
 # 주인: 그림, 서는 자리(왼쪽 아래)
-const KEEPER := {"work": ["k_bait", 18.0], "up": ["k_up", 14.0], "forge": ["k_work", 12.0], "aqua": ["k_aqua", 24.0], "museum": ["k_museum", 14.0], "hall": ["keeper_chief", 14.0], "harbor": ["keeper_captain", 14.0], "pet": ["", 0.0], "quest": ["keeper_chief", 12.0]}
-const GLOW := {"work": Color("ffb45e"), "up": Color("ffd98a"), "forge": Color("ff7a2e"), "aqua": Color("8ff4ff"), "hall": Color("ffe09a"), "museum": Color("ffcf7a"), "harbor": Color("ffe9b0"), "pet": Color("ffc98a"), "mail": Color("ffd98a"), "guide": Color("ffcf7a"), "quest": Color("fff0b0"), "bag": Color("ffdc9a"), "dex": Color("ffdf9a"), "set": Color("ffe9b0")}
-const SHADE := {"work": Color("1d0f08"), "up": Color("24140b"), "forge": Color("17131a"), "aqua": Color("0a2a33"), "hall": Color("211408"), "museum": Color("1c0b12"), "harbor": Color("1a3f63"), "pet": Color("2a170c"), "mail": Color("14202c"), "guide": Color("1a0c06"), "quest": Color("2c4a24"), "bag": Color("3a2412"), "dex": Color("10261c"), "set": Color("12222c")}      # 판 옆으로 살짝 보이는 그늘
+const KEEPER := {"work": ["k_bait", 18.0], "up": ["k_up", 14.0], "forge": ["k_work", 12.0], "aqua": ["k_aqua", 24.0], "museum": ["k_museum", 14.0], "hall": ["keeper_chief", 14.0], "harbor": ["keeper_captain", 14.0], "pet": ["", 0.0], "quest": ["keeper_chief", 12.0], "pass": ["keeper_captain", 14.0], "cash": ["", 0.0]}
+const GLOW := {"work": Color("ffb45e"), "up": Color("ffd98a"), "forge": Color("ff7a2e"), "aqua": Color("8ff4ff"), "hall": Color("ffe09a"), "museum": Color("ffcf7a"), "harbor": Color("ffe9b0"), "pet": Color("ffc98a"), "mail": Color("ffd98a"), "guide": Color("ffcf7a"), "quest": Color("fff0b0"), "bag": Color("ffdc9a"), "dex": Color("ffdf9a"), "set": Color("ffe9b0"), "pass": Color("ffd28a"), "cash": Color("ffc98a")}
+const SHADE := {"work": Color("1d0f08"), "up": Color("24140b"), "forge": Color("17131a"), "aqua": Color("0a2a33"), "hall": Color("211408"), "museum": Color("1c0b12"), "harbor": Color("1a3f63"), "pet": Color("2a170c"), "mail": Color("14202c"), "guide": Color("1a0c06"), "quest": Color("2c4a24"), "bag": Color("3a2412"), "dex": Color("10261c"), "set": Color("12222c"), "pass": Color("2a2448"), "cash": Color("160b22")}      # 판 옆으로 살짝 보이는 그늘
 const LINES := {
 	"work": {"hi": ["어서 와요! 오늘은 뭘 잡았어요?", "싱싱할 때 가져와야 제값이에요!", "저울은 벌써 준비해 뒀어요."], "clean": ["비늘조각은 대장간에서 써요.", "한 번 손질하면 되돌릴 수 없어요!"], "buyback": ["아쉬우면 다시 데려가도 돼요."], "sold": ["고마워요! 물이 참 좋네요.", "이런 건 언제든 환영이에요!", "또 와요, 기다릴게요!"], "buy": ["잘 생각했어요!"], "poor": ["비늘이 조금 모자라요."]},
 	"up": {"hi": ["오늘은 입질이 좋겠구먼.", "장비가 반이라네, 허허.", "천천히 둘러보게나."], "bait": ["미끼는 넉넉히 챙기게.", "낚시터마다 잘 듣는 게 따로 있지."], "pouches": ["뭐가 들었는지는 열어 봐야 알지."], "gear_sell": ["안 쓰는 건 내가 사겠네."], "sold": ["좋은 값에 쳐줬네."], "buy": ["좋은 걸 골랐구먼!", "아껴 쓰게나.", "큰 놈 잡거든 보여 주게!"], "poor": ["비늘이 조금 모자라구먼."]},
@@ -21,6 +21,8 @@ const LINES := {
 	"mail": {"hi": ["끼룩! 편지 왔어요.", "끼룩끼룩, 배달이요!", "바람 타고 왔지요."], "news": ["마을 소식도 챙겨 왔어요."], "gift": ["선물은 안 떨어뜨렸어요!"], "read": ["찬찬히 읽어 봐요."], "buy": ["끼룩! 잘 받았죠?", "또 배달 올게요!"], "none": ["오늘은 조용하네요."]},
 	"guide": {"hi": ["뭐든 물어봐!", "어디가 궁금해?", "내가 다 적어 뒀어."], "topics": ["골라 봐, 짧게 알려 줄게."], "article": ["천천히 읽어 봐.", "그림이랑 같이 보면 쉬워."]},
 	"quest": {"hi": ["오늘도 부탁하네!", "할 일이 많구먼, 허허.", "마을이 자네 덕을 보네."], "week": ["한 주 동안 천천히 하게."], "main": ["자네 모험이 다 적혀 있다네."], "buy": ["수고했네! 받아 가게.", "역시 믿음직하구먼!"], "chest": ["허허, 다 해냈구먼!"]},
+	"pass": {"hi": ["오늘도 배에 실어 볼까요!", "낚은 만큼 실립니다.", "만선이 되는 날까지, 출항!"], "buy": ["잘 실었습니다!", "배가 묵직해졌군요!"], "full": ["만선입니다, 만선!"], "lock": ["금색 줄은 곧 열립니다."]},
+	"cash": {"hi": ["구경은 공짜야!", "오늘의 상자는 챙겼어?", "천천히 둘러봐."], "buy": ["자, 선물이야!", "내일 또 와!"], "lock": ["조금만 기다려 줘. 곧 열릴 거야!"]},
 }
 # 들어설 때 종소리에 곁들이는 그 가게의 소리(이미 있는 소리를 작게)
 const HUM := {"forge": ["hammer", -17.0], "aqua": ["bubbles", -15.0], "harbor": ["gull1", -17.0], "work": ["water", -20.0]}

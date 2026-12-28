@@ -150,6 +150,14 @@ func refresh(m) -> void:
 	for k in ["fish", "rare", "uni", "dex", "pull", "run"]: base[k] = metric(m, k)
 	daily = {"d": today(), "picks": picks, "base": base, "claimed": []}
 
+## 하나를 다른 과제로 바꿀 때 올 수 있는 것들(지금 할 수 있고, 나머지 둘과 갈래가 다른 것)
+func spare(m, id: String) -> Array:
+	var used: Array = daily.picks.filter(func(p): return p != id).map(func(p): return daily_quest(p).group)
+	return DAILY_POOL.filter(func(p): return p.id != id and p.group not in used and _eligible(m, p))
+func swap(m, id: String):
+	var at: int = daily.picks.find(id);var pool := spare(m, id);if at < 0 or pool.is_empty(): return false
+	var was: Dictionary = daily.duplicate(true);var next: Dictionary = pool.pick_random();daily.picks[at] = next.id;daily.base[next.metric] = metric(m, next.metric);return func(): daily = was
+
 ## 주간은 처음 시작한 순간부터 7일씩 센다. 그 순간(unix 초)을 한 번 기록해 둔다.
 const WEEK_SECONDS := 604800
 
@@ -362,17 +370,20 @@ func claim(m, id: String) -> bool:
 	var pearl_before: int = m.pearl;var pouch_before: int = m.expedition.data.pouches
 	var daily_before: Dictionary = daily.duplicate(true)
 	var weekly_before: Dictionary = weekly.duplicate(true)
+	var season_before: Dictionary = m.season.serialize()
 	m.pearl += int(q.pearl)
 	m.expedition.data.pouches += int(q.get("pouch", 0))
 	if q.get("daily", false):
 		daily.claimed.append(id.substr(2))
 		if daily_bonus_ready(): m.pearl += DAILY_BONUS
+		m.season.on_daily(daily_bonus_ready())
 	elif q.get("weekly", false):
 		weekly.claimed.append(id.substr(2))
 		if weekly_bonus_ready(): m.pearl += WEEKLY_BONUS
+		m.season.on_weekly(weekly_bonus_ready())
 	else: claimed.append(id)
 	if m._save_game(): return true
-	m.pearl = pearl_before;m.expedition.data.pouches = pouch_before;daily = daily_before;weekly = weekly_before
+	m.pearl = pearl_before;m.expedition.data.pouches = pouch_before;daily = daily_before;weekly = weekly_before;m.season.restore(season_before)
 	claimed.erase(id)
 	return false
 

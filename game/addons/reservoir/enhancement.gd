@@ -125,3 +125,8 @@ func _cinematic(v, m, _r: Rect2, y: float) -> void:
 		m._text(desc, Vector2(135, y + 199), 9, v.active_style.ink, true, 232)
 		if elapsed >= REVEAL_TIME:
 			_button(v, m, Rect2(64, y + 216, 142, 28), "확인", "forge_done")
+			if int(record.next) < int(record.old): m.ads.offer(m, "forge", Rect2(40, y + 252, 190, 28), "+%d 단계로 되돌리기" % int(record.old), "+%d 단계로 되돌리기" % int(record.old), take_back.bind(m))
+## 광고를 보면 이번에 떨어진 단계를 되돌린다. 결과 기록도 같이 고쳐, 앱을 껐다 켜도 다시 떨어져 보이지 않는다
+func take_back(m):
+	var was := record.duplicate();record.next = record.old;m.forge_lv = int(record.old);m.forge_pending = record.duplicate()
+	return func(): record = was;m.forge_lv = int(was.next);m.forge_pending = was.duplicate()

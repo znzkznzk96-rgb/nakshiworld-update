@@ -151,7 +151,7 @@ func update(m,dt: float) -> void:
 		if big: m.audio_feedback.sound(m,"ex_win" if data.battle.status=="win" else "ex_break",-6.0,1.0 if data.battle.status=="win" else 0.75)
 	result_notice=maxf(0,result_notice-dt)
 	if not data.battle.is_empty() and not data.active() and not bool(data.battle.get("result_seen",false)):
-		if m.scene=="village" and m.V.shop=="" and opened=="" and not m.menu_open and not m.mailbox.opened and not m.quest_panel.opened and not m.guide.opened and not m.personal_dex.opened and not m.settings_open and not m.market_open and m.trans.is_empty():
+		if m.scene=="village" and m.V.shop=="" and opened=="" and not m.menu_open and not m.mailbox.opened and not m.quest_panel.opened and not m.pass_panel.opened and not m.cash_shop.opened and m.ads.playing.is_empty() and not m.guide.opened and not m.personal_dex.opened and not m.settings_open and not m.market_open and m.trans.is_empty():
 			open(m,"explore");data.battle.result_seen=true;m._save_game()
 
 func panel(m,r: Rect2) -> void:
@@ -1095,11 +1095,12 @@ func _reward_line(m,b: Dictionary,y: float) -> void:
 		m._ui_texture_rect(q[0],Rect2(x,y-11,14,14));m._text(q[1],Vector2(x+17,y),12,Color("382619"));x+=17.0+m._text_w(q[1],12)+14.0
 func draw_expedition_result(m,h: float) -> void:
 	var c: Dictionary=result_copy();var b: Dictionary=data.battle
-	var y: float=maxf(m.top_y+76,(h-292)/2)
+	var more: float=34.0 if second_kind(m,b)!="" else 0.0      # 광고 단추 한 줄만큼 창이 길어진다
+	var y: float=maxf(m.top_y+76,(h-292-more)/2)
 	rects={}
-	m._ui_rect(Rect2(0,m.top_y+66,270,h-m.top_y-66),Color(.04,.06,.07,.65))
+	m._ui_rect(Rect2(-m.ox,m.top_y+66,270+2*m.ox,h-m.top_y-66),Color(.04,.06,.07,.65))
 	m.text_items=m.text_items.filter(func(it): return it[1].y<m.top_y+65)
-	panel(m,Rect2(16,y,238,292))
+	panel(m,Rect2(16,y,238,292+more))
 	m._ui_style_box(m.hud_reference_style,Rect2(21,y+5,228,31))
 	m._text(c.heading,Vector2(135,y+26),16,Color("ffe4a2") if c.win else Color("ffc3a2"),true,214)
 	m._text(c.stage,Vector2(135,y+53),10,Color("6c553b"),true,216)
@@ -1111,8 +1112,30 @@ func draw_expedition_result(m,h: float) -> void:
 	if c.win and int(b.get("reward_revision",0))>=1: _reward_line(m,b,y+203)
 	else: m._text(c.record,Vector2(135,y+203),11,Color("382619"),true,200)
 	m._text(c.note,Vector2(135,y+218),8,Color("725636"),true,202)
+	if more>0.0:
+		if c.win:m.ads.offer(m,"exwin",Rect2(32,y+238,206,28),"보상 2배로 받기","탐험 보상 2배",double_reward.bind(m))
+		else:m.ads.offer(m,"exlose",Rect2(32,y+238,206,28),"힘 10% 올려 다시 도전","병사 힘 10% 올려 다시 도전",stronger.bind(m))
+		y+=more
 	primary(m,"claim",Rect2(30,y+239,210,30),"보상 받기" if c.win else "병사 배치")
 	m._text("보상 수령 후 편성으로" if c.win else "병사는 사라지지 않아요",Vector2(135,y+282),8,Color("796044"),true,210)
+
+## 결과 카드에 놓을 광고: 깬 방을 다시 돌아 이겼으면 보상 2배, 졌으면 힘을 올려 다시 도전
+func second_kind(m,b: Dictionary) -> String:
+	if not m.ads.playing.is_empty(): return ""
+	if b.get("status","")=="win": return "exwin" if not bool(b.get("first",false)) and not bool(b.get("doubled",false)) and int(b.reward)>0 and m.ads.can(m,"exwin") else ""
+	return "exlose" if m.ads.can(m,"exlose") and data.team.size()==3 and not data.team.any(func(uid): return data.unit(int(uid)).is_empty()) else ""
+func double_reward(m):
+	var b: Dictionary=data.battle;var was:=[int(b.reward),int(b.get("pearl_reward",0))];b.reward=was[0]*2;b.pearl_reward=was[1]*2;b.doubled=true
+	return func(): b.reward=was[0];b.pearl_reward=was[1];b.erase("doubled")
+func stronger(m):
+	var old: Dictionary=data.serialize().duplicate(true);var round_no: int=int(data.battle.round);var runs: int=m.quest_panel.quests.runs;data.claim();data.recovery_until=0.0;data.rest_until=0.0
+	var undo:=func(): data.restore(old);m.quest_panel.quests.runs=runs
+	if not data.start(round_no,Time.get_unix_time_from_system()): undo.call();return false
+	for f in data.battle.fighters:
+		for key in ["hp","max_hp","atk"]: f[key]=roundi(int(f[key])*1.1)
+	m.quest_panel.quests.runs+=1;opened="";return undo
+func skip_rest(_m):
+	var was:=[data.recovery_until,data.rest_until];data.recovery_until=0.0;data.rest_until=0.0;return func(): data.recovery_until=was[0];data.rest_until=was[1]
 
 func fishing_strip_visible(m) -> bool:
 	return m.scene=="fish" and not data.battle.is_empty() and (data.active() or result_notice>0) and opened=="" and not m.title_open and not m.menu_open and not m.market_open and not m.settings_open and not m.personal_dex.opened and not m.guide.opened and not m.mailbox.opened and m.trans.is_empty()

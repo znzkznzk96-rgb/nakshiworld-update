@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "dce5cee4b5545a6a857101da006d50aea4170ec7",
-  "reason": "재는 화면의 줄자를 새로 그리고 움직임과 소리를 더함",
-  "requested_at": "2026-12-27T07:33:43.389774+00:00"
+  "source_before_request": "4106e0ee7210ea246093452d5a8c0a31a8ad5d87",
+  "reason": "광고 보상 횟수와 쉬는 비늘 보상만 줄임(진도 조절). 저장 묶음은 앞 요청과 같음",
+  "requested_at": "2026-12-28T06:40:21.153194+00:00"
 }

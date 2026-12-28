@@ -151,6 +151,9 @@ func _draw_row(m, q: Dictionary, row: Rect2, clip: Rect2, ghost := -1.0) -> void
 	m._text(_ellipsis(m, str(q.title), 10, room), Vector2(tx, row.position.y + cyr - 5), 10, Color("8a7a5c") if late else Color("4a2c18"), false, room)
 	var count := "%d/%d" % [goal if got else value, goal];var cw: float = m._text_w(count, 9);_gauge(m, Rect2(tx, row.position.y + cyr + 4, room - cw - 5.0, 9), cur, cur >= 1.0)
 	m._text(count, Vector2(pl.position.x - 5.0 - cw, row.position.y + cyr + 12), 9, Color("8a7a5c") if late else Color("6b4a2c"), false, cw + 4)
+	var raw: String = str(q.id).trim_prefix("d:")      # 마음에 안 드는 일일 과제는 광고를 보고 하루 한 번 바꾼다
+	if q.get("daily", false) and not got and not ready and m.ads.can(m, "swap") and not quests.spare(m, raw).is_empty():
+		m.ads.offer_small(m, "swap:" + raw, Rect2(pl.position.x - 2, roundf(pl.get_center().y) + 1, 52, pl.end.y - roundf(pl.get_center().y) - 1), "바꾸기", "일일 퀘스트 하나 바꾸기", quests.swap.bind(m, raw));pl = Rect2(pl.position, Vector2(pl.size.x, roundf(pl.size.y * 0.5) - 1))
 	_plate(m, q, pl, got, ready, clip)
 	if ready: Stage.glint(m, row, fposmod(t * 0.8 - row.position.y * 0.004, 2.6) / 0.42, Color(1, 1, 1, 0.42))
 	if got:
