@@ -161,7 +161,8 @@ func night_strength() -> float:
 static func _night(h: float) -> float:
 	return smoothstep(17.0,20.0,h) if h>=12.0 else 1.0-smoothstep(5.0,8.0,h)
 
-func actor_tint() -> Color:
+func actor_tint() -> Color: return _actor_tint()*game.boss.light() if game.get("boss")!=null else _actor_tint()
+func _actor_tint() -> Color:
 	if active_region==ROOMS:return rooms.tint()   # 방 안이라 낮밤이 없다
 	return _hour_tint()*(skies[active_region].ink() if not skies.is_empty() else Color.WHITE)
 func _hour_tint() -> Color:

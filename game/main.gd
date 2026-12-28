@@ -288,6 +288,7 @@ var aura_hist_t: = 0.0
 var water_spawn_acc: = 0.0
 var parts: = []
 var encounter = preload("res://addons/reservoir/encounter_text.gd").new()
+var boss = preload("res://addons/reservoir/boss_show.gd").new()      # 주인전 연출
 var reveal_t: = 0.0
 var visibility_flash: = 0.0
 var reveal_pending: = false
@@ -1321,7 +1322,7 @@ func _process(dt: float) -> void :
 	bite_big = lerpf(bite_big, 3.4 if space_bite else 1.0, minf(1.0, dt * (14.0 if space_bite else 7.0)))
 	if absf(angler_zoom - 1.0) < 0.002: angler_zoom = 1.0
 	if absf(bite_big - 1.0) < 0.002: bite_big = 1.0
-	quake = Vector2(randi_range(-2, 2), randi_range(-1, 1)) if shake_t > 0 else Vector2.ZERO
+	quake = (Vector2(randi_range(-2, 2), randi_range(-1, 1)) if shake_t > 0 else Vector2.ZERO) + boss.quake()
 	position = Vector2(ox, 0) + quake
 	ui_clock += dt;V.sharpen(self)
 	spend_fx.update(self, dt)
@@ -1338,6 +1339,7 @@ func _process(dt: float) -> void :
 	if title_screen.leaving: title_screen.update(self, dt)
 	pass_panel.tick(self)
 	if not settings_open and not market_open and not title_open: weather.update(self, dt);environment.update(dt)
+	boss.update(self, dt)
 	tip_t = maxf(0.0, tip_t - dt)
 	bag_disp = move_toward(bag_disp, bag_weight(), dt * maxf(0.5, bag_cap()) * 1.2)
 	FACILITIES.refill_reserve(self)
@@ -1461,7 +1463,8 @@ func _draw() -> void :
 		"result": pass
 	draw_set_transform(Vector2.ZERO)
 	for i in range(n0, text_items.size()): text_items[i][1] += Vector2(0, oy)
-	if not rooms.active: capture_robot.draw_surface(self)
+	if boss.holds(self): capture_robot.button = Rect2()
+	elif not rooms.active: capture_robot.draw_surface(self)
 	_draw_ui(t, h)
 	if lesson_open and lesson_after != "book": _draw_lesson_card(t)
 	_draw_overlays(t, h)
@@ -1644,7 +1647,7 @@ func _draw_wait(t: float, tip: Vector2) -> void :
 	else:
 		dip = [5.0, 7.0, 10.0, 9.0][z]
 	_line(tip, Vector2(lx, WATER + dip - 6), Color(1, 1, 1, 0.75))
-	_draw_bite_shadow(t, lx, dip)
+	if not boss.intro(self): _draw_bite_shadow(t, lx, dip)      # 주인은 제 그림자로 등장한다
 	_draw_bobber(lx, WATER + dip)
 	if dip > 1.5: _ripple(lx, 6 + dip, 0.5)
 	for rp in ripples:
@@ -1902,7 +1905,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	if face != S.head and t - S.headAt > 350.0: S.head = face;S.headAt = t
 	if S.spike > 0: dx += sin(t / 12.0) * 3;dy += cos(t / 15.0) * 2
 	var scale: float = _fight_fish_scale(S.lf)
-	var body_length: float = _fight_body_length(int(S.sp), float(S.lf), int(S.star))
+	var body_length: float = _fight_body_length(int(S.sp), float(S.lf), int(S.star)) * boss.grow_of(self)
 	var cue_origin:Vector2=Vector2(dx-CX[S.cloneReal]*spread,dy-CY[S.cloneReal]*spread) if cl else Vector2(dx,dy)
 	var fs: float = S.head
 	var tgt: = pose_for(S.cloneSub if cl else S.beh, S.star, F)
@@ -1923,6 +1926,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	if S.beh == "storm" and float(S.get("stormStop", 0.0)) <= 0.0 and clock - float(S.get("stormLast", -9.0)) < 0.08: shake += Vector2(randi_range(-2, 2), randi_range(-1, 1))
 	var at: Vector2 = Vector2(dx, dy) + shake
 	if twist.kind != "": twist.behind(self)
+	boss.under(self, at, body_length)
 	twist.under(self, at, fs, dtd)
 	motion.draw_behind(self, at, fs)
 	if cl:
@@ -1932,6 +1936,7 @@ func _draw_fight(t: float, tip: Vector2) -> void :
 	if twist.eaten(): fish_mouth = twist.mouth()
 	else: _shadow_fish(at, S.star, S.grade, t, S.cloneSub if cl else S.beh, S.spike > 0, scale, pose, S.swimPh, S.sp, fs, 1.0, body_length)
 	motion.draw_front(self, at)
+	boss.over(self, at, body_length)
 	S.mouth = fish_mouth
 	var line_tip: Vector2 = tip
 	if tens >= 0.85: line_tip.x += sin(t * 0.045) * 0.65
@@ -2062,7 +2067,7 @@ func _shadow_fish(c: Vector2, star: int, grade: int, t: float, beh: String, spik
 func _rigged_fish(c: Vector2, length: float, sp: int, pose: Dictionary, grade: int, t: float, beh: String, face: float) -> void :
 	var rig = pose.rig;var body: Texture2D;var shade: Texture2D;var us: Array = [];var from: Rect2;var shift: float = float(pose.get("shift", 0.0))
 	if rift_art.has_species(sp):
-		body = rift_art.texture(sp);shade = body;from = rift_art.source_rect(sp, float(pose.get("swim", 0.0)));length = rift_art.snapped_length(sp, length)
+		body = rift_art.texture(sp);shade = body;from = rift_art.source_rect(sp, float(pose.get("swim", 0.0)));length = rift_art.snapped_length(sp, length) * boss.grow_art(self)
 		for i in rig.N + 1: us.append((from.position.x + from.size.x * i / rig.N) / body.get_width())
 	else:
 		body = fish_tex[sp];shade = fish_silhouette(sp);from = Rect2(fish_used[sp])
@@ -2146,7 +2151,7 @@ func _aura_col(g: int, t: float, a: float, k: = 0) -> Color:
 func _exit_tree() -> void :
 	Engine.time_scale = 1.0
 	environment.valley.dispose();environment.tile.dispose();environment.rift.dispose();environment.office.dispose()
-	environment.dispose()
+	boss.dispose();environment.dispose()
 	audio_feedback.dispose()
 	title_screen.dispose();lantern.dispose()
 	if environment.layer:
@@ -2440,11 +2445,8 @@ func _chip(x: float, y: float, s: String) -> float:
 	_text(s, Vector2(x + 9, y + 16), 9, Color("382619"))
 	return w
 
-func _draw_ui(t: float, h: float) -> void :
-	if title_open: _draw_title(t, h);return
-	if twist.kind != "": return   # 화면이 다가가 있는 동안에는 물고기만 보여 준다
-
-	gear_rect = Rect2()
+## 시계·돈과 가방·보관통
+func _draw_status() -> void :
 	var bx: = 8.0
 	_ui_style_box(hud_reference_style, Rect2(bx, top_y, 254, 30))
 	var ty: = top_y + 19
@@ -2463,7 +2465,16 @@ func _draw_ui(t: float, h: float) -> void :
 	V.commerce.draw_currency_delta(self)
 	if rooms.active: rooms.ui.draw_hud(self, rooms, top_y + tex_hud_bar.get_height() + 1)
 	else: _draw_weight(top_y + tex_hud_bar.get_height() + 1)
-	if scene == "fish":
+
+func _draw_ui(t: float, h: float) -> void :
+	if title_open: _draw_title(t, h);return
+	if twist.kind != "": return   # 화면이 다가가 있는 동안에는 물고기만 보여 준다
+	var duel: bool = boss.holds(self)      # 주인전: 가방·보관통·미끼 칸을 치우고 체력바만 남긴다
+
+	gear_rect = Rect2()
+	if duel: boss.entrance(self);boss.draw_hud(self)
+	else: _draw_status()
+	if scene == "fish" and not duel:
 		if catch_show.covers(self): owner_ui.clear_bounds()   # 재는 판과 결과 카드가 그 자리까지 쓴다
 		else:
 			owner_ui.draw(self)
@@ -2479,7 +2490,8 @@ func _draw_ui(t: float, h: float) -> void :
 
 	var y0: float = maxf(uw_bot + oy + 29.0, h - 108 - bot_pad)
 	var slots_y: = y0 + 40
-	if rooms.active: rooms.ui.draw_chips(self, rooms, slots_y)
+	if duel: bait_picker.button = Rect2();pack.button = Rect2();rooms.ui.rects.erase("chips")      # 안 보이는 단추가 감는 손가락을 가로채지 않게
+	elif rooms.active: rooms.ui.draw_chips(self, rooms, slots_y)
 	else:
 		_draw_slots(slots_y)
 		bait_picker.draw_button(self,y0);pack.draw_button(self,y0)
@@ -2489,7 +2501,7 @@ func _draw_ui(t: float, h: float) -> void :
 		var plate: Rect2 = fight_telegraph.icon_bounds;var gauge_y: float = float(S.get("tensionHud", Vector2(0, WATER)).y)
 		seat_top = (minf(gauge_y - 3.0, plate.position.y - 1.0) if plate.size.x > 0.0 else gauge_y - 3.0) + oy
 		if S.beh == "storm" and int(S.get("stormCombo", 0)) >= 2: seat_top -= 38.0   # 연타 횟수가 안내판 위에 앉는다
-		seat_roof = maxf(top_y + 70.0, encounter.floor_y(self))
+		seat_roof = maxf(maxf(top_y + 70.0, encounter.floor_y(self)), boss.floor_y(self))
 		seat_low = S.get("lastF", {}).get("p", Vector2(0, WATER + 60.0)).y + motion.keel + 10.0 + oy
 		if msg != "" and not lesson_open and not tour.active(self):   # 몸짓 카드가 떠 있는 동안은 아래 안내 칩을 숨긴다(카드 밑으로 삐져나오지 않게)
 			# 아래 슬롯 쪽에 박아두면 물고기에서 멀어서, 물고기 위 말풍선으로 띄운다
@@ -2504,7 +2516,7 @@ func _draw_ui(t: float, h: float) -> void :
 		var prompt_y := maxf(clampf(oy + 150.0, top_y + (156.0 if owner_ui.visible(self) else 125.0), h * 0.41), tip_rect().end.y + 12.0) + (38.0 if ads.earned > 0 else 0.0)   # 안내 상자가 떠 있으면 그 아래로 비킨다
 		if weather.banner.is_empty(): _text("탭해서 캐스팅 하기", Vector2(135, prompt_y), 14, Color(1.0, 0.96, 0.83, alpha), true, 246, true)   # 날씨 띠가 지나가는 동안은 자리를 비운다
 		ads.draw_chip(self, y0)
-	elif S.phase in ["wait", "hook", "pre"] and msg != "" and not menu_open:
+	elif S.phase in ["wait", "hook", "pre"] and msg != "" and not menu_open and not duel:
 		if not tour.active(self): _text(msg, Vector2(135, WATER + oy + 58.0), 11, Color("fff3d7"), true, 246, true)   # 찌 바로 아래. 눈이 위아래로 오가지 않게
 	if S.phase == "catch": catch_show.draw_measure(self)
 	if S.phase == "result":
