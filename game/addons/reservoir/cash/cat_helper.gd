@@ -31,8 +31,9 @@ func update(m, dt: float) -> void:
 	match str(S.get("phase", "idle")):
 		"idle":
 			reeling = false;if not m.menu_open and m.ui_clock > hold_t: _chores(m, dt)
-		"wait": if not reeling and m.clock >= float(S.realUntil) - LATE and m.clock <= float(S.realUntil) and takes(m):
-			reeling = true;t = 0.0;beh = "";done = -1;rest = false;far = 0.0;m.start_hook();m.msg = "";talk(m, "제가 감을게요!")
+		"wait":
+			if m.clock >= float(S.biteAt) and not S.get("cat_seen", false): S.cat_seen = true;if m.season.duty("reel") and not takes(m): talk(m, "이건 직접 채세요!")      # 고양이가 할 줄 알고 놓치지 않게
+			if not reeling and m.clock >= float(S.realUntil) - LATE and m.clock <= float(S.realUntil) and takes(m): _take(m)
 		"hook": if reeling:
 			t += dt;var off := absf(float(S.pos) - float(S.zc))      # 한가운데(등급이 오르는 자리)는 사람 몫으로 남긴다
 			if t > 0.35 and off < float(m.BAR_GREAT[S.grade]) * m.rooms.hook_mul() * 0.9 and (off >= m._perfect_half_width() or t > 3.0): t = 0.0;m.hook_tap()
@@ -45,6 +46,7 @@ func takes(m) -> bool:
 	var S: Dictionary = m.S;var star := int(S.get("star", 9))
 	if star > 1 or not m.season.duty("reel" if star == 0 else "reel2") or int(S.grade) >= 3 or S.get("tutFish", false) or S.get("guest", false) or m.progression.owner_ready(m, m.active_region): return false
 	return m.catch_counts.get(m.fish_key(int(S.sp)), []).any(func(n): return int(n) > 0)
+func _take(m) -> void: reeling = true;t = 0.0;beh = "";done = -1;rest = false;far = 0.0;m.start_hook();m.msg = "";talk(m, "제가 감을게요!")
 func _press(m, at := Vector2(135, 400)) -> void: m.moves.on_press(m, true, at);m.fight_telegraph.on_press(m, true);m.rhythm.on_press(m, true)
 func _hands(m, dt: float) -> void:
 	var s: Dictionary = m.S;t += dt;if str(s.beh) != beh: beh = str(s.beh);done = -1
