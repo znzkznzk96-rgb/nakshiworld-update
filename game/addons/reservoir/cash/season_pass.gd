@@ -1,6 +1,6 @@
 extends RefCounted
 # 만선 패스의 규칙(2.45): 28일 시즌, 100점마다 한 칸, 50칸. 지금은 공짜 줄만 받을 수 있고, 금색 줄·자라는 낚싯대·고양이 조수는 스토어판부터 열린다.
-const START := 1798470000      # 첫 시즌이 시작하는 날(2026-12-29 0시, 한국 시각)
+const START := 1798383600      # 첫 시즌이 시작하는 날(2026-12-28 0시, 한국 시각)
 const LONG := 28 * 86400
 const TIERS := 50
 const STEP := 100
@@ -23,22 +23,28 @@ var fish_day := ""
 var fish_n := 0
 var week := -1
 var week_n := 0
+var owed := {}                 # 지난 시즌에 받지 않고 둔 것 {진주·조각·미끼: 개수}. 다음에 켰을 때 한꺼번에 준다
 
 static func now() -> float: return Time.get_unix_time_from_system()
 static func index(at: float) -> int: return maxi(0, floori((at - START) / LONG))
 static func remain(at: float) -> int: return maxi(0, START + (index(at) + 1) * LONG - int(at))
 ## 시즌이 바뀌었으면 비운다. 번호가 커질 때만 비우므로 폰 시계를 잠깐 뒤로 돌려도 지워지지 않는다
-func roll() -> void:
-	var i := index(now());if i <= season: return
+func roll(at := now()) -> void:
+	var i := index(at);if i <= season: return
+	if season >= 0:
+		for n in range(1, level() + 1): if n not in claimed: var what := free_of(n);owed[what.kind] = int(owed.get(what.kind, 0)) + int(what.n)
+		if boxes_ready() > 0: owed["pearl"] = int(owed.get("pearl", 0)) + boxes_ready() * OVER_PEARL
 	season = i;points = 0;claimed = [];boxes = 0;fish_day = "";fish_n = 0;week = -1;week_n = 0
 func level() -> int: return mini(TIERS, points / STEP)
-func serialize() -> Dictionary: return {"i": season, "p": points, "c": claimed.duplicate(), "b": boxes, "fd": fish_day, "fn": fish_n, "w": week, "wn": week_n}
+func serialize() -> Dictionary: return {"i": season, "p": points, "c": claimed.duplicate(), "b": boxes, "fd": fish_day, "fn": fish_n, "w": week, "wn": week_n, "o": owed.duplicate()}
 func restore(d) -> void:
-	season = -1;points = 0;claimed = [];boxes = 0;fish_day = "";fish_n = 0;week = -1;week_n = 0
+	season = -1;points = 0;claimed = [];boxes = 0;fish_day = "";fish_n = 0;week = -1;week_n = 0;owed = {}
 	if d is Dictionary and d.has("i"):
 		season = int(d.i);points = maxi(0, int(d.get("p", 0)));boxes = maxi(0, int(d.get("b", 0)));fish_day = str(d.get("fd", ""));fish_n = maxi(0, int(d.get("fn", 0)));week = int(d.get("w", -1));week_n = maxi(0, int(d.get("wn", 0)))
 		var c = d.get("c", [])
 		if c is Array: for n in c: if int(n) >= 1 and int(n) <= TIERS and int(n) not in claimed: claimed.append(int(n))
+		var o = d.get("o", {})
+		if o is Dictionary: for k in ["pearl", "frag", "bait"]: if int(o.get(k, 0)) > 0: owed[k] = int(o[k])
 	roll()
 
 # ── 점수
@@ -99,3 +105,9 @@ func claim(m, tiers: Array, with_boxes := false) -> Dictionary:
 	if got.pearl + got.frag + got.bait == 0: return {}
 	if m._save_game(): return got
 	restore(was);m.pearl = pearl;m.pet_hut = hut;m.region_shop.stocks = stocks;return {"failed": true}
+## 지난 시즌에 받지 않은 것을 준다. 저장하지 못하면 되돌리고 다음에 다시 준다
+func settle(m) -> Dictionary:
+	var got := owed;var pearl: int = m.pearl;var hut: Dictionary = m.pet_hut.duplicate(true);var stocks: Array = m.region_shop.stocks.duplicate();owed = {}
+	for k in got: give(m, {"kind": k, "n": got[k]})
+	if m._save_game(): return got
+	owed = got;m.pearl = pearl;m.pet_hut = hut;m.region_shop.stocks = stocks;return {}

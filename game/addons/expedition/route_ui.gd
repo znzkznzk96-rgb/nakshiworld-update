@@ -307,3 +307,4 @@ static func draw(v, m, y: float, bottom: float) -> void:
 	var fresh: bool = data.unlocked not in data.completed and data.wait_left(data.unlocked, now) <= 0.0 and v.chapter_state(m, (data.unlocked - 1) / 10) == "open"
 	var skip: bool = remaining > 30 and data.team.size() == 3 and m.ads.offer(m, "rest", Rect2(142, bottom - 36, 110, 28), "바로 회복", "병사 휴식 건너뛰기", v.skip_rest.bind(m))
 	v.primary(m, "start", Rect2(18, bottom - 35, 120 if skip else 234, 27), "회복 중 %d:%02d%s" % [remaining / 60, remaining % 60, " · 새 방은 바로 가요" if fresh and not skip else ""] if remaining > 0 else "탐험 보내기 · " + v.stage_name(v.selected_round), data.team.size() == 3 and remaining == 0)
+	if skip and fresh and cs == "open": m._text("새 방은 바로 가요", Vector2(253 - m._text_w("새 방은 바로 가요", 8), y + 38), 8, Color("2f7d4f"), false, 90)      # 광고 단추에 밀려난 말은 노선 위에 남긴다

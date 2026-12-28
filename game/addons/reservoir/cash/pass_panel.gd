@@ -17,6 +17,7 @@ var aim := false          # 막 열어서 지금 칸이 보이게 밀어 두어�
 var got_t := {}           # 칸: 받은 때
 var floats: Array = []
 var last := -1            # 지난번에 본 칸 수(칸이 오르면 한 번 알려 준다)
+var owed_t := 0.0         # 지난 시즌 보상을 저장하지 못했을 때 다시 해 볼 때
 var _t := -10.0
 var _tex := {}
 
@@ -33,7 +34,10 @@ func open(_m) -> void: opened = true;aim = true;list.reset();list.shown = false;
 func tick(m) -> void:
 	var now: int = m.season.level()
 	if last < 0 or now < last or opened: last = now
-	if now == last or m.S.get("phase", "idle") not in ["idle", "wait"] or m._overlay_panel_open() or not shown(m): return
+	if (now == last and m.season.owed.is_empty()) or m.S.get("phase", "idle") not in ["idle", "wait"] or m._overlay_panel_open() or not shown(m): return
+	if not m.season.owed.is_empty():
+		var got: Dictionary = m.season.settle(m) if m.ui_clock > owed_t else {};if not got.is_empty(): m.show_toast("지난 시즌 보상 · " + words(m, got), Color("ffe08a"));m.audio_feedback.sound(m, "ui_stamp", -7.0)
+		owed_t = m.ui_clock + 30.0;return
 	last = now;m.show_toast(("만선 패스 %d칸! 마을에서 받아요" if m.scene != "village" else "만선 패스 %d칸! 보상을 받아 보세요") % now, Color("ffe08a"));m.audio_feedback.sound(m, "ui_pin", -8.0, 1.1)
 
 # ── 받는 것의 이름과 그림
@@ -67,7 +71,7 @@ func draw(m, h: float) -> void:
 	_season(m, Rect2(x, r.position.y + 49, 234, 47), S, lv)
 	var y := r.position.y + 99.0;m._text("일일 20점 · 주간 100점", Vector2(x + 2, y + 11), 9, SOFT, false, 120);m._text("물고기 한 마리 1점", Vector2(x + 2, y + 23), 9, SOFT, false, 120)
 	if not m.ads.offer(m, "pass", Rect2(x + 118, y + 1, 115, 25), "점수 30", "만선 패스 점수 30", func():
-		var was: Dictionary = S.serialize();S.add(Pass.AD);m.desk.react(m, "buy");return func(): S.restore(was)): m._text("광고 점수는 내일 또", Vector2(x + 234 - m._text_w("광고 점수는 내일 또", 9), y + 17), 9, Color("9a835f"), false, 120)
+		var was: Dictionary = S.serialize();S.add(Pass.AD);m.desk.react(m, "buy");return func(): S.restore(was)): m._text("광고 점수는 내일 또 받아요", Vector2(x + 176, y + 17), 9, Color("8a7350"), true, 114)
 	y += 29.0;m._ui_rect(Rect2(x, y, 234, 17), Color("24335c"));m._ui_rect(Rect2(x + 110, y, 124, 17), Color("a8701c"));m._ui_rect(Rect2(x + 110, y, 124, 1), Color("ffd978"));m._text("칸", Vector2(x + 17, y + 12), 9, CREAM, true, 30);m._text("공짜 줄", Vector2(x + 72, y + 12), 9, CREAM, true, 70);m._text("금색 줄", Vector2(x + 168, y + 12), 9, Color("fff3c8"), true, 70);lock(m, Vector2(x + 218, y + 2))
 	var view := Rect2(x, y + 18, 231, r.end.y - 45 - (y + 18));_rows(m, view, S, lv, dt)
 	var foot := r.end.y - 40.0;var n: int = S.waiting();rects.all = Rect2(x + 2, foot, 108, 29);rects.gold = Rect2(x + 114, foot, 118, 29)
@@ -144,11 +148,13 @@ func _gold(m, n: int, b: Rect2, big: bool) -> void:
 func input_event(m, e: InputEvent) -> bool:
 	if not opened: return false
 	list.input(m, e, func(p): press(m, p));return true
+func words(m, got: Dictionary) -> String:
+	var out: Array = [];if got.get("pearl", 0) > 0: out.append("진주 +%d" % got.pearl)
+	if got.get("frag", 0) > 0: out.append("펫 조각 +%d" % got.frag)
+	if got.get("bait", 0) > 0: out.append("%s +%d" % [m.region_shop.BAIT_NAMES[Pass.bait_id(m)], got.bait])
+	return " · ".join(out)
 func _after(m, got: Dictionary, at: Vector2) -> void:
-	var words: Array = [];if got.pearl > 0: words.append("진주 +%d" % got.pearl)
-	if got.frag > 0: words.append("펫 조각 +%d" % got.frag)
-	if got.bait > 0: words.append("%s +%d" % [m.region_shop.BAIT_NAMES[Pass.bait_id(m)], got.bait])
-	floats.append({"t0": m.ui_clock, "pos": at, "text": " · ".join(words)});m.desk.react(m, "full" if m.season.level() >= Pass.TIERS else "buy");m.audio_feedback.sound(m, "ui_stamp", -7.0);m.buzz([35])
+	floats.append({"t0": m.ui_clock, "pos": at, "text": words(m, got)});m.desk.react(m, "full" if m.season.level() >= Pass.TIERS else "buy");m.audio_feedback.sound(m, "ui_stamp", -7.0);m.buzz([35])
 func press(m, p: Vector2) -> void:
 	if rects.get("close", Rect2()).has_point(p): m.play("ui");opened = false;list.shown = false;return
 	if m.desk.press(m, p): return

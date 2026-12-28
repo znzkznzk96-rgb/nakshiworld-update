@@ -1098,7 +1098,7 @@ func draw_expedition_result(m,h: float) -> void:
 	var more: float=34.0 if second_kind(m,b)!="" else 0.0      # 광고 단추 한 줄만큼 창이 길어진다
 	var y: float=maxf(m.top_y+76,(h-292-more)/2)
 	rects={}
-	m._ui_rect(Rect2(0,m.top_y+66,270,h-m.top_y-66),Color(.04,.06,.07,.65))
+	m._ui_rect(Rect2(-m.ox,m.top_y+66,270+2*m.ox,h-m.top_y-66),Color(.04,.06,.07,.65))
 	m.text_items=m.text_items.filter(func(it): return it[1].y<m.top_y+65)
 	panel(m,Rect2(16,y,238,292+more))
 	m._ui_style_box(m.hud_reference_style,Rect2(21,y+5,228,31))

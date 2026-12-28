@@ -17,6 +17,7 @@ var detail: = ""
 var page: = 0
 var tab := -1   # 0 보상 · 1 업데이트, -1이면 열 때 자동 선택
 func sections(letter: Dictionary) -> Array:
+	if letter.id=="2.45": return [{"name":"만선 패스","icon":"museum","body":letter.body.slice(0,2)},{"name":"캐시 상점","icon":"tackle","body":letter.body.slice(2,4)},{"name":"광고 보상","icon":"fish","body":letter.body.slice(4)}]
 	if letter.id=="1.26":
 		return [{"name":"일회성 선물","icon":"fish","body":letter.body.slice(0,2),"display":["타일바다20종 노멀 각1마리","4,635,000비늘 · 세이브당1회"]},{"name":"균열해역 준비","icon":"museum","body":letter.body.slice(2),"display":["균열 실제입장은 아직 준비 중","선물은 자동 기증·해금하지 않아요"]}]
 	if letter.id=="1.08":

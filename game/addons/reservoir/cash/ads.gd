@@ -83,14 +83,12 @@ func input(m, e: InputEvent) -> bool:
 		if Time.get_ticks_msec() < quiet: return true
 	if not touch: return armed != "" and (e is InputEventMouseMotion or e is InputEventScreenDrag)
 	var at: Vector2 = e.position - Vector2(m.ox, 0)
-	if e.pressed:
-		if ghost: return armed != ""
+	if e.pressed:      # 안드로이드는 손가락보다 가짜 마우스를 먼저 보낸다. 단추 위의 가짜 누름도 삼켜야 뒤 화면이 눌리지 않는다
 		for spot in offers:
 			if not offers[spot].rect.grow(3).has_point(at): continue
-			if Time.get_ticks_msec() - int(seen[spot][0]) >= GUARD: armed = spot
-			else: armed = "-"      # 막 뜬 단추는 눌러도 반응하지 않지만, 뒤 화면으로도 넘기지 않는다
+			if not ghost: armed = spot if Time.get_ticks_msec() - int(seen[spot][0]) >= GUARD else "-"      # 막 뜬 단추는 눌러도 반응하지 않지만, 뒤 화면으로도 넘기지 않는다
 			return true
-		return false
+		return ghost and armed != ""
 	if armed == "": return false
 	if ghost: return true
 	var spot := armed;armed = "";quiet = Time.get_ticks_msec() + 120
@@ -120,13 +118,16 @@ func finish(m) -> void:
 
 # ── 낚시터: 할 일이 없는 동안 가장 급한 것 하나만 띄운다
 const Pass := preload("res://addons/reservoir/cash/season_pass.gd")
+var pick: Array = []      # 팔 물고기를 미리 세어 둔 것
+var pick_n := -1
+var pick_at := -9
 static func short(v: int) -> String: return preload("res://addons/reservoir/market_ui.gd").short(v)
 func draw_chip(m, y0: float) -> void:
 	if m.rooms.active or m.bait_picker.opened or m.weather_ui.open_t >= 0.0 or not m._overlay_free(): return
 	var r := Rect2(40, y0 - 38, 190, 28)
 	if (m.bag_shoulder() or m.bag_weight() >= m.bag_cap() * 0.9) and left("sell") > 0:
-		var pick: Array = loot(m)
-		if not pick.is_empty(): offer(m, "sell", r, "여기서 %d마리 팔기" % pick.size(), "물고기 %d마리 · 비늘 %s" % [pick.size(), short(worth(m, pick))], sell.bind(m));return
+		var f := Engine.get_process_frames();if f - pick_at > 3 or pick_n != m.bag.size(): pick = loot(m);pick_n = m.bag.size()      # 번들을 따지는 데 몇 밀리초가 걸려 단추가 새로 뜰 때만 센다
+		pick_at = f;if not pick.is_empty(): offer(m, "sell", r, "여기서 %d마리 팔기" % pick.size(), "물고기 %d마리 · 비늘 %s" % [pick.size(), short(worth(m, pick))], sell.bind(m));return
 	if m.pond_stock < 1.0:
 		var n := pond_gain(m);if offer(m, "pond", r, "물고기 %d마리 채우기" % n, "어장에 물고기 %d마리" % n, fill.bind(m)): return
 	var id: int = m.region_shop.selected_bait
@@ -152,13 +153,13 @@ func loot(m) -> Array:
 		if not m.region_shop.is_unlocked(area): continue
 		for kind in 3: for one in m.progression.donation_plan(m, area, kind): keep[int(one.index)] = true
 	return range(m.bag.size()).filter(func(i): return not keep.has(i) and int(m.bag[i].sp) % 20 != 19)
-func worth(m, pick: Array) -> int:
-	var sum := 0;for i in pick: sum += int(m.bag[i].price)
+func worth(m, out: Array) -> int:
+	var sum := 0;for i in out: sum += int(m.bag[i].price)
 	return sum
 func sell(m):
-	var pick := loot(m);var gain := worth(m, pick);var gold: int = m.gold;var bag: Array = m.bag.duplicate(true);var back: Dictionary = m.buyback.serialize();var rest: Array = []
+	var out := loot(m);var gain := worth(m, out);var gold: int = m.gold;var bag: Array = m.bag.duplicate(true);var back: Dictionary = m.buyback.serialize();var rest: Array = []
 	for i in m.bag.size():
-		if i in pick: m.buyback.remember(m.bag[i])
+		if i in out: m.buyback.remember(m.bag[i])
 		else: rest.append(m.bag[i])
 	m.bag = rest;m.gold += gain;if m.bag_weight() <= m.bag_cap(): for f in m.bag: f.erase("shoulder")      # 자리가 나면 어깨에 멘 물고기도 통에 넣는다
 	m.play("catch");return func(): m.gold = gold;m.bag = bag;m.buyback.restore(back)
@@ -191,7 +192,9 @@ func relight(m):
 # ── 결과 카드: 보물상자 하나 더
 func draw_chest(m) -> void:
 	if not m.S.get("chest", false) or m.rooms.active or not m.ui_rects.has("keep"): return
-	var k: Rect2 = m.ui_rects.keep;offer(m, "chest", Rect2(k.position.x + 25, k.end.y + 5, 190, 27), "보물상자 하나 더", "보물상자 하나 더", chest.bind(m))
+	var k: Rect2 = m.ui_rects.keep;var r := Rect2(k.position.x + 25, k.end.y + 5, 190, 27);var low: Rect2 = m.ui_rects.get("menu", Rect2())
+	if low.has_area() and r.end.y > low.position.y - 1.0: r = Rect2(90, r.position.y, 170, 27)      # 낮은 화면에서는 메뉴와 미끼 옆으로 비킨다
+	offer(m, "chest", r, "보물상자 하나 더", "보물상자 하나 더", chest.bind(m))
 func chest(m):
 	var was := [m.gold, m.pearl, m.expedition.data.pouches, m.S.extras.duplicate(true)];m.twist.chest = true;m.twist.settle(m);m.audio_feedback.sound(m, "tw_chest", -5.0, 1.1)
 	return func(): m.gold = was[0];m.pearl = was[1];m.expedition.data.pouches = was[2];m.S.extras = was[3]

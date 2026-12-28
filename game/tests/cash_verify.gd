@@ -23,7 +23,7 @@ func run() -> void:
 	for i in 3: m.aqua[i] = {"sp": [2, 7, 12][i], "star": 1, "grade": 2, "lf": .8, "price": 9000, "w": .4, "len": 30.0}
 	check(m._save_game(), "시험용 저장이 된다")
 	await _pass();await _spots();await _limits();await _finger()
-	print("cash failures=", failures);quit(0 if failures.is_empty() else 1)
+	print("CASH_VERIFY failures=", failures);quit(0 if failures.is_empty() else 1)
 
 # ── 만선 패스
 func _pass() -> void:
@@ -46,7 +46,10 @@ func _pass() -> void:
 	var sum := {"pearl": 0, "frag": 0, "bait": 0};for n in range(1, 51): var w: Dictionary = S.free_of(n);sum[w.kind] += int(w.n)
 	check(sum.pearl == 270 and sum.frag == 50 and sum.bait == 105, "공짜 줄을 모두 더한 값 %s" % sum);sum = {"frag": 0};for n in range(1, 51): var w: Dictionary = S.gold_of(n);if w.kind == "frag": sum.frag += int(w.n)
 	check(sum.frag == 1050, "금색 줄의 펫 조각은 1,050개(%d)" % sum.frag)
-	var keep: Dictionary = S.serialize();S.season -= 1;S.roll();check(S.points == 0 and S.claimed.is_empty(), "다음 시즌이 되면 비운다");S.restore(keep);S.season += 3;S.points = 77;S.roll();check(S.points == 77, "시계를 뒤로 돌려도 지워지지 않는다");S.restore({})
+	var keep: Dictionary = S.serialize();S.roll(S.START + S.LONG + 5.0);check(S.points == 0 and S.claimed.is_empty() and S.owed.is_empty(), "다음 시즌이 되면 비운다");S.restore(keep);S.season += 3;S.points = 77;S.roll();check(S.points == 77, "시계를 뒤로 돌려도 지워지지 않는다")
+	S.restore({});S.points = 5300;S.claimed = range(1, 48);S.roll(S.START + S.LONG + 5.0);check(S.season == 1 and S.owed == {"pearl": 2 + 100 + 5, "bait": 5} and S.points == 0, "받지 않고 둔 것은 다음 시즌에 남는다 %s" % S.owed)
+	keep = JSON.parse_string(JSON.stringify(S.serialize()));S.restore(keep);check(int(S.owed.get("pearl", 0)) == 107, "껐다 켜도 남는다");pearl = m.pearl;bait = m.region_shop.stocks[id];m.development_preview = true;check(S.settle(m).is_empty() and m.pearl == pearl and int(S.owed.pearl) == 107, "저장하지 못하면 그대로 둔다");m.development_preview = false
+	S.settle(m);check(m.pearl == pearl + 107 and m.region_shop.stocks[id] == bait + 5 and S.owed.is_empty() and saved().season.o.is_empty(), "지난 시즌 보상을 한 번 준다");S.restore({})
 	S.points = 1240;for one in [m.pass_panel, m.cash_shop]:
 		one.open(m);await fr(8);check(one.rects.has("close"), "화면이 그려진다");check(m._overlay_panel_open(), "큰 창으로 친다");m._handle_back_request();await fr(2);check(not one.opened, "뒤로가기로 닫힌다")
 
@@ -104,13 +107,13 @@ func _limits() -> void:
 	var gold: float = m.aqua_acc;check(is_equal_approx(m.aqua_rate(), m.aqua_rate()) and gold >= 0.0, "수족관 수입 식은 그대로")
 
 # ── 손가락: 막 뜬 단추는 눌리지 않고, 카드를 닫은 손가락은 뒤 화면을 누르지 않는다
+## 엔진이 폰처럼 가짜 마우스를 먼저 보내고 손가락을 보낸다
 func touch(p: Vector2, on: bool) -> void:
-	var e := InputEventScreenTouch.new();e.index = 0;e.pressed = on;e.position = root.get_final_transform() * (p + Vector2(m.ox, 0));Input.parse_input_event(e)
-	var g := InputEventMouseButton.new();g.button_index = MOUSE_BUTTON_LEFT;g.pressed = on;g.device = InputEvent.DEVICE_ID_EMULATION;g.position = e.position;g.global_position = e.position;Input.parse_input_event(g);await process_frame
+	var e := InputEventScreenTouch.new();e.index = 0;e.pressed = on;e.position = root.get_final_transform() * (p + Vector2(m.ox, 0));Input.parse_input_event(e);await process_frame
 func _finger() -> void:
-	A.used = {};A.seen = {};idle_fish();m.pond_stock = 0.0;await fr(4);var p: Vector2 = A.offers.pond.rect.get_center()
-	await touch(p, true);await touch(p, false);await fr(2);check(A.playing.is_empty() and m.S.phase == "idle", "막 뜬 단추는 눌러도 반응하지 않는다")
-	OS.delay_msec(700);await fr(2);await touch(p, true);await touch(p, false);await fr(2);check(not A.playing.is_empty(), "조금 뒤에는 눌린다")
-	A.playing.t = 5.3;await fr(2);await touch(A.claim_rect.get_center(), true);await touch(A.claim_rect.get_center(), false);await fr(2);check(A.playing.is_empty() and m.pond_stock >= 10.0, "보상 받기를 누르면 받는다")
+	A.used = {};A.seen = {};idle_fish();m.bait = 0;m.region_shop.selected_bait = 0;await fr(4);var p: Vector2 = A.offers.bait.rect.get_center()
+	await touch(p, true);await touch(p, false);await fr(2);check(A.playing.is_empty() and m.S.phase == "idle", "막 뜬 단추는 눌러도 반응하지 않고 낚싯대도 던지지 않는다 %s" % m.S.phase)
+	OS.delay_msec(700);await fr(2);await touch(p, true);check(m.S.phase == "idle" and A.armed == "bait", "단추를 누른 손가락이 낚싯대를 던지지 않는다 %s" % m.S.phase);await touch(p, false);await fr(2);check(not A.playing.is_empty(), "조금 뒤에는 눌린다")
+	A.playing.t = 5.3;await fr(2);await touch(A.claim_rect.get_center(), true);await touch(A.claim_rect.get_center(), false);await fr(2);check(A.playing.is_empty() and m.bait == 5, "보상 받기를 누르면 받는다")
 	check(m.S.phase == "idle", "카드를 닫은 손가락이 낚싯대를 던지지 않는다");await touch(Vector2(135, 330), true);await touch(Vector2(135, 330), false);check(m.S.phase == "idle", "닫은 바로 뒤의 누름은 삼킨다")
 	OS.delay_msec(450);await touch(Vector2(135, 330), true);await fr(2);check(m.S.phase == "cast", "잠시 뒤에는 평소처럼 던진다");await touch(Vector2(135, 330), false)

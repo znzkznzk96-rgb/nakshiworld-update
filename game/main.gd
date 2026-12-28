@@ -2482,7 +2482,7 @@ func _draw_ui(t: float, h: float) -> void :
 	elif S.phase == "idle" and not menu_open:
 		var alpha := 0.5 - 0.5 * cos(ui_clock * TAU / 3.2)
 		var prompt_y := maxf(clampf(oy + 150.0, top_y + (156.0 if owner_ui.visible(self) else 125.0), h * 0.41), tip_rect().end.y + 12.0) + (38.0 if ads.earned > 0 else 0.0)   # 안내 상자가 떠 있으면 그 아래로 비킨다
-		_text("탭해서 캐스팅 하기", Vector2(135, prompt_y), 14, Color(1.0, 0.96, 0.83, alpha), true, 246, true)
+		if weather.banner.is_empty(): _text("탭해서 캐스팅 하기", Vector2(135, prompt_y), 14, Color(1.0, 0.96, 0.83, alpha), true, 246, true)   # 날씨 띠가 지나가는 동안은 자리를 비운다
 		ads.draw_chip(self, y0)
 	elif S.phase in ["wait", "hook", "pre"] and msg != "" and not menu_open:
 		if not tour.active(self): _text(msg, Vector2(135, WATER + oy + 58.0), 11, Color("fff3d7"), true, 246, true)   # 찌 바로 아래. 눈이 위아래로 오가지 않게
