@@ -4,7 +4,7 @@ extends "res://addons/reservoir/shop_stage.gd"
 const PV := preload("res://addons/reservoir/fx_pvfx_data.gd").DATA
 const HIT := {"w": 80, "h": 80, "px": 40, "py": 40, "frames": 7, "t": 0.055}      # fight_fx의 가로로 이어진 그림
 const RING := {"w": 144, "h": 96, "px": 72, "py": 48, "frames": 10, "t": 0.05}
-const MUM := {"mail": ["gull1", -15.0], "guide": ["shop_slip", -12.0], "quest": ["shop_slip", -12.0], "bag": ["shop_slip", -11.0], "dex": ["shop_slip", -12.0], "set": ["water", -20.0]}
+const MUM := {"pass": ["gull1", -16.0], "cash": ["shop_slip", -11.0], "mail": ["gull1", -15.0], "guide": ["shop_slip", -12.0], "quest": ["shop_slip", -12.0], "bag": ["shop_slip", -11.0], "dex": ["shop_slip", -12.0], "set": ["water", -20.0]}
 var used := false
 var tops: Array = []      # 목록보다 위에 그릴 것
 var gleams: Array = []    # 가끔 윤기가 흐를 단추
@@ -171,9 +171,9 @@ func _scene(v, m, h: float, dt: float) -> void:
 	m._ui_texture_rect_region(sheet("wall_" + shop), Rect2(at, y0, w, bh), Rect2(src_x, 150.0 - band - 10.0, w, bh));_wings(m, "wall_" + shop, at, w, y0, bh, Rect2(src_x, 150.0 - band - 10.0, w, bh))
 	m._ui_rect(Rect2(x0, panel.position.y + 10.0, wide, 2), Color(0, 0, 0, 0.35))
 	m._ui_texture_rect_region(sheet("floor_" + shop), Rect2(at, fy, w, h - fy), Rect2(src_x, 0, w, minf(h - fy, 190.0)));_wings(m, "floor_" + shop, at, w, fy, h - fy, Rect2(src_x, 0, w, minf(h - fy, 190.0)))
-	if shop != "bag": _cat(m, h)
+	if shop not in ["bag", "pass", "cash"]: _cat(m, h)
 	if not roomy(): return
-	if shop not in ["quest", "set"]: _lamps(m, y0)
+	if shop not in ["quest", "set", "pass"]: _lamps(m, y0)
 	if shop == "set": _bridge(m, dt)
 	_life(m, dt)
 	match shop:
@@ -181,6 +181,8 @@ func _scene(v, m, h: float, dt: float) -> void:
 		"guide": _librarian(m)
 		"bag": _pack(m)
 		"quest": _keeper(v, m)
+		"pass": _cargo(v, m)
+		"cash": _counter(m)
 ## 창자리에 물건을 올린다. 그림의 아래가 판 뒤로 숨는다
 func _behind(m, pic: Texture2D, r: Rect2, src: Rect2, tint := Color.WHITE) -> void:
 	var tall := minf(r.size.y, ground() - r.position.y + 1.0);if tall <= 0.0: return
@@ -236,11 +238,11 @@ func _letter(m, p: Vector2, z: float) -> void:
 	p = p.round();m._ui_rect(Rect2(p, Vector2(11, 8) * z), DARK);m._ui_rect(Rect2(p + Vector2.ONE, Vector2(9, 6) * z), Color("fff4d8"));m._ui_rect(Rect2(p + Vector2(5, 3), Vector2(2, 2)), Color("c8382f"))
 
 # ── 가이드: 서재의 고양이
-func _librarian(m) -> void:
+func _librarian(m, lift := 0.0) -> void:
 	var t: float = m.ui_clock;var joy := t - cheer_t;var speaking := t > say_t and t - say_t < say.length() * 0.045
 	var name := "cat_happy" if joy < 1.1 else ("cat_wow" if fposmod(t, 11.0) > 10.3 else "cat_idle");if not tex.has(name): tex[name] = load("res://art/tutorial/%s.png" % name)
 	var up := _pop(clampf((t - t0 - 0.1) / 0.42, 0.0, 1.0));var breath := 1.0 if sin(t * 2.1) > 0.25 else 0.0;if speaking: breath = 1.0 if fposmod(t, 0.22) < 0.11 else 0.0
-	var foot := ground() + 5.0;var p := Vector2(16, foot - 48.0 * up + breath - (absf(sin(joy * 11.0)) * 6.0 * clampf(1.0 - joy / 0.85, 0.0, 1.0) if joy < 0.85 else 0.0));_behind(m, tex[name], Rect2(p, Vector2(48, 48)), Rect2(0, 0, 48, 48))
+	var foot := ground() + 5.0 - lift;var p := Vector2(16, foot - 48.0 * up + breath - (absf(sin(joy * 11.0)) * 6.0 * clampf(1.0 - joy / 0.85, 0.0, 1.0) if joy < 0.85 else 0.0));_behind(m, tex[name], Rect2(p, Vector2(48, 48)), Rect2(0, 0, 48, 48))
 	keeper_rect = Rect2(16, foot - 48.0, 48, 48);_bubble(m, Vector2(68, maxf(top(m) + CLOTH_H + 6.0, foot - 50.0)))
 
 # ── 가방: 들썩이는 배낭과 옆에 앉은 고양이
@@ -251,6 +253,24 @@ func _pack(m) -> void:
 	if hop < 1.1: frame = 28 + clampi(int(hop / 1.1 * 12.0), 0, 11)
 	elif fposmod(t, 9.0) > 8.0: frame = 16 + clampi(int((fposmod(t, 9.0) - 8.0) * 12.0), 0, 11)
 	cat_rect = Rect2(92, ground() - 45.0, 48, 48);m._ui_rect(Rect2(103, ground() - 1.0, 28, 3), Color(0, 0, 0, 0.26));_behind(m, sheet("cat"), cat_rect, Rect2(frame % 8 * 64, frame / 8 * 64, 64, 64))
+
+# ── 만선 패스: 칸을 채울수록 짐이 쌓이는 배와 뱃머리의 고양이
+func _cargo(v, m) -> void:
+	var t: float = m.ui_clock;var k: int = clampi(m.season.level() / 10, 0, 5);var foot := ground()
+	for i in 10:      # 노을빛 물비늘
+		var p := spot(66.0 + fposmod(i * 47.0 + t * (3.0 + i % 3), 268.0), 102.0 + (i * 11) % 34);m._ui_rect(Rect2(p.round(), Vector2(5 + i % 4, 1)), Color(1.0, 0.93, 0.76, 0.20 + 0.34 * (0.5 + 0.5 * sin(t * 2.0 + i * 1.9))))
+	var joy := maxf(0.0, t - cheer_t);var way := roundf(60.0 * (1.0 - _soft(clampf((t - t0) / 1.6, 0.0, 1.0))));var b := Vector2(38.0 + way, foot - 116.0 + roundf(sin(t * 1.3) * 1.6 + 3.0 * maxf(0.0, sin(joy * 10.0)) * exp(-joy * 3.0)));var hid := maxf(0.0, top(m) + 4.0 - b.y)
+	m._ui_texture_rect_region(sheet("boat_pass"), Rect2(b + Vector2(0, hid), Vector2(222, 112.0 - hid)), Rect2(222 * k, hid, 222, 112.0 - hid));m._ui_rect(Rect2(b.x + 8, foot - 8.0, 206, 2), Color(1.0, 0.93, 0.80, 0.34 + 0.15 * sin(t * 2.6)))
+	var hop: float = t - maxf(cheer_t, cat_t);var frame := int(fposmod(t, 3.6) / 3.6 * 16.0) % 16
+	if hop < 1.1: frame = 28 + clampi(int(hop / 1.1 * 12.0), 0, 11)
+	elif fposmod(t, 9.0) > 8.0: frame = 16 + clampi(int((fposmod(t, 9.0) - 8.0) * 12.0), 0, 11)
+	cat_rect = Rect2(b + Vector2(176, 61), Vector2(32, 32));m._ui_texture_rect_region(sheet("cat"), Rect2(cat_rect.position, Vector2(-32, 32)), Rect2(frame % 8 * 64, frame / 8 * 64, 64, 64))
+	var q := sheet("floor_pass");m._ui_texture_rect_region(q, Rect2(-m.ox, foot - 7.0, 270.0 + 2.0 * m.ox, 18), Rect2(maxf(0.0, 65.0 - m.ox), 28, minf(400.0, 270.0 + 2.0 * m.ox), 18));m._ui_rect(Rect2(-m.ox, foot - 8.0, 270.0 + 2.0 * m.ox, 1), Color("3b1f10"));_keeper(v, m)
+# ── 캐시 상점: 계산대 뒤의 고양이
+func _counter(m) -> void:
+	_librarian(m, 15.0);var foot := ground();var r := Rect2(-m.ox, foot - 13.0, 92.0 + m.ox, 16);m._ui_rect(r, Color("140a20"));m._ui_rect(Rect2(r.position + Vector2(0, 1), Vector2(r.size.x - 1, 4)), Color("a3653a"));m._ui_rect(Rect2(r.position + Vector2(0, 1), Vector2(r.size.x - 1, 1)), Color("e8b070"));m._ui_rect(Rect2(r.position + Vector2(0, 5), Vector2(r.size.x - 1, 11)), Color("6f3f20"))
+	for i in int(r.size.x / 18.0) + 1: m._ui_rect(Rect2(r.position.x + i * 18.0, r.position.y + 6, 1, 10), Color("3b1f10"))
+	m._ui_texture_rect(sheet("badge_cash"), Rect2(68, foot - 30.0, 20, 20))
 
 # ── 떠다니는 것
 func _life(m, dt: float) -> void:

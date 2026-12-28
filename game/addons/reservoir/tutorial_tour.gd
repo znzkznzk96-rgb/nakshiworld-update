@@ -518,7 +518,7 @@ func _walk_building(m) -> void:
 	if v.shop == "":
 		if sub == 0: _center_on(m, row[0]);sub = 1
 		if sub >= 2: sub = 100;return   # 설명을 보고 닫았다
-		if m.menu_open or m.market_open or m.settings_open or m.mailbox.opened or m.guide.opened: return
+		if m.menu_open or m.market_open or m.settings_open or m.mailbox.opened or m.guide.opened or m.pass_panel.opened or m.cash_shop.opened: return
 		line = row[1];target = _building(m, row[0]);return
 	if v.shop != code: return
 	if sub < 2: sub = 2
@@ -574,7 +574,7 @@ func _hint_target(m, what) -> Rect2:
 func _update_hint(m) -> void:
 	if not m.TUT.has("tour"): return   # 튜토리얼을 시작하지 않은 실행(PC·검사)에는 안내도 없다
 	var free_view: bool = m.scene == "village" and m.V.shop == "" and not m.menu_open and not m.market_open and not m.settings_open \
-		and not m.mailbox.opened and not m.guide.opened and not m.personal_dex.opened and m.expedition.opened == "" and not _blocked(m)
+		and not m.mailbox.opened and not m.guide.opened and not m.personal_dex.opened and not m.pass_panel.opened and not m.cash_shop.opened and m.expedition.opened == "" and not _blocked(m)
 	if hint != "":
 		if not free_view or m.ui_clock - hint_t > 6.0: hint = ""
 		return

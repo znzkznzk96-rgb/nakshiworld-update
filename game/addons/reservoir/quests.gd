@@ -362,17 +362,20 @@ func claim(m, id: String) -> bool:
 	var pearl_before: int = m.pearl;var pouch_before: int = m.expedition.data.pouches
 	var daily_before: Dictionary = daily.duplicate(true)
 	var weekly_before: Dictionary = weekly.duplicate(true)
+	var season_before: Dictionary = m.season.serialize()
 	m.pearl += int(q.pearl)
 	m.expedition.data.pouches += int(q.get("pouch", 0))
 	if q.get("daily", false):
 		daily.claimed.append(id.substr(2))
 		if daily_bonus_ready(): m.pearl += DAILY_BONUS
+		m.season.on_daily(daily_bonus_ready())
 	elif q.get("weekly", false):
 		weekly.claimed.append(id.substr(2))
 		if weekly_bonus_ready(): m.pearl += WEEKLY_BONUS
+		m.season.on_weekly(weekly_bonus_ready())
 	else: claimed.append(id)
 	if m._save_game(): return true
-	m.pearl = pearl_before;m.expedition.data.pouches = pouch_before;daily = daily_before;weekly = weekly_before
+	m.pearl = pearl_before;m.expedition.data.pouches = pouch_before;daily = daily_before;weekly = weekly_before;m.season.restore(season_before)
 	claimed.erase(id)
 	return false
 
