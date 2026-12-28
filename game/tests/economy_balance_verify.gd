@@ -24,7 +24,7 @@ func run() -> void:
 	check(commerce.quote(m.V,m,"worm:10").price==50,"legacy worm quote aligned")
 	check(preload("res://addons/reservoir/spot_selection.gd").PRICES==[0,19800,936000,23175000,120600000,1200000000],"approved tiered unlock fees")
 	check(m.progression.available_regions==[0,1,2,3,4,5],"all six regions are available")
-	check(shop.BAIT_PRICES==[5,10,15,1400,1400,5500,8,40,20,85,75,330,350,5400,21600],"15 bait prices")
+	check(shop.BAIT_PRICES==[5,10,15,2100,2000,8500,8,40,20,85,75,330,500,9000,36000],"approved 15 bait prices")
 	m.development_preview=true
 	var summary: Array=[]
 	shop.unlocked=[0,1];shop.selected_bait=-1;m.bait=100000

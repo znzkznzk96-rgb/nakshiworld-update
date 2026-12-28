@@ -19,7 +19,7 @@ func run() -> void:
 		check(lo>prev_max,"higher star always sells for more");prev_max=hi
 	check(FD.GAP_STRENGTH==[0.25,0.3,0.5,0.65,0.7,0.7],"gap strength table")
 	var s1:=0;for i in 8:s1+=row[i]
-	check(absf(s1/((58018+81228+104442+116053+69634+69634+116053+127652)*0.6)-1.0)<0.005,"star1 total is 0.6 of the first table")
+	check(s1==58018+81228+104442+116053+69634+69634+116053+127652,"star1 total unchanged by redistribution")
 	check(row[19]==58025986,"owner price unchanged")
 	var m=load("res://main.gd").new();m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false);m.TUT.done=true
 	m.active_region=5;m.start_wait();m.S.star=3;m.S.biteAt=10.0;m.S.realUntil=19.0;m.clock=9.0
