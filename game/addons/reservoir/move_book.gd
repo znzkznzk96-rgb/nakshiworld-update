@@ -248,6 +248,7 @@ func draw(m, elapsed_real: float) -> void:
 		_tag(m, Vector2(card.position.x + 12, y - 10), row[0], row[2])
 		var text: String = m._ui_wrap(row[1], 12, 188, 2);m._text(text, Vector2(card.position.x + 44, y + 1), 12, INK, false, 192)
 		y += 40.0 if text.contains("\n") else 28.0
+	if m.dia.on("reel") and key not in m.power.TAP_CARDS: m._text("전동릴은 반대예요. 떼면 감기고 누르면 멈춰요", Vector2(135, card.end.y - 25), 10, Color("b8421c"), true, 232)
 	m._text("탭하면 계속" if new else ("탭하면 목록으로" if tabs.size() < 2 else "숫자는 단계 · 다른 곳을 탭하면 목록으로"), Vector2(135, card.end.y - 12), 10, SOFT, true)
 static func _part(beh: String) -> String:
 	if beh in ["swim", "spike", "land"]: return ""

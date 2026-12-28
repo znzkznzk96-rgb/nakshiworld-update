@@ -135,6 +135,11 @@ var pass_panel = preload("res://addons/reservoir/cash/pass_panel.gd").new()
 var cash_shop = preload("res://addons/reservoir/cash/cash_shop.gd").new()
 var ads = preload("res://addons/reservoir/cash/ads.gd").new()   # 광고 보상 자리
 var helper = preload("res://addons/reservoir/cash/cat_helper.gd").new()   # 만선 패스의 고양이 조수
+var dia = preload("res://addons/reservoir/cash/diamond.gd").new()   # 다이아와 다이아 장비
+var rod2 = preload("res://addons/reservoir/cash/second_rod.gd").new()   # 다이아 장비: 두 번째 낚싯대
+var power = preload("res://addons/reservoir/cash/power_reel.gd").new()   # 다이아 장비: 전동릴
+var finder = preload("res://addons/reservoir/cash/finder.gd").new()   # 다이아 장비: 어군탐지기
+var pack = preload("res://addons/reservoir/cash/shop_bag.gd").new()   # 다이아 장비: 가게 가방
 var drag_player: AudioStreamPlayer
 var equipment = preload("res://addons/reservoir/equipment.gd").new()
 var lesson_clock := 0.0
@@ -291,7 +296,7 @@ var reveal_g: = 0
 var paused_at := 0.0
 func _notification(what: int) -> void :
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
-		inventory.cancel_pointer();holding=false;slider_drag=false
+		inventory.cancel_pointer();holding=false;power.finger=false;slider_drag=false
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		_save_game();paused_at=Time.get_unix_time_from_system()
 		audio_feedback.suspended=true;audio_feedback.stop_all()
@@ -685,7 +690,7 @@ func fail(text: String, kind: String = "") -> void :
 	pet_missed = true
 	_settle_owner(false)
 	var fought: bool = S.get("phase", "") == "fight"
-	S.failText = text;S.phase = "fail";S.t = 0.0;S.failKind = kind;S.failFx = FAIL_FX.length(kind);S.second = ads.second_chance(self, fought)
+	S.failText = power.lost(self, text);S.phase = "fail";S.t = 0.0;S.failKind = kind;S.failFx = FAIL_FX.length(kind);S.second = ads.second_chance(self, fought)
 	set_anim("miss", false);msg = ""
 
 func _perfect_half_width() -> float:
@@ -753,6 +758,7 @@ func start_fight() -> void :
 	if int(SET.get("fight_hints", 0)) < 5:
 		msg = "누르면 감기, 떼면 풀기";SET.fight_hints = int(SET.get("fight_hints", 0)) + 1;_save_set()
 	else: msg = ""
+	if power.on(self) and int(SET.get("reel_hints", 0)) < 5: msg = "저절로 감겨요. 누르면 멈춰요";SET.reel_hints = int(SET.get("reel_hints", 0)) + 1;_save_set()
 	parts.clear();aura_hist.clear();reveal_c = Vector2.INF;water_spawn_acc = 0.0
 	S.tut = false
 	if S.get("tutFish", false): S.tut = true;S.tutState = {"i": 0};tut_begin_step()
@@ -814,7 +820,7 @@ func show_toast(t: String, col: = Color.WHITE, action_text: bool = false) -> voi
 
 ## 탐험·우편·가이드 같은 큰 창이 열려 있으면 안내 글이 창 뒤에 가려지므로 맨 위 가운데에 따로 그린다
 func _overlay_panel_open() -> bool:
-	return (scene != "village" or V.shop == "") and (expedition.opened != "" or mailbox.opened or quest_panel.opened or pass_panel.opened or cash_shop.opened or guide.opened or personal_dex.opened or market_open or settings_open or capture_robot.opened or bait_picker.opened)
+	return (scene != "village" or V.shop == "") and (expedition.opened != "" or mailbox.opened or quest_panel.opened or pass_panel.opened or cash_shop.opened or guide.opened or personal_dex.opened or market_open or settings_open or capture_robot.opened or bait_picker.opened or pack.opened)
 
 ## 화면을 덮는 창도, 안내도, 장면 바뀜도 없는지
 func _overlay_free() -> bool: return not _overlay_panel_open() and not title_open and trans.is_empty() and not lesson_open and not rooms.opened
@@ -1204,9 +1210,9 @@ func _unhandled_input(e: InputEvent) -> void :
 	if scene == "village" and V.input_event(self, e): return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
-			var was_menu := menu_open;press(e.position - Vector2(ox, 0));menu_finger = was_menu and not menu_open
+			var was_menu: bool = menu_open or pack.opened;press(e.position - Vector2(ox, 0));menu_finger = was_menu and not menu_open and not pack.opened
 		else:
-			holding = false
+			holding = false;power.release(self)
 			if slider_drag: slider_drag = false;_save_set()
 	elif e is InputEventMouseMotion and slider_drag:
 		_slider_set(e.position.x - ox)
@@ -1242,6 +1248,7 @@ func press(pos: = Vector2.ZERO) -> void :
 	if scene == "spots": spots.press(self, pos);return
 	if settings_open: _settings_press(pos);return
 	if bait_picker.press(self,pos): return
+	if pack.press(self,pos): return
 	if gear_rect.has_point(pos): settings_open = true;holding = false;return
 	if scene == "fish" and weather_ui.press(self, pos): holding = false;return
 
@@ -1256,9 +1263,10 @@ func press(pos: = Vector2.ZERO) -> void :
 		if S.get("tut", false) and not tour.active(self) and SKIP_RECT.has_point(pos): skip_tut()
 		else: close_card()
 		return
+	if rod2.press(self, pos): holding = false;return
 	var fresh_press:bool=not holding
 	if helper.late(self): holding = false;return
-	holding = true;helper.hand_over()
+	holding = true;helper.hand_over();if power.press(self): fresh_press = true
 	match S.phase:
 		"idle", "result":
 			if S.phase == "result" and S.get("ok", false):
@@ -1299,7 +1307,7 @@ func press(pos: = Vector2.ZERO) -> void :
 
 
 func _process(dt: float) -> void :
-	dt = min(dt, 0.05)
+	dt = min(dt, 0.05);pack.update(self)
 	if not settings_open and not market_open: visibility_flash = maxf(0, visibility_flash - dt)
 	shake_t = maxf(0.0, shake_t - dt);twist.guard(self)
 	var space_bite: bool = space_bite_active()
@@ -1336,7 +1344,7 @@ func _process(dt: float) -> void :
 		if not trans.done and trans.t >= TR_CLOSE + 0.1:
 			trans.done = true;_switch_scene(trans.to)
 		if trans.t >= TR_CLOSE + TR_HOLD + TR_OPEN: trans = {}
-	if rooms.opened or capture_robot.opened or bait_picker.opened or expedition.opened!="" or personal_dex.opened or guide.opened or mailbox.opened or quest_panel.opened or pass_panel.opened or cash_shop.opened or settings_open or market_open or not V.commerce.pending.is_empty() or not equipment.pending_sale.is_empty() or inventory.selected >= 0: toast_t = max(0.0, toast_t - dt);queue_redraw();return
+	if rooms.opened or capture_robot.opened or bait_picker.opened or pack.opened or expedition.opened!="" or personal_dex.opened or guide.opened or mailbox.opened or quest_panel.opened or pass_panel.opened or cash_shop.opened or settings_open or market_open or not V.commerce.pending.is_empty() or not equipment.pending_sale.is_empty() or inventory.selected >= 0: toast_t = max(0.0, toast_t - dt);queue_redraw();return
 	if scene == "spots": spots.process(dt,self);queue_redraw();return
 	if scene == "village":
 		toast_t = max(0.0, toast_t - dt);judge_t = max(0.0, judge_t - dt)
@@ -1346,7 +1354,7 @@ func _process(dt: float) -> void :
 	clock += dt;anim_t += dt;cat_t += dt;result_t += dt
 	fclock += dt * time_scale()
 	judge_t = max(0.0, judge_t - dt);toast_t = max(0.0, toast_t - dt)
-	helper.update(self, dt)
+	helper.update(self, dt);rod2.update(self, dt);finder.update(self)
 	match S.phase:
 		"cast":
 			S.t += dt
@@ -1378,7 +1386,7 @@ func _process(dt: float) -> void :
 			S.t += dt
 			if S.t > (3.0 if S.get("owner",false) else 0.65): start_fight()
 		"fight":
-			if not twist.tick(self, dt): update_fight(dt * time_scale())
+			power.hand(self);if not twist.tick(self, dt): update_fight(dt * time_scale())
 			if S.phase == "fight": set_anim("reel" if holding else "idle")
 		"catch":
 			update_catch(dt)
@@ -1433,7 +1441,7 @@ func _draw() -> void :
 	oy=saved_oy;tip.y+=rift_actor_bob
 	angler_scene.headlamp_world.y+=rift_actor_bob
 	draw_set_transform(Vector2(0,oy))
-	night_play.draw(self)
+	rod2.line(self);night_play.draw(self)
 	environment.draw_near(self)
 	_draw_reaction(t)
 	var fr: int = anim_frame()
@@ -1457,7 +1465,7 @@ func _draw_overlays(t: float, h: float) -> void :
 
 		text_items = text_items.filter( func(it): return it[1].y < top_y + 70)
 	V.commerce.feedback_rect=Rect2();V.commerce.feedback_dark=false
-	bait_picker.draw_popup(self)
+	bait_picker.draw_popup(self);pack.draw_popup(self)
 	V.draw_shop(self, h)
 	if market_open: _draw_market();desk.finish(self)
 	if settings_open:
@@ -1480,7 +1488,7 @@ func _draw_overlays(t: float, h: float) -> void :
 	expedition.draw(self,h)
 	capture_robot.draw_panel(self,h)
 	rooms.ui.draw_panel(self, rooms)
-	desk.sweep(self, h)
+	desk.sweep(self, h);pack.draw_veil(self)
 	_draw_overlay_toast(h)
 	tour.draw(self, h)
 	spend_fx.apply(self)
@@ -2416,6 +2424,7 @@ func _draw_slots(y: float) -> void :
 					t=region_shop.icon(self,region_shop.part_region(key),i-1);regional=true;break
 		if regional: _ui_texture_rect(t,Rect2(x+3,y+3,30,30),false,Color.WHITE if owned else Color(0.55,0.55,0.55,0.24))
 		else: _ui_texture(t, Vector2(x + 3, y + 3), Color.WHITE if owned else Color(0.55, 0.55, 0.55, 0.24))
+	power.badge(self, Vector2(200, y))
 
 
 func _chip(x: float, y: float, s: String) -> float:
@@ -2466,7 +2475,8 @@ func _draw_ui(t: float, h: float) -> void :
 	if rooms.active: rooms.ui.draw_chips(self, rooms, slots_y)
 	else:
 		_draw_slots(slots_y)
-		bait_picker.draw_button(self,y0)
+		bait_picker.draw_button(self,y0);pack.draw_button(self,y0)
+	finder.draw(self, y0)
 	if S.phase in ["idle", "result"] and not title_open: _draw_menu(y0)
 	if S.phase == "fight":
 		var plate: Rect2 = fight_telegraph.icon_bounds;var gauge_y: float = float(S.get("tensionHud", Vector2(0, WATER)).y)
@@ -2496,7 +2506,7 @@ func _draw_ui(t: float, h: float) -> void :
 	if S.phase == "fail": _draw_failure()
 	catch_show.draw_after(self)
 	encounter.draw(self)
-	helper.draw(self);_draw_notes()
+	rod2.draw_ui(self);helper.draw(self);_draw_notes()
 
 func _village_toast_rect() -> Rect2:
 	return Rect2(12, get_viewport_rect().size.y - bot_pad - 158, 246, 38)
@@ -2620,7 +2630,9 @@ func _outline_text(s: String, pos: Vector2, col: Color, oc: Color, sc: float) ->
 
 
 func bag_items() -> Array: return bag
-func bag_cap() -> float: return BAG_CAP[bag_lv]
+func bag_cap() -> float: return cap_of(bag_lv)
+## 그 보관통에 들어가는 무게. 대형 아이스박스를 사면 두 배
+func cap_of(lv: int) -> float: return BAG_CAP[lv] * (dia.ICE if dia.has("ice") else 1.0)
 func bag_weight() -> float:
 	var w: = 0.0
 	for f in bag_items(): w += float(f.w)
@@ -2769,7 +2781,7 @@ func _draw_title(_t: float, h: float) -> void :
 const SAVE_VER: = 1
 func _save_game() -> bool:
 	if not progress_loaded or resetting or development_preview: return false
-	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":rooms.saved_region(self),"backrooms":rooms.serialize(),"season":season.serialize(),"ads":ads.serialize(),"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "bag_v": 2, "parts": parts_owned, "tips": tips_seen,
+	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":rooms.saved_region(self),"backrooms":rooms.serialize(),"season":season.serialize(),"ads":ads.serialize(),"dia":dia.serialize(),"rod2":rod2.serialize(),"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "bag_v": 2, "parts": parts_owned, "tips": tips_seen,
 		"town_zoom": V.zoom, "boat_lv": boat_lv, "town_lv": town_lv, "forge_lv": forge_lv, "rod_lv": rod_lv, "rod_owned": rod_owned, "rod_enh": rod_enh, "protection_tickets": protection_tickets, "forge_pending": forge_pending, "forge_seen": forge_seen, 
 		"capture_robot":capture_robot.serialize(),"facility_rev":FACILITIES.REV,"pond_overflow":pond_overflow,"pond_base":pond_base,"pond_cap_lv": pond_cap_lv, "pond_regen_lv": pond_regen_lv, "pond_stock": pond_stock,
 		"expedition": expedition.data.serialize(), "bait": bait, "souls": souls, "owner_souls": owner_souls, "aqua_lv": aqua_lv, "aqua": aqua, "aqua_idle": {"rate": aqua_rate(), "seconds": AQUARIUM_OFFLINE_HOURS*3600}, "dex": DEX, "personal_dex": personal_dex.serialize(), "catch_counts": catch_counts, "catch_legacy": catch_legacy, "world_time": environment.day_seconds, "time": Time.get_unix_time_from_system()})
@@ -2834,7 +2846,7 @@ func _load_game() -> void :
 	expedition.data.restore(d.get("expedition",{}))
 	mailbox.read_ids = d.get("mail_read", []);mailbox.deleted_ids = d.get("mail_deleted", [])
 	quest_panel.quests.restore(d.get("quests", {}))
-	season.restore(d.get("season", {}));ads.restore(d.get("ads", {}))
+	season.restore(d.get("season", {}));ads.restore(d.get("ads", {}));dia.restore(d.get("dia", {}));rod2.restore(d.get("rod2", {}))
 	environment.day_seconds = maxf(0.0, float(d.get("world_time", 0.0)))
 	gold = int(d.get("gold", 0));pearl = int(d.get("pearl", 0));pet_hut = d.get("pet_hut", {}) if d.get("pet_hut", {}) is Dictionary else {};apply_pet_effects();bag_lv = int(d.get("bag_lv", 0));if int(d.get("bag_v", 1)) < 2: bag_lv = BAG_FROM_OLD[clampi(bag_lv, 0, BAG_FROM_OLD.size() - 1)]
 	region_shop.restore(d.get("region_shop", {}))

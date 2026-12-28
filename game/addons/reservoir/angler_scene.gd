@@ -250,7 +250,7 @@ func draw(host) -> Vector2:
 	root=Transform2D(Vector2(.5*zoom,0),Vector2(0,.5*zoom),pivot+(Vector2(m.PX-33,m.SURF-93+m.oy)-pivot)*zoom)
 	var fseq:String=""
 	if phase=="fail" and local<AFAIL.length():fseq=AFAIL.seq_name(str(m.S.get("failKind","")))
-	chair(m)
+	host.rod2.scene(m,tint);chair(m)
 	# Celebrate during the visible end of the lift, before the existing measurement overlay.
 	if phase=="catch" and float(m.S.t)>=float(m.S.netEnd)-1.1 and float(m.S.t)<float(m.S.netEnd):
 		cat(m,"success",float(m.S.t)-float(m.S.netEnd)+1.1)

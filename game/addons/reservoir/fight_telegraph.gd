@@ -65,6 +65,7 @@ func on_press(m, fresh: bool) -> bool:
 	if not fresh or str(m.S.get("phase",""))!="fight": return false
 	var window: Dictionary=ring(m)
 	if window.is_empty() or reel_used and flash_until>=m.clock: return false
+	if m.power.on(m) and m.power.finger and window.kind!="landing": return false   # 전동릴에서 누르는 것은 멈추는 것이다
 	# Landing/skim retain their existing reward windows; this adds no new reward.
 	if window.kind=="resume": m.move_judge(m.move_judge_tier((float(window.until)-m.clock)/float(window.length)),"resume")
 	reel_used=true;reel_until=-1;flash_until=m.clock+SUCCESS_FLASH_DURATION;success_count+=1
@@ -113,7 +114,8 @@ func sample(m) -> Dictionary:
 	if not window.is_empty(): return cue("ring",LIME,1.0-(float(window.until)-m.clock)/float(window.length),"radial")
 	return {}
 
-func word(m) -> String:
+func word(m) -> String: return m.power.say(m,_word(m))
+func _word(m) -> String:
 	if str(m.S.get("phase",""))!="fight": return ""
 	var b: String=str(m.S.get("beh",""))
 	if float(m.S.get("spikeWarn",0))>0 or float(m.S.get("spike",0))>0: return "잠깐 떼!"

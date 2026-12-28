@@ -86,6 +86,8 @@ const GRANTS:=[
 	{"label":"어혼 5종 각 +100","what":"elements","n":100},
 	{"label":"병사 15종 (3성 +3)","what":"soldiers","n":15},
 	{"label":"탐험 6장까지 해금","what":"explore","n":60},
+	{"label":"다이아 +1,000","what":"dia","n":1000},
+	{"label":"다이아 장비 비우기","what":"dia_off","n":0},
 ]
 ## 만선 패스 시제품: 결제 없이 산 상태로 해 본다. 스토어판에서는 뺀다
 const Pass=preload("res://addons/reservoir/cash/season_pass.gd")
@@ -108,11 +110,12 @@ static func trial_press(m,key: String) -> void:
 	if not m._save_game(): m.season.restore(was);m.show_toast("저장하지 못했어요. 다시 눌러 주세요");return
 	m.audio_feedback.sound(m,"ui_gear" if key!="try_again" else "ui_page",-8.0);m.desk.spin(3.0);if key=="try_up": m.desk.blast(m,m.set_rects.try_up.get_center(),"star",0.9)
 static func _lab(m,h: float) -> void:
-	var r:Rect2=m.desk.panel_for(m,h,"set","실험실",376.0+(32.0 if m.season.bought() else 0.0),0.0,true);m.desk.at_tab(m,"lab",1)
+	var r:Rect2=m.desk.panel_for(m,h,"set","실험실",434.0+(32.0 if m.season.bought() else 0.0),0.0,true);m.desk.at_tab(m,"lab",1)
 	m.set_rects={"panel":r,"close":m.desk.close_rect,"back":m.desk.back_rect,"grants":[]};var x:=r.position.x+12.0;var y:=r.position.y+51.0
 	var tip:=Rect2(x,y,230,42);R.draw_art(m,"card",tip);picto(m,"lab",Rect2(tip.position+Vector2(9,8),Vector2(26,26)));m._text("시험할 때 쓰는 칸이에요.",tip.position+Vector2(43,18),10,INK,false,180);m._text("누르면 바로 들어오고 저장돼요.",tip.position+Vector2(43,32),10,MUTED,false,180);y+=48
+	var pitch:=clampf(floorf((r.end.y-12.0-y-36.0-44.0-(32.0 if m.season.bought() else 0.0)-4.0)/4.0),36.0,58.0)      # 짧은 폰에서는 칸을 낮춘다
 	for i in GRANTS.size():
-		var b:=Rect2(x+(i%2)*116,y+(i/2)*58,114,54);var g:Dictionary=GRANTS[i];R.draw_art(m,"card",b);var c:=b.position+Vector2(22,27);var bob:=roundf(sin(m.ui_clock*2.2+i)*1.2);m._ui_rect(Rect2(b.position+Vector2(8,43),Vector2(28,2)),Color(INK,0.16))
+		var b:=Rect2(x+(i%2)*116,y+(i/2)*pitch,114,pitch-4.0);var g:Dictionary=GRANTS[i];R.draw_art(m,"card",b);var c:=b.position+Vector2(22,roundf(pitch*0.5)-2.0);var bob:=roundf(sin(m.ui_clock*2.2+i)*1.2);m._ui_rect(Rect2(c+Vector2(-14,16),Vector2(28,2)),Color(INK,0.16))
 		match g.what:
 			"gold": m._ui_texture_rect(m.icons.scale,Rect2(c-Vector2(12,12-bob),Vector2(24,24)))
 			"pearl": m._ui_texture_rect(PEARL,Rect2(c-Vector2(12,12-bob),Vector2(24,24)))
@@ -120,16 +123,21 @@ static func _lab(m,h: float) -> void:
 			"elements": m._ui_texture_rect(m.expedition.textures[m.expedition.EFILES[int(m.ui_clock*0.9)%5]],Rect2(c-Vector2(14,14-bob),Vector2(28,28)))
 			"soldiers": preload("res://addons/reservoir/codex_ui.gd").stand(m,int(m.ui_clock*0.7)%15,c+Vector2(0,16),Vector2(30,34),1)
 			"explore": m._ui_texture_rect(m.expedition.textures.get("gate",m.desk.sheet("badge_quest")),Rect2(c-Vector2(13,14-bob),Vector2(27,27)))
-		var cut:int={"elements":5,"soldiers":6,"explore":5}.get(g.what,str(g.label).find(" +"));m._text(str(g.label).left(cut).strip_edges(),b.position+Vector2(42,23),11,INK,false,70);m._text(str(g.label).substr(cut).strip_edges(),b.position+Vector2(42,39),10,TEAL,false,70);m.set_rects.grants.append(b)
-	y+=178;_trial(m,x,y);y+=44+(32 if m.season.bought() else 0)
+			"dia": m._ui_texture_rect(m.desk.sheet("gem"),Rect2(c-Vector2(12,12-bob),Vector2(24,24)))
+			"dia_off": m._ui_texture_rect_region(m.desk.sheet("gear_dia"),Rect2(c-Vector2(15,15-bob),Vector2(30,30)),Rect2(40*(int(m.ui_clock*0.7)%5),0,40,40))
+		var cut:int={"elements":5,"soldiers":6,"explore":5,"dia_off":6}.get(g.what,str(g.label).find(" +"));m._text(str(g.label).left(cut).strip_edges(),Vector2(b.position.x+42,c.y-2),11,INK,false,70);m._text(str(g.label).substr(cut).strip_edges(),Vector2(b.position.x+42,c.y+14),10,TEAL,false,70);m.set_rects.grants.append(b)
+	y+=pitch*4.0+4.0;_trial(m,x,y);y+=44+(32 if m.season.bought() else 0)
 	var lab:=Rect2(x,y,230,36);R.draw_art(m,"button",lab);picto(m,"pond",Rect2(lab.position+Vector2(8,6),Vector2(24,24)));m._text("테스트 낚시터로 가기",lab.get_center()+Vector2(8,4),12,CREAM,true,170);m.set_rects.lab=lab;m.desk.gleams.append(lab)
 static func grant(m,g: Dictionary) -> bool:
 	if m.development_preview or m.resetting: return false
-	var old_gold: int=m.gold;var old_pearl: int=m.pearl;var old_souls: int=m.souls;var old_el: Array=m.expedition.data.souls.duplicate();var old_exp: Dictionary=m.expedition.data.serialize().duplicate(true)
+	var old_gold: int=m.gold;var old_pearl: int=m.pearl;var old_souls: int=m.souls;var old_el: Array=m.expedition.data.souls.duplicate();var old_exp: Dictionary=m.expedition.data.serialize().duplicate(true);var old_dia: Dictionary=m.dia.serialize()
+	if g.what=="dia_off" and m.dia.has("ice") and m.bag_weight()>m.BAG_CAP[m.bag_lv]: m.show_toast("보관통을 먼저 비워 주세요");return false
 	match g.what:
 		"gold": m.gold+=int(g.n)
 		"pearl": m.pearl+=int(g.n)
 		"souls": m.souls+=int(g.n)
+		"dia": m.dia.lab+=int(g.n)
+		"dia_off": m.dia.undo_all()
 		"elements":
 			for i in 5: m.expedition.data.souls[i]+=int(g.n)
 		"soldiers":
@@ -139,8 +147,8 @@ static func grant(m,g: Dictionary) -> bool:
 			var d=m.expedition.data;d.unlocked=int(g.n)
 			for c in range(1,6):
 				if c*10+1 not in d.completed: d.completed.append(c*10+1)
-	if m._save_game(): m.show_toast(str(g.label)+" 받았어요",Color("91e8dc"));return true
-	m.gold=old_gold;m.pearl=old_pearl;m.souls=old_souls;m.expedition.data.restore(old_exp)
+	if m._save_game(): m.show_toast("다이아 장비를 모두 비웠어요" if g.what=="dia_off" else str(g.label)+" 받았어요",Color("91e8dc"));return true
+	m.gold=old_gold;m.pearl=old_pearl;m.souls=old_souls;m.expedition.data.restore(old_exp);m.dia.restore(old_dia)
 	m.show_toast("저장하지 못했어요. 다시 눌러 주세요");return false
 
 # ── 라이선스 글
@@ -186,7 +194,7 @@ static func press(m,pos: Vector2) -> void:
 	if m.set_view=="lab":
 		for i in m.set_rects.grants.size():
 			if m.set_rects.grants[i].has_point(pos):
-				var b:Rect2=m.set_rects.grants[i];if grant(m,GRANTS[i]): m.desk.blast(m,b.position+Vector2(22,26),"star",0.9);m.audio_feedback.sound(m,"ui_gear",-8.0);pops.append({"p":b.get_center()+Vector2(0,-6),"text":"받았어요!","t0":m.ui_clock});m.desk.spin(3.0)
+				var b:Rect2=m.set_rects.grants[i];if grant(m,GRANTS[i]): m.desk.blast(m,b.position+Vector2(22,26),"star",0.9);m.audio_feedback.sound(m,"ui_gear",-8.0);pops.append({"p":b.get_center()+Vector2(0,-6),"text":"비웠어요!" if GRANTS[i].what=="dia_off" else "받았어요!","t0":m.ui_clock});m.desk.spin(3.0)
 				return
 		for key in ["try_on","try_up","try_again"]:
 			if m.set_rects.get(key,Rect2()).has_point(pos): trial_press(m,key);return

@@ -684,7 +684,7 @@ func _draw_up(m, r: Rect2, y: float) -> void :
 	var nx: int = m.equipment.bag_progress + 1
 	if nx < m.BAG_CAP.size():
 		var ic: Texture2D = tool_icons[preload("res://addons/reservoir/equipment_art.gd").container_name(nx)]
-		_row(m, r, y, ic, m.BAG_NAME[nx], "%s → %s" % [m._wtxt(m.bag_cap()), m._wtxt(m.BAG_CAP[nx])], "", m.BAG_PRICE[nx], m.gold >= m.BAG_PRICE[nx], "bag")
+		_row(m, r, y, ic, m.BAG_NAME[nx], "%s → %s" % [m._wtxt(m.bag_cap()), m._wtxt(m.cap_of(nx))], "", m.BAG_PRICE[nx], m.gold >= m.BAG_PRICE[nx], "bag")
 	else:
 		_row(m, r, y, tool_icons.bag13, m.BAG_NAME[m.bag_lv], "지금은 이게 최고예요", "최고", 0, false, "")
 

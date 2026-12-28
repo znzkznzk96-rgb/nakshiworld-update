@@ -42,7 +42,7 @@ func candidates(m, eq, id: String) -> Array:
 
 func rod_n(d: Dictionary) -> int: return int(String(d.key).get_slice(":", 1))
 func rod_force(m, n: int) -> float: return FishingDifficulty.rod_power(n) * (1.0 + 0.06 * int(m.rod_enh[n]))
-func bag_cap(m, d: Dictionary) -> float: return float(m.BAG_CAP[rod_n(d)])
+func bag_cap(m, d: Dictionary) -> float: return float(m.cap_of(rod_n(d)))
 func part_effect(d: Dictionary) -> String: return String(d.desc).get_slice(" · ", 1)
 func part_region(d: Dictionary) -> int: return int(String(d.desc).get_slice(" · ", 0).replace("지역 ", ""))
 
@@ -67,7 +67,7 @@ func compare_rows(m, before: Dictionary, after: Dictionary) -> Array:
 		var fb: float = rod_force(m, b)
 		rows.append({"label": "힘", "before": "×%.1f" % fa if a >= 0 else "-", "after": "×%.1f" % fb, "sign": signi(roundi((fb - fa) * 10))})
 	elif kind == "bag":
-		var ca: float = bag_cap(m, before) if not before.is_empty() else float(m.BAG_CAP[0])
+		var ca: float = bag_cap(m, before) if not before.is_empty() else float(m.cap_of(0))
 		var cb: float = bag_cap(m, after)
 		rows.append({"label": "용량", "before": m._wtxt(ca), "after": m._wtxt(cb), "sign": signi(roundi((cb - ca) * 10))})
 	else:
@@ -180,7 +180,7 @@ func draw(m, eq, r: Rect2) -> void:
 	if has: icon_box(m, bag.icon, ic, Color.WHITE, 32.0)
 	else: icon_box(m, slot_icon(m, "bag"), ic, Color(0.55, 0.78, 0.78, 0.7), 32.0)
 	m._text(bag.name if has else "맨손", Vector2(bs.position.x + 47, bs.position.y + 16), 11, Color("382619") if has else Color("d8f0e6"), false, 110)
-	m._text("보관 용량 %s" % m._wtxt(bag_cap(m, bag) if has else float(m.BAG_CAP[0])), Vector2(bs.position.x + 47, bs.position.y + 30), 9, Color("7a6248") if has else Color("a9d8d0"), false, 130);m.desk.chevron(m, Vector2(bs.end.x - 13, bs.get_center().y), 1.0, Color("8a5a1c") if has else Color("a9d8d0"))
+	m._text("보관 용량 %s" % m._wtxt(bag_cap(m, bag) if has else float(m.cap_of(0))), Vector2(bs.position.x + 47, bs.position.y + 30), 9, Color("7a6248") if has else Color("a9d8d0"), false, 130);m.desk.chevron(m, Vector2(bs.end.x - 13, bs.get_center().y), 1.0, Color("8a5a1c") if has else Color("a9d8d0"))
 	slot_rects.append({"rect": bs, "id": "bag"})
 	# 아래: 지금 장비의 힘
 	var b := Rect2(r.position.x + 12, a.end.y + 5, 230, r.end.y - a.end.y - 16);Art.draw_art(m, "card", b)
@@ -188,7 +188,7 @@ func draw(m, eq, r: Rect2) -> void:
 	var rod_name: String = "%s +%d" % [rod.name, int(m.rod_enh[rod_n(rod)])] if not rod.is_empty() else "장착 안 함"
 	var rows: Array = [
 		{"icon": m.V.tool_icons.rod, "label": "낚싯대 힘", "sub": rod_name, "value": ("×%.1f" % rod_force(m, rod_n(rod))) if not rod.is_empty() else "-"},
-		{"icon": bag.icon if has else slot_icon(m, "bag"), "label": "보관 용량", "sub": bag.name if has else "맨손", "value": m._wtxt(bag_cap(m, bag) if has else float(m.BAG_CAP[0]))},
+		{"icon": bag.icon if has else slot_icon(m, "bag"), "label": "보관 용량", "sub": bag.name if has else "맨손", "value": m._wtxt(bag_cap(m, bag) if has else float(m.cap_of(0)))},
 		{"icon": m.V.tool_icons.hook, "label": "입질 해금", "sub": "주인 자격" if m.region_shop.has_active(m, "reel") else "", "value": ""},
 	]
 	for i in rows.size():
@@ -266,7 +266,7 @@ func detail(m, eq, r: Rect2) -> void:
 		m._text(row.before, Vector2(cmp.position.x + 46, y + 1), 9, Color("7a6248"), false, 66);m._text("→", Vector2(cmp.get_center().x + 3, y + 1), 9, Color("9a8a6a"), true, 12);m._text(row.after + mark, Vector2(cmp.get_center().x + 16, y + 1), 9, col, false, 92)
 		y += 18
 	var note := ""
-	if String(pick).begins_with("bag:") and m.bag_weight() > float(m.BAG_CAP[int(String(pick).get_slice(":", 1))]): note = "물고기를 먼저 비워야 바꿀 수 있어요"
+	if String(pick).begins_with("bag:") and m.bag_weight() > float(m.cap_of(int(String(pick).get_slice(":", 1)))): note = "물고기를 먼저 비워야 바꿀 수 있어요"
 	elif String(pick).begins_with("part:") and not m.region_shop.is_unlocked(part_region(after)): note = "지역 %d 낚시터를 먼저 열어야 해요" % part_region(after)
 	elif t - eq.notice_at < 3.5: note = eq.notice
 	if note != "": m._text(note, Vector2(cmp.get_center().x, cmp.end.y - 45), 9, Color("a34a40"), true, 212)
