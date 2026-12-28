@@ -12,9 +12,9 @@ const PERFECT_WINDOW := 0.25
 const SUCCESS_FLASH_DURATION := 0.30
 const MOVES := preload("res://addons/reservoir/moves.gd")
 const MOTION := preload("res://addons/reservoir/fish_motion.gd")
-const WARN_SHAPE := {"w_sulk":"clamp","w_circle":"cycle","w_thrash":"zigzag","w_skim":"wave","w_clone":"clones","w_hop":"wave","w_gather":"burst","w_tug":"clamp","w_shake":"zigzag","w_sand":"disc"}
+const WARN_SHAPE := {"w_sulk":"clamp","w_circle":"cycle","w_thrash":"zigzag","w_glitch":"disc","w_skim":"wave","w_clone":"clones","w_hop":"wave","w_gather":"burst","w_tug":"clamp","w_shake":"zigzag","w_sand":"disc"}
 # 지금 손이 할 일을 큰 글자로 알려 준다. 전조 때는 곧 할 일, 동작 때는 지금 할 일
-const WORDS := {"tell":"떼!","run":"떼고 버텨!","turn":"꾹 감아!","charge":"꾹 감아!","nose":"떼!","dive":"떼고 버텨!","rise":"떼!","jump":"떨어지면 탭!","w_sulk":"톡톡 감아!","w_circle":"다가오면 감아!","w_thrash":"떼!","w_skim":"떼!","skim":"떼고 버텨!","w_clone":"줄을 봐!","clone":"줄을 봐!","beat":"박자에 탭!","storm":"연타!","w_hop":"떨어질 때 탭!","hop":"떨어질 때 탭!","w_gather":"꾹 감아!","w_tug":"초록 칸에!","tug":"초록 칸에!","w_shake":"화살표 쪽 탭!","w_sand":"반짝일 때 탭!","feint":"속임수! 감아!","tired":"연타로 당겨!"}
+const WORDS := {"tell":"떼!","run":"떼고 버텨!","turn":"꾹 감아!","charge":"꾹 감아!","nose":"떼!","dive":"떼고 버텨!","rise":"떼!","jump":"떨어지면 탭!","w_sulk":"톡톡 감아!","w_circle":"다가오면 감아!","w_thrash":"떼!","w_glitch":"멈추면 감아!","w_skim":"떼!","skim":"떼고 버텨!","w_clone":"줄을 봐!","clone":"줄을 봐!","beat":"박자에 탭!","storm":"연타!","w_hop":"떨어질 때 탭!","hop":"떨어질 때 탭!","w_gather":"꾹 감아!","w_tug":"초록 칸에!","tug":"초록 칸에!","w_shake":"화살표 쪽 탭!","w_sand":"반짝일 때 탭!","feint":"속임수! 감아!","tired":"연타로 당겨!"}
 const WARNINGS := {"tell":"right","turn":"left","nose":"down","rise":"up"}
 var behavior := ""
 var duration := 1.0
@@ -109,6 +109,7 @@ func sample(m) -> Dictionary:
 	if b=="thrash":
 		var a: float=float(m.S.get("thT",0))*(9.0+4.0*float(m.S.get("F",0)))
 		return cue("zigzag",LIME if can_reel(m) else CORAL,(sin(a)+1.0)*0.5,"right")
+	if b=="glitch": return cue("zigzag" if MOVES.glitching(m.S) else "disc",LIME if can_reel(m) else CORAL,fposmod(float(m.S.get("glT",0)),MOVES.glitch_span(m.S))/MOVES.glitch_span(m.S),"right")
 	if b=="skim": return cue("wave",CORAL,1.0-bt/maxf(duration,0.001),"right")
 	var window: Dictionary=ring(m)
 	if not window.is_empty(): return cue("ring",LIME,1.0-(float(window.until)-m.clock)/float(window.length),"radial")
@@ -126,6 +127,7 @@ func _word(m) -> String:
 		"sulk": return "톡톡! %d/%d"%[mini(MOVES.pumps_needed(m.S),int(m.S.get("pumps",0))),MOVES.pumps_needed(m.S)]
 		"circle": return "감아!" if MOVES.near(m.S) else "떼!"
 		"thrash": return "떼!" if MOVES.thrashing(m.S) else "감아!"
+		"glitch": return "떼!" if MOVES.glitching(m.S) else "감아!"
 		"storm":
 			if float(m.S.get("stormStop",0.0))>0: return "멈춰!"
 			if sample(m).is_empty(): return ""

@@ -263,6 +263,7 @@ var creak_t: = 0.0
 var runbuzz_t: = 0.0
 var REC: = {}
 var rift_art = preload("res://addons/reservoir/rift_art.gd").new()
+var erosion = preload("res://addons/reservoir/erosion.gd").new()      # 3번 낚시터의 침식 구역
 var bite_preview = preload("res://addons/reservoir/bite_preview.gd").new()
 var rift_actor_bob:=0.0
 var active_region := 0
@@ -438,7 +439,7 @@ func _ready() -> void :
 	tex_round = load("res://art/ui/round_btn.png")
 	for n in ["village", "bag", "book", "gear"]: icons["m_" + n] = load("res://art/icons/m_%s.png" % n)
 	icons["scale"] = load("res://art/icons/scale.png")
-	await environment.setup(self)
+	await environment.setup(self);erosion.setup(self)
 	if cooperative_boot:await get_tree().process_frame
 	bag_disp = bag_weight()
 	for n in ["gear_s", "knob", "close"]:
@@ -473,7 +474,7 @@ func _layout() -> void :
 	var vs: = get_viewport_rect().size
 	ox = floorf(maxf(0.0, vs.x - VW) / 2.0)
 
-	if rooms.active:
+	if rooms.active or erosion.inside(self):
 		oy=0.0
 		var rooms_fit:Rect2=environment.rooms.fit(vs)
 		var rooms_scale:float=rooms_fit.size.x/environment.rooms.SOURCE.x
@@ -660,6 +661,7 @@ func start_wait() -> void :
 	if guest >= 0: S.guest = true;S.star = clampi(int(S.star), 1, 3)   # 균열을 넘어온 다른 바다의 물고기
 	var list: Array = CATALOG.by_star(rooms.fish_region() if rooms.active else (guest if guest >= 0 else active_region),S.star)
 	S.sp = list[randi() % list.size()]
+	if erosion.here(self) > 0 and guest < 0: S.merge(erosion.cast(self, int(S.star)), true)
 	if not TUT.done: S.star = 0;S.grade = 0;S.tutFish = true;S.sp = 1
 	S.lf = roll_lf(S.sp)
 	var big_weight: float = region_shop.big_mult(bait_pick)
@@ -676,7 +678,7 @@ func start_wait() -> void :
 	while t < S.biteAt - 0.4:
 		if randf() < 0.6: S.fakes.append(t)
 		t += randf_range(0.5, 1.1)
-	S.realUntil = S.biteAt + BITE_WINDOW[S.star]
+	S.realUntil = S.biteAt + BITE_WINDOW[S.get("star0", S.star)]
 	S.biteBuzzed = false
 	set_anim("idle")
 	msg = ""
@@ -720,10 +722,12 @@ func hook_tap() -> void :
 	if S.get("tutFish", false): S.grade = 0
 	if S.judge != "MISS" and TUT.done and (rooms.boss_ready() if rooms.active else progression.owner_ready(self,active_region)):
 		S.owner = true;S.owner_region = active_region;S.star = 4
-		S.sp = rooms.boss_sp() if rooms.active else CATALOG.by_star(active_region,4)[0]
+		S.sp = rooms.boss_sp() if rooms.active else (erosion.owner_sp(self) if erosion.at(self) else CATALOG.by_star(active_region,4)[0]);S.star0 = 4
 		S.lf = bait_length_cm(S.sp) / float(FISH_LEN[S.sp])
 		S.size = 0 if S.lf < 0.9 else (1 if S.lf < 1.15 else (2 if S.lf < 1.35 else 3))
 		holding = false;buzz([160,80,160]);audio_feedback.sound(self,"tension",-4)
+	elif S.judge != "MISS" and TUT.done and erosion.gate_ready(self): erosion.hook(self)
+	if S.judge != "MISS" and int(S.get("star", 0)) == 3 and (S.get("gate", false) or erosion.inside(self)): erosion.ui.tear(self, "문지기!" if S.get("gate", false) else "오류! ★4")
 	S.len = FISH_LEN[S.sp] * S.lf
 	S.phase = "pre";S.t = 0.0;S.encounter_at = clock;msg = ""
 	visibility_flash = 0.9 if S.judge != "MISS" else 0.0
@@ -820,7 +824,7 @@ func show_toast(t: String, col: = Color.WHITE, action_text: bool = false) -> voi
 
 ## 탐험·우편·가이드 같은 큰 창이 열려 있으면 안내 글이 창 뒤에 가려지므로 맨 위 가운데에 따로 그린다
 func _overlay_panel_open() -> bool:
-	return (scene != "village" or V.shop == "") and (expedition.opened != "" or mailbox.opened or quest_panel.opened or pass_panel.opened or cash_shop.opened or guide.opened or personal_dex.opened or market_open or settings_open or capture_robot.opened or bait_picker.opened or pack.opened)
+	return (scene != "village" or V.shop == "") and (expedition.opened != "" or mailbox.opened or quest_panel.opened or pass_panel.opened or cash_shop.opened or guide.opened or personal_dex.opened or market_open or settings_open or capture_robot.opened or erosion.ui.opened or bait_picker.opened or pack.opened)
 
 ## 화면을 덮는 창도, 안내도, 장면 바뀜도 없는지
 func _overlay_free() -> bool: return not _overlay_panel_open() and not title_open and trans.is_empty() and not lesson_open and not rooms.opened
@@ -1124,9 +1128,10 @@ func start_catch() -> void :
 	catch_show.begin(self);catch_show.first = first_capture and seen.is_empty()
 	if not S.grade in seen: seen.append(S.grade)
 	DEX[fish_key(int(S.sp))] = seen
-	S.weight = W_BASE[S.star] * pow(S.lf, 3) * W_GRADE[S.grade]
+	S.weight = W_BASE[S.get("star0", S.star)] * pow(S.lf, 3) * W_GRADE[S.grade]
+	if first_capture: erosion.caught(self)
 	if first_capture and not rooms.active:   # 백룸에서는 진주와 어혼이 나오지 않는다
-		var pearls: int = PEARL_DROP.get(int(S.star), 0) if randf() < PEARL_CHANCE else 0
+		var pearls: int = PEARL_DROP.get(int(S.get("star0", S.star)), 0) if randf() < PEARL_CHANCE else 0
 		pearl += pearls
 		if expedition.data.on_capture(int(S.sp)): extra("pouch", "어혼 주머니 +1", Color("91e8dc"))
 		if pearls > 0: extra("pearl_s", "진주 +%d" % pearls, Color("fff0f5"))
@@ -1222,6 +1227,7 @@ func press(pos: = Vector2.ZERO) -> void :
 	if lab.press(self, pos): return
 	if rooms.opened: rooms.ui.press_panel(self, rooms, pos);return
 	if capture_robot.press(self,pos): return
+	if erosion.ui.press(self, erosion, pos): return
 	if expedition.opened!="": expedition.press(self,pos);return
 	if scene=="village" and V.shop=="" and not menu_open and not market_open and not settings_open and expedition.rects.get("strip",Rect2()).has_point(pos): expedition.open(self,"explore");return
 	if personal_dex.opened: personal_dex.press(self,pos);return
@@ -1344,7 +1350,7 @@ func _process(dt: float) -> void :
 		if not trans.done and trans.t >= TR_CLOSE + 0.1:
 			trans.done = true;_switch_scene(trans.to)
 		if trans.t >= TR_CLOSE + TR_HOLD + TR_OPEN: trans = {}
-	if rooms.opened or capture_robot.opened or bait_picker.opened or pack.opened or expedition.opened!="" or personal_dex.opened or guide.opened or mailbox.opened or quest_panel.opened or pass_panel.opened or cash_shop.opened or settings_open or market_open or not V.commerce.pending.is_empty() or not equipment.pending_sale.is_empty() or inventory.selected >= 0: toast_t = max(0.0, toast_t - dt);queue_redraw();return
+	if rooms.opened or erosion.ui.opened or capture_robot.opened or bait_picker.opened or pack.opened or expedition.opened!="" or personal_dex.opened or guide.opened or mailbox.opened or quest_panel.opened or pass_panel.opened or cash_shop.opened or settings_open or market_open or not V.commerce.pending.is_empty() or not equipment.pending_sale.is_empty() or inventory.selected >= 0: toast_t = max(0.0, toast_t - dt);queue_redraw();return
 	if scene == "spots": spots.process(dt,self);queue_redraw();return
 	if scene == "village":
 		toast_t = max(0.0, toast_t - dt);judge_t = max(0.0, judge_t - dt)
@@ -1487,7 +1493,7 @@ func _draw_overlays(t: float, h: float) -> void :
 	expedition.draw_result_notice(self)
 	expedition.draw(self,h)
 	capture_robot.draw_panel(self,h)
-	rooms.ui.draw_panel(self, rooms)
+	rooms.ui.draw_panel(self, rooms);erosion.ui.draw_panel(self, erosion)
 	desk.sweep(self, h);pack.draw_veil(self)
 	_draw_overlay_toast(h)
 	tour.draw(self, h)
@@ -1510,7 +1516,7 @@ func start_trans(to: String) -> void :
 
 func _switch_scene(to: String) -> void :
 	bait_picker.opened=false
-	capture_robot.opened=false
+	capture_robot.opened=false;erosion.ui.shut()
 	if rooms.active:
 		if to == "fish": rooms.arrive()
 		else: rooms.leave(self)
@@ -1676,7 +1682,7 @@ func _fish_display_length(star: int, scale: float, preview: bool, sp: int = -1) 
 func _fish_texture_u(sp: int, along_body: float) -> float:
 	var used: Rect2i=fish_used[sp]
 	# Tile originals face left. Body geometry always runs from head to tail.
-	var x: float=used.position.x+used.size.x*along_body if sp==22 or sp>=40 and sp<60 else used.end.x-used.size.x*along_body
+	var x: float=used.position.x+used.size.x*along_body if sp==22 or CATALOG.tile_art(sp) else used.end.x-used.size.x*along_body
 	return x/float(fish_tex[sp].get_width())
 
 
@@ -1784,6 +1790,7 @@ func pose_for(beh: String, star: int, fz: float) -> Dictionary:
 		"sulk": p.merge({"freq": 0.6, "amp": 0.04, "tilt": 0.15, "tailAmp": 0.6}, true)
 		"circle": p.merge({"freq": 3.2, "amp": 0.09, "curl": 0.25, "tailAmp": 1.3}, true)
 		"thrash": p.merge({"freq": 7.0, "amp": 0.16, "curl": 0.0, "tailAmp": 2.0}, true)
+		"glitch", "w_glitch": p.merge({"freq": 0.05, "amp": 0.0, "tailAmp": 0.0}, true)
 		"skim", "w_skim": p.merge({"freq": 5.0, "amp": 0.12, "stretch": 1.2, "tailAmp": 1.9}, true)
 		"feint": p.merge({"freq": 2.0, "amp": 0.025, "curl": -0.85, "tailAmp": 0.35}, true)
 		"hop": p.merge({"freq": 3.4, "amp": 0.11, "tailAmp": 1.6}, true)
@@ -2259,7 +2266,7 @@ func _draw_fish_sprite(sp: int, pos: Vector2, k: = 1) -> int:
 	var u: Rect2i = fish_used[sp]
 	var src: = Rect2i(u.position / k, u.size / k)
 	var r:Rect2=Rect2(int(pos.x),int(pos.y)-src.size.y/2,src.size.x,src.size.y)
-	if sp>=40 and sp<60:
+	if CATALOG.tile_art(sp):
 		var uv:Rect2=Rect2(src);var ts:Vector2=tex.get_size()
 		draw_polygon(PackedVector2Array([r.position,Vector2(r.end.x,r.position.y),r.end,Vector2(r.position.x,r.end.y)]),PackedColorArray([Color.WHITE,Color.WHITE,Color.WHITE,Color.WHITE]),PackedVector2Array([Vector2(uv.end.x,uv.position.y)/ts,uv.position/ts,Vector2(uv.position.x,uv.end.y)/ts,uv.end/ts]),tex)
 	else: draw_texture_rect_region(tex,r,Rect2(src))
@@ -2337,7 +2344,7 @@ func _draw_landing(t: float, tip: Vector2) -> void :
 const RESERVOIR_MAX_CM := 150.0
 func species_max_cm(sp: int) -> float:
 	if sp >= 60 and sp < 120: return float(FISH_LEN[sp])*1.65
-	if sp >= 20 and sp < 60: return float(CATALOG.VALLEY_MAX[sp%20])
+	if sp >= 20 and sp < 60 or sp >= 120: return float(CATALOG.VALLEY_MAX[sp%20])
 	return minf(RESERVOIR_MAX_CM, FISH_LEN[clampi(sp, 0, FISH_LEN.size()-1)] * 1.65)
 func measurement_tick(value: float) -> String:
 	return str(int(value)) if is_equal_approx(value, roundf(value)) else "%.1f" % value
@@ -2461,7 +2468,7 @@ func _draw_ui(t: float, h: float) -> void :
 		else:
 			owner_ui.draw(self)
 			expedition.draw_fishing_strip(self)
-			weather_ui.draw(self, get_process_delta_time())
+			weather_ui.draw(self, get_process_delta_time());erosion.ui.draw(self, erosion)
 	if scene == "village":
 		V.draw_bottom(self, h)
 		if V.shop == "" and not _overlay_panel_open():
@@ -2650,7 +2657,7 @@ func fish_price(sp: int, _star: int, grade: int, lf: float) -> int:
 func keep_fish() -> void :
 	var before:Array=bag.duplicate(true)
 	var sh:bool=S.weight>bag_cap()-bag_weight()
-	bag.append({"sp":S.sp,"star":S.star,"grade":S.grade,"len":S.len,"w":S.weight,"price":fish_price(S.sp,S.star,S.grade,S.lf),"shoulder":sh})
+	bag.append({"sp":S.sp,"star":S.star,"grade":S.grade,"len":S.len,"w":S.weight,"price":fish_price(S.sp,S.star,S.grade,S.lf),"shoulder":sh}.merged({"star0":S.star0} if S.has("star0") and S.star0!=S.star else {}))
 	if not _save_game():
 		bag=before;show_toast("저장하지 못했어요. 보관을 다시 눌러 주세요",Color("ffdc96"));return
 	if sh:show_tip("shoulder","너무 커서 어깨에 멨어요. 이제 마을로!")
@@ -2781,15 +2788,20 @@ func _draw_title(_t: float, h: float) -> void :
 const SAVE_VER: = 1
 func _save_game() -> bool:
 	if not progress_loaded or resetting or development_preview: return false
-	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":rooms.saved_region(self),"backrooms":rooms.serialize(),"season":season.serialize(),"ads":ads.serialize(),"dia":dia.serialize(),"rod2":rod2.serialize(),"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "bag_v": 2, "parts": parts_owned, "tips": tips_seen,
+	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":rooms.saved_region(self),"backrooms":rooms.serialize(),"erosion":erosion.serialize(),"season":season.serialize(),"ads":ads.serialize(),"dia":dia.serialize(),"rod2":rod2.serialize(),"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "bag_v": 2, "parts": parts_owned, "tips": tips_seen,
 		"town_zoom": V.zoom, "boat_lv": boat_lv, "town_lv": town_lv, "forge_lv": forge_lv, "rod_lv": rod_lv, "rod_owned": rod_owned, "rod_enh": rod_enh, "protection_tickets": protection_tickets, "forge_pending": forge_pending, "forge_seen": forge_seen, 
 		"capture_robot":capture_robot.serialize(),"facility_rev":FACILITIES.REV,"pond_overflow":pond_overflow,"pond_base":pond_base,"pond_cap_lv": pond_cap_lv, "pond_regen_lv": pond_regen_lv, "pond_stock": pond_stock,
-		"expedition": expedition.data.serialize(), "bait": bait, "souls": souls, "owner_souls": owner_souls, "aqua_lv": aqua_lv, "aqua": aqua, "aqua_idle": {"rate": aqua_rate(), "seconds": AQUARIUM_OFFLINE_HOURS*3600}, "dex": DEX, "personal_dex": personal_dex.serialize(), "catch_counts": catch_counts, "catch_legacy": catch_legacy, "world_time": environment.day_seconds, "time": Time.get_unix_time_from_system()})
+		"expedition": expedition.data.serialize(), "bait": bait, "souls": souls, "owner_souls": owner_souls, "aqua_lv": aqua_lv, "aqua": aqua.map(_aqua_out), "aqua_idle": {"rate": aqua_rate(), "seconds": AQUARIUM_OFFLINE_HOURS*3600}, "dex": DEX, "personal_dex": personal_dex.serialize(), "catch_counts": catch_counts, "catch_legacy": catch_legacy, "world_time": environment.day_seconds, "time": Time.get_unix_time_from_system()})
 	if not ok and not save_warning:
 		save_warning=true;tip_txt="저장 실패 · 저장 공간을 확인해 주세요";tip_t=8.0
 	elif ok: save_warning=false
 	return ok
 
+## 홈 화면 위젯은 120번까지만 안다. 수족관의 침식 물고기는 원래 번호와 구역으로 나눠 적어 위젯에 원래 모습이라도 보이게 한다
+func _aqua_out(f): return f if f == null or int(f.get("sp", 0)) < 120 else f.merged({"sp": CATALOG.base(int(f.sp)), "zone": int(f.sp) / 20 - 5}, true)
+func _aqua_in(f):
+	if not f is Dictionary or not f.has("zone"): return f
+	var g: Dictionary = f.duplicate();g.sp = 100 + 20 * clampi(int(f.zone), 1, 2) + int(f.sp) % 20;g.erase("zone");return g
 func aqua_can_add(f: Dictionary) -> bool:
 	var sp:int=int(f.get("sp",-1))
 	return sp<0 or sp%20!=19   # 주인 물고기는 수족관에 전시할 수 없다(대신 판매가를 높게 쳐준다)
@@ -2853,7 +2865,7 @@ func _load_game() -> void :
 	progression.restore(d.get("regional_progress", {}))
 	progression.recover_unlock_evidence(region_shop.unlocked)
 	buyback.restore(d.get("buyback",{}))
-	rooms.restore(d.get("backrooms", {}))
+	rooms.restore(d.get("backrooms", {}));erosion.restore(d.get("erosion", {}), region_shop.is_unlocked(3))
 	active_region = clampi(int(d.get("active_region",0)),0,5)
 	if active_region not in progression.available_regions or not region_shop.is_unlocked(active_region): active_region = 0
 	bag = d.get("bag", []);parts_owned = d.get("parts", []);tips_seen = d.get("tips", [])
@@ -2888,6 +2900,7 @@ func _load_game() -> void :
 	aqua_lv = clampi(int(d.get("aqua_lv", 0)), 0, 12)
 	while aqua_lv < 12 and AQUA_CAP[aqua_lv] < mini(aq.size(), 32): aqua_lv += 1
 	aqua.resize(aqua_capacity())
+	aq = aq.map(_aqua_in)
 	for i in aqua.size(): aqua[i] = aq[i] if i < aq.size() else null
 	for i in range(aqua.size(),aq.size()):
 		if aq[i]!=null: bag.append(aq[i])
@@ -2936,6 +2949,7 @@ func sample_length_cm(sp: int) -> float:
 func _settle_owner(caught: bool) -> void:
 	if S.get("owner_settled",false): return
 	S.owner_settled = true
+	if not caught: erosion.lost(self)
 	if rooms.active: rooms.settle(self, caught);_save_game();return
 	var area: int = int(S.get("owner_region",active_region))
 	if S.get("owner",false): progression.settle_owner(area,caught)
@@ -3264,7 +3278,7 @@ func _draw_failure() -> void :
 # Static inspection/results use the historical right-facing presentation.
 # Only tile originals need a flip; preserve existing exceptions in other originals.
 func _ui_static_fish(sp: int, r: Rect2, source: Rect2) -> void:
-	if (sp<40 or sp>=60) and sp!=22:
+	if not CATALOG.tile_art(sp) and sp!=22:
 		_ui_texture_rect_region(fish_tex[sp],r,source);return
 	var ts: Vector2=fish_tex[sp].get_size()
 	var uv: PackedVector2Array=PackedVector2Array([Vector2(source.end.x,source.position.y)/ts,source.position/ts,Vector2(source.position.x,source.end.y)/ts,source.end/ts])

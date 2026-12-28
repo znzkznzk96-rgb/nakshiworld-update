@@ -38,7 +38,7 @@ static func water(m, r: Rect2, area: int, seed_ := 0, lit := true) -> void:
 static func silhouette(m, sp: int, box: Rect2, dark := Color(0.05, 0.08, 0.12, 0.62)) -> void:
 	var pic: Texture2D;var source: Rect2;var flip := false
 	if m.rift_art.has_species(sp): source = m.rift_art.source_rect(sp, 0);pic = m.rift_art.texture(sp);flip = true
-	else: source = Rect2(m.fish_used[sp]);pic = m.fish_tex[sp];flip = not ((sp < 40 or sp >= 60) and sp != 22)
+	else: source = Rect2(m.fish_used[sp]);pic = m.fish_tex[sp];flip = m.CATALOG.tile_art(sp) or sp == 22
 	var size: Vector2 = source.size * minf(box.size.x / source.size.x, box.size.y / source.size.y);var r := Rect2(box.get_center() - size / 2, size)
 	if not flip: m._ui_texture_rect_region(pic, r, source, dark);return
 	var ts: Vector2 = pic.get_size();var uv := PackedVector2Array([Vector2(source.end.x, source.position.y) / ts, source.position / ts, Vector2(source.position.x, source.end.y) / ts, source.end / ts])
@@ -60,13 +60,20 @@ static func fish_page(d, m, r: Rect2) -> void:
 	for sp in ids: if d.known(m, sp): count += 1
 	var y: float = r.position.y + 83.0
 	for area in 6:      # 낚시터 고르기
-		var t := Rect2(r.position.x + 12 + roundf(area * 39.4), y, 34, 27);var on: bool = area == d.region
+		var t := Rect2(r.position.x + 12 + roundf(area * 39.4), y, 34, 27);var on: bool = area == (2 if d.region > 5 else d.region)
 		if on: t.position.y -= 1.0;m._ui_rect(Rect2(t.position + Vector2(-2, t.size.y + 3), Vector2(t.size.x + 4, 2)), Color(0, 0, 0, 0.22))
 		m._ui_rect(t.grow(2), Color("3a2412"));m._ui_rect(t.grow(1), Color("ffd76a") if on else Color("a07a48"));var pic: Texture2D = d.codex_tex("spot%d" % area)
 		if pic != null: m._ui_texture_rect(pic, t, false, Color.WHITE if on else Color(0.66, 0.64, 0.62, 1))
 		if d.fresh_in(m, area) > 0 and not on: m.desk.dot(m, Vector2(t.end.x, t.position.y))
 		d.rects.regions.append(t.grow(2))
-	y += 35.0;m._text(SPOT[d.region], Vector2(r.position.x + 12, y + 12), 12, INK, false, 140);var full: bool = not ids.is_empty() and count == ids.size()
+	y += 35.0;d.rects.zones = []
+	if d.region in [2, 6, 7] and m.erosion.opened > 0:
+		for z in 3:
+			var chip := Rect2(r.position.x + 12 + z * 51, y - 1, 49, 17);var mine: int = [2, 6, 7][z];if z > m.erosion.opened: continue
+			Art.draw_art(m, "button" if d.region == mine else "card", chip);m._text(["타일", "침식", "오류"][z], chip.get_center() + Vector2(0, 4), 10, CREAM if d.region == mine else Color("6e5c49"), true, 46);d.rects.zones.append([chip, mine])
+			if d.region != mine and d.fresh_in(m, mine) > 0: m.desk.dot(m, Vector2(chip.end.x, chip.position.y))
+	else: m._text(SPOT[mini(5, d.region)], Vector2(r.position.x + 12, y + 12), 12, INK, false, 140)
+	var full: bool = not ids.is_empty() and count == ids.size()
 	var prog: String = "%d / %d종" % [count, ids.size()] if not ids.is_empty() else "준비 중";m._text(prog, Vector2(r.end.x - 13 - m._text_w(prog, 11), y + 12), 11, Color("a8641c") if full else MUTED, false, 80)
 	gauge(m, Rect2(r.position.x + 12, y + 17, 230, 7), float(count) / maxf(1.0, ids.size()));y += 30.0
 	var area := Rect2(r.position.x + 12, y, 227, r.end.y - 11 - y);d.list_view = area;var cw := 72.0;var ch := 92.0;var gap := Vector2(5.5, 6);var pitch: float = ch + gap.y
@@ -87,11 +94,11 @@ static func fish_card(d, m, cell: Rect2, sp: int) -> void:
 	if held: cell.position.y += 1.0
 	m._ui_rect(Rect2(cell.position + Vector2(1, 3), cell.size), Color(0.2, 0.12, 0.05, 0.22));m._ui_rect(cell, Color("8a5a1c") if complete else PARCH_EDGE);m._ui_rect(cell.grow(-1), Color("ffdf86") if complete else (Color("fffaea") if known else Color("e6d9ba")));m.ui_commands.append(["mark", cell])
 	if complete: m._ui_rect(cell.grow(-3), Color("fff6da"))
-	var win := Rect2(cell.position + Vector2(5, 5), Vector2(62, 45));m._ui_rect(win.grow(1), Color("5a3e24"));water(m, win, sp / 20, sp, known)
+	var win := Rect2(cell.position + Vector2(5, 5), Vector2(62, 45));m._ui_rect(win.grow(1), Color("5a3e24"));water(m, win, m.CATALOG.scenery(sp), sp, known)
 	if known: var bob := roundf(sin(m.ui_clock * 1.7 + sp * 1.3) * 1.5);m._ui_fish(sp, Rect2(win.position + Vector2(4, 7 + bob), Vector2(54, 32)))
 	else: silhouette(m, sp, Rect2(win.position + Vector2(4, 7), Vector2(54, 32)));m._text("?", win.get_center() + Vector2(0, 6), 16, Color(1, 1, 1, 0.72), true, 20, true)
 	var no := "%02d" % (sp % 20 + 1);var np: Vector2 = win.position + Vector2(47 if fresh else 0, 0);m._ui_rect(Rect2(np, Vector2(15, 10)), Color(0.12, 0.08, 0.05, 0.55));m._text(no, np + Vector2(3, 8), 8, Color("ffe9b8") if known else Color("c8b898"), false, 20)
-	var f: Array = fit_name(m, m.FISH_NAME[sp] if known else "???", 10, 66);m._text(f[0], cell.position + Vector2(cell.size.x / 2, 65), f[1], INK if known else Color("a08c6c"), true, 70)
+	var f: Array = fit_name(m, m.FISH_NAME[m.CATALOG.base(sp)] if known else "???", 10, 66);m._text(f[0], cell.position + Vector2(cell.size.x / 2, 65), f[1], INK if known else Color("a08c6c"), true, 70)
 	for g in 5: gem(m, g, Rect2(cell.position + Vector2(8 + g * 11.7, 71), Vector2(9, 14)), known and g in grades)
 	if complete:
 		Stage.glint(m, cell, fposmod(m.ui_clock * 0.7 - cell.position.x * 0.004 - cell.position.y * 0.002, 3.4) / 0.5, Color(1, 1, 0.9, 0.5))
@@ -147,7 +154,7 @@ static func scrollbar(d, m) -> void:
 
 # --- 물고기 상세: 물속에서 헤엄치는 모습과 세 가지 기록 -------------------------
 static func fish_detail(d, m, r: Rect2) -> void:
-	var sp: int = d.selected;var known: bool = d.known(m, sp);var star := 0;for tier in d.CATALOG.BY_STAR.size(): if sp % 20 in d.CATALOG.BY_STAR[tier]: star = tier + 1
+	var sp: int = d.selected;var known: bool = d.known(m, sp);var star: int = d.CATALOG.star_of(sp) + 1
 	var room := r.size.y - 50.0;var tall := clampf(room - 243.0, 84.0, 214.0);var tank := Rect2(r.position.x + 12, r.position.y + 51, 230, tall);tank_view(d, m, tank, sp, known)
 	for side in 2:      # 옆 물고기로
 		var b := Rect2(tank.position.x + 4 if side == 0 else tank.end.x - 26, tank.get_center().y - 14, 22, 28);var to: int = d.neighbor(m, -1 if side == 0 else 1);if to < 0: continue
@@ -155,7 +162,7 @@ static func fish_detail(d, m, r: Rect2) -> void:
 	var y := tank.end.y + 5.0;var plate := Rect2(r.position.x + 12, y, 230, 42);Art.draw_art(m, "teal", plate)
 	var f: Array = fit_name(m, m.FISH_NAME[sp] if known else "아직 만나지 못한 물고기", 14, 140);m._text(f[0], plate.position + Vector2(12, 19), f[1], CREAM, false, 150)
 	var stars := "";for i in 5: stars += "★" if i < star else "☆"
-	m._text(stars, plate.position + Vector2(12, 34), 10, Color("ffe08a"), false, 70);m._text(d.REGIONS[sp / 20], plate.position + Vector2(17 + m._text_w(stars, 10), 34), 10, Color("cfeee4"), false, 110)
+	m._text(stars, plate.position + Vector2(12, 34), 10, Color("ffe08a"), false, 70);m._text(d.REGIONS[sp / 20] if sp < 120 else m.erosion.NAMES[sp / 20 - 5], plate.position + Vector2(17 + m._text_w(stars, 10), 34), 10, Color("cfeee4"), false, 110)
 	var total := 0;for n in m.fish_counts(sp): total += int(n)
 	m._text("잡은 수", Vector2(plate.end.x - 12 - m._text_w("잡은 수", 9), plate.position.y + 16), 9, Color("cfeee4"), false, 50);var tt := "%d마리" % total;m._text(tt, Vector2(plate.end.x - 12 - m._text_w(tt, 12), plate.position.y + 33), 12, CREAM, false, 80)
 	y += 48.0;m._text("나의 최고 기록", Vector2(r.position.x + 13, y + 11), 11, INK, false, 120);var tip := "누르면 기록 사진";m._text(tip, Vector2(r.end.x - 13 - m._text_w(tip, 9), y + 11), 9, MUTED, false, 110);d.rects.record_header = Rect2(r.position.x + 12, y - 2, 230, 18);y += 17.0
@@ -175,7 +182,7 @@ static func fish_detail(d, m, r: Rect2) -> void:
 		gem(m, i, Rect2(c - Vector2(7, 11 + hop), Vector2(14, 21)), on);if gb.size.y > 58: m._text(m.GRADE_N[i], c + Vector2(0, 22), 9, GRADE_INK[i] if on else Color("a89878"), true, 42)
 ## 큰 어항: 물고기가 천천히 오가고, 물결 빛과 방울이 흐른다
 static func tank_view(d, m, r: Rect2, sp: int, known: bool) -> void:
-	m._ui_rect(r.grow(2), Color("2f1e12"));m._ui_rect(r.grow(1), Color("c9963a"));var c: Array = WATER[sp / 20];var t: float = m.ui_clock;var n := 9
+	m._ui_rect(r.grow(2), Color("2f1e12"));m._ui_rect(r.grow(1), Color("c9963a"));var c: Array = WATER[m.CATALOG.scenery(sp)];var t: float = m.ui_clock;var n := 9
 	for i in n: m._ui_rect(Rect2(r.position.x, r.position.y + roundf(r.size.y * i / n), r.size.x, roundf(r.size.y * (i + 1) / n) - roundf(r.size.y * i / n)), (c[0] as Color).lerp(c[1], i / float(n - 1)))
 	for i in 4:      # 나란히 기운 물빛
 		var w := 14.0 + i * 5.0;var x0 := r.position.x + 24.0 + i * 52.0 + sin(t * 0.5 + i) * 7.0;for k in int(r.size.y * 0.72 / 3.0): var x := x0 - k * 1.4;var a := maxf(r.position.x, x);var b := minf(r.end.x, x + w);if b > a: m._ui_rect(Rect2(roundf(a), r.position.y + k * 3, roundf(b - a), 3), Color(1, 1, 1, 0.075 * (1.0 - k * 3.0 / (r.size.y * 0.72))))

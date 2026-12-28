@@ -134,7 +134,7 @@ func shelter(pen,at: Vector2,tone: Color) -> void:
 	if scene_visible and active_region<skies.size():skies[active_region].umbrella(pen,at,tone)
 
 func layout(m) -> void:
-	active_region=ROOMS if m.rooms.active else m.active_region;bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
+	active_region=ROOMS if m.rooms.active or m.erosion.inside(m) else m.active_region;m.erosion.layout(m);bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
 	valley.layout(m);tile.layout(m);rift.layout(m);office.layout(m);space.layout(m);rooms.layout(m)
 	if m.get_viewport() is SubViewport: m.get_viewport().transparent_bg=true
 	var view: Vector2=m.get_viewport_rect().size
@@ -180,7 +180,7 @@ func color_clouds(mat: ShaderMaterial,lit: Array,shade: Array) -> void:
 	mat.set_shader_parameter("lit",Times.pick(hour(),lit));mat.set_shader_parameter("shade",Times.pick(hour(),shade))
 
 func update(dt: float) -> void:
-	valley.update(dt);rift.update(dt);office.update(dt);space.update(dt);rooms.update(dt);elapsed+=dt;day_seconds+=dt
+	game.erosion.update(game);valley.update(dt);rift.update(dt);office.update(dt);space.update(dt);rooms.update(dt);elapsed+=dt;day_seconds+=dt
 	var h:float=hour()
 	valley.update_atmosphere(night_strength(),h);tile.update(dt,h)
 	for ss in [sea_surface,tile.sea_surface,rift.sea_surface]:

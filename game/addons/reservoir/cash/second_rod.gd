@@ -22,8 +22,8 @@ func restore(d) -> void:
 	fish = {};left = EVERY
 	if not d is Dictionary: return
 	left = clampf(float(d.get("left", EVERY)), 0.0, EVERY * 1.3);var f = d.get("fish", {})
-	if f is Dictionary and int(f.get("sp", -1)) in range(120) and int(f.get("star", -1)) in range(TOP_STAR + 1) and int(f.get("grade", -1)) in range(TOP_GRADE + 1) and float(f.get("w", 0)) > 0.0: fish = f.duplicate(true)
-func shown(m) -> bool: return m.dia.on("rod") and m.scene == "fish" and not m.rooms.active and not m.lab.active and m.TUT.get("done", false) and not m.tour.active(m)
+	if f is Dictionary and int(f.get("sp", -1)) in range(160) and int(f.get("star", -1)) in range(TOP_STAR + 1) and int(f.get("grade", -1)) in range(TOP_GRADE + 1) and float(f.get("w", 0)) > 0.0: fish = f.duplicate(true)
+func shown(m) -> bool: return m.dia.on("rod") and m.scene == "fish" and not m.rooms.active and not m.erosion.inside(m) and not m.lab.active and m.TUT.get("done", false) and not m.tour.active(m)
 static func known(m, sp: int) -> bool: return m.DEX.has(m.fish_key(sp)) or m.catch_counts.get(m.fish_key(sp), []).any(func(n): return int(n) > 0)
 func make(m) -> Dictionary:
 	var r: int = m.active_region;var stars: Array = (m.STAR_P if r == 0 else m.OTHER_REGION_STAR_P).duplicate();var grades: Array = (m.GRADE_P if r == 0 else m.OTHER_REGION_GRADE_P).duplicate();var pools: Array = []
@@ -109,5 +109,5 @@ func draw_ui(m) -> void:
 		var words := "%s ★%d" % [m.FISH_NAME[int(got.sp)], int(got.star) + 1];m._text(words, Vector2(clampf(from.x, m._text_w(words, 12) * 0.5 + 6.0, 264.0 - m._text_w(words, 12) * 0.5), roundf(from.y - 16.0 - 12.0 * minf(1.0, age * 2.5))), 12, Color(m.GRADE_C[int(got.grade)] if int(got.grade) > 0 else Color("fff0d1"), clampf((1.5 - age) * 3.0, 0.0, 1.0)), true, 200, true)
 	if fish.is_empty() or not shown(m) or m.menu_open or m.S.get("phase", "") not in ["idle", "wait"] or m.S.get("phase", "") == "wait" and m.clock >= float(m.S.biteAt): return
 	var words := "딸랑딸랑!";var s: Array = SEAT[m.active_region];var t: float = m.ui_clock - rang;var pop := 1.0 - pow(1.0 - clampf(t / 0.16, 0.0, 1.0), 3.0);var w: float = m._text_w(words, 10) + 14.0      # 오른쪽 로봇의 말풍선(218칸부터)에는 닿지 않게
-	var r := Rect2(roundf(minf(float(s[2]) + 6.0, 214.0 - w) + sin(t * 21.0) * _wag(m)), roundf(m.SURF + m.oy + minf(-13.0, float(s[3])) - 17.0 + 4.0 * (1.0 - pop)), w, 18);m._ui_rect(r, Color("593720"));m._ui_rect(r.grow(-1), Color("dfa654"));m._ui_rect(r.grow(-2), Color("fff1ce"))
+	var r := Rect2(roundf(minf(float(s[2]) + 6.0, (m.capture_robot.surface_layout(m).bubble.position.x - 4.0 if m.capture_robot.owned else 264.0) - w) + sin(t * 21.0) * _wag(m)), roundf(m.SURF + m.oy + minf(-13.0, float(s[3])) - 17.0 + 4.0 * (1.0 - pop)), w, 18);m._ui_rect(r, Color("593720"));m._ui_rect(r.grow(-1), Color("dfa654"));m._ui_rect(r.grow(-2), Color("fff1ce"))
 	m._ui_rect(Rect2(r.position.x + 5, r.end.y, 6, 2), Color("593720"));m._ui_rect(Rect2(r.position.x + 6, r.end.y - 1, 4, 2), Color("fff1ce"));m._ui_rect(Rect2(r.position.x + 7, r.end.y + 1, 2, 1), Color("593720"));m._text(words, r.position + Vector2(7, 13), 10, Color("4a2c18"), false, w)

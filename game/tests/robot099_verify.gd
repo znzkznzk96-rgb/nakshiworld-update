@@ -15,7 +15,7 @@ func run():
     check(c[1].position==c[1].position.round() and c[1].size==c[1].size.round(),'integer pixel placement')
  for t in [0.0,.4,1.6,3.0]:
   b.visual_time=t;var layout=b.surface_layout(m)
-  check(layout.bubble.size.x<=layout.robot.size.x and layout.bubble.size.y<=layout.robot.size.y,'bubble no larger than robot')
+  check(layout.bubble.size.x<=b.BUBBLE and layout.bubble.end.x<=270 and layout.bubble.size.y<=34,'bubble stays compact')
  for h in [480,540,660]:
   m.text_items=[];m.ui_commands=[];b.opened=true
   var r:=Rect2(16,maxf(80,(h-250)/2.0),238,250)

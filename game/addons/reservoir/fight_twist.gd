@@ -85,7 +85,8 @@ func _start(m, k: String) -> void:
 	m.msg = "";m.TUT.twists = m.TUT.get("twists", {});m.TUT.twists[k] = int(m.TUT.twists.get(k, 0)) + 1
 	match k:
 		"gulp":
-			var jump := 2 if randf() < 0.2 else 1;var star := clampi(int(m.S.star) + jump, 1, 3);var list: Array = m.CATALOG.by_star(int(m.active_region), star);var sp: int = list.pick_random();var lf: float = maxf(m.roll_lf(sp), 0.95)
+			var jump := 2 if randf() < 0.2 else 1;var star := clampi(int(m.S.star) + jump, 1, 3);var list: Array = m.CATALOG.by_star(int(m.active_region), star) if m.erosion.here(m) == 0 else m.erosion.pool(m.erosion.zone, star);if list.is_empty(): list = [int(m.S.sp)]
+			var sp: int = list.pick_random();var lf: float = maxf(m.roll_lf(sp), 0.95)
 			bag = {"sp": sp, "star": star, "grade": mini(3, int(m.S.grade) + (2 if randf() < 0.15 else 1)), "lf": lf, "side": 1.0 if prey.x < 176.0 else -1.0}      # side: 덮치러 오는 쪽
 			bag.size = m._fight_body_length(sp, lf, star);bag.big = clampf(maxf(bag.size * 1.25, span * 2.3), 90.0, 190.0);bag.eye = _eye(m, sp)
 			m.audio_feedback.sound(m, "tw_whale", -16.0, 1.5)
@@ -126,7 +127,8 @@ func _beats(m, was: float) -> void:
 func _retune(m) -> void:
 	var s: Dictionary = m.S;s.len = m.FISH_LEN[int(s.sp)] * float(s.lf);s.size = 0 if s.lf < 0.9 else (1 if s.lf < 1.15 else (2 if s.lf < 1.35 else 3));s.chaos = (s.star + s.grade) / 8.0;s.F = (s.grade + 0.5) / 4.8;m.FISHING_DIFFICULTY.configure(m)
 func _swap(m) -> void:
-	var s: Dictionary = m.S;s.sp = bag.sp;s.star = bag.star;s.grade = bag.grade;s.lf = bag.lf;_retune(m)
+	var s: Dictionary = m.S;s.sp = bag.sp;s.star = bag.star;if s.has("star0"): s.star0 = bag.star
+	s.grade = bag.grade;s.lf = bag.lf;_retune(m)
 	if m.rift_art.has_species(int(s.sp)): m.rift_art.silhouette(int(s.sp))
 func _finish(m) -> void:
 	var k := kind;var s: Dictionary = m.S

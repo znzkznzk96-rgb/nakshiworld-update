@@ -2,7 +2,7 @@ extends RefCounted
 # 테스트 낚시터: 폰에서 낚시터·시간·물고기·낚시대·몸짓을 버튼으로 골라 바로 확인한다.
 # 열려 있는 동안 저장하지 않고(development_preview), 닫으면 원래 상태로 되돌린다.
 const CATALOG = preload("res://addons/reservoir/regional_catalog.gd")
-const MOVES: = [["run", "돌진"], ["charge", "역돌진"], ["dive", "잠수"], ["jump", "점프"], ["sulk", "버티기"], ["circle", "맴돌기"], ["thrash", "몸부림"], ["skim", "수면"], ["shake", "도리질"], ["hop", "연속점프"], ["sand", "모래"], ["feint", "속임수"], ["gather", "기모으기"], ["tug", "힘겨루기"], ["clone", "분신"], ["beat", "박자"], ["storm", "연타"], ["spike", "급당김"], ["tired", "기진맥진"]]
+const MOVES: = [["run", "돌진"], ["charge", "역돌진"], ["dive", "잠수"], ["jump", "점프"], ["sulk", "버티기"], ["circle", "맴돌기"], ["thrash", "몸부림"], ["glitch", "오류"], ["skim", "수면"], ["shake", "도리질"], ["hop", "연속점프"], ["sand", "모래"], ["feint", "속임수"], ["gather", "기모으기"], ["tug", "힘겨루기"], ["clone", "분신"], ["beat", "박자"], ["storm", "연타"], ["spike", "급당김"], ["tired", "기진맥진"]]
 const HOURS: = [["아침", 8.0], ["낮", 13.0], ["저녁", 18.5], ["밤", 23.0]]
 const INK: = Color("382619")
 const ROW: = 18.0

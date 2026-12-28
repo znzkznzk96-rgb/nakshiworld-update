@@ -63,7 +63,7 @@ const AIR := [Color(.60,.80,.96,.46), Color(.80,.95,.93,.50), Color(.80,.96,.98,
 const RIM := [Color(.90,.97,1,.62), Color(.95,1,.96,.62), Color(1,1,.95,.62), Color(.97,.92,1,.62), Color(1,.90,.66,.42), Color(.90,.95,1,.62), Color(.92,.98,.90,.40)]
 func _stage(m) -> Pen:
 	pen.host=m
-	var k: int=6 if m.rooms.active else clampi(int(m.active_region),0,5);var dusk: Color=m.environment.scenery_tint() if k!=4 and k!=6 else Color.WHITE
+	var k: int=6 if m.rooms.active or m.erosion.inside(m) else clampi(int(m.active_region),0,5);var dusk: Color=m.environment.scenery_tint() if k!=4 and k!=6 else Color.WHITE
 	air.position=Vector2(m.PX+3,m.SURF-34+m.oy);air.modulate=Color(AIR[k])*Color(dusk.r,dusk.g,dusk.b,1.0)
 	actor.material.set_shader_parameter("air",Color(RIM[k])*Color(dusk.r,dusk.g,dusk.b,1.0))
 	return pen

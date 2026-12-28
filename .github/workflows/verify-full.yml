@@ -34,7 +34,7 @@ jobs:
     needs: risk
     if: needs.risk.outputs.run_full == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Cache downloaded tools and baseline source

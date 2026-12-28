@@ -1,6 +1,6 @@
 extends RefCounted
 # Presentation only. Deterministic particles never touch catch RNG or save data.
-func active(m)->bool:return m.active_region in [1,2] and m.scene=="fish"
+func active(m)->bool:return m.active_region in [1,2] and m.scene=="fish" and not m.erosion.inside(m)
 func flame(m)->Vector2:return m.angler_scene.headlamp_world
 func draw(m)->void:
  m.headlamp_light.sync(m)

@@ -64,7 +64,7 @@ static func plan(style: int, variant: int) -> Array:
 ## t초의 몸 모양: 점(위 가장자리 한 줄, 가운데 한 줄, 아래 가장자리 한 줄. 몸 가운데가 0,0), 등뼈와 앞뒤 깊이, 옆면이 보이는 정도, 반짝임.
 ## size는 물고기 그림 크기, room은 헤엄치는 폭과 높이, above는 위쪽 여유(모두 같은 단위)
 static func shape(sp: int, variant: int, t: float, size: Vector2, room: Vector2, above: float) -> Dictionary:
-	var style: int = SWIM.style_of(sp);var kind := int(BY_SPECIES[sp]);var k: Dictionary = SWIM.track(style, variant)
+	var style: int = SWIM.style_of(sp);var kind := int(BY_SPECIES[SWIM.CATALOG.base(sp)]);var k: Dictionary = SWIM.track(style, variant)
 	var now: Dictionary = SWIM.step_at(k, t);var s: Array = k.moves[now.i];var turning: bool = s[5] != s[6]
 	var speed: float = (SWIM.travel(k, t + 0.25) - SWIM.travel(k, t - 0.25)) / 0.5 if t > 0.25 else 0.0
 	var beat: float = REST[kind] * t + STRIDE[kind] * SWIM.travel(k, t) + sp
@@ -126,7 +126,7 @@ static func bulk(m, sp: int) -> Array:
 	var line: int = VOLUME.NX + 1;var count: int = line * (VOLUME.NY + 1)
 	if volumes.is_empty(): volumes = Marshalls.base64_to_raw(VOLUME.DATA).decompress(count * VOLUME.SPECIES, FileAccess.COMPRESSION_DEFLATE)
 	var thick := PackedFloat32Array();var across := PackedFloat32Array();var down := PackedFloat32Array();var src: Vector2 = Rect2(m.fish_used[sp]).size
-	for q in count: thick.append(volumes[sp * count + q] / 800.0)
+	for q in count: thick.append(volumes[SWIM.CATALOG.base(sp) * count + q] / 800.0)
 	for i in VOLUME.NY + 1:
 		for j in line:
 			across.append((thick[i * line + mini(j + 1, VOLUME.NX)] - thick[i * line + maxi(j - 1, 0)]) * VOLUME.NX * 0.5)

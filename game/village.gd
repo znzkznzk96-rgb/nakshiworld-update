@@ -722,7 +722,7 @@ func _draw_work(m, r: Rect2, y: float) -> void :
 		rects.rows.append([b, "sellall"])
 
 func soul_of(f: Dictionary) -> int:
-	return SOUL_STAR[int(f.star)] * SOUL_GRADE[int(f.grade)]
+	return SOUL_STAR[int(f.get("star0", f.star))] * SOUL_GRADE[int(f.grade)]
 
 func _draw_growth(m, r: Rect2, y: float, harbor: bool) -> void :
 	var lv: int = m.boat_lv

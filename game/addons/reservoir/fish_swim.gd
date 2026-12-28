@@ -5,6 +5,7 @@ extends RefCounted
 enum {SWIM, CRUISE, DART, HOVER, BOTTOM, JELLY, WAVE, ZIG}   # 보통 · 유유히 · 쏜살 · 갸웃 · 바닥 · 둥실 · 구불 · 촐랑
 const VARIANTS := 8   # 같은 성격끼리도 길이 다르게
 # 종 번호 순서대로(20마리씩 = 낚시터 하나)
+const CATALOG = preload("res://addons/reservoir/regional_catalog.gd")
 const BY_SPECIES := "707437320440262261067743734020017422214147223345303436024061272753772264322122223072000335061523161633370004323176112112"
 const WAG := [5.0, 3.2, 8.0, 5.2, 4.5, 3.4, 6.0, 10.5]                                  # 꼬리 빠르기(초당 라디안)
 const TURN := [1.1, 1.5, 0.8, 1.0, 1.2, 1.4, 1.2, 0.8]                                 # 몸을 돌리는 시간
@@ -15,6 +16,7 @@ const LANES := [[0.08, 0.92], [0.05, 0.88], [0.05, 0.85], [0.06, 0.9], [0.95, 1.
 static var tracks: Dictionary = {}
 
 static func style_of(sp: int) -> int:
+	sp = CATALOG.base(sp)      # 침식 물고기는 원래 물고기처럼 헤엄친다
 	return int(BY_SPECIES[sp]) if sp >= 0 and sp < BY_SPECIES.length() else SWIM
 
 ## n번째로 넣은 물고기가 다닐 깊이(0 위 ~ 1 바닥)

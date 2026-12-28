@@ -124,7 +124,7 @@ func matching_bag(m, area: int, kind: int, target_index: int) -> Array:
 	var result: Array=[]
 	for i in m.bag.size():
 		var f: Dictionary=m.bag[i]
-		if CATALOG.key(int(f.sp))==str(target.species) and int(f.grade)>=int(target.grade): result.append(i)
+		if CATALOG.key(CATALOG.base(int(f.sp)))==str(target.species) and int(f.grade)>=int(target.grade): result.append(i)
 	return result
 func claimed(area: int, kind: int) -> bool:
 	return bool(reward_claimed.get(bundle_key(area,kind),false))

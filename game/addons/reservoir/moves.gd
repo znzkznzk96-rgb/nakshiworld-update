@@ -7,16 +7,16 @@ extends RefCounted
 #   단계: 같은 몸짓도 1·2·3단계가 있다. 낚시터가 뒤로 갈수록, 전설·신화와 주인일수록 높아진다(tier).
 #         단계마다 시간·횟수·이어지는 몸짓(combo)이 달라지고, 그 값은 모두 m.S에 적어 화면과 도감이 같이 읽는다.
 # 그리는 일은 fish_motion.gd와 fight_telegraph.gd가 맡는다. 이 파일은 화면을 그리지 않는다.
-const WARN := {"run": "tell", "charge": "turn", "dive": "nose", "jump": "rise", "sulk": "w_sulk", "circle": "w_circle", "thrash": "w_thrash", "skim": "w_skim", "clone": "w_clone", "hop": "w_hop", "gather": "w_gather", "tug": "w_tug", "shake": "w_shake", "sand": "w_sand"}
+const WARN := {"run": "tell", "charge": "turn", "dive": "nose", "jump": "rise", "sulk": "w_sulk", "circle": "w_circle", "thrash": "w_thrash", "glitch": "w_glitch", "skim": "w_skim", "clone": "w_clone", "hop": "w_hop", "gather": "w_gather", "tug": "w_tug", "shake": "w_shake", "sand": "w_sand"}
 const WARN_SECONDS := [1.05, 0.96, 0.88, 0.82, 0.78, 0.75]
 const FLOOR := 0.68
 const OPEN_SECONDS := [1.1, 1.0, 0.95, 0.9, 0.9, 0.9]      # 동작이 끝난 뒤 빈틈
 # 처음 나오는 낚시터(0부터)와 그 낚시터에서 필요한 별. 낚시터마다 새 몸짓이 두세 가지씩 늘어난다(2026-12-26 사용자 지시)
-const UNLOCK := {"run": [0, 0], "charge": [0, 0], "jump": [0, 0], "sulk": [0, 1], "hop": [0, 2], "dive": [1, 0], "shake": [1, 0], "circle": [1, 1], "thrash": [2, 0], "skim": [2, 0], "sand": [2, 1], "feint": [3, 0], "beat": [3, 0], "storm": [4, 0], "tug": [4, 0], "gather": [5, 0], "clone": [5, 0]}
+const UNLOCK := {"run": [0, 0], "charge": [0, 0], "jump": [0, 0], "sulk": [0, 1], "hop": [0, 2], "dive": [1, 0], "shake": [1, 0], "circle": [1, 1], "thrash": [2, 0], "skim": [2, 0], "sand": [2, 1], "feint": [3, 0], "beat": [3, 0], "storm": [4, 0], "tug": [4, 0], "gather": [5, 0], "clone": [5, 0], "glitch": [9, 0]}
 const PULL := {"swim": 1.0, "turn": 0.4, "w_gather": 0.6, "w_tug": 0.6, "w_circle": 0.6, "rest": 0.35, "tired": 0.1, "run": 2.2, "charge": 0.3, "dive": 2.0, "jump": 0.0, "sulk": 3.0, "skim": 2.4, "beat": 0.8, "storm": 0.8, "hop": 0.6, "gather": 0.8, "shake": 0.6, "sand": 0.5}
 const SLACK := {"charge": 1.5, "run": 0.4, "dive": 0.4, "skim": 0.4, "shake": 0.5, "sand": 0.5, "hop": 0.5, "clone": 0.6, "jump": 0.3, "tell": 0.5, "nose": 0.5, "rise": 0.5, "w_skim": 0.5, "w_hop": 0.5, "w_shake": 0.5, "w_sand": 0.5}      # 줄을 놓고 있을 때 느슨해지는 빠르기. 물고기가 달아나는 동안에는 줄이 팽팽하다
 const RELEASE := ["run", "dive", "jump", "skim"]      # 동작이 터지는 순간 줄을 놓고 있어야 하는 몸짓
-const QUIET := ["rest", "tired", "run", "jump", "dive", "charge", "clone", "beat", "storm", "hop", "gather", "tug", "shake", "sand", "feint", "skim"]      # 급당김이 끼어들지 않는 상태
+const QUIET := ["rest", "tired", "run", "jump", "dive", "charge", "clone", "beat", "storm", "hop", "gather", "tug", "shake", "sand", "feint", "skim", "glitch"]      # 급당김이 끼어들지 않는 상태
 const MAX := 6
 const HOP := 0.80      # 연속 점프 한 번
 const HOPS := 3
@@ -54,19 +54,24 @@ static func pumps_needed(s: Dictionary) -> int: return int(s.get("pumpN", 6))
 static func pace(s: Dictionary, t: float) -> float: return [1.0, 1.28, 1.2 + 0.5 * sin(t * 2.4)][clampi(int(s.get("tier", 1)), 1, 3) - 1]
 static func thrash_rate(s: Dictionary) -> float: return 5.2 + 1.6 * float(s.get("F", 0.0))
 static func thrashing(s: Dictionary) -> bool: return sin(float(s.get("thT", 0.0)) * thrash_rate(s)) > 0.25
+## 오류(침식·오류 구역에만): 뚝 멈췄다가 몸이 깨지며 다른 자리로 튄다. 한 번 도는 시간은 단계마다 짧아진다
+const BREAK := 0.5
+static func glitch_span(s: Dictionary) -> float: return [1.4, 1.25, 1.1][clampi(int(s.get("tier", 1)), 1, 3) - 1]
+static func glitching(s: Dictionary) -> bool: return fposmod(float(s.get("glT", 0.0)), glitch_span(s)) >= glitch_span(s) - BREAK
 static func near(s: Dictionary) -> bool: return sin(float(s.get("circA", 0.0))) > 0
 
 ## 지금 손이 해야 할 일: hold 감기, rel 떼기, pump 톡톡, tap 한 번, mash 연타, left·right 그쪽 누르기, look 지켜보기
 static func want(s: Dictionary) -> String:
 	if float(s.get("spikeWarn", 0.0)) > 0 or float(s.get("spike", 0.0)) > 0: return "rel"
 	match str(s.get("beh", "")):
-		"swim", "rest", "turn", "charge", "feint", "w_gather", "w_tug", "w_circle": return "hold"
+		"swim", "rest", "turn", "charge", "feint", "w_gather", "w_tug", "w_circle", "w_glitch": return "hold"
 		"tired": return "mash"
 		"storm": return "rel" if float(s.get("stormStop", 0.0)) > 0.0 else "mash"
 		"beat": return "tap"
 		"w_sulk", "sulk": return "pump"
 		"circle": return "hold" if near(s) else "rel"
 		"thrash": return "rel" if thrashing(s) else "hold"
+		"glitch": return "rel" if glitching(s) else "hold"
 		"w_clone", "clone", "w_shake", "w_beat": return "look"
 		"hop": return "tap" if absf(hop_gap(s, float(s.get("hopT", 0.0)))) <= 0.2 else "rel"
 		"gather": return "hold" if float(s.get("gaT", 0.0)) < gather_end(s) - 0.1 else "rel"
@@ -119,6 +124,7 @@ func choose(m) -> String:
 	var book: Dictionary = vocabulary(clampi(int(m.active_region), 0, 5), int(m.S.sp), int(m.S.star));var total := 0.0
 	for key in [m.S.get("lastMove2", ""), m.S.get("lastMove", "")]:      # 같은 몸짓이 연달아 나오지 않게
 		if book.size() > 2: book.erase(key)
+	if m.erosion.here(m) > 0 and "glitch" not in [m.S.get("lastMove2", ""), m.S.get("lastMove", "")]: book["glitch"] = 4.0 * m.erosion.here(m)      # 오류 구역에서 두 배 자주
 	for key in book: total += book[key]
 	var roll: float = randf() * total
 	for key in book:
@@ -144,6 +150,7 @@ func begin(m, key: String, linked := false) -> void:      # linked: 앞 몸짓�
 	var s: Dictionary = m.S
 	if not linked:
 		s.tier = 1 if s.get("tutFish", false) or s.get("tut", false) else (int(s.labTier) if s.has("labTier") else tier_of(key, clampi(int(m.active_region), 0, 5), int(s.grade), int(s.star)))
+		if key == "glitch" and not s.has("labTier") and m.erosion.inside(m): s.tier = mini(3, int(s.tier) + 1)
 		s.combo = links(key, int(s.tier));_meet(m, key, int(s.tier))
 	s.fakeRest = false;s.move = key;s.spikeWarn = 0.0;s.linked = linked
 	if key != s.get("lastMove", ""): s.lastMove2 = s.get("lastMove", "")
@@ -166,7 +173,7 @@ static func links(key: String, tier: int) -> Array:
 		"gather": return [] if tier == 2 else ["gather"]
 		"feint": return ([["run"], ["run", "run"]] if tier == 2 else [["run", "feint", "run"], ["run", "run", "feint"]]).pick_random()
 	return []
-const NAMES := {"run": "돌진", "charge": "역돌진", "dive": "잠수", "jump": "점프", "sulk": "버티기", "circle": "맴돌기", "thrash": "몸부림", "skim": "수면 질주", "shake": "도리질", "hop": "연속 점프", "sand": "모래 연막", "feint": "속임 돌진", "gather": "기 모으기", "tug": "힘겨루기", "clone": "분신", "beat": "박자 두드리기", "storm": "폭풍 연타"}
+const NAMES := {"run": "돌진", "charge": "역돌진", "dive": "잠수", "jump": "점프", "sulk": "버티기", "circle": "맴돌기", "thrash": "몸부림", "glitch": "오류", "skim": "수면 질주", "shake": "도리질", "hop": "연속 점프", "sand": "모래 연막", "feint": "속임 돌진", "gather": "기 모으기", "tug": "힘겨루기", "clone": "분신", "beat": "박자 두드리기", "storm": "폭풍 연타"}
 ## 더 센 단계를 처음 만나면 한 번 알려 준다. 만난 단계는 도감에서 다시 볼 수 있다
 func _meet(m, key: String, tier: int) -> void:
 	if m.S.get("tut", false) or m.lab.active: return
@@ -188,6 +195,7 @@ func act(m, key: String) -> void:
 		"sulk": s.pumpN = [6, 8, 8][tier - 1];s.bt = randf_range(2.6, 3.4) + [0.0, 0.7, 1.4][tier - 1];s.kickAt = randf_range(1.0, 1.4) if tier >= 3 else -1.0;s.holdT = 0.0;s.pumps = 0;m.buzz([200, 80, 200])
 		"circle": s.bt = randf_range(2.6, 3.4) + 0.3 * (tier - 1);s.turnT = 0.0;s.circA = 0.0;m.buzz([40, 60, 40, 60, 40])
 		"thrash": s.bt = randf_range(2.0, 2.8) + 0.3 * (tier - 1);s.turnT = 0.0;s.thT = 0.0;m.buzz([60, 30, 60, 30, 60])
+		"glitch": s.glT = 0.0;s.bt = glitch_span(s) * (1 + tier) - 0.02;m.buzz([15, 15, 15, 15, 120])
 		"skim": s.bt = randf_range(1.0, 1.4)
 		"clone": s.mixAt = [[], [1.3], [1.1, 2.2]][tier - 1].duplicate();s.mixT = 9.0;s.bt = [2.6, 3.0, 3.6][tier - 1];s.cloneT = 0.0;s.cloneReal = randi() % 3;s.cloneSub = "run" if randf() < 0.5 else "rest";s.cloneSw = randf_range(0.7, 1.0);m.buzz([30, 30, 30, 30, 30])
 		"hop":
@@ -263,7 +271,7 @@ func finish(m) -> void:
 		"tired": s.mo = 0;idle(m, "swim", randf_range(0.8, 1.2));return
 		"jump": s.landUntil = m.clock + LANDING;open(m, LANDING);return      # 착수 순간의 탭은 다른 몸짓과 겹치지 않는다
 		"skim": if s.combo.is_empty(): s.skimEnd = m.clock + 0.4;s.skimUsed = m.holding
-		"circle", "thrash", "clone":
+		"circle", "thrash", "clone", "glitch":
 			var ratio: float = float(s.fair) / maxf(0.01, float(s.fairAll))
 			if ratio > 0.68: m.move_judge(2 if ratio > 0.9 else (1 if ratio > 0.8 else 0), "react")
 			elif ratio < 0.4: slip(m, "휘둘렸다!")
@@ -317,6 +325,11 @@ func update(m, dt: float) -> float:
 			var before: bool = thrashing(s);s.turnT = float(s.get("turnT", 0.0)) + dt;s.thT += dt * pace(s, s.turnT)
 			if thrashing(s) and not before: m.buzz([50])
 			pull = 3.0 if thrashing(s) else 0.4;fair(m, dt)
+		"glitch":
+			var broken: bool = glitching(s);s.glT = float(s.glT) + dt
+			if glitching(s) and not broken: m.buzz([20, 20, 20, 20, 60]);m.audio_feedback.sound(m, "click", -9.0, 0.6)
+			if broken and not glitching(s): jump_away(m)
+			pull = 3.0 if glitching(s) else 0.4;fair(m, dt)
 		"clone":
 			s.cloneT += dt;s.cloneSw -= dt;s.mixT = float(s.get("mixT", 9.0)) + dt
 			var mix: Array = s.get("mixAt", [])
@@ -336,6 +349,13 @@ func update(m, dt: float) -> float:
 				s.kickAt -= dt
 				if s.kickAt <= 0.0: s.spikeWarn = 0.55
 	return pull
+## 깨진 물고기가 다른 자리에 나타난다. 얕은 곳이나 화면 끝에 붙지 않게 한다
+func jump_away(m) -> void:
+	var s: Dictionary = m.S;var from := Vector2(s.fx, s.fy);var to := from
+	for i in 12:
+		to = Vector2(randf_range(96.0, 226.0), randf_range(m.WATER + 62.0, maxf(m.WATER + 90.0, m.uw_bot - 34.0)))
+		if to.distance_to(from) > 70.0: break
+	s.fx = to.x;s.fy = to.y;s.dispY = to.y;s.dartX = 0.0;s.dartV = 0.0;m.motion.blink(m, to)
 func fair(m, dt: float) -> void:
 	m.S.fairAll += dt
 	if m.holding == (want(m.S) == "hold"): m.S.fair += dt

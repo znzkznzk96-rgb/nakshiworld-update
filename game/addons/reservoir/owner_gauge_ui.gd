@@ -34,7 +34,7 @@ func draw(m) -> void:
 	var value: float=clampf(float(m.progression.owner_gauge[area]),0,100)
 	draw_frame(m,area,value,Vector2(7,m.top_y+73))
 	if m.S.phase == "pre" and m.S.get("owner",false):
-		var owners: Array=m.CATALOG.by_star(area,4)
+		var owners: Array=m.CATALOG.by_star(area,4) if m.erosion.here(m)==0 else [m.erosion.owner_sp(m)]
 		warning(m,area,m.FISH_NAME[int(owners[0])] if not owners.is_empty() else "주인",ACCENTS[area])
 func local_rect(area: int,key: String) -> Rect2:
 	var a: Array=layouts[area][key]
@@ -53,7 +53,7 @@ func draw_frame(m,area: int,value: float,origin: Vector2) -> void:
 	var badge: Rect2=local_rect(area,"badge");badge.position+=origin
 	label_bounds=local_rect(area,"label");label_bounds.position+=origin
 	track_bounds=local_rect(area,"track");track_bounds.position+=origin
-	var owners: Array=m.CATALOG.by_star(area,4)
+	var owners: Array=m.CATALOG.by_star(area,4) if m.erosion.here(m)==0 else [m.erosion.owner_sp(m)]
 	var name: String="주인의 기척"
 	if not owners.is_empty():
 		var sp: int=int(owners[0]);name=m.FISH_NAME[sp]
