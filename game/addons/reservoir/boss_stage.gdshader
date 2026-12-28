@@ -92,6 +92,7 @@ void fragment() {
 		if (wet && mode != 4) { c *= 1.0 - 0.34 * smoothstep(water, size.y, p.y); }
 		if (inside < 6.0 || healed > -5.0) { c = mix(c, rim, 0.85); }
 	}
-	c = mix(c, flash.rgb, floor(flash.a * 8.0 + d * step(0.01, flash.a)) / 8.0);
+	float hit = flash.a * (wet && flash.a < 0.3 ? 0.25 : 1.0);      // 번개는 하늘만 밝힌다. 물속 싸움을 가리지 않는다
+	c = mix(c, flash.rgb, floor(hit * 12.0 + d * step(0.01, hit)) / 12.0);
 	COLOR = vec4(c, 1.0);
 }

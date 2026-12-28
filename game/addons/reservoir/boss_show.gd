@@ -140,7 +140,7 @@ func _push(m) -> void:
 		for q in ([[3.4 - heat * 0.8, 0.3]] if which == 0 else [[1.9 - heat * 0.35, 0.1]]):
 			var s := fposmod(clock / q[0] + q[1], 1.0) * float(q[0]);if s < 0.16: bright = maxf(bright, 0.20 * (1.0 - s / 0.16))
 	mat.set_shader_parameter("flash", Color(tint, bright))
-	mat.set_shader_parameter("lamp", 1.0 if which != 8 else (0.34 if noise(floorf(clock * 11.0)) < 0.16 + 0.10 * heat or fposmod(clock, 2.4) < 0.16 else 0.92))
+	mat.set_shader_parameter("lamp", 1.0 if which != 8 else (0.34 if noise(floorf(clock * 4.0)) < 0.14 + 0.07 * heat or fposmod(clock, 2.4) < 0.16 else 0.92))
 	glass.show();stand.show();stand.queue_redraw()
 	if which < 6:
 		behind.show();var host: Node2D = behind.get_parent();behind.transform = host.global_transform.affine_inverse();behind.queue_redraw()
