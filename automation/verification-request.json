@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "4106e0ee7210ea246093452d5a8c0a31a8ad5d87",
-  "reason": "광고 보상 횟수와 쉬는 비늘 보상만 줄임(진도 조절). 저장 묶음은 앞 요청과 같음",
-  "requested_at": "2026-12-28T06:40:21.153194+00:00"
+  "source_before_request": "fd69005f7d39d5b566c1c71182a9c0d4d69f459a",
+  "reason": "만선 패스 시제품(season 저장에 trial 묶음, 낚시 흐름과 탐험 결과 창), 마을 확대 화면, 마을 캐릭터 그림",
+  "requested_at": "2026-12-28T10:18:16.081265+00:00"
 }
