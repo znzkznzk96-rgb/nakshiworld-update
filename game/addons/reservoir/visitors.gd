@@ -5,6 +5,7 @@ const LOOKS: = 4
 const HEIGHT: = 36
 const PACE: = [33, 32, 28, 31, 23, 34]
 const STEPS: = 8          # 걷는 장면 수. 그다음 한 장면은 서 있는 모습
+const CELL: = Vector2(36, 44)      # 한 장면의 크기. 둘레 한 칸은 테두리 자리
 const STRIDE: = 27.0      # 한 바퀴(두 걸음) 도는 동안 걷는 거리. 그림에서 딛은 발이 밀리는 만큼과 같아야 미끄러지지 않는다
 var roster: = []
 var textures: = []
@@ -21,8 +22,8 @@ func create(m, index: int = 0) -> Dictionary:
 			for p in people: roster.append(p * LOOKS + (k + p) % LOOKS)
 	var who: int = roster.pop_back();var person: int = who / LOOKS
 	var sprite: = Sprite2D.new()
-	sprite.texture = textures[who];sprite.region_enabled = true;sprite.region_rect = Rect2(32 * STEPS, 0, 32, 40)
-	sprite.centered = false;sprite.offset = Vector2(-16, -39);sprite.z_index = 1
+	sprite.texture = textures[who];sprite.region_enabled = true;sprite.region_rect = Rect2(Vector2(CELL.x * STEPS, 0), CELL)
+	sprite.centered = false;sprite.offset = Vector2(-18, -42);sprite.z_index = 1
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	m.add_child(sprite);sprite.hide()
 	serial += 1
@@ -65,7 +66,7 @@ func sync(v, m, r: Dictionary, o: Vector2) -> void :
 	sprite.visible = m.scene == "village" and v._visible(r.x, 30) and not (r.get("from_ferry",false) and r.velocity==0 and r.wait>0 and r.x<=136.0+v.ground.BOARDING_OFFSET)
 	if not sprite.visible: return
 	var walking: bool = absf(r.velocity) > 0.1 and r.wait <= 0
-	sprite.region_rect.position.x = 32.0 * (int(r.step) % STEPS if walking else STEPS)
+	sprite.region_rect.position.x = CELL.x * (int(r.step) % STEPS if walking else STEPS)
 	sprite.flip_h = not (float(r.velocity) > 0 if absf(r.velocity) > 0.1 else (float(r.local_dir) > 0 if r.state == 3 else r.state == 0))
 	var target: Vector2 = o + Vector2(r.x, v.visitor_y(r) + r.lane)
 	var anchor: = Vector2(135, v.map_y)

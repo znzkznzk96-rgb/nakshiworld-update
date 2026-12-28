@@ -169,6 +169,18 @@ func set_zoom(m, value: float, focus_x: float = 135.0) -> void :
 	zoom = clampf(value, 0.65, 1.6)
 	camera_x = world_focus - 135 - (focus_x - 135) / zoom
 	clamp_camera(m);velocity = 0
+## 도트 하나가 폰 화면의 점 몇 개로 딱 떨어지는 가장 가까운 배율(폭 1080이면 0.75·1·1.25·1.5). 어중간한 배율에서는 도트마다 크기가 달라 깨져 보인다
+func crisp(m, value: float) -> float:
+	var k: float = m.get_tree().root.get_stretch_transform().x.x
+	return value if k < 3.0 else clampf(roundf(value * k), ceilf(0.65 * k), floorf(1.6 * k)) / k
+## 게임 화면은 270칸으로 그려 폰 크기로 늘린다. 마을을 확대·축소한 동안에는 그 칸이 모자라 도트가 빠지거나 겹치므로, 그때만 폰 해상도로 그린다
+func sharpen(m) -> void:
+	var view := m.get_viewport() as SubViewport;var box := view.get_parent() as SubViewportContainer if view != null else null
+	if box == null: return
+	var k := roundi(m.get_tree().root.get_stretch_transform().x.x) if m.scene == "village" and absf(zoom - 1.0) > 0.001 else 1;var room := Vector2i(m.get_tree().root.get_visible_rect().size.round())
+	if k <= 1:
+		if not box.stretch: view.size_2d_override = Vector2i.ZERO;view.size_2d_override_stretch = false;box.scale = Vector2.ONE;box.stretch = true;box.size = room
+	elif box.stretch or view.size != room * k: box.stretch = false;view.size = room * k;view.size_2d_override = room;view.size_2d_override_stretch = true;box.scale = Vector2.ONE / k
 func screen_to_map(m, p: Vector2) -> Vector2:
 	var o = map_origin(m, m.get_viewport_rect().size.y)
 	var anchor: = Vector2(135, map_y)
@@ -226,6 +238,7 @@ func process(m, dt: float) -> void :
 	if not pointer and shop == "" and not m.menu_open:
 		camera_x += velocity * dt;clamp_camera(m)
 		velocity = move_toward(velocity, 0, 350 * dt)
+	if not pinching and absf(crisp(m, zoom) - zoom) > 0.0001: set_zoom(m, move_toward(zoom, crisp(m, zoom), dt * 0.9))      # 손을 떼면 딱 떨어지는 배율로 붙는다
 	ferry_clock += dt
 	if ferry_clock >= 7.0 and not arrived:
 		arrived = true;arrival_count = mini(capacity(m), passengers(m));arrival_clock = town_time

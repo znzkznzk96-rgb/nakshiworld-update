@@ -43,7 +43,7 @@ func draw_animals(m, o: Vector2, t: float, base: Transform2D, visible_fn: Callab
 		var fh: float = tx.get_height()
 		var p: Vector2 = (o + Vector2(x, a[3])).round()
 		m.draw_set_transform_matrix(base * Transform2D(0.0, Vector2(dir, 1.0), 0.0, p))
-		m.draw_texture_rect_region(tx, Rect2(-fw / 2.0, -fh, fw, fh), Rect2(frame * fw, 0, fw, fh))
+		m.draw_texture_rect_region(tx, Rect2(-fw / 2.0, 1.0 - fh, fw, fh), Rect2(frame * fw, 0, fw, fh))      # 발밑 한 줄은 테두리
 	m.draw_set_transform_matrix(base)
 
 # 풀밭 위를 팔랑거리는 나비 3마리. 날갯짓 8장.

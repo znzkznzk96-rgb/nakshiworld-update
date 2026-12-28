@@ -1307,7 +1307,7 @@ func _process(dt: float) -> void :
 	if absf(bite_big - 1.0) < 0.002: bite_big = 1.0
 	quake = Vector2(randi_range(-2, 2), randi_range(-1, 1)) if shake_t > 0 else Vector2.ZERO
 	position = Vector2(ox, 0) + quake
-	ui_clock += dt
+	ui_clock += dt;V.sharpen(self)
 	spend_fx.update(self, dt)
 	audio_feedback.update(self,dt)
 	_vib_update(dt)
