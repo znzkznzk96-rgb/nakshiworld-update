@@ -6,6 +6,7 @@ const CAST = [[0,98,94,-43,0],[.22,101,72,-90,10],[.50,79,47,-160,1],[.59,79,47,
 const BODY = [[0,0],[.22,-3],[.5,-7],[.59,-7],[.76,8],[.84,5],[.93,-1],[1,0]]
 const SKINS = [["54431c","b88a22","f5dc58","f0bb26","77502c"],["252c32","374f56","87b3b4","88504e","56343b"],["525d61","d3dfd8","fff8e4","c47456","864e3d"],["213c4a","426a7a","8fbcc3","d6a74e","71502e"],["112622","184e3e","349977","65c7a3","614826"],["2c2047","8056a9","dba7ec","7bd8cb","4b355e"]]
 var rod_aura=preload("res://addons/reservoir/rod_aura.gd").new()
+const GROWN=preload("res://addons/reservoir/cash/rod_look.gd")
 var textures: Dictionary = {}
 var cats: Dictionary = {"idle":[],"look":[],"hop":[]}
 var root := Transform2D.IDENTITY
@@ -98,6 +99,8 @@ func arm(m,p: Dictionary,xf: Transform2D) -> void:
 	segment(m,"upper",Vector2(66,81),Vector2(75,92),p.s,p.e,xf)
 	segment(m,"fore",Vector2(76,94),Vector2(92,94),p.e,p.w,xf)
 	tex(m,"hand",xf*offset_xf(p.g)*Transform2D(p.a,Vector2.ZERO)*offset_xf(Vector2(-98,-94)))
+## 만선 패스로 자라는 낚싯대를 들고 있으면 그 색을 쓴다
+static func skin_of(m) -> Array: return GROWN.SKIN[m.season.look()] if m.season.look()>=0 else SKINS[clampi(m.rod_lv,0,5)]
 func draw_rod(m,butt: Vector2,curve: PackedVector2Array,xf: Transform2D,skin: Array,tone: Color,far: bool) -> void:
 	# 화면 칸에 맞춰 찍는다. 가는 선으로 그으면 각도에 따라 겉선이 군데군데 사라져 대가 끊겨 보인다. far=멀리서 볼 때는 한 줄
 	var cells: Array[Vector2]=[];var path:=PackedVector2Array([butt]);path.append_array(curve)
@@ -112,6 +115,7 @@ func draw_rod(m,butt: Vector2,curve: PackedVector2Array,xf: Transform2D,skin: Ar
 	for i in n:m.draw_rect(Rect2(cells[i],Vector2.ONE),Color(skin[2 if i<thick else 0 if far else 1])*tone)
 	if not far:
 		for j in 5:m.draw_rect(Rect2(cells[int((n-1)*(.18+j*.17))]-Vector2(1,0),Vector2(3,1)),Color(skin[3])*tone)
+		if m.season.look()>=0:GROWN.grow(m,cells,m.season.look(),tone)
 	m.draw_set_transform_matrix(xf)
 func rod_point(origin: Vector2,angle: float,bend: float,s: float) -> Vector2:
 	var p: Vector2=origin
@@ -130,6 +134,7 @@ func chair(m) -> void:
 	# Positions use approved 540px review coordinates, projected to the 270px game.
 	for r in rects: m.draw_rect(Rect2(float(r[0])*.5,float(r[1])*.5,float(r[2])*.5,float(r[3])*.5),Color(r[4])*tint)
 	m.draw_set_transform(Vector2(0,m.oy))
+const HELPER_X:=41.0
 func cat(m,kind: String,local: float) -> void:
 	var action: String="idle"
 	var frame: int=int(fposmod(m.cat_t,3.6)/3.6*48)%48
@@ -145,9 +150,11 @@ func cat(m,kind: String,local: float) -> void:
 		action="look";frame=clampi(int(clampf((local-.3)/1.0,0,1)*12),0,11);pkind="failure"
 	var leader: String=PetEffects.leader(m.pet_hut)
 	if leader!="":
-		pet(m,leader,pkind,local);return
+		pet(m,leader,pkind,local)
+		if not m.season.bought():return
 	var image: Texture2D=cats[action][frame]
-	var p: Vector2=Vector2(m.CATX-.5,m.SURF-36.0*247/256.0)
+	# 만선 패스의 고양이 조수는 펫을 앞세워도 자리를 지킨다: 낚시꾼 앞, 물가에 앉는다
+	var p: Vector2=Vector2(m.CATX-.5 if leader=="" else m.PX+HELPER_X,m.SURF-36.0*247/256.0)
 	var size: Vector2=Vector2(36,36)
 	var zoom: float=m.angler_zoom
 	m.draw_set_transform(Vector2(m.PX,m.SURF+m.oy)*(1.0-zoom)+Vector2(0,m.oy)*zoom,0.0,Vector2(zoom,zoom))
@@ -294,7 +301,7 @@ func draw(host) -> Vector2:
 	headlamp_world=headlamp_transform*HEADLAMP_SOURCE-Vector2(0,m.oy)
 	var rod_xf: Transform2D=root*arm_xf
 	m.draw_set_transform_matrix(rod_xf)
-	var skin: Array=SKINS[clampi(m.rod_lv,0,5)]
+	var skin: Array=skin_of(m)
 	if m.equipment.rod_equipped:
 		var curve:=PackedVector2Array()
 		for j in 41:curve.append(rod_point(near,angle,bend,j/40.0))

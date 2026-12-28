@@ -138,27 +138,6 @@ def noads():
     im=tv();im=im.crop((0,0,136,124)).convert('RGBA');q=Image.new('RGBA',(140,140));q.paste(im,(2,8),im);d=ImageDraw.Draw(q);d.rectangle((14,34,125,99),fill=rgb('24406a')+(255,))
     for w,c in((22,'3a0f0a'),(14,'e2483c')):d.line((34,40,106,94),fill=rgb(c)+(255,),width=w);d.line((106,40,34,94),fill=rgb(c)+(255,),width=w)
     return q
-def rods():
-    """자라는 낚싯대 여섯 단계(칸마다 48×48). 스토어판 전까지는 윤곽만 보여 준다"""
-    sheet=Image.new('RGBA',(48*6,48))
-    def leaf(d,x,y,s,c):
-        c=rgb(c);d.line((x,y,x+s*2,y-2),fill=c);d.line((x+s,y+1,x+s*3,y-1),fill=mix(c,(0,0,0),.25));d.point((x+s*2,y-3),fill=mix(c,(255,255,255),.4))
-    for k in range(6):
-        im=Image.new('RGBA',(48,48));d=ImageDraw.Draw(im);wood='b98048' if k<5 else 'f2b632'
-        for i in range(34):x=7+i;y=41-i;d.rectangle((x,y,x+(2 if i<14 else 1),y+(2 if i<14 else 1)),fill=rgb(wood));d.point((x,y),fill=mix(rgb(wood),(255,250,220),.5))
-        d.line((40,8,43,11),fill=rgb('cfd8e0'));d.line((43,11,43,20),fill=rgb('cfd8e0'));d.rectangle((42,20,44,23),fill=rgb('e2483c'));d.rectangle((6,38,12,44),fill=rgb('6f3f20'));d.rectangle((15,33,20,38),fill=rgb('8a93a0'));d.rectangle((16,34,18,36),fill=rgb('dfe6ee'))
-        spots=[(14,34),(19,28),(24,24),(29,18),(33,14),(37,10)]
-        for j,(x,y) in enumerate(spots[:1+k*2] if k<3 else spots):leaf(d,x,y,1 if j%2 else -1,'5fae54' if k<5 else 'ffe08a')
-        if k>=1:
-            for i in range(4,30,3):d.point((8+i+(i//3%2)*2-1,40-i),fill=rgb('3f8a3a'))
-        if k in(2,3,4,5):
-            for j,(x,y) in enumerate([(22,20),(30,13),(17,27)][:k] if k<4 else [(22,20),(30,13),(17,27),(36,7),(26,27)]):
-                c={2:'f09ab8',3:'f06a9a',4:'e2483c',5:'fff0a0'}[k];R={2:1,3:3,4:2,5:3}[k];d.ellipse((x-R,y-R,x+R,y+R),fill=rgb(c));d.point((x-1,y-1),fill=(255,255,255));
-                if k==3:d.rectangle((x-1,y-1,x,y),fill=rgb('ffe08a'))
-        if k==5:
-            for i in range(9):a=i*.7;x=int(24+18*np.cos(a));y=int(22+17*np.sin(a));d.point((x,y),fill=rgb('fff6c0'))
-        im=line(im);sheet.paste(im,(48*k,0))
-    return sheet
 DRESS={'pass':dict(wood=(222,.62,.66),gold=None,fill=(222,.80,1.20),leaf=(44,1.0,1.2),paper=(1.0,.985,.95)),'cash':dict(wood=(268,.46,.74),gold=(43,1.0,1.06),fill=(270,.66,1.34),leaf=(43,1.0,1.2),paper=(1.0,.98,.965))}
 CLOTH={'pass':('2b4390','f4d684','101a44'),'cash':('6a3f9e','f6e6bd','261040')}
 def main():
@@ -171,6 +150,6 @@ def main():
     if go('boat'):boat().save(OUT/'boat_pass.png')
     if go('tv'):tv().save(OUT/'tv.png')
     if go('icon'):
-        ticket().save(OUT/'badge_pass.png');ticket(True).save(OUT/'badge_pass_plus.png');purse().save(OUT/'badge_cash.png');calendar().save(OUT/'badge_calendar.png');noads().save(OUT/'badge_noads.png');ticket().save(ICON/'pass.png');purse().save(ICON/'cash.png');rods().save(OUT/'rods_pass.png')
+        ticket().save(OUT/'badge_pass.png');ticket(True).save(OUT/'badge_pass_plus.png');purse().save(OUT/'badge_cash.png');calendar().save(OUT/'badge_calendar.png');noads().save(OUT/'badge_noads.png');ticket().save(ICON/'pass.png');purse().save(ICON/'cash.png')
     print('ok')
 if __name__=='__main__':main()

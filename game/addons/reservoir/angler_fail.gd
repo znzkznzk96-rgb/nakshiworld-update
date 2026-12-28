@@ -24,7 +24,7 @@ static func draw(a, m, t: float, seq: String, tint: Color) -> Vector2:
 	var rod_xf := Transform2D(Vector2(.5, 0), Vector2(0, .5), o + Vector2(0, m.oy))
 	if m.equipment.rod_equipped:
 		m.draw_set_transform_matrix(rod_xf)
-		var skin: Array = a.SKINS[clampi(m.rod_lv, 0, 5)]
+		var skin: Array = a.skin_of(m)
 		var curve := PackedVector2Array()
 		for j in 41: curve.append(a.rod_point(near, angle, bend, j / 40.0))
 		a.rod_aura.back(m, curve, rod_xf, m.forge_lv, m.clock, "failure", false)
