@@ -108,7 +108,7 @@ func update(m, dt: float) -> void:
 	elif m.scene != "fish" or m.title_open or m.S.phase in ["result", "idle", "cast", "wait", "hook"] and gone > 0.5: stop();return
 	else:
 		if on: on = false;gone = 0.0;center = m.S.get("lastF", {}).get("p", Vector2(150, m.WATER + 120.0)) + Vector2(m.ox, m.oy)
-		gone += dt
+		gone += dt;lag = maxf(0.0, lag - dt * 1.2)
 		if gone > 1.1: stop();return
 	burst += dt;hurt += dt;heat = move_toward(heat, float(rage), dt * 1.6)
 	if on:
