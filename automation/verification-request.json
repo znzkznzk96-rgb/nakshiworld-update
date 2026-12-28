@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "dce5cee4b5545a6a857101da006d50aea4170ec7",
-  "reason": "재는 화면의 줄자를 새로 그리고 움직임과 소리를 더함",
-  "requested_at": "2026-12-27T07:33:43.389774+00:00"
+  "source_before_request": "0e395fa052c0971ce05c9461478e17aa277021c7",
+  "reason": "저장에 새 묶음 두 개(시즌 점수, 광고 횟수)가 늘고 낚시·탐험·강화·오두막 화면에 보상 단추가 들어감",
+  "requested_at": "2026-12-28T05:08:19.645659+00:00"
 }
