@@ -12,6 +12,7 @@ var fish := {}             # 매달려 있는 물고기
 var left := EVERY          # 다음 방울까지
 var rang := -99.0          # 울리기 시작한 때와 마지막으로 소리 낸 때(화면 시계)
 var chimed := -99.0
+var rings := 0              # 한 마리에 세 번까지만 소리 낸다. 보관통이 차서 오래 매달아 둘 수도 있다
 var took := -99.0          # 건진 때와 건진 물고기(날아가는 모습)
 var got := {}
 var from := Vector2.ZERO
@@ -36,14 +37,14 @@ func make(m) -> Dictionary:
 func update(m, dt: float) -> void:
 	if not shown(m): return
 	if not fish.is_empty():
-		if m.ui_clock - chimed > 9.0 and m.S.get("phase", "") in ["idle", "wait"]: _chime(m, -13.0)
+		if rings < 3 and m.ui_clock - chimed > 9.0 and m.S.get("phase", "") in ["idle", "wait"]: _chime(m, -13.0)
 		return
 	left -= dt;if left > 0.0 or m.pond_stock < 1.0: return
 	fish = make(m);if fish.is_empty(): left = 10.0;return
 	m.pond_stock -= 1.0
 	if not m._save_game(): m.pond_stock += 1.0;fish = {};left = 30.0;return
-	rang = m.ui_clock;_chime(m, -8.0);m.buzz([20, 40, 20])
-func _chime(m, db: float) -> void: chimed = m.ui_clock;m.audio_feedback.sound(m, "dia_bell", db, randf_range(0.97, 1.05))
+	rang = m.ui_clock;rings = 0;_chime(m, -8.0);m.buzz([20, 40, 20])
+func _chime(m, db: float) -> void: chimed = m.ui_clock;rings += 1;m.audio_feedback.sound(m, "dia_bell", db, randf_range(0.97, 1.05))
 ## 건진다. 자리가 없으면 그대로 매달려 있다
 func take(m) -> bool:
 	if fish.is_empty(): return false

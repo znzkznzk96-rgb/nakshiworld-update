@@ -28,7 +28,9 @@ func draw(m, y0: float) -> void:
 	if age < 0.0:      # 아직 찾는 중: 훑는 줄과 흐린 점
 		for i in 9: var x := sweep - i;if x >= 0.0: m._ui_rect(Rect2(r.position.x + floorf(x), r.position.y, 1, r.size.y), Color(DARK, 0.5 * (1.0 - i / 9.0)))
 		for i in 3: var a := t * (0.9 + i * 0.3) + i * 2.1;m._ui_rect(Rect2((r.get_center() + Vector2(cos(a) * 17.0, 2.0 + sin(a * 1.4) * 7.0)).floor(), Vector2(3, 2)), Color(DARK, 0.35 + 0.25 * sin(t * 6.0 + i)))
-		m._text("찾는 중" + ".".repeat(1 + int(t * 3.0) % 3), r.position + Vector2(4, 10), 8, DARK, false, 48);return
+		m._text("찾는 중", r.position + Vector2(3, 10), 8, DARK, false, 48)
+		for i in 1 + int(t * 3.0) % 3: m._ui_rect(Rect2(r.position + Vector2(5 + i * 5, 14), Vector2(2, 2)), DARK)
+		return
 	if big_one(m):
 		if fposmod(t, 0.7) < 0.48: m._text("???", r.get_center() + Vector2(0, 0), 16, DARK, true, 50)
 		m._text("커다란 것", Vector2(r.get_center().x, r.end.y - 4), 8, DARK, true, 50);return
