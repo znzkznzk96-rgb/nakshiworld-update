@@ -79,4 +79,4 @@ func update(dt:float)->void:
 	shut.modulate.a=1.0-roundf(glow*8.0)/8.0   # 여덟 단계로 끊어 밝아진다
 	var text:="%d층"%int(view.floor) if not broken else ("오류" if fposmod(time,5.0)>0.35 else "?!")
 	if sign_label.text!=text:
-		sign_label.text=text;sign_label.add_theme_font_size_override("font_size",48 if text.length()<3 else 32)
+		sign_label.text=text;sign_label.add_theme_font_size_override("font_size",38 if broken else 48 if text.length()<3 else 32)

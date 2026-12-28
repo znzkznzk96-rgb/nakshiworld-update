@@ -384,7 +384,7 @@ func draw_haul(m,robot: Rect2,water: float) -> void:
 		for i in 5: m._ui_rect(Rect2((Vector2(x+(i-2)*(4.0+22.0*u),water-26.0*sin(PI*minf(1.0,u*1.2))*(1.0-.2*absf(i-2)))).round(),Vector2(2,2)),Color(.85,.96,1.0,1.0-u))
 		return
 	if state(m)!="work": return
-	var u:=done_part();var y:=lerpf(water+66,water+22,u*u*(3.0-2.0*u))+sin(visual_time*2.1)*1.5;var sway:=sin(visual_time*3.4)*2.0
+	var u:=done_part();var y:=lerpf(water+74,water+36,u*u*(3.0-2.0*u))+sin(visual_time*2.1)*1.5;var sway:=sin(visual_time*3.4)*2.0
 	m._ui_line(Vector2(x,top),Vector2(x+roundf(sway*.4),y-9),Color("e8f6ff",.75),1)
 	m._ui_fish(int(job.sp),Rect2(Vector2(x-15+roundf(sway),y-10),Vector2(30,20)))
 	for i in 3:

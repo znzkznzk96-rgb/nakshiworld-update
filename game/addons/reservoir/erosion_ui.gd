@@ -22,10 +22,10 @@ func bar(m, r: Rect2, e, z: int) -> void:
 func draw(m, e) -> void:
 	chip = Rect2();_tear(m, e)
 	if not e.at(m) or not calm(m) or m.tip_t > 0.0: return
-	var z: int = e.zone;var ready: bool = e.gate_ready(m);chip = Rect2(8, m.weather_ui.top(m), 118, 23);m._ui_style_box(m.hud_reference_style, chip)
+	var z: int = e.zone;var ready: bool = e.gate_ready(m);chip = Rect2(8, m.weather_ui.top(m), 118 if z < 2 else 88, 23);m._ui_style_box(m.hud_reference_style, chip)
 	var beat := 0.5 + 0.5 * sin(m.ui_clock * 6.0)
-	m._text("문지기가 나타났어요!" if ready else e.NAMES[z], chip.position + Vector2(7, 12), 9, TINT[z].lerp(Color.WHITE, 0.6 * beat) if ready else TINT[z], false, 92)
-	bar(m, Rect2(chip.position + Vector2(7, 15), Vector2(90, 4)), e, z)
+	m._text("문지기가 나타났어요!" if ready else e.NAMES[z], chip.position + Vector2(7, 12), 9, TINT[z].lerp(Color.WHITE, 0.6 * beat) if ready else TINT[z], false, chip.size.x - 26)
+	bar(m, Rect2(chip.position + Vector2(7, 15), Vector2(chip.size.x - 28, 4)), e, z)
 	for i in 3: m._ui_rect(Rect2(chip.end.x - 13 + i, chip.position.y + 9 + i, 7 - i * 2, 1), CREAM)
 	if e.opened > e.visited:      # 새로 열린 구역을 아직 가 보지 않았다
 		var hop := roundf(absf(sin(m.ui_clock * 3.2)) * 3.0);var r := Rect2(chip.position.x, chip.end.y + 24.0 + hop, 118, 20)
