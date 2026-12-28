@@ -39,7 +39,8 @@ func restore(d) -> void:
 
 # ── 단추 놓기
 func begin() -> void: offers = {}
-func can(m, spot: String) -> bool: return playing.is_empty() and left(spot) > 0 and m.TUT.get("done", false) and not m.tour.active(m) and not m.lab.active
+## 자리 이름 뒤에 ":"로 덧붙인 것(퀘스트 번호)은 횟수를 셀 때 떼어 낸다
+func can(m, spot: String) -> bool: return playing.is_empty() and left(spot.get_slice(":", 0)) > 0 and m.TUT.get("done", false) and not m.tour.active(m) and not m.lab.active
 ## 단추를 그리지 않고 자리만 알린다(펫 오두막처럼 스스로 그리는 화면). run은 보상을 주고 되돌리는 함수를 돌려주거나, 스스로 저장했으면 성공 여부를 돌려준다
 func place(m, spot: String, r: Rect2, note: String, run: Callable) -> bool:
 	if not can(m, spot): return false
@@ -50,6 +51,12 @@ func place(m, spot: String, r: Rect2, note: String, run: Callable) -> bool:
 func offer(m, spot: String, r: Rect2, label: String, note: String, run: Callable, size := 10) -> bool:
 	if not place(m, spot, r, note, run): return false
 	button(m, r, label, left(spot), armed == spot, size);return true
+## 좁은 자리에 놓는 작은 단추(세모와 글만)
+func offer_small(m, spot: String, r: Rect2, label: String, note: String, run: Callable) -> bool:
+	if not place(m, spot, r, note, run): return false
+	var q := Rect2(r.position + Vector2(0, 1 if armed == spot else 0), r.size);m._ui_rect(q, Color("0d1626"));m._ui_rect(q.grow(-1), Color("e2a63c"));m._ui_rect(Rect2(q.position + Vector2(1, 1), Vector2(q.size.x - 2, 1)), Color("ffe08a"));m._ui_rect(Rect2(q.position.x + 1, q.end.y - 3, q.size.x - 2, 2), Color("b8791e"))
+	var w: float = m._text_w(label, 9);var x := roundf(q.get_center().x - (w + 7.0) * 0.5);for i in 4: m._ui_rect(Rect2(x + i, roundf(q.get_center().y) - 4 + i, 1, 8 - i * 2), Color("3a220c"))
+	m._text(label, Vector2(x + 7, q.get_center().y + 3), 9, Color("3a220c"), false, w + 4);return true
 static func button(m, r: Rect2, label: String, count: int, down := false, size := 10) -> void:
 	r = Rect2(r.position + Vector2(0, 1 if down else 0), r.size)
 	m._ui_rect(r.grow(1), Color("0d1626"));m._ui_rect(r, Color("e2a63c"));m._ui_rect(r.grow(-1), Color("1d3a5c") if not down else Color("16304d"))
@@ -93,7 +100,7 @@ func input(m, e: InputEvent) -> bool:
 # ── 보기
 func start(m, spot: String) -> void:
 	if not can(m, spot) or not offers.has(spot): return
-	playing = {"spot": spot, "note": offers[spot].note, "run": offers[spot].run, "t": 0.0};m.holding = false;m.menu_open = false;armed = ""
+	playing = {"spot": spot.get_slice(":", 0), "note": offers[spot].note, "run": offers[spot].run, "t": 0.0};m.holding = false;m.menu_open = false;armed = ""
 	m.audio_feedback.sound(m, "shop_open", -9.0, 1.1)
 func update(m, dt: float) -> void:
 	var was: float = playing.t;playing.t += dt
@@ -103,10 +110,108 @@ func cancel(m) -> void: _close(m);m.audio_feedback.sound(m, "shop_close", -12.0)
 func finish(m) -> void:
 	var p := playing;_close(m);_roll();used[p.spot] = int(used.get(p.spot, 0)) + 1
 	var done = p.run.call();var ok: bool = done if done is bool else m._save_game()
-	if ok: m.audio_feedback.sound(m, "record", -7.0, 1.1);m.buzz([40, 30, 60]);return
+	if ok:
+		m.audio_feedback.sound(m, "record", -7.0, 1.1);m.buzz([40, 30, 60])
+		if p.spot not in ["box", "pass", "retry", "pull"]: m.show_toast("받았어요 · " + str(p.note), Color("ffe08a"))
+		return
 	used[p.spot] -= 1
 	if done is Callable and done.is_valid(): done.call()
 	m.show_toast("저장하지 못했어요. 다시 눌러 주세요", Color("ffdc96"))
+
+# ── 낚시터: 할 일이 없는 동안 가장 급한 것 하나만 띄운다
+const Pass := preload("res://addons/reservoir/cash/season_pass.gd")
+static func short(v: int) -> String: return preload("res://addons/reservoir/market_ui.gd").short(v)
+func draw_chip(m, y0: float) -> void:
+	if m.rooms.active or m.bait_picker.opened or m.weather_ui.open_t >= 0.0 or not m._overlay_free(): return
+	var r := Rect2(40, y0 - 38, 190, 28)
+	if (m.bag_shoulder() or m.bag_weight() >= m.bag_cap() * 0.9) and left("sell") > 0:
+		var pick: Array = loot(m)
+		if not pick.is_empty(): offer(m, "sell", r, "여기서 %d마리 팔기" % pick.size(), "물고기 %d마리 · 비늘 %s" % [pick.size(), short(worth(m, pick))], sell.bind(m));return
+	if m.pond_stock < 1.0:
+		var n := pond_gain(m);if offer(m, "pond", r, "물고기 %d마리 채우기" % n, "어장에 물고기 %d마리" % n, fill.bind(m)): return
+	var id: int = m.region_shop.selected_bait
+	if id >= 0 and m.region_shop.bait_unlocked(id) and m.region_shop.bait_usable(m, id) and m.region_shop.stock(m, id) == 0:
+		var name: String = m.region_shop.BAIT_NAMES[id];if offer(m, "bait", r, "%s 5개" % name, "%s 5개" % name, bait.bind(m, id)): return
+	var more: float = m.weather.ending(m)
+	if more >= 0.0: var name: String = m.weather.EVENT[m.weather.spot][0];offer(m, "event", r, "%s 75초 더" % name, "%s 75초 더 이어지기" % name, m.weather.stretch)
+## 어장 회복 10분 치
+func pond_gain(m) -> int: return maxi(1, mini(ceili(m.pond_recovery() / 6.0), floori(m.pond_max() - m.pond_stock)))
+func fill(m):
+	var was: float = m.pond_stock;m.pond_stock = minf(m.pond_max(), was + pond_gain(m));m.audio_feedback.sound(m, "splash_b", -9.0);return func(): m.pond_stock = was
+func bait(m, id: int):
+	var was: int = m.region_shop.stock(m, id)
+	if id == 0: m.bait += 5
+	else: m.region_shop.stocks[id] += 5
+	return func():
+		if id == 0: m.bait = was
+		else: m.region_shop.stocks[id] = was
+## 팔 물고기의 번호들. 번들에 모자란 물고기와 주인은 남긴다
+func loot(m) -> Array:
+	var keep := {}
+	for area in 6:
+		if not m.region_shop.is_unlocked(area): continue
+		for kind in 3: for one in m.progression.donation_plan(m, area, kind): keep[int(one.index)] = true
+	return range(m.bag.size()).filter(func(i): return not keep.has(i) and int(m.bag[i].sp) % 20 != 19)
+func worth(m, pick: Array) -> int:
+	var sum := 0;for i in pick: sum += int(m.bag[i].price)
+	return sum
+func sell(m):
+	var pick := loot(m);var gain := worth(m, pick);var gold: int = m.gold;var bag: Array = m.bag.duplicate(true);var back: Dictionary = m.buyback.serialize();var rest: Array = []
+	for i in m.bag.size():
+		if i in pick: m.buyback.remember(m.bag[i])
+		else: rest.append(m.bag[i])
+	m.bag = rest;m.gold += gain;if m.bag_weight() <= m.bag_cap(): for f in m.bag: f.erase("shoulder")      # 자리가 나면 어깨에 멘 물고기도 통에 넣는다
+	m.play("catch");return func(): m.gold = gold;m.bag = bag;m.buyback.restore(back)
+
+# ── 놓친 물고기 다시 걸기 · 백룸 등불
+func second_chance(m, fought: bool) -> String:
+	if not fought or m.S.get("tutFish", false): return ""
+	if m.rooms.active: return "lamp" if m.rooms.next == "end" and can(m, "lamp") else ""
+	return "retry" if int(m.S.get("star", 0)) >= 2 and can(m, "retry") else ""
+## 놓친 화면이 단추를 고를 때까지 7초 동안 기다린다
+func hold(m, dt: float) -> void:
+	if m.S.get("second", "") == "": return
+	var stay := float(m.S.failFx) + 1.0;if m.S.t < stay: return
+	m.S.wait = float(m.S.get("wait", 7.0)) - dt;if m.S.wait > 0.0: m.S.t = stay
+func let_go(m) -> void:
+	if m.S.get("second", "") != "" and float(m.S.get("wait", 7.0)) < 6.2: m.S.second = "";m.S.t = float(m.S.failFx) + 1.7
+func draw_second(m, r: Rect2) -> bool:
+	var kind: String = m.S.get("second", "");if kind == "": return false
+	var label := "%s 다시 걸기" % ("주인" if m.S.get("owner", false) else "★%d" % (int(m.S.star) + 1)) if kind == "retry" else "등불 1개로 이어 하기";var ok := offer(m, kind, Rect2(r.position.x + 16, r.end.y - 58, r.size.x - 32, 28), label, label, (again if kind == "retry" else relight).bind(m))
+	if ok: m._text("다른 곳을 누르면 보내 줘요 %d" % ceili(float(m.S.get("wait", 7.0))), Vector2(135, r.end.y - 14), 9, Color("77644d"), true, 205)
+	return ok
+func again(m):
+	var lost: Dictionary = m.S;var area := int(lost.get("owner_region", m.active_region));var gauge: float = m.progression.owner_gauge[area];var fish: Dictionary = lost.fresh.duplicate();fish.phase = "pre";fish.t = 0.0;fish.encounter_at = m.clock;fish.erase("owner_settled");fish.erase("fresh")
+	if fish.get("owner", false): m.progression.owner_gauge[area] = 100.0      # 주인을 놓치면 내려간 게이지를 되돌린다
+	m.S = fish;m.msg = "";m.set_anim("idle");m.pet_missed = false;m.reveal_c = Vector2.INF;return func(): m.S = lost;m.progression.owner_gauge[area] = gauge
+func relight(m):
+	var R = m.rooms;var was := [R.floor_now, R.gauge, R.lights, R.next, R.held, m.S];R.floor_now = int(R.held.floor);R.gauge = float(R.held.gauge);R.lights = 1;R.next = "";R.held = {};m.S = {"phase": "idle"};m.set_anim("idle");m.msg = ""
+	return func(): R.floor_now = was[0];R.gauge = was[1];R.lights = was[2];R.next = was[3];R.held = was[4];m.S = was[5]
+
+# ── 결과 카드: 보물상자 하나 더
+func draw_chest(m) -> void:
+	if not m.S.get("chest", false) or m.rooms.active or not m.ui_rects.has("keep"): return
+	var k: Rect2 = m.ui_rects.keep;offer(m, "chest", Rect2(k.position.x + 25, k.end.y + 5, 190, 27), "보물상자 하나 더", "보물상자 하나 더", chest.bind(m))
+func chest(m):
+	var was := [m.gold, m.pearl, m.expedition.data.pouches, m.S.extras.duplicate(true)];m.twist.chest = true;m.twist.settle(m);m.audio_feedback.sound(m, "tw_chest", -5.0, 1.1)
+	return func(): m.gold = was[0];m.pearl = was[1];m.expedition.data.pouches = was[2];m.S.extras = was[3]
+
+func call_ferry(m): var was := ferry_until;ferry_until = Time.get_unix_time_from_system() + FERRY;m.audio_feedback.sound(m, "gull1", -8.0);return func(): ferry_until = was
+
+# ── 다시 들어왔을 때: 쉬는 동안 번 비늘 2배
+var earned := 0
+var greet := 0.0
+func welcome(earn: int, away: float) -> void:
+	if away >= 600.0: earned = earn;greet = 20.0
+func draw_welcome(m) -> void:
+	if earned <= 0: return
+	if greet <= 0.0 or m.scene not in ["fish", "village"] or m.V.shop != "" or m.menu_open or not m._overlay_free() or str(m.S.get("phase", "")) != "idle": 
+		if greet <= 0.0: earned = 0
+		return
+	greet -= m.get_process_delta_time();var y: float = (m.tip_rect().end.y if m.tip_t > 0.0 else m.top_y + (164.0 if m.scene == "village" else 74.0)) + 6.0
+	offer(m, "idle", Rect2(40, y, 190, 28), "2배로 받기 +%s" % short(earned), "쉬는 동안 번 비늘 %s 더" % short(earned), twice.bind(m))
+func twice(m):
+	var n := earned;var gold: int = m.gold;m.gold += n;earned = 0;return func(): m.gold = gold;earned = n;greet = 10.0
 
 # ── 5초 카드: 텔레비전 앞에 앉은 고양이
 func draw(m, h: float) -> void:

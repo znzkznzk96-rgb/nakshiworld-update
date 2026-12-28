@@ -30,7 +30,7 @@ func draw(m, dt: float) -> void:
 	chip = Rect2()
 	var w = m.weather
 	if not w.active(m): open_t = -1.0;return
-	if calm(m): _chip(m, w)
+	if calm(m) and m.tip_t <= 0.0 and m.ads.earned <= 0: _chip(m, w)      # 안내 상자와 자리가 겹친다
 	if open_t >= 0.0:
 		open_t += dt
 		if open_t > 9.0 or not calm(m) or biting(m): open_t = -1.0
@@ -51,7 +51,7 @@ func _card(m, w) -> void:
 	var k := 1.0 - pow(1.0 - minf(1.0, open_t / 0.22), 3.0);var at := W.now();var y := top(m) + 24.0;var r := Rect2(14.0, y - 6.0 * (1.0 - k), 242.0, 112.0)
 	m._ui_rect(Rect2(-m.ox, 0, m.VW + 2 * m.ox, m.get_viewport_rect().size.y), Color(0.02, 0.03, 0.07, 0.42 * k));m._ui_style_box(m.sb_panel, r)
 	var going: bool = w.event;var next: float = W.event_in(w.spot, at)
-	var rows := [[sky_icon(m, w.sky, w.spot), W.SKY[w.spot][w.sky], W.HINT[w.sky], "%s 뒤 바뀜" % clock_text(W.sky_left(at)), Color("2f6d8a")], [EVENT_ICON + w.spot, W.EVENT[w.spot][0], W.EVENT[w.spot][2], "%s 남음" % clock_text(W.SHOW + next) if going else "%s 뒤" % clock_text(next), Color("a8501f") if going else Color("7a6248")]]
+	var rows := [[sky_icon(m, w.sky, w.spot), W.SKY[w.spot][w.sky], W.HINT[w.sky], "%s 뒤 바뀜" % clock_text(W.sky_left(at)), Color("2f6d8a")], [EVENT_ICON + w.spot, W.EVENT[w.spot][0], W.EVENT[w.spot][2], "%s 남음" % clock_text(w.left(w.spot, at)) if going else "%s 뒤" % clock_text(next), Color("a8501f") if going else Color("7a6248")]]
 	for i in 2:
 		var row: Array = rows[i];var p := r.position + Vector2(12, 14 + i * 47)
 		if i == 1: m._ui_rect(Rect2(p + Vector2(0, -6), Vector2(218, 1)), Color(0.45, 0.33, 0.20, 0.35))

@@ -46,10 +46,21 @@ static func sky_left(at: float) -> float: return BLOCK - fposmod(at, BLOCK)
 ## 이벤트까지 남은 시간. 벌어지는 중이면 0 이하이고, 크기가 지난 시간이다
 static func event_in(region: int, at: float) -> float:
 	var gone := fposmod(at - region * GAP, TURN);return - gone if gone < SHOW else TURN - gone
+var more := {}        # 광고로 늘린 이벤트 {spot, until}
+func extra(region: int, at: float) -> float: return maxf(0.0, float(more.until) - at) if not more.is_empty() and int(more.spot) == region else 0.0
+## 지금 이벤트가 끝나기까지 남은 시간. 벌어지고 있지 않으면 0
+func left(region: int, at: float) -> float: var gone := - event_in(region, at);return maxf(extra(region, at), SHOW - gone if gone >= 0.0 else 0.0)
+## 곧 끝나거나(45초 안) 방금 끝난(20초 안) 이벤트면 남은 시간을, 아니면 -1을 돌려준다
+func ending(m) -> float:
+	if not active(m) or spot < 0: return -1.0
+	var at := now();var rest := left(spot, at);if rest > 0.0: return rest if rest <= 45.0 else -1.0
+	return 0.0 if fposmod(at - spot * GAP, TURN) < SHOW + 20.0 else -1.0
+func stretch():
+	var was := more;var at := now();more = {"spot": spot, "until": at + left(spot, at) + SHOW};return func(): more = was
 func active(m) -> bool: return (live or not fixed.is_empty()) and not m.tour.active(m) and m.scene == "fish" and m.TUT.get("done", false) and not m.rooms.active and not m.lab.active and not m.title_open
 func update(m, dt: float) -> void:
 	var here: int = clampi(int(m.active_region), 0, 5);var on := active(m);var at := now();var was_sky := sky;var was_event := event
-	sky = int(fixed.get("sky", sky_at(here, at))) if on else CLEAR;event = bool(fixed.get("event", event_in(here, at) <= 0.0)) if on else false
+	sky = int(fixed.get("sky", sky_at(here, at))) if on else CLEAR;event = bool(fixed.get("event", left(here, at) > 0.0)) if on else false
 	var came := here != spot;spot = here
 	if came or not on: rain = 1.0 if sky in [RAIN, STORM] else 0.0;wind = 1.0 if sky in [GALE, STORM] else 0.0;show = 1.0 if event else 0.0      # 들어섰을 때는 이미 그 날씨다
 	rain = move_toward(rain, 1.0 if sky in [RAIN, STORM] else 0.0, dt / 6.0);wind = move_toward(wind, 1.0 if sky in [GALE, STORM] else 0.0, dt / 5.0);show = move_toward(show, 1.0 if event else 0.0, dt / (5.0 if here == 5 else 2.5))      # 일식은 천천히 가린다

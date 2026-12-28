@@ -305,4 +305,5 @@ static func draw(v, m, y: float, bottom: float) -> void:
 	var now: float = Time.get_unix_time_from_system()
 	var remaining: int = ceili(data.wait_left(v.selected_round, now))
 	var fresh: bool = data.unlocked not in data.completed and data.wait_left(data.unlocked, now) <= 0.0 and v.chapter_state(m, (data.unlocked - 1) / 10) == "open"
-	v.primary(m, "start", Rect2(18, bottom - 35, 234, 27), "회복 중 %d:%02d%s" % [remaining / 60, remaining % 60, " · 새 방은 바로 가요" if fresh else ""] if remaining > 0 else "탐험 보내기 · " + v.stage_name(v.selected_round), data.team.size() == 3 and remaining == 0)
+	var skip: bool = remaining > 30 and data.team.size() == 3 and m.ads.offer(m, "rest", Rect2(142, bottom - 36, 110, 28), "바로 회복", "병사 휴식 건너뛰기", v.skip_rest.bind(m))
+	v.primary(m, "start", Rect2(18, bottom - 35, 120 if skip else 234, 27), "회복 중 %d:%02d%s" % [remaining / 60, remaining % 60, " · 새 방은 바로 가요" if fresh and not skip else ""] if remaining > 0 else "탐험 보내기 · " + v.stage_name(v.selected_round), data.team.size() == 3 and remaining == 0)

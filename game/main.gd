@@ -683,7 +683,8 @@ func fail(text: String, kind: String = "") -> void :
 	if lab.active: lab.on_fail(self,text);return
 	pet_missed = true
 	_settle_owner(false)
-	S.failText = text;S.phase = "fail";S.t = 0.0;S.failKind = kind;S.failFx = FAIL_FX.length(kind)
+	var fought: bool = S.get("phase", "") == "fight"
+	S.failText = text;S.phase = "fail";S.t = 0.0;S.failKind = kind;S.failFx = FAIL_FX.length(kind);S.second = ads.second_chance(self, fought)
 	set_anim("miss", false);msg = ""
 
 func _perfect_half_width() -> float:
@@ -725,6 +726,7 @@ func hook_tap() -> void :
 		buzz([80, 50, 80, 50, 260] if S.grade == 4 else [60, 40, 130]);shake_t = maxf(shake_t, 0.45 if S.grade == 4 else 0.2)
 
 func start_fight() -> void :
+	S.fresh = S.duplicate()   # 놓치면 이 물고기를 다시 걸 수 있게 겨루기 전 모습을 남긴다
 	fight_telegraph.reset();rhythm.reset();motion.reset()
 	if not S.has("encounter_at"): S.encounter_at = clock
 	if rift_art.has_species(int(S.sp)): rift_art.silhouette(int(S.sp))   # 잔상 그림을 미리 만들어 둔다
@@ -812,6 +814,9 @@ func show_toast(t: String, col: = Color.WHITE, action_text: bool = false) -> voi
 ## 탐험·우편·가이드 같은 큰 창이 열려 있으면 안내 글이 창 뒤에 가려지므로 맨 위 가운데에 따로 그린다
 func _overlay_panel_open() -> bool:
 	return (scene != "village" or V.shop == "") and (expedition.opened != "" or mailbox.opened or quest_panel.opened or pass_panel.opened or cash_shop.opened or guide.opened or personal_dex.opened or market_open or settings_open or capture_robot.opened or bait_picker.opened)
+
+## 화면을 덮는 창도, 안내도, 장면 바뀜도 없는지
+func _overlay_free() -> bool: return not _overlay_panel_open() and not title_open and trans.is_empty() and not lesson_open and not rooms.opened
 
 func _draw_overlay_toast(h: float) -> void:
 	if toast_t <= 0 or toast_action or not _overlay_panel_open(): return
@@ -1282,6 +1287,7 @@ func press(pos: = Vector2.ZERO) -> void :
 				if S.t >= CATCH_TAP_GUARD: S.t = S.netEnd
 			elif S.t >= S.netEnd + CARD_TAP_GUARD:
 				show_result(true)
+		"fail": holding = false;ads.let_go(self)
 		"fight":
 			moves.on_press(self, fresh_press, pos)
 			fight_telegraph.on_press(self,fresh_press)
@@ -1314,13 +1320,14 @@ func _process(dt: float) -> void :
 		title_screen.update(self, dt);queue_redraw();return
 	expedition.update(self,dt)
 	if title_screen.leaving: title_screen.update(self, dt)
+	pass_panel.tick(self)
 	if not settings_open and not market_open and not title_open: weather.update(self, dt);environment.update(dt)
 	tip_t = maxf(0.0, tip_t - dt)
 	bag_disp = move_toward(bag_disp, bag_weight(), dt * maxf(0.5, bag_cap()) * 1.2)
 	FACILITIES.refill_reserve(self)
 	pond_stock = minf(pond_max(), pond_stock + pond_recovery() * dt / 3600.0)
 	capture_robot.update(self,dt)
-	if scene != "village": aqua_acc += aqua_rate() / 60.0 * dt
+	if scene != "village": aqua_acc += aqua_rate() * ads.ferry() / 60.0 * dt
 	if aqua_acc >= 1.0: gold += int(aqua_acc);aqua_acc -= int(aqua_acc)
 	if not trans.is_empty():
 		trans.t += dt
@@ -1373,7 +1380,7 @@ func _process(dt: float) -> void :
 		"catch":
 			update_catch(dt)
 		"fail":
-			S.t += dt
+			S.t += dt;ads.hold(self, dt)
 			if S.t > 2.2 + float(S.get("failFx", 0.0)):
 				S = {"phase": "idle"};set_anim("idle");holding = false;msg = ""
 				if rooms.active: rooms.proceed(self)
@@ -2474,13 +2481,14 @@ func _draw_ui(t: float, h: float) -> void :
 			_text(msg, Vector2(bub_x + bw * 0.5, bub_y + 11), 9, Color("382619"), true, bw - 10.0)
 	elif S.phase == "idle" and not menu_open:
 		var alpha := 0.5 - 0.5 * cos(ui_clock * TAU / 3.2)
-		var prompt_y := maxf(clampf(oy + 150.0, top_y + (156.0 if owner_ui.visible(self) else 125.0), h * 0.41), tip_rect().end.y + 12.0)   # 안내 상자가 떠 있으면 그 아래로 비킨다
+		var prompt_y := maxf(clampf(oy + 150.0, top_y + (156.0 if owner_ui.visible(self) else 125.0), h * 0.41), tip_rect().end.y + 12.0) + (38.0 if ads.earned > 0 else 0.0)   # 안내 상자가 떠 있으면 그 아래로 비킨다
 		_text("탭해서 캐스팅 하기", Vector2(135, prompt_y), 14, Color(1.0, 0.96, 0.83, alpha), true, 246, true)
+		ads.draw_chip(self, y0)
 	elif S.phase in ["wait", "hook", "pre"] and msg != "" and not menu_open:
 		if not tour.active(self): _text(msg, Vector2(135, WATER + oy + 58.0), 11, Color("fff3d7"), true, 246, true)   # 찌 바로 아래. 눈이 위아래로 오가지 않게
 	if S.phase == "catch": catch_show.draw_measure(self)
 	if S.phase == "result":
-		if S.get("ok", false): catch_show.draw_card(self)
+		if S.get("ok", false): catch_show.draw_card(self);ads.draw_chest(self)
 		else: _draw_failure()
 	if S.phase == "fail": _draw_failure()
 	catch_show.draw_after(self)
@@ -2497,6 +2505,7 @@ func tip_rect() -> Rect2:
 	return Rect2(12,y,246,34 if lines==1 else 50)
 
 func _draw_notes() -> void :
+	ads.draw_welcome(self)
 
 	if S.phase in ["fail", "result"] or catch_show.covers(self): return
 	if tip_t > 0 and not (S.phase=="pre" and S.get("owner",false)):
@@ -2802,7 +2811,7 @@ func aqua_rate() -> float:
 func idle_income(away: float) -> bool:
 	var earn: = int(aqua_rate() * clampf(away,0.0,AQUARIUM_OFFLINE_HOURS*3600.0) / 60.0)
 	if earn <= 0: return false
-	gold += earn;tip_txt = "쉬는 동안 수족관에서 %d 비늘을 벌었어요!" % earn;tip_t = 5.0
+	gold += earn;tip_txt = "쉬는 동안 수족관에서 %d 비늘을 벌었어요!" % earn;tip_t = 5.0;ads.welcome(earn, away)
 	return true
 
 func _load_game() -> void :
@@ -3224,7 +3233,7 @@ func _draw_failure() -> void :
 	var first_command := ui_commands.size()
 	var first_text := text_items.size()
 	var cy: = roundf(get_viewport_rect().size.y * 0.42)
-	result_rect = Rect2(20, cy - 62, 230, 128)
+	result_rect = Rect2(20, cy - 62, 230, 128 if S.get("second", "") == "" else 144)
 	_ui_style_box(sb_panel, result_rect)
 	var header: = Rect2(result_rect.position + Vector2(9, 8), Vector2(212, 31))
 	_ui_style_box(hud_reference_style, header)
@@ -3233,7 +3242,7 @@ func _draw_failure() -> void :
 	var reason: String = S.get("failText", "")
 	if reason.is_empty(): reason = "물고기가 빠져나갔어요."
 	_text(_ui_wrap(reason, 12, 200, 2), Vector2(135, result_rect.position.y + 60), 12, Color("513b29"), true, 200)
-	_text("잠시 후 대기 상태로 돌아가요" if not rooms.active else "불 %d개 남음" % int(rooms.shown().lights), Vector2(135, result_rect.end.y - 18), 10, Color("77644d"), true, 205)
+	if not ads.draw_second(self, result_rect): _text("잠시 후 대기 상태로 돌아가요" if not rooms.active else "불 %d개 남음" % int(rooms.shown().lights), Vector2(135, result_rect.end.y - 18), 10, Color("77644d"), true, 205)
 	var age: float = float(S.get("t", 0.5)) - float(S.get("failFx", 0.0))
 	_fade_ui(first_command, first_text, minf(1.0, age / 0.15) * clampf((2.2 - age) / 0.5, 0.0, 1.0))
 

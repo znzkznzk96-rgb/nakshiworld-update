@@ -133,3 +133,4 @@ pet_hut_verify
 pet_mine_verify
 pet_pity_verify
 catch_show_verify
+cash_verify

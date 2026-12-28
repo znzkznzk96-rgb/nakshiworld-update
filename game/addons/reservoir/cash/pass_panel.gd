@@ -32,9 +32,9 @@ func open(_m) -> void: opened = true;aim = true;list.reset();list.shown = false;
 ## 칸이 오르면 한 번 알린다. 겨루는 동안에는 미뤄 둔다
 func tick(m) -> void:
 	var now: int = m.season.level()
-	if last < 0 or now < last: last = now
+	if last < 0 or now < last or opened: last = now
 	if now == last or m.S.get("phase", "idle") not in ["idle", "wait"] or m._overlay_panel_open() or not shown(m): return
-	last = now;m.show_toast("만선 패스 %d칸! 마을에서 받아요" % now, Color("ffe08a"));m.audio_feedback.sound(m, "ui_pin", -8.0, 1.1)
+	last = now;m.show_toast(("만선 패스 %d칸! 마을에서 받아요" if m.scene != "village" else "만선 패스 %d칸! 보상을 받아 보세요") % now, Color("ffe08a"));m.audio_feedback.sound(m, "ui_pin", -8.0, 1.1)
 
 # ── 받는 것의 이름과 그림
 func name_of(what: Dictionary) -> String:
@@ -75,8 +75,9 @@ func draw(m, h: float) -> void:
 	_gold_button(m, rects.gold, "금색 줄 9,900원", t)
 	var keep: Array = [];m.desk.above(m, func():
 		for f in floats:
-			var u: float = (t - float(f.t0)) / 1.0;if u >= 1.0: continue
-			keep.append(f);m._text(str(f.text), f.pos + Vector2(0, -24.0 * Stage._soft(u)), 12, Color(1.0, 0.95, 0.62, 1.0 - u * u), true, 220, true));floats = keep
+			var u: float = (t - float(f.t0)) / 1.5;if u >= 1.0: continue
+			keep.append(f);var a := 1.0 - u * u * u;var w: float = m._text_w(str(f.text), 12) + 18.0;var c: Vector2 = (f.pos + Vector2(0, -22.0 * Stage._soft(minf(1.0, u * 1.6)))).round();c.x = clampf(c.x, r.position.x + w * 0.5 + 4.0, r.end.x - w * 0.5 - 4.0)
+			var pill := Rect2(roundf(c.x - w * 0.5), c.y - 14, w, 20);m._ui_rect(pill, Color(0.89, 0.65, 0.24, a));m._ui_rect(pill.grow(-1), Color(0.18, 0.10, 0.05, a));m._text(str(f.text), Vector2(c.x, c.y), 12, Color(1.0, 0.93, 0.62, a), true, w));floats = keep
 ## 금빛 잠긴 단추
 static func _gold_button(m, r: Rect2, label: String, t: float) -> void:
 	m.ui_commands.append(["mark", r]);m._ui_rect(r, Color("3a1c0a"));m._ui_rect(r.grow(-1), Color("fff0a8"));m._ui_rect(r.grow(-2), Color("e2a63c"));m._ui_rect(Rect2(r.position + Vector2(2, 2), Vector2(r.size.x - 4, roundf(r.size.y * 0.42))), Color("f2c04e"));m._ui_rect(Rect2(r.position.x + 2, r.end.y - 5, r.size.x - 4, 3), Color("b8791e"))

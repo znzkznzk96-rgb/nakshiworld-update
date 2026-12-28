@@ -215,6 +215,14 @@ func _draw_nav(r: Rect2) -> void:
 		_shade_txt(TABS[i][1], Vector2(b.get_center().x, y + 38), 12, Color("fff6dc") if on else Color("d8b48c"), true, 58)
 		rects["tab:" + key] = b
 
+# ── 광고 보상 단추. 오두막은 마을 위에 따로 얹은 창이라 자리만 알리고 그림은 스스로 그린다
+func _ad_ready(spot: String) -> bool: var host = get_parent();return host != null and "ads" in host and host.ads.can(host, spot)
+func _ad(spot: String, r: Rect2, label: String, note: String, run: Callable) -> void:
+	var host = get_parent();var ads = host.ads;if not ads.place(host, spot, Rect2(r.position + position, r.size), note, run): return
+	var down: bool = ads.armed == spot;r.position.y += 1.0 if down else 0.0;_nine("btn_blue", r, 8.0);var tag := Rect2(r.position.x + 7, roundf(r.get_center().y - 8), 34, 15);draw_rect(tag, Color("e2a63c"));draw_rect(Rect2(tag.position, Vector2(tag.size.x, 1)), Color("ffe08a"))
+	for i in 4: draw_rect(Rect2(tag.position.x + 4 + i, tag.position.y + 4 + i, 1, 7 - i * 2 if i < 3 else 1), Color("3a220c"))
+	_txt("광고", Vector2(tag.position.x + 11, tag.position.y + 11), 10, Color("3a220c"), false, 24);_shade_txt(label, Vector2((tag.end.x + r.end.x) * 0.5 - 1, r.get_center().y + 3), 12 if r.size.x > 120 else 10, Color("fffbe8"), true, r.size.x - 46)
+
 # ── 꾸밈 조각(그림은 automation/pet_art/ui.py) ──
 func _u(n: String) -> Texture2D:
 	if not _tex.has("ui/" + n): _tex["ui/" + n] = load(A + "ui/" + n + ".png")
@@ -375,9 +383,10 @@ func _draw_pets_tab(body: Rect2) -> void:
 	var note := "" if cap <= 0.0 else ("가득 찼어요!" if full >= 0.999 else ("%d시간 %d분 뒤 가득" % [int(left), int(fposmod(left, 1.0) * 60.0)] if left >= 1.0 else "%d분 뒤 가득" % maxi(1, int(left * 60.0))))
 	if note != "": _shade_txt(note, Vector2(gr.end.x - 8 - _font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x, gr.position.y + 13), 10, Color("d8fff6"), false, 120)
 	var can := stored >= 1.0
-	var cb := Rect2(b.x + 1, b.y + 202, 236, 32)
-	_btn("collect", cb, "진주 %d개 받기" % floori(stored) if can else "진주가 1개 모이면 받을 수 있어요", "gold", can, 14 if can else 12)
-	if can: _pearl_at(Vector2(cb.position.x + 52, cb.get_center().y - 2 + roundf(sin(_clock * 5.0))))
+	var two := floori(rate_per_hour() * 2.0);var gift := two >= 1 and _ad_ready("mine");var cb := Rect2(b.x + 1, b.y + 202, 130 if gift else 236, 32)
+	if gift: _ad("mine", Rect2(b.x + 134, b.y + 202, 103, 32), "2시간 치", "진주 %d개" % two, func(): pearl_total += two;_mine.collect(two, Vector2(180, 17));pearls_collected.emit(two);state_changed.emit();return true)
+	_btn("collect", cb, "진주 %d개 받기" % floori(stored) if can else ("1개부터 받아요" if gift else "진주가 1개 모이면 받을 수 있어요"), "gold", can, 12 if gift else (14 if can else 12), 8.0 if gift and can else 0.0)
+	if can: _pearl_at(Vector2(cb.position.x + (16 if gift else 52), cb.get_center().y - 2 + roundf(sin(_clock * 5.0))))
 	# 일하는 펫 셋
 	for i in 3:
 		var sr := Rect2(b.x + 2 + i * 79, b.y + 239, 76, 100)
@@ -615,8 +624,10 @@ func _draw_gacha_tab(body: Rect2) -> void:
 		var note := "새 펫!" if last_new else ("분해 +%d" % _auto_frag if _auto_n > 0 else "%d마리째" % counts.get(last_pet, 0))
 		_nine("btn_gold" if last_new else "night", Rect2(lr.end.x - 64, lr.position.y + 13, 56, 22), 7.0)
 		_txt(note, Vector2(lr.end.x - 36, lr.position.y + 27), 10, Color("5a2c08") if last_new else CREAM, true, 54)
-	_txt("겹친 펫은 보관함에서 조각으로 바꿔요", Vector2(b.x + 119, b.y + 324), 10, MUTED, true, 230)
-	_txt("진주는 낚시·탐험·펫이 캐서 얻어요", Vector2(b.x + 119, b.y + 338), 10, MUTED, true, 230)
+	if _slot == null and _ad_ready("pull"): _ad("pull", Rect2(b.x + 1, b.y + 315, 236, 26), "공짜로 1번 뽑기", "펫 공짜 뽑기 1번", func(): pearl_total += COST;return pull())
+	else:
+		_txt("겹친 펫은 보관함에서 조각으로 바꿔요", Vector2(b.x + 119, b.y + 324), 10, MUTED, true, 230)
+		_txt("진주는 낚시·탐험·펫이 캐서 얻어요", Vector2(b.x + 119, b.y + 338), 10, MUTED, true, 230)
 
 ## 10번 결과: 같은 펫은 한 장으로 합쳐 xN으로, 등급 높은 순. 카드가 한 장씩 번쩍 뒤집힌다
 func _draw_result(body: Rect2) -> void:

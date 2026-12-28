@@ -242,7 +242,7 @@ func process(m, dt: float) -> void :
 		var previous_state: int = r.state
 		visitors.update(r, dt)
 		if previous_state == 0 and r.state == 1 and m.aqua_rate() > 0.0:
-			m.aqua_acc += m.aqua_rate() * interval(m) / 60.0 / maxf(1.0, float(arrival_count))
+			m.aqua_acc += m.aqua_rate() * m.ads.ferry() * interval(m) / 60.0 / maxf(1.0, float(arrival_count))
 			var reward: int = int(m.aqua_acc)
 			if reward > 0:
 				r.reward = reward;r.reward_t = 2.2;m.gold += reward;m.aqua_acc -= reward;m._save_game()
@@ -724,6 +724,11 @@ func _draw_growth(m, r: Rect2, y: float, harbor: bool) -> void :
 	else: _row(m,r,y,null,"배 확장",FACILITIES.lock_label(m,"boat"),"잠김" if lv<FACILITIES.max_level("boat") else "완료",0,false,"")
 	m._text("배가 커질수록 더 많은 손님이 방문해요.", Vector2(135, y + 62), 9, Color("6a4a2a"), true, 224)
 	m._text("수족관 수익과 마을 방문객에 반영돼요.", Vector2(135, y + 80), 9, Color("6a4a2a"), true, 224)
+	var stay: float = m.ads.ferry_until - Time.get_unix_time_from_system()
+	if stay > 0.0:
+		var b := Rect2(r.position.x + 14, y + 94, r.size.x - 28, 34);preload("res://addons/reservoir/shop_restyle.gd").draw_art(m, "teal", b)
+		m._text("단체 손님이 와 있어요 · %d:%02d" % [int(stay) / 60, int(stay) % 60], b.get_center() + Vector2(0, -2), 10, Color("fff0d1"), true, 210);m._text("수족관 수입 2배", b.get_center() + Vector2(0, 11), 9, Color("ffe08a"), true, 210)
+	elif m.aqua_rate() > 0.0 and m.ads.offer(m, "ferry", Rect2(r.position.x + 24, y + 94, r.size.x - 48, 28), "단체 손님 배 부르기", "10분 동안 수족관 수입 2배", m.ads.call_ferry.bind(m)): m._text("10분 동안 수족관 수입이 2배가 돼요", Vector2(135, y + 135), 9, Color("6a4a2a"), true, 224)
 
 func _draw_hall(m,r,y:float)->void:
 	preload("res://addons/reservoir/shop_restyle.gd").hall(self,m,r,y)
