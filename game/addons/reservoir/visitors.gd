@@ -1,10 +1,11 @@
 extends RefCounted
-# 배에서 내려 걸어다니는 사람들. 모두 같은 그림체의 주민 여섯이고 옷·머리 색만 다르다(만드는 법 docs/design/village-folk/folk.py)
+# 배에서 내려 걸어다니는 사람들. 모두 같은 그림체의 주민 여섯이고 옷·머리 색만 다르다(만드는 법 docs/design/village-folk의 folk.py와 walk.py)
 const PEOPLE: = 6
 const LOOKS: = 4
 const HEIGHT: = 36
 const PACE: = [33, 32, 28, 31, 23, 34]
-const STRIDE: = 21.0      # 네 장면을 한 바퀴 도는 동안 걷는 거리
+const STEPS: = 8          # 걷는 장면 수. 그다음 한 장면은 서 있는 모습
+const STRIDE: = 27.0      # 한 바퀴(두 걸음) 도는 동안 걷는 거리. 그림에서 딛은 발이 밀리는 만큼과 같아야 미끄러지지 않는다
 var roster: = []
 var textures: = []
 var serial: = 0
@@ -20,7 +21,7 @@ func create(m, index: int = 0) -> Dictionary:
 			for p in people: roster.append(p * LOOKS + (k + p) % LOOKS)
 	var who: int = roster.pop_back();var person: int = who / LOOKS
 	var sprite: = Sprite2D.new()
-	sprite.texture = textures[who];sprite.region_enabled = true;sprite.region_rect = Rect2(32, 0, 32, 40)
+	sprite.texture = textures[who];sprite.region_enabled = true;sprite.region_rect = Rect2(32 * STEPS, 0, 32, 40)
 	sprite.centered = false;sprite.offset = Vector2(-16, -39);sprite.z_index = 1
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	m.add_child(sprite);sprite.hide()
@@ -58,13 +59,13 @@ func update(r: Dictionary, dt: float) -> void :
 				r.target_lane = motion_rng.randf_range(-7.0, 3.0);r.lane_distance = 0.0
 		r.lane = move_toward(float(r.lane), float(r.get("target_lane", 0.0)), dt * 1.8)
 	r.reward_t = maxf(0.0, float(r.reward_t) - dt)
-	r.step += absf(r.x - old) / STRIDE * 4.0
+	r.step += absf(r.x - old) / STRIDE * STEPS
 func sync(v, m, r: Dictionary, o: Vector2) -> void :
 	var sprite: Sprite2D = r.sprite
 	sprite.visible = m.scene == "village" and v._visible(r.x, 30) and not (r.get("from_ferry",false) and r.velocity==0 and r.wait>0 and r.x<=136.0+v.ground.BOARDING_OFFSET)
 	if not sprite.visible: return
 	var walking: bool = absf(r.velocity) > 0.1 and r.wait <= 0
-	sprite.region_rect.position.x = 32.0 * (int(r.step) % 4 if walking else 1)
+	sprite.region_rect.position.x = 32.0 * (int(r.step) % STEPS if walking else STEPS)
 	sprite.flip_h = not (float(r.velocity) > 0 if absf(r.velocity) > 0.1 else (float(r.local_dir) > 0 if r.state == 3 else r.state == 0))
 	var target: Vector2 = o + Vector2(r.x, v.visitor_y(r) + r.lane)
 	var anchor: = Vector2(135, v.map_y)
