@@ -1,13 +1,14 @@
 extends RefCounted
-# 마을 거리를 돌아다니는 고양이 2마리·강아지 2마리와 물 위로 뛰어오르는 물고기. 그림은 픽셀랩, 걸음은 두 장면을 번갈아 그린다.
+# 마을 거리를 돌아다니는 고양이 2마리·강아지 2마리와 물 위로 뛰어오르는 물고기. 그림은 픽셀랩, 걸음은 여덟 장면이다.
 
-# [그림 이름, 쉬는 곳 x, 돌아다니는 폭, 거리 y, 한 바퀴 초]
+# [그림 이름, 쉬는 곳 x, 돌아다니는 폭, 거리 y, 한 바퀴 초, 한 걸음 바퀴에 나아가는 거리]
 const ANIMALS: = [
-	["cat1", 560.0, 260.0, 8.0, 17.0],
-	["cat2", 1330.0, 280.0, 21.0, 19.0],
-	["dog1", 930.0, 320.0, 15.0, 13.0],
-	["dog2", 1570.0, 130.0, 24.0, 15.0],
+	["cat1", 560.0, 260.0, 8.0, 17.0, 17.0],
+	["cat2", 1330.0, 280.0, 21.0, 19.0, 17.0],
+	["dog1", 930.0, 320.0, 15.0, 13.0, 22.0],
+	["dog2", 1570.0, 130.0, 24.0, 15.0, 22.0],
 ]
+const TROT: = 1.25      # 1초에 도는 걸음 바퀴. 멀리 갈 때는 시간 안에 닿도록 더 빨라진다
 var tex: = {}
 
 func _t(n: String) -> Texture2D:
@@ -29,18 +30,20 @@ func draw_animals(m, o: Vector2, t: float, base: Transform2D, visible_fn: Callab
 		var idx: int = int(t / leg)
 		var x0: float = _spot(a, idx, i)
 		var x1: float = _spot(a, idx + 1, i)
-		var u: float = fposmod(t, leg) / leg
-		var walking: bool = u < 0.55
-		var x: float = lerpf(x0, x1, minf(u / 0.55, 1.0))
+		var gone: float = fposmod(t, leg)
+		var way: float = maxf(absf(x1 - x0), 0.1)
+		var time: float = minf(way / (a[5] * TROT), leg * 0.85)
+		var walking: bool = gone < time
+		var x: float = lerpf(x0, x1, minf(gone / time, 1.0))
 		var dir: float = -1.0 if x1 < x0 else 1.0
 		if not visible_fn.call(x): continue
-		var frame: int = int(t * 10.0 + i * 3) % 8 if walking else 0
+		var frame: int = int(absf(x - x0) / a[5] * 8.0) % 8 if walking else 0      # 걸은 거리만큼만 발을 옮긴다
 		var tx: Texture2D = _t(a[0] + "_walk")
 		var fw: float = tx.get_width() / 8.0
 		var fh: float = tx.get_height()
 		var p: Vector2 = (o + Vector2(x, a[3])).round()
 		m.draw_set_transform_matrix(base * Transform2D(0.0, Vector2(dir, 1.0), 0.0, p))
-		m.draw_texture_rect_region(tx, Rect2(-fw / 2.0, -fh, fw, fh), Rect2(frame * fw, 0, fw, fh))
+		m.draw_texture_rect_region(tx, Rect2(-fw / 2.0, 1.0 - fh, fw, fh), Rect2(frame * fw, 0, fw, fh))      # 발밑 한 줄은 테두리
 	m.draw_set_transform_matrix(base)
 
 # 풀밭 위를 팔랑거리는 나비 3마리. 날갯짓 8장.

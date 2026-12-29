@@ -56,9 +56,9 @@ func fish_state(m, area: int, kind: int, i: int) -> String:
 	if not m.progression.matching_bag(m,area,kind,i).is_empty(): return "ready"
 	var key: String=str(targets[i].species)
 	for f in m.bag:
-		if CATALOG.key(int(f.sp))==key: return "grade"
+		if CATALOG.key(CATALOG.base(int(f.sp)))==key: return "grade"
 	for f in m.aqua:
-		if f!=null and CATALOG.key(int(f.sp))==key: return "aqua"
+		if f!=null and CATALOG.key(CATALOG.base(int(f.sp)))==key: return "aqua"
 	return "none"
 func state_label(state: String, grade_need: int=0) -> String:
 	match state:

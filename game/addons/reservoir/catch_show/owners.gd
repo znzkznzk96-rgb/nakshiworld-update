@@ -6,7 +6,7 @@ const LONG := 2.15
 const GLOW := ["7fd4ff", "ff7a5a", "5ff0dc", "a8d8ff", "ffe07a", "e0a0ff"]
 
 static func draw(m, show, s: STAGE, t: float, cy: float) -> void:
-	var sp := int(m.S.sp);var who := sp / 20;var fade := 1.0 - smoothstep(0.0, 1.0, (t - LONG) / 0.3)
+	var sp := int(m.S.sp);var who: int = m.CATALOG.scenery(sp);var fade := 1.0 - smoothstep(0.0, 1.0, (t - LONG) / 0.3)
 	if fade <= 0.0: return
 	var size: Vector2 = s.size_of(m, sp);var k := maxf(1.0, roundf(810.0 / size.x));var c := Vector2(180, cy + 176.0)
 	s.box(s.BACK, Rect2(-s.edge - 20, -20, 400 + s.edge * 2, s.tall + 40), Color(Color(["061430", "050c1c", "031a22", "04081a", "010204", "05030e"][who]), 0.94 * fade))

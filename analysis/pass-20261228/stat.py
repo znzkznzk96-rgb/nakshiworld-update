@@ -1,10 +1,12 @@
-import json,statistics as S,glob,sys
-M={1:20,2:40,4:180,5:120,8:120};R={}
-for f in glob.glob('/tmp/pads/*.jsonl'):
-    t=f.split('/')[-1][:-6]
-    for l in open(f):
-        d=json.loads(l);r=d['r']
-        for k,v in r['ri'].items():R.setdefault((d['i'],int(k)),{}).setdefault(t,{})[d['s']]=v[0]*60/M[d['i']]
-        R.setdefault((d['i'],'진주'),{}).setdefault(t,{})[d['s']]=sum(r['진주벌이'].values())
-for k in sorted(R,key=str):
-    print(M[k[0]],'분 손님',k[1],{t:(round(S.mean(v.values()),1),len(v)) for t,v in R[k].items()})
+import json,statistics as S,sys
+M={2:40,4:180,8:120};K={2:['3'],8:['4','5'],4:['4','5','6']}
+for t in sys.argv[1:]:
+    R={}
+    try:L=open('/tmp/pads/%s.jsonl'%t)
+    except Exception:continue
+    for l in L:
+        d=json.loads(l);r=d['r'];i=d['i']
+        for k in K[i]:
+            if k in r['ri']:R.setdefault((M[i],k),[]).append(r['ri'][k][0]*60/M[i])
+        R.setdefault((M[i],'광고/일'),[]).append(sum(r['광고'].values())/26)
+    print(t,'  '.join('%d분 %s번 %.1f(%d)'%(a,k,S.mean(v),len(v)) for (a,k),v in sorted(R.items(),key=str)))

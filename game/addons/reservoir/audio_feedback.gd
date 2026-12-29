@@ -1,8 +1,8 @@
 extends RefCounted
 # Audio players are children of the game; no reference cycle back to the game.
 const ROOT = "res://sfx/refresh65/"
-const PATTERNS = {"tell":[45],"run":[100,45,150],"turn":[45],"charge":[100,45,110],"rise":[65],"jump":[95],"land":[170],"nose":[50],"dive":[90,60,100],"thrash":[55,40,75,40,55],"skim":[70,45,70],"spike":[140],"circle":[40],"clone":[50,60,50],"sulk":[65],"swim":[25],"rest":[]}
-const SOUNDS = {"tell":"tension","run":"swim","turn":"swim","charge":"swim","rise":"water","jump":"splash","land":"splash","nose":"bubbles","dive":"bubbles","thrash":"water","skim":"swim","spike":"tension","circle":"swim","clone":"bubbles","sulk":"tension","swim":"swim","w_sulk":"bubbles","w_circle":"bubbles","w_thrash":"tension","w_skim":"water","w_clone":"bubbles","w_hop":"water","w_gather":"tension","w_tug":"tension","w_shake":"tension","w_sand":"bubbles","hop":"splash","tug":"swim","sand":"water","feint":"tension","gather":"bubbles"}
+const PATTERNS = {"tell":[45],"run":[100,45,150],"turn":[45],"charge":[100,45,110],"rise":[65],"jump":[95],"land":[170],"nose":[50],"dive":[90,60,100],"thrash":[55,40,75,40,55],"glitch":[20,20,20,20,90],"skim":[70,45,70],"spike":[140],"circle":[40],"clone":[50,60,50],"sulk":[65],"swim":[25],"rest":[]}
+const SOUNDS = {"tell":"tension","run":"swim","turn":"swim","charge":"swim","rise":"water","jump":"splash","land":"splash","nose":"bubbles","dive":"bubbles","thrash":"water","skim":"swim","spike":"tension","circle":"swim","clone":"bubbles","sulk":"tension","swim":"swim","w_sulk":"bubbles","w_circle":"bubbles","w_thrash":"tension","w_glitch":"tension","glitch":"bubbles","w_skim":"water","w_clone":"bubbles","w_hop":"water","w_gather":"tension","w_tug":"tension","w_shake":"tension","w_sand":"bubbles","hop":"splash","tug":"swim","sand":"water","feint":"tension","gather":"bubbles"}
 var streams: Dictionary = {}
 var pool: Array = []
 var village_music: AudioStreamPlayer
@@ -60,6 +60,7 @@ func setup(m) -> void:
 	for name in ["siren","surge","bless","tear","blackout","eclipse"]: streams["sky_"+name]=load("res://sfx/weather/"+name+".ogg")
 	for name in ["rush","chomp","swallow","whale","awaken","chest","paw","golden"]: streams["tw_"+name]=load("res://sfx/weather/"+name+".ogg")
 	for name in ["hit","slash","heavy","shot","throw","zap","splash","guard","heal","charge","roar","break","cast","cut","step","wave","win"]: streams["ex_"+name]=load("res://sfx/battle/"+name+".ogg")
+	for name in ["bell","ping"]: streams["dia_"+name]=load("res://sfx/dia/"+name+".ogg")
 	for name in ["open","close","slip"]: streams["shop_"+name]=load("res://sfx/shop/"+name+".ogg")
 	for name in ["page","unfold","stamp","tick","pack","pin","gear"]: streams["ui_"+name]=load("res://sfx/panel/"+name+".ogg")
 	for name in ["slap_s","slap_m","slap_l","flop","tape","latch","gate","line","stamp","crack","lens","wash","pillar","night","crystal","plate","star","pop","skip","reel","meteor","seal","ribbon","gift","plop","thud","back","thunder","glass","hole","lamp"]: streams["cs_"+name]=load("res://sfx/catch/"+name+".ogg")   # 잡은 뒤 연출
@@ -182,8 +183,8 @@ func dispose() -> void:
 	pool.clear();storm.clear();streams.clear()
 
 func update_place(m,dt: float) -> void:
-	var active: bool=m.scene=="fish" and not m.title_open and not m.title_screen.leaving
-	var area: int=4 if m.rooms.active else clampi(int(m.active_region),0,5)   # 백룸은 심해 사무실의 형광등 울림을 같이 쓴다
+	var active: bool=(m.scene=="fish" or m.pack.away) and not m.title_open and not m.title_screen.leaving   # 가게 가방으로 연 가게에서는 낚시터 소리를 잇는다
+	var area: int=4 if m.rooms.active or m.erosion.inside(m) else clampi(int(m.active_region),0,5)   # 백룸은 심해 사무실의 형광등 울림을 같이 쓴다
 	var fighting: bool=m.S.get("phase","") in ["hook","fight"]
 	# 줄다리기 때는 입질·장력 소리가 잘 들리게 줄인다. 다른 낚시터로 바뀌면 줄였다가 새 소리로 켠다
 	var target: float=0.0 if not active or area!=place_area else 0.55 if fighting or m.settings_open or m.lesson_open else 1.0
@@ -219,7 +220,7 @@ func update_shower(m) -> void:
 		one[0].volume_db=one[2]+linear_to_db(m.SET.sfx*level*duck)
 		if not one[0].playing: one[0].play()
 func update_village(m,dt: float) -> void:
-	var active: bool=m.scene=="village" and not m.title_open and not m.title_screen.leaving
+	var active: bool=m.scene=="village" and not m.pack.away and not m.title_open and not m.title_screen.leaving
 	if active and not village_active:
 		horn_timer=4.0;gull_timer=7.0
 	village_active=active

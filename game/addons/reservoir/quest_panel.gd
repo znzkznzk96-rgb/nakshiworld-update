@@ -205,17 +205,17 @@ func _draw_chest(m, a: Rect2, _list: Array) -> void:
 	if ready or open_now: m._ui_texture_rect(m.desk.sheet("glow"), Rect2(cc - Vector2(big, big) * 0.95, Vector2(big, big) * 1.9), false, Color(1.0, 0.82, 0.4, (0.42 if ready else 0.28) + 0.12 * sin(t * 4.0)))
 	m._ui_rect(Rect2(cc.x - big * 0.38, a.end.y - 9.0, big * 0.76, 3), Color(0.25, 0.13, 0.05, 0.22));m._ui_texture_rect_region(m.desk.sheet("chest_box"), box, Rect2(frame_i * 62, 0, 62, 56), Color.WHITE if open_now or all_done else Color(0.86, 0.82, 0.78))
 	if not open_now:
-		var bt := "+%d" % bonus;var w: float = m._text_w(bt, 10) + 21.0;var tag := Rect2(cc.x - w * 0.5, a.end.y - 14.0, w, 13);Stage._pill(m, tag.grow(1), Color("5a2f12"));Stage._pill(m, tag, Color("fff0c4"));m._ui_texture_rect(PEARL, Rect2(tag.position + Vector2(4, 1), Vector2(11, 11)));m._text(bt, tag.position + Vector2(17, 10), 10, Color("5a2f12"), false, 40)
+		var bt := "+%d" % bonus;var gt := "+%d" % (m.dia.WEEKLY if weekly else m.dia.DAILY);var bw: float = m._text_w(bt, 10);var w: float = bw + m._text_w(gt, 10) + 37.0;var tag := Rect2(roundf(minf(cc.x - w * 0.5, a.end.x - 6.0 - w)), a.end.y - 14.0, w, 13);Stage._pill(m, tag.grow(1), Color("5a2f12"));Stage._pill(m, tag, Color("fff0c4"));m._ui_texture_rect(PEARL, Rect2(tag.position + Vector2(4, 1), Vector2(11, 11)));m._text(bt, tag.position + Vector2(17, 10), 10, Color("5a2f12"), false, 40);m._ui_texture_rect(m.desk.sheet("gem"), Rect2(tag.position + Vector2(20 + bw, 1), Vector2(12, 12)));m._text(gt, tag.position + Vector2(33 + bw, 10), 10, Color("1d5f94"), false, 40)
 	if chest_tab == tab and oa >= 0.0 and oa < 1.2:
 		Stage.burst(m, "hit", cc - Vector2(0, big * 0.2), oa - 0.18, 1.2);Stage.burst(m, "shock_gold", cc, oa - 0.22, 0.8)
-		for i in 7:      # 진주가 튀어 오른다
+		for i in 7:      # 진주와 다이아가 튀어 오른다
 			var k := (oa - 0.22 - i * 0.03) / 0.7;if k <= 0.0 or k >= 1.0: continue
-			var p := cc + Vector2((i - 3) * 15.0 * k, -big * 0.2 - 52.0 * k * (1.0 - k) * 2.2 + 16.0 * k);m._ui_texture_rect(PEARL, Rect2((p - Vector2(5, 5)).round(), Vector2(10, 10)), false, Color(1, 1, 1, clampf((1.0 - k) * 3.0, 0.0, 1.0)))
+			var p := cc + Vector2((i - 3) * 15.0 * k, -big * 0.2 - 52.0 * k * (1.0 - k) * 2.2 + 16.0 * k);m._ui_texture_rect(m.desk.sheet("gem") if i % 2 == 1 else PEARL, Rect2((p - Vector2(5, 5)).round(), Vector2(12, 12) if i % 2 == 1 else Vector2(10, 10)), false, Color(1, 1, 1, clampf((1.0 - k) * 3.0, 0.0, 1.0)))
 	elif t - spark_t0 < 0.9: Stage.burst(m, "star", cc, t - spark_t0, 1.6)
 
 func _footer(m, r: Rect2, picks: Array) -> void:
 	var pv: Dictionary = quests.preview(m, picks);rects.all = Rect2(r.position.x + 12, r.end.y - 40, 230, 29)
-	var label := "받을 보상이 없어요";if int(pv.n) > 0: label = "모두 받기 · 진주 +%d" % int(pv.pearl) + (" · 주머니 +%d" % int(pv.pouch) if int(pv.pouch) > 0 else "")
+	var label := "받을 보상이 없어요";if int(pv.n) > 0: label = "모두 받기 · 진주 +%d" % int(pv.pearl) + (" · 다이아 +%d" % int(pv.dia) if int(pv.dia) > 0 else "") + (" · 주머니 +%d" % int(pv.pouch) if int(pv.pouch) > 0 else "")
 	Art.button(m, rects.all, label, int(pv.n) > 0);if int(pv.n) > 0: m.desk.gleams.append(rects.all)
 
 # ── 메인 ───────────────────────────────────────────────────────
@@ -335,7 +335,7 @@ func _after_claims(m, was_bonus: bool, old: int, rect: Rect2, label: String, siz
 	m.spend_fx.gain(m, "pearl", m.pearl - old, old, m.pearl, rect)
 	_burst(m, label, rect.get_center() + Vector2(0, -6), size, dur)
 	if not was_bonus and _bonus_now():
-		chest_t0 = m.ui_clock;chest_tab = tab;m.desk.react(m, "chest");m.audio_feedback.sound(m, "tw_chest", -8.0)
+		chest_t0 = m.ui_clock;chest_tab = tab;m.desk.react(m, "chest");m.audio_feedback.sound(m, "tw_chest", -8.0);m.show_toast("다이아 %d개도 받았어요!" % (m.dia.WEEKLY if tab == 1 else m.dia.DAILY), Color("9fe6ff"))
 	else: m.desk.react(m, "buy")
 	m.audio_feedback.sound(m, "ui_stamp", -7.0);m.buzz([35])
 

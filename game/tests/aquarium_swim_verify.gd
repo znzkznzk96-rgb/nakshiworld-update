@@ -8,7 +8,7 @@ func check(ok: bool,label: String) -> void:
 func _initialize() -> void: call_deferred("run")
 func run() -> void:
 	var m=load("res://main.gd").new();m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false);m.title_open=false
-	check(SWIM.BY_SPECIES.length()==m.FISH_NAME.size(),"every species has a swimming style")
+	check(SWIM.BY_SPECIES.length()==120 and range(120,160).all(func(sp):return SWIM.style_of(sp)==SWIM.style_of(m.CATALOG.base(sp))),"every species has a swimming style")
 	var top: Array=[]
 	var turns:=0;var minutes:=0.0
 	for style in 8:
@@ -32,7 +32,7 @@ func run() -> void:
 		top.append(fastest)
 	print("visible turns per fish minute %.2f"%(turns/minutes));check(turns>0 and turns/minutes<0.5,"turning in sight is rare")
 	# 몸짓: 120종 모두 매 순간 이어지고, 머리가 앞서고, 돌아설 때도 납작해지지 않고, 꼬리가 눈에 띄게 움직인다
-	check(BODY.BY_SPECIES.length()==m.FISH_NAME.size(),"every species has a body motion")
+	check(BODY.BY_SPECIES.length()==120,"every species has a body motion")
 	var seen: Dictionary={};var size:=Vector2(32,16)
 	for sp in 120:
 		var v: int=sp%SWIM.VARIANTS;var style: int=SWIM.style_of(sp);var k: Dictionary=SWIM.track(style,v);var old:=PackedVector2Array();var thin:=9.0;var jerk:=0.0;var low:=99.0;var high:=-99.0
@@ -51,7 +51,7 @@ func run() -> void:
 				low=minf(low,mid[0].y-mid[9].y);high=maxf(high,mid[0].y-mid[9].y)
 		check(jerk<7.0 and thin>0.15,"body flows %d jerk %.1f thin %.2f"%[sp,jerk,thin])
 		check(high-low>3.0,"tail visibly moves %d %.1f"%[sp,high-low])
-	check(BODY.VOLUME.SPECIES==m.FISH_NAME.size() and BODY.bulk(m,119)[0].size()==(BODY.VOLUME.NX+1)*(BODY.VOLUME.NY+1),"every species has a thickness")
+	check(BODY.VOLUME.SPECIES==120 and BODY.bulk(m,159)[0].size()==BODY.bulk(m,59)[0].size() and BODY.bulk(m,119)[0].size()==(BODY.VOLUME.NX+1)*(BODY.VOLUME.NY+1),"every species has a thickness")
 	for act in BODY.ACT_TIME.size(): check(seen.has(act),"every antic appears %d"%act)
 	print("top speed (tank widths/s) ",top.map(func(x):return snappedf(x,0.01)))
 	check(top[SWIM.DART]>top[SWIM.SWIM]*3 and top[SWIM.SWIM]>top[SWIM.CRUISE]*1.5 and top[SWIM.ZIG]>top[SWIM.SWIM]*1.8,"styles differ clearly in speed")

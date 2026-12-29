@@ -19,7 +19,7 @@ func run()->void:
 	for area in 6:
 		var n:int=V.vocabulary(area,area*20+19,4).size();var fresh_n:int=V.UNLOCK.values().filter(func(u):return u[0]==area).size()
 		check(fresh_n>=2,"every water teaches something new %d"%area);check(n<=V.UNLOCK.values().filter(func(u):return u[0]<=area).size(),"later moves stay hidden %d"%area);before_n=n
-	check(V.vocabulary(0,3,4).size()==5 and before_n==V.UNLOCK.size(),"five moves first, every move last")
+	check(V.vocabulary(0,3,4).size()==5 and before_n==V.UNLOCK.values().filter(func(u):return u[0]<=5).size(),"five moves first, every move last")
 	check(V.tier_of("run",0,0,0)==1 and V.tier_of("run",2,0,0)==2 and V.tier_of("run",4,0,0)==3 and V.tier_of("clone",5,0,0)==1 and V.tier_of("clone",5,4,4)==2,"tiers grow with the water")
 	# 전조 → 동작 → 빈틈
 	for area in [0,3,5]:

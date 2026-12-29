@@ -23,6 +23,7 @@ const WATER_BACKDROP = preload("res://art/bg/reservoir_approved.png")
 const WORKSHOP = preload("res://art/ui/capture_robot_b/workshop.png")
 const LICENSE = preload("res://art/rewards67/license_0.png")
 const PARTS = [preload("res://art/ui/capture_robot_b/speed.png"),preload("res://art/ui/capture_robot_b/storage.png"),preload("res://art/ui/capture_robot_b/precision.png")]
+const GOT := 2.6      # 잡은 것을 알리는 시간(초)
 var micro_icons = preload("res://addons/reservoir/robot_micro_icons.gd").new()
 var icon_art = preload("res://addons/reservoir/robot_icon_art.gd").new()
 var shop_tab := 0
@@ -50,13 +51,15 @@ var opened := false
 var button := Rect2()
 var rects := {}
 var flash := 0.0
+var got: Dictionary = {}      # 방금 잡은 물고기. 저장하지 않는다
+var got_n := 0
 var since_save := 0.0
 var notice := ""
 
 func serialize() -> Dictionary:
 	return {"owned":owned,"enabled":enabled,"speed":speed,"capacity":capacity,"precision":precision,"detector":detector,"rv":2,"escrow":escrow,"progress":progress,"job":job.duplicate(true),"fish":fish.duplicate(true)}
 func valid_fish(f: Variant) -> bool:
-	return f is Dictionary and int(f.get("sp",-1)) in range(120) and int(f.get("star",-1)) in range(4) and int(f.get("grade",-1)) in range(4) and is_finite(float(f.get("w",0))) and float(f.get("w",0))>0
+	return f is Dictionary and int(f.get("sp",-1)) in range(160) and int(f.get("star",-1)) in range(4) and int(f.get("grade",-1)) in range(4) and is_finite(float(f.get("w",0))) and float(f.get("w",0))>0
 func restore(d: Dictionary) -> void:
 	owned=bool(d.get("owned",false));enabled=owned and bool(d.get("enabled",false))
 	speed=clampi(int(d.get("speed",0)),0,RATES.size()-1);capacity=clampi(int(d.get("capacity",0)),0,CAPS.size()-1);precision=clampi(int(d.get("precision",0)),0,PREC_COST.size())
@@ -96,10 +99,12 @@ func make_fish(m) -> Dictionary:
 	var grade: int=m.pick(grades)
 	var list: Array=m.CATALOG.by_star(m.active_region,star)
 	var sp: int=list[randi()%list.size()]
+	var star0:=star
+	if m.erosion.here(m)>0: var got: Dictionary=m.erosion.cast(m,star);sp=got.sp;star=got.star;star0=got.star0
 	# Robot average-sized fish; preserve normal per-species valuation without forge bonus.
 	var lf: float=DET_LF[detector]
 	var price: int=roundi(m.fish_price(sp,star,grade,lf)/(1.0+.05*m.forge_lv))
-	return {"sp":sp,"star":star,"grade":grade,"len":float(m.FISH_LEN[sp])*lf,"w":float(m.W_BASE[star])*float(m.W_GRADE[grade])*lf*lf,"price":price,"shoulder":false,"robot":true}
+	return {"sp":sp,"star":star,"grade":grade,"len":float(m.FISH_LEN[sp])*lf,"w":float(m.W_BASE[star0])*float(m.W_GRADE[grade])*lf*lf,"price":price,"shoulder":false,"robot":true}.merged({"star0":star0} if star0!=star else {})
 func checkpoint(m,before: Dictionary,stock_before: float) -> bool:
 	if m._save_game(): since_save=0;return true
 	restore(before);m.pond_stock=stock_before;enabled=false
@@ -108,7 +113,7 @@ func checkpoint(m,before: Dictionary,stock_before: float) -> bool:
 func update(m,dt: float) -> void:
 	visual_time+=dt
 	flash=maxf(0,flash-dt)
-	if not owned or not enabled or fish.size()>=CAPS[capacity]: return
+	if not owned or not enabled or fish.size()>=CAPS[capacity] or m.erosion.inside(m): return
 	var before:=serialize();var stock_before: float=m.pond_stock
 	since_save+=dt
 	if job.is_empty():
@@ -124,7 +129,7 @@ func update(m,dt: float) -> void:
 	if progress>=3600.0/RATES[speed]:
 		var n: int=PetEffects.amp_count(m.pet_hut,randf()) if int(job.get("star",0))<4 else 1
 		for k in mini(n,CAPS[capacity]-fish.size()): fish.append(job.duplicate(true))
-		job={};progress=0;flash=2.0
+		got=job;got_n=n;job={};progress=0;flash=GOT
 		checkpoint(m,before,stock_before)
 	elif since_save>=15: checkpoint(m,before,stock_before)
 func prec_label(m,p: int) -> String:
@@ -183,7 +188,7 @@ func row(m,r: Rect2,label: String,key: String) -> void:
 func motion_frame(state: int) -> int:
 	if state==0: return int(visual_time/0.19)%9
 	if state==1: return int(visual_time/0.14)%9
-	return clampi(int((2.0-flash)/0.18),0,8)
+	return clampi(int((GOT-flash)/0.18),0,8)
 func draw_robot(m,r: Rect2,state: int=0) -> void:
 	m._ui_texture_rect_region(ART,r,Rect2(motion_frame(state)*160,state*80,160,80))
 func draw_shop(m,r: Rect2,y: float) -> void:
@@ -195,19 +200,15 @@ func draw_shop(m,r: Rect2,y: float) -> void:
 	var tight:=available<300.0
 	var hero_h:=clampf(available-((229 if tight else 263) if owned else 160)-8,26,96)
 	var hero:=Rect2(x,y,w,hero_h)
-	# Reuse the approved lake artwork. Crop to the panel aspect, never tile/stretch.
-	var source_w:=540.0
-	var source_h:=source_w*hero.size.y/hero.size.x
-	var source:=Rect2(395,650-source_h*.45,source_w,source_h)
-	m._ui_texture_rect_region(WATER_BACKDROP,hero,source)
-	m._ui_rect(hero,Color("2e1a0f"),false,1.0)
+	if owned: draw_now(m,hero)
+	else:
+		# Reuse the approved lake artwork. Crop to the panel aspect, never tile/stretch.
+		var source_w:=540.0
+		var source_h:=source_w*hero.size.y/hero.size.x
+		m._ui_texture_rect_region(WATER_BACKDROP,hero,Rect2(395,650-source_h*.45,source_w,source_h));m._ui_rect(hero,Color("2e1a0f"),false,1.0)
+		var rs:=minf(hero_h*.82,56.0)
+		draw_robot(m,Rect2(hero.get_center().x-rs,y+(hero_h-rs)/2,rs*2,rs),0)
 	var full: bool=owned and fish.size()>=CAPS[capacity]
-	var status: String="구매 전" if not owned else "보관함 가득" if full else "작동 중" if enabled else "대기 중"
-	var chip:=Rect2(x+6,y+6,52 if status.length()>4 else 44,14)
-	m._ui_rect(chip,Color(.08,.14,.2,.78))
-	m._text(status,chip.get_center()+Vector2(0,3),8,Color("ffb55a") if full else Color("fff0d1"),true,chip.size.x-4)
-	var rs:=minf(hero_h*.82,56.0)
-	draw_robot(m,Rect2(hero.get_center().x-rs,y+(hero_h-rs)/2,rs*2,rs),0)
 	visual_bounds.hero=hero
 	y+=hero_h+5
 	if not owned:
@@ -309,63 +310,148 @@ func draw_shop(m,r: Rect2,y: float) -> void:
 		rects["manage"]=mr
 		visual_bounds.storage=storage
 	for key in rects: m.V.rects.rows.append([rects[key],"robot:"+key])
+## 지금 하는 일: error 침식으로 멈춤, off 꺼짐, full 보관함 가득, got 방금 잡음, wait 어장이 비어 기다림, work 잡는 중
+func state(m) -> String:
+	if m.erosion.inside(m): return "error"
+	if not enabled: return "off"
+	if flash>0 and not got.is_empty(): return "got"
+	if fish.size()>=CAPS[capacity]: return "full"
+	return "wait" if job.is_empty() else "work"
+func clock_text(sec: float) -> String: return "%d:%02d"%[int(ceilf(sec))/60,int(ceilf(sec))%60]
+func left_sec(m) -> float:
+	return maxf(0.0,3600.0/RATES[speed]-progress) if not job.is_empty() else (1.0-escrow)*3600.0/maxf(1.0,m.pond_recovery())
+## 한눈에 읽는 글: [무엇을 하는지, 덧붙이는 말, 글자색]
+func words(m) -> Array:
+	match state(m):
+		"error": return ["침식으로 인한 가동 불가","다른 구역에선 움직여요",Color("b3322a")]
+		"off": return ["쉬는 중","켜면 물고기를 잡아요",Color("68533d")]
+		"full": return ["보관함이 가득 찼어요","모두 받으면 다시 잡아요",Color("b4501c")]
+		"got": return ["%s 잡았어요!"%m.FISH_NAME[int(got.sp)],"%s비늘짜리"%money(int(got.price))+(" ×%d"%got_n if got_n>1 else ""),Color("1f7a43")]
+		"wait": return ["어장이 비어 기다려요","%s 뒤 다시 잡아요"%clock_text(left_sec(m)),Color("68533d")]
+	return ["%s 잡는 중"%m.FISH_NAME[int(job.sp)],"%s 남음"%clock_text(left_sec(m)),Color("07515b")]
 func surface_layout(m) -> Dictionary:
 	var water: float=m.WATER+m.oy
 	var t:=visual_time*TAU/3.2
 	var bob:=sin(t)*1.5
 	var follow:=sin(t-0.12)*1.5
 	var center:=Vector2(237,water-2+bob)
-	# Bubble remains narrower than the robot; glyphs use native logical pixels.
-	return {"robot":Rect2(center-Vector2(27,17),Vector2(54,27)),"bubble":Rect2(218,water-48+follow,38,24),"water":water}
-func draw_bubble(m,r: Rect2) -> void:
-	# Crisp stepped corners and a short pixel tail, moving together with all contents.
+	var say:=short(m);var w:=30.0
+	for i in 2: w=maxf(w,m._text_w(say[i],[9,8][i]))
+	if state(m)=="work": w=maxf(w,m._text_w(say[1],8)+27.0)      # 막대가 들어갈 자리
+	w=minf(BUBBLE,ceilf(w)+(37.0 if not say[2].is_empty() else 13.0))
+	return {"robot":Rect2(center-Vector2(27,17),Vector2(54,27)),"bubble":Rect2(267.0-w,water-55+follow,w,31),"water":water}
+const BUBBLE := 122.0
+## 낚시 화면의 말풍선: [물고기 이름이나 상태, 덧붙이는 말, 그릴 물고기]
+func short(m) -> Array:
+	match state(m):
+		"error": return ["침식으로 인한","가동 불가",{}]
+		"off": return ["로봇 쉬는 중","눌러서 켜기",{}]
+		"full": return ["보관함 가득!","눌러서 받기",{}]
+		"got": return [m.FISH_NAME[m.CATALOG.base(int(got.sp))],"잡았다!"+(" ×%d"%got_n if got_n>1 else ""),got]
+		"wait": return ["어장이 비었어요",clock_text(left_sec(m))+" 기다림",{}]
+	return [m.FISH_NAME[m.CATALOG.base(int(job.sp))],clock_text(left_sec(m)),job]
+func draw_bubble(m,r: Rect2,tail: float) -> void:
+	# 계단 모서리와 짧은 꼬리. 꼬리는 로봇 바로 위에 온다
 	m._ui_rect(r,Color("593720"))
 	m._ui_rect(r.grow(-1),Color("dfa654"))
 	m._ui_rect(r.grow(-2),Color("fff1ce"))
-	m._ui_rect(Rect2(r.get_center().x-3,r.end.y,6,2),Color("593720"))
-	m._ui_rect(Rect2(r.get_center().x-2,r.end.y-1,4,2),Color("fff1ce"))
-	m._ui_rect(Rect2(r.get_center().x-1,r.end.y+1,2,1),Color("593720"))
+	m._ui_rect(Rect2(tail-3,r.end.y,6,2),Color("593720"))
+	m._ui_rect(Rect2(tail-2,r.end.y-1,4,2),Color("fff1ce"))
+	m._ui_rect(Rect2(tail-1,r.end.y+1,2,1),Color("593720"))
+func bar(m,r: Rect2,u: float,ink: Color) -> void:
+	m._ui_rect(r,Color("593720"));m._ui_rect(r.grow(-1),Color("cbb78f"))
+	m._ui_rect(Rect2(r.position+Vector2.ONE,Vector2(roundf((r.size.x-2)*clampf(u,0,1)),r.size.y-2)),ink)
+static func money(n: int) -> String: return preload("res://addons/reservoir/market_ui.gd").num(n)
+func done_part() -> float: return progress*RATES[speed]/3600.0
+## 침식된 로봇: 꺼진 몸이 가로줄로 어긋나고 자홍·청록 잔상이 튄다
+func draw_broken(m,r: Rect2) -> void:
+	var beat:=int(visual_time*7.0);var n:=8;var tall:=r.size.y/n
+	for i in n:
+		var push:=0.0
+		if absf(sin(beat*12.9+i*78.2))>.82: push=roundf(sin(beat*3.7+i*5.1)*6.0)
+		var part:=Rect2(r.position+Vector2(push,i*tall),Vector2(r.size.x,tall));var from:=Rect2(0,i*10,160,10)
+		if push!=0.0:
+			for q in [[-3.0,Color(1.0,.25,.6,.7)],[3.0,Color(.16,.94,1.0,.7)]]: m._ui_texture_rect_region(ART,Rect2(part.position+Vector2(q[0],0),part.size),from,q[1])
+		m._ui_texture_rect_region(ART,part,from,Color(.62,.66,.72))
+## 물속: 로봇이 내린 줄과 거기 걸린 물고기. 다 잡아 갈수록 로봇 쪽으로 올라온다
+func draw_haul(m,robot: Rect2,water: float) -> void:
+	var x:=237.0;var top:=robot.end.y-2.0
+	if state(m)=="got":
+		var u:=clampf((GOT-flash)/.55,0,1)
+		if u>=1.0: return
+		var at:=Vector2(x-26.0*sin(PI*u),lerpf(water+10,robot.position.y+8,u)-20.0*sin(PI*u));var k:=1.0-.45*u
+		m._ui_fish(int(got.sp),Rect2(at-Vector2(17,11)*k,Vector2(34,22)*k))
+		for i in 5: m._ui_rect(Rect2((Vector2(x+(i-2)*(4.0+22.0*u),water-26.0*sin(PI*minf(1.0,u*1.2))*(1.0-.2*absf(i-2)))).round(),Vector2(2,2)),Color(.85,.96,1.0,1.0-u))
+		return
+	if state(m)!="work": return
+	var u:=done_part();var y:=lerpf(water+74,water+36,u*u*(3.0-2.0*u))+sin(visual_time*2.1)*1.5;var sway:=sin(visual_time*3.4)*2.0
+	m._ui_line(Vector2(x,top),Vector2(x+roundf(sway*.4),y-9),Color("e8f6ff",.75),1)
+	m._ui_fish(int(job.sp),Rect2(Vector2(x-15+roundf(sway),y-10),Vector2(30,20)))
+	for i in 3:
+		var b:=fposmod(visual_time*.6+i*.37,1.0);m._ui_rect(Rect2(Vector2(x-9+i*8+sin(b*9.0+i)*2.0,y-8-b*20.0).round(),Vector2(2,2)),Color(.8,.96,1.0,.7*(1.0-b)))
 func draw_surface(m) -> void:
 	button=Rect2()
-	if not owned or m.scene!="fish" or m.market_open or m.settings_open or m.menu_open: return
+	if not owned or m.scene!="fish" or m.market_open or m.settings_open or m.menu_open or m.S.has("t") and m.catch_show.covers(m): return
 	var first_command:int=m.ui_commands.size()
 	var first_text:int=m.text_items.size()
 	var layout:=surface_layout(m)
 	var robot: Rect2=layout.robot
 	var bubble: Rect2=layout.bubble
+	var water: float=layout.water
 	bubble.position=bubble.position.round()
 	button=robot.merge(bubble).grow(3)
-	var state:=0
-	if enabled and flash>0: state=2
-	elif enabled and not job.is_empty() and fish.size()<CAPS[capacity]: state=1
-	draw_robot(m,robot,state)
+	var st: String=state(m);var busy: bool=m.S.phase in ["hook","pre","fight","catch"]
+	if not busy: draw_haul(m,robot,water)
+	if st=="error": draw_broken(m,robot)
+	else: draw_robot(m,robot,{"got":2,"work":1}.get(st,0))
 	# Ripples belong to the fixed scene waterline, never to the bobbing sprite.
-	var water: float=layout.water
 	m._ui_line(Vector2(215,water),Vector2(223,water),Color(.45,.8,.94,.65),1)
 	m._ui_line(Vector2(251,water+1),Vector2(260,water+1),Color(.45,.8,.94,.55),1)
-	draw_bubble(m,bubble)
-	var p:=bubble.position.round()
-	var glyph_pos:=p+Vector2(5,4)
-	var frame:int=1 if sin(visual_time*5)>0 else 0
-	if not enabled:
-		micro_icons.draw(m,"sleep",glyph_pos)
-		m._text("OFF",p+Vector2(25,17),7,Color("68533d"),true,20)
-	elif fish.size()>=CAPS[capacity]:micro_icons.draw(m,"full",glyph_pos,frame)
-	elif flash>0:micro_icons.draw(m,"success",glyph_pos,frame)
-	elif job.is_empty():
-		micro_icons.draw(m,"sleep",glyph_pos)
-		var seconds:=ceili((1-escrow)*3600/maxf(1,m.pond_recovery()))
-		micro_icons.timer(m,p+Vector2(18,9),seconds)
-	else:micro_icons.draw(m,"capture",glyph_pos,frame)
-	if m.S.phase in ["hook","pre","fight","catch"]:
+	draw_bubble(m,bubble,237.0)
+	var say:=short(m);var x:=bubble.position.x+6;var y:=bubble.position.y;var ink: Color=words(m)[2]
+	if not say[2].is_empty():
+		m._ui_fish(int(say[2].sp),Rect2(x-1,y+5,24,20));x+=26
+	var room:=bubble.end.x-x-4
+	m._text(say[0],Vector2(x,y+13),9,Color("382619"),false,room)
+	if st=="work":
+		var w: float=m._text_w(say[1],8);bar(m,Rect2(x,y+18,maxf(14,room-w-5),6),done_part(),Color("2fb7a8"));m._text(say[1],Vector2(bubble.end.x-6-w,y+25),8,ink)
+	else: m._text(say[1],Vector2(x,y+25),8,ink,false,room)
+	# 로봇 아래 보관함 표시
+	var n:="%d/%d"%[fish.size(),CAPS[capacity]];var nw: float=m._text_w(n,8)+8.0;var tag:=Rect2(roundf(237-nw/2),water+11,nw,12)
+	m._ui_rect(tag,Color("593720"));m._ui_rect(tag.grow(-1),Color("b4501c") if st=="full" else Color("24505a"));m._text(n,Vector2(237,water+20),8,Color("fff1ce"),true)
+	if busy:
 		m._fade_ui(first_command,first_text,0.28)
 		for i in range(first_command,m.ui_commands.size()):
 			if m.ui_commands[i][0]=="line":m.ui_commands[i][3].a*=0.28
+			elif m.ui_commands[i][0]=="polygon":
+				for k in m.ui_commands[i][2].size():m.ui_commands[i][2][k].a*=0.28
 		button=Rect2()
+## 지금 하는 일을 보여 주는 칸(로봇 창과 대장간이 같이 쓴다)
+func draw_now(m,r: Rect2) -> void:
+	var source:=Vector2(540.0,540.0*r.size.y/r.size.x)
+	m._ui_texture_rect_region(WATER_BACKDROP,r,Rect2(Vector2(395,650-source.y*.45),source));m._ui_rect(r,Color("2e1a0f"),false,1.0)
+	var st: String=state(m);var rs:=minf(r.size.y*.62,30.0);var say:=words(m)
+	var spot:=Rect2(r.position+Vector2(4,(r.size.y-rs)*.5),Vector2(rs*2,rs))
+	if st=="error": draw_broken(m,spot)
+	else: draw_robot(m,spot,{"got":2,"work":1}.get(st,0))
+	var x:=r.position.x+rs*2+10;var card:=Rect2(x,r.position.y+4,r.end.x-x-4,r.size.y-8);m._ui_rect(card,Color(.05,.13,.18,.82))
+	var f: Dictionary=got if st=="got" else job if st=="work" else {}
+	var tx:=card.position.x+6;var mid:=card.get_center().y
+	if not f.is_empty() and card.size.y>=30:
+		m._ui_fish(int(f.sp),Rect2(tx-2,mid-13,34,26));tx+=36
+	var room:=card.end.x-tx-4
+	if card.size.y<30: m._text(say[0],Vector2(tx,mid+4),10,Color("fff1ce"),false,room);return
+	var tall: bool=card.size.y>=44 and not f.is_empty()
+	m._text(say[0],Vector2(tx,mid-(11 if tall else 3)),10,Color("ff8a7a") if st=="error" else Color("ffb55a") if st=="full" else Color("fff1ce"),false,room)
+	if tall: m._text("★%d %s"%[int(f.star)+1,m.GRADE_N[int(f.grade)]],Vector2(tx,mid+3),9,m.GRADE_C[int(f.grade)],false,room)
+	var by:=mid+(15 if tall else 11)
+	if st=="work":
+		var w: float=m._text_w(say[1],8);bar(m,Rect2(tx,by-7,maxf(14,room-w-5),7),done_part(),Color("2fb7a8"));m._text(say[1],Vector2(card.end.x-5-w,by),8,Color("bfe9e2"))
+	else: m._text(say[1],Vector2(tx,by),8,Color("bfe9e2"),false,room)
 func draw_panel(m,h: float) -> void:
 	if not opened: return
-	rects={};var panel_h:float=minf(410,h-140)
-	rects={};var r:=Rect2(16,maxf(70,(h-panel_h)/2),238,panel_h)
+	rects={};var panel_h:float=minf(430,h-130)
+	var r:=Rect2(16,maxf(66,(h-panel_h)/2),238,panel_h)
 	# Text is rendered after all UI surfaces: discard occluded lower-layer labels.
 	var behind:Array=[]
 	for item in m.text_items:
@@ -373,29 +459,37 @@ func draw_panel(m,h: float) -> void:
 		var dimmed:Array=item.duplicate();var c:Color=dimmed[6];c.a*=0.35;dimmed[6]=c;behind.append(dimmed)
 	m.text_items=behind;m.V.stage.wear(m)
 	m._ui_rect(Rect2(0,0,270,h),Color(0,0,0,.65));m._ui_style_box(m.sb_panel,r)
-	m._text("포획 로봇",r.position+Vector2(119,26),14,Color("493421"),true)
-	draw_robot(m,Rect2(r.position+Vector2(87,31),Vector2(64,32)))
-	m._text("%d마리/h · 보관 %d/%d"%[RATES[speed],fish.size(),CAPS[capacity]],r.position+Vector2(119,79),10,Color("493421"),true,216)
-	row(m,Rect2(r.position+Vector2(15,90),Vector2(98,28)),"작동 ON" if enabled else "작동 OFF","toggle")
-	row(m,Rect2(r.position+Vector2(125,90),Vector2(98,28)),"모두 받기","collect")
-	list_view=Rect2(r.position+Vector2(14,127),Vector2(210,r.size.y-204))
+	m._text("포획 로봇",r.position+Vector2(119,24),14,Color("493421"),true)
+	draw_now(m,Rect2(r.position+Vector2(14,31),Vector2(210,56)))
+	row(m,Rect2(r.position+Vector2(15,93),Vector2(98,28)),"끄기" if enabled else "켜기","toggle")
+	row(m,Rect2(r.position+Vector2(125,93),Vector2(98,28)),"모두 받기","collect")
+	var sum:=0
+	for f in fish: sum+=int(f.price)
+	var full: bool=fish.size()>=CAPS[capacity]
+	m._text("보관함 %d/%d"%[fish.size(),CAPS[capacity]],r.position+Vector2(17,137),10,Color("b4501c") if full else Color("493421"))
+	var worth: String="모두 %s비늘"%money(sum);m._text(worth,r.position+Vector2(223-m._text_w(worth,9),137),9,Color("68533d"))
+	bar(m,Rect2(r.position+Vector2(15,141),Vector2(208,6)),float(fish.size())/CAPS[capacity],Color("e0902f") if full else Color("2fb7a8"))
+	list_view=Rect2(r.position+Vector2(14,151),Vector2(210,r.size.y-214))
 	var rows:int=maxi(1,floori(list_view.size.y/34.0))
 	list_max=maxf(0,(fish.size()-rows)*34.0);list_scroll=clampf(list_scroll,0,list_max)
 	m._ui_rect(list_view,Color("e0e8d5"))
 	var first:int=floori(list_scroll/34.0)
-	if fish.is_empty(): m._text("보관 중인 물고기가 없어요",list_view.get_center()+Vector2(0,3),9,Color("493421"),true,196)
+	if fish.is_empty(): m._text("아직 보관한 물고기가 없어요",list_view.get_center()+Vector2(0,3),9,Color("493421"),true,196)
 	for i in rows:
-		var index:int=first+i
-		if index>=fish.size():break
-		var f:Dictionary=fish[index];var sp:int=int(f.sp)
+		var index:int=fish.size()-1-first-i      # 방금 잡은 것이 맨 위
+		if index<0:break
+		var f:Dictionary=fish[index]
 		var rr:=Rect2(list_view.position+Vector2(2,i*34),Vector2(204,32))
-		m._ui_texture_rect(m.fish_tex[sp],Rect2(rr.position+Vector2(3,3),Vector2(29,25)))
-		m._text(m.FISH_NAME[sp],rr.position+Vector2(36,13),9,Color("382619"),false,162)
-		m._text("★%d단계 · %s · %.1fcm"%[int(f.star)+1,m.GRADE_N[int(f.grade)],float(f.len)],rr.position+Vector2(36,27),8,Color("4e6558"),false,164)
+		if i%2==1:m._ui_rect(rr,Color("d3dfc8"))
+		m._ui_fish(int(f.sp),Rect2(rr.position+Vector2(3,3),Vector2(32,26)))
+		var cost: String=money(int(f.price));var cw: float=m._text_w(cost,9)
+		m._text(m.FISH_NAME[int(f.sp)],rr.position+Vector2(39,13),9,Color("382619"),false,150-cw)
+		m._text("★%d %s"%[int(f.star)+1,m.GRADE_N[int(f.grade)]],rr.position+Vector2(39,27),8,Color("4e6558") if int(f.grade)==0 else Color([0,"1f62b4","7a35c4","a8650a","9a3a2a"][int(f.grade)]),false,100)
+		m._text(cost,rr.position+Vector2(197-cw,20),9,Color("7a5a1e"))
 	if list_max>0:
 		var thumb:float=maxf(12,list_view.size.y*rows/maxi(1,fish.size()))
 		m._ui_rect(Rect2(list_view.end.x-3,list_view.position.y+list_scroll/list_max*(list_view.size.y-thumb),2,thumb),Color("397d78"))
-	m._text(notice if notice!="" else "휠 / 위아래로 밀어 보관 내역 보기",Vector2(135,r.end.y-58),8,Color("68533d"),true,210)
+	m._text(notice if notice!="" else "시간당 %d마리 · 가득 차면 멈춰요"%RATES[speed],Vector2(135,r.end.y-49),8,Color("68533d"),true,210)
 	row(m,Rect2(r.position+Vector2(15,r.size.y-42),Vector2(208,28)),"닫기","close")
 	m.V.stage.bare(m,"robot")
 

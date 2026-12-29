@@ -370,20 +370,20 @@ func claim(m, id: String) -> bool:
 	var pearl_before: int = m.pearl;var pouch_before: int = m.expedition.data.pouches
 	var daily_before: Dictionary = daily.duplicate(true)
 	var weekly_before: Dictionary = weekly.duplicate(true)
-	var season_before: Dictionary = m.season.serialize()
+	var season_before: Dictionary = m.season.serialize();var dia_before: Dictionary = m.dia.serialize()
 	m.pearl += int(q.pearl)
 	m.expedition.data.pouches += int(q.get("pouch", 0))
 	if q.get("daily", false):
 		daily.claimed.append(id.substr(2))
-		if daily_bonus_ready(): m.pearl += DAILY_BONUS
+		if daily_bonus_ready(): m.pearl += DAILY_BONUS;m.dia.n += m.dia.DAILY
 		m.season.on_daily(daily_bonus_ready())
 	elif q.get("weekly", false):
 		weekly.claimed.append(id.substr(2))
-		if weekly_bonus_ready(): m.pearl += WEEKLY_BONUS
+		if weekly_bonus_ready(): m.pearl += WEEKLY_BONUS;m.dia.n += m.dia.WEEKLY
 		m.season.on_weekly(weekly_bonus_ready())
 	else: claimed.append(id)
 	if m._save_game(): return true
-	m.pearl = pearl_before;m.expedition.data.pouches = pouch_before;daily = daily_before;weekly = weekly_before;m.season.restore(season_before)
+	m.pearl = pearl_before;m.expedition.data.pouches = pouch_before;daily = daily_before;weekly = weekly_before;m.season.restore(season_before);m.dia.restore(dia_before)
 	claimed.erase(id)
 	return false
 
@@ -425,10 +425,10 @@ func preview(m, list: Array) -> Dictionary:
 		n += 1;pearl += int(q.pearl);pouch += int(q.get("pouch", 0))
 		if q.get("daily", false): d += 1
 		elif q.get("weekly", false): w += 1
-	var bonus := 0
-	if d > 0 and not daily_bonus_ready() and daily.claimed.size() + d >= daily.picks.size(): bonus += DAILY_BONUS
-	if w > 0 and not weekly_bonus_ready() and weekly.claimed.size() + w >= weekly.picks.size(): bonus += WEEKLY_BONUS
-	return {"n": n, "pearl": pearl + bonus, "pouch": pouch, "bonus": bonus}
+	var bonus := 0;var dia := 0
+	if d > 0 and not daily_bonus_ready() and daily.claimed.size() + d >= daily.picks.size(): bonus += DAILY_BONUS;dia += m.dia.DAILY
+	if w > 0 and not weekly_bonus_ready() and weekly.claimed.size() + w >= weekly.picks.size(): bonus += WEEKLY_BONUS;dia += m.dia.WEEKLY
+	return {"n": n, "pearl": pearl + bonus, "pouch": pouch, "bonus": bonus, "dia": dia}
 
 func main_stats(m) -> Dictionary:
 	var got := 0

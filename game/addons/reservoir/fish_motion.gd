@@ -92,6 +92,10 @@ func step(m, dt: float, at: Vector2, face: float) -> Dictionary:
 			if m.moves.thrashing(s):
 				var flip := signf(sin(tick * 19.0));w.coil = 2.5 * flip;w.neck = -0.55 * flip;w.head = 0.55 * flip;w.wave = 0.10;w.snap = 620.0;w.damp = 21.0;w.rate = 22.0;w.lag = 0.06;stiff = 420.0;tk = Vector2(sin(tick * 23.0) * 7.0, -flip * 7.0) * big
 			else: w.coil = -0.35;w.wave = 0.16;w.head = 0.12
+		"w_glitch": w.coil = 0.0;w.wave = 0.0;w.beat = 0.0;w.flick = 0.0;tk = Vector2(signf(sin(tick * 71.0)) * 3.0 * e, 0.0)      # 몸이 굳으며 옆으로 떨린다
+		"glitch":
+			w.coil = 0.0;w.wave = 0.0;w.beat = 0.0;w.flick = 0.0;w.head = 0.0
+			if m.moves.glitching(s): stiff = 700.0;tk = Vector2(rng.randf_range(-11.0, 11.0), rng.randf_range(-3.0, 3.0)) if int(tick * 24.0) % 2 == 0 else Vector2.ZERO
 		"w_skim": w.face = float(s.get("skimDir", 1));w.head = -0.38 * e;w.coil = 1.7 * e;w.wave = 0.14;tk.x = - float(s.get("skimDir", 1)) * 12.0 * e
 		"skim": w.head = -0.14 + sin(tick * 27.0) * 0.07;w.wave = 0.60;w.beat = 7.5;w.flick = 1.0;w.lag = 0.08;tk.y = -5.0 - absf(sin(tick * 13.5)) * 4.0;w.snap = 380.0;w.damp = 18.0
 		"w_clone": tk.x = sin(tick * 44.0) * 4.0 * e;w.wave = 0.30;w.beat = 5.0
@@ -145,6 +149,10 @@ func _tint(m, s: Dictionary, k: float) -> Color:
 	if on <= 0.0: return Color.WHITE
 	return Color.WHITE.lerp(Color(0.95 + c.r * 1.05, 0.95 + c.g * 1.05, 0.95 + c.b * 1.05), on)
 
+## 오류 몸짓: 떠난 자리에 청록·자홍 잔상을 남기고 새 자리에서 터진다
+func blink(m, to: Vector2) -> void:
+	if rig.shape.has("mesh"): _ghost(m, Color(0.25, 0.95, 1.0, 0.8), 0.42, Vector2(-26, 0));_ghost(m, Color(1.0, 0.25, 0.6, 0.8), 0.42, Vector2(26, 0))
+	last_at = Vector2.INF;kick = Vector2.ZERO;kick_v = Vector2.ZERO;trail.clear();cast("shock", to, {"sc": 0.7});cast("hit", to, {"sc": 0.7, "front": true, "tint": Color(0.7, 1.0, 1.0)});m.shake_t = maxf(m.shake_t, 0.12);twang = 1.0
 ## 효과 하나를 튼다. opt: flip 좌우, sc 크기(칸), tint 색, front 물고기 앞, ride 물고기를 따라감, wait 늦게 시작
 func cast(key: String, p: Vector2, opt := {}) -> void:
 	if fx.size() > 26: return
@@ -203,12 +211,13 @@ func _carry(m, dt: float, at: Vector2, k: float) -> void:
 	for g in ghosts: g.t += dt;g.off += g.v * dt
 	ghosts = ghosts.filter(func(g): return g.t < g.life)
 	tail_at = rig.shape.get("tail", at)
-	var bursting: bool = beh == "gather" and float(s.gaT) > m.moves.gather_end(s);var wild: bool = beh == "thrash" and m.moves.thrashing(s)
+	var bursting: bool = beh == "gather" and float(s.gaT) > m.moves.gather_end(s);var wild: bool = beh == "thrash" and m.moves.thrashing(s);var torn: bool = beh == "glitch" and m.moves.glitching(s)
 	for t in trail: t.t += dt
 	trail = trail.filter(func(t): return t.t < 0.42)
 	if speed > 55.0 or bursting or beh in ["charge", "run", "dive", "skim", "rise"]: trail.append({"p": tail_at, "t": 0.0, "w": clampf(speed / 120.0, 0.35, 1.25)})
 	ghost_t -= dt;puff_t -= dt
 	if (beh in ["run", "charge", "dive", "skim"] and speed > 70.0 or bursting or wild) and ghost_t <= 0.0 and rig.shape.has("mesh"): ghost_t = 0.055;_ghost(m, Color(0.42, 0.86, 1.0, 0.34), 0.24)
+	if torn and ghost_t <= 0.0 and rig.shape.has("mesh"): ghost_t = 0.05;_ghost(m, Color(0.25, 0.95, 1.0, 0.55), 0.12, Vector2(rng.randf_range(-140, 140), 0));_ghost(m, Color(1.0, 0.25, 0.6, 0.55), 0.12, Vector2(rng.randf_range(-140, 140), 0))
 	match beh:
 		"tell": if puff_t <= 0.0 and k > 0.25: puff_t = 0.16;cast("fizz", tail_at, {"sc": 0.45})
 		"feint": if beat == 0.0 and _span(s) > 0.42 and rig.shape.has("mesh"): beat = 1.0;_ghost(m, Color(0.90, 0.55, 1.0, 0.75), 0.46, Vector2(210, -10));_ghost(m, Color(0.90, 0.55, 1.0, 0.45), 0.40, Vector2(140, -6))      # 보라색 헛것만 튀어 나간다
@@ -281,6 +290,10 @@ func draw_behind(m, at: Vector2, face: float) -> void:
 ## 물고기보다 앞에 오는 것
 func draw_front(m, at: Vector2) -> void:
 	var s: Dictionary = m.S;var beh: String = s.beh;var speed := vel.length()
+	if beh == "glitch" and m.moves.glitching(s):      # 몸에서 떨어져 나온 타일 조각
+		for i in 9:
+			var q: float = rng.randf();var c: Color = [Color("dff6ee"), Color("8fd6d2"), Color("e6cc70"), Color("28f0ff"), Color("ff4096")][i % 5]
+			m._fish_effect_rect(Rect2((at + Vector2(rng.randf_range(-34, 34), rng.randf_range(-18, 18)) * size).round(), Vector2(3 + 3 * int(q * 3.0), 3)), Color(c, 0.9))
 	if beh == "circle": blit(m, "vortex_front", _eye(m, at), tick, _swirl(m), Color(1, 1, 1, minf(1.0, float(s.get("orbit", 1.0)))), false, true)
 	if beh in ["run", "charge", "skim"] and speed > 95.0: blit(m, "bow", m.fish_mouth + Vector2(signf(vel.x) * 3.0, 0), tick, 0.72 * size, Color(1, 1, 1, clampf((speed - 95.0) / 90.0, 0.0, 0.95)), vel.x < 0, true)
 	_play(m, true, at)

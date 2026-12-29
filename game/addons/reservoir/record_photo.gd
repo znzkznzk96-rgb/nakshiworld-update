@@ -51,7 +51,7 @@ func fish_source(m, sp: int) -> Dictionary:
   for y in range(low,high):
    if image.get_pixel(x,y).a>.65:x0=minf(x0,x);x1=maxf(x1,x+1);break
  if x1<=x0:x0=source.position.x;x1=source.end.x
- var left:bool=rift or (sp>=40 and sp<60)
+ var left:bool=rift or m.CATALOG.tile_art(sp)
  var start:=x0-source.position.x if left else source.end.x-x1
  var result:Dictionary={"texture":texture,"source":source,"left":left,"body_start":start,"body_width":x1-x0}
  var glints:Array=[]

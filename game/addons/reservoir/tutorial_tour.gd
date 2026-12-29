@@ -360,7 +360,7 @@ func _walk_alch(m, ev) -> void:
 	if not d.pending.is_empty() or ev.effect_kind != "": sub = 7;return
 	match sub:
 		1: _say("여긴 연성 화면이야!\n어혼 두 개를 합쳐서 병사를 만들어.", R.get("tab:0", Rect2()))
-		2: _say("위쪽 두 칸이 재료 칸이야.\n여기에 어혼 두 개가 들어가.", R.get("pair:0", Rect2()).merge(R.get("pair:1", Rect2())))
+		2: _say("위에 떠 있는 두 자리가 재료 자리야.\n여기에 어혼 두 개가 들어가.", R.get("pair:0", Rect2()).merge(R.get("pair:1", Rect2())))
 		3: _do("날치 검객을 만들어 보자!\n물 어혼을 첫 번째 재료로 골라 봐!", R.get("element:%d" % int(fe[0]), Rect2()))
 		4: _do("이번엔 전기 어혼을 두 번째 재료로 골라!", R.get("element:%d" % int(fe[1]), Rect2()))
 		5: _say("물과 전기를 섞으면 날치 검객!\n?는 처음 만드는 병사야.", R.get("preview", Rect2()))

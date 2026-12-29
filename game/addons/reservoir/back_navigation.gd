@@ -24,6 +24,7 @@ static func close_top(m)->bool:
  if m.lab.active and not m.settings_open:
   m.lab.close(m);return true
  if m.rooms.opened:m.rooms.close();return true
+ if m.erosion.ui.opened:m.erosion.ui.shut();return true
  if m.capture_robot.opened:
   m.capture_robot.opened=false;m.capture_robot.pointer=-1;m.capture_robot.dragging=false;return true
  var e=m.expedition
@@ -53,7 +54,10 @@ static func close_top(m)->bool:
  if m.quest_panel.opened:
   m.quest_panel.opened=false;return true
  if m.pass_panel.opened:m.pass_panel.opened=false;return true
- if m.cash_shop.opened:m.cash_shop.opened=false;return true
+ if m.cash_shop.opened:
+  if m.cash_shop.ask!="":m.cash_shop.ask=""
+  else:m.cash_shop.opened=false
+  return true
  if m.mailbox.opened:
   if m.mailbox.detail!="":m.mailbox.detail=""
   elif m.mailbox.deleting:m.mailbox.deleting=false;m.mailbox.checked.clear()
@@ -88,6 +92,7 @@ static func close_top(m)->bool:
   else:v.shop=""
   v.aquarium.reset();return true
  if m.bait_picker.opened:m.bait_picker.opened=false;return true
+ if m.pack.opened:m.pack.opened=false;return true
  if m.lesson_open:
   if m.S.get("tut",false):return true
   m.close_card(true);return true

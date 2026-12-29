@@ -134,7 +134,7 @@ func shelter(pen,at: Vector2,tone: Color) -> void:
 	if scene_visible and active_region<skies.size():skies[active_region].umbrella(pen,at,tone)
 
 func layout(m) -> void:
-	active_region=ROOMS if m.rooms.active else m.active_region;bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
+	active_region=ROOMS if m.rooms.active or m.erosion.inside(m) else m.active_region;m.erosion.layout(m);bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
 	valley.layout(m);tile.layout(m);rift.layout(m);office.layout(m);space.layout(m);rooms.layout(m)
 	if m.get_viewport() is SubViewport: m.get_viewport().transparent_bg=true
 	var view: Vector2=m.get_viewport_rect().size
@@ -161,7 +161,8 @@ func night_strength() -> float:
 static func _night(h: float) -> float:
 	return smoothstep(17.0,20.0,h) if h>=12.0 else 1.0-smoothstep(5.0,8.0,h)
 
-func actor_tint() -> Color:
+func actor_tint() -> Color: return _actor_tint()*game.boss.light() if game.get("boss")!=null else _actor_tint()
+func _actor_tint() -> Color:
 	if active_region==ROOMS:return rooms.tint()   # 방 안이라 낮밤이 없다
 	return _hour_tint()*(skies[active_region].ink() if not skies.is_empty() else Color.WHITE)
 func _hour_tint() -> Color:
@@ -180,7 +181,7 @@ func color_clouds(mat: ShaderMaterial,lit: Array,shade: Array) -> void:
 	mat.set_shader_parameter("lit",Times.pick(hour(),lit));mat.set_shader_parameter("shade",Times.pick(hour(),shade))
 
 func update(dt: float) -> void:
-	valley.update(dt);rift.update(dt);office.update(dt);space.update(dt);rooms.update(dt);elapsed+=dt;day_seconds+=dt
+	game.erosion.update(game);valley.update(dt);rift.update(dt);office.update(dt);space.update(dt);rooms.update(dt);elapsed+=dt;day_seconds+=dt
 	var h:float=hour()
 	valley.update_atmosphere(night_strength(),h);tile.update(dt,h)
 	for ss in [sea_surface,tile.sea_surface,rift.sea_surface]:

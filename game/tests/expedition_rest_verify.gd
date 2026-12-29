@@ -30,14 +30,14 @@ func _go() -> void:
 	var m = load("res://main.gd").new();m.text_layer = text;m.SET.music = 0;m.SET.sfx = 0;m.SET.vib = false;m.development_preview = true;root.add_child(m);await process_frame;m.set_process(false)
 	m.title_open = false;m.title_screen.root.hide();m.lesson_open = false;m.trans = {};m.TUT.done = true;m.tip_t = 0.0;m._switch_scene("village")
 	var e = m.expedition;var now := Time.get_unix_time_from_system()
-	for look in [[range(1, 24), 24, 23, " · 새 방은 바로 가요"], [range(1, 31), 31, 30, ""], [range(1, 61), 60, 60, ""]]:
+	for look in [[range(1, 24), 24, 23, " · 쉬는 동안에도 새 방은 바로 갈 수 있어요"], [range(1, 31), 31, 30, ""], [range(1, 61), 60, 60, ""]]:
 		squad(e.data);e.data.completed = Array(look[0]);e.data.unlocked = look[1];e.data.rest_until = now + M.REST - 40.0
 		if look[1] == 31: m.progression.certificates[2] = false;m.progression.main_completed[2] = false
 		e.open(m, "explore");e.explore_tab = 0;e.selected_round = look[2];m.text_items = [];m.ui_commands = [];e.draw(m, 660)
 		var said := func() -> String:
 			var out: Array = []
-			for t in m.text_items: for part in t: if part is String and (part.begins_with("회복 중") or part.begins_with("새 방은")) and part not in out: out.append(part)
-			return " · ".join(out)
+			for t in m.text_items: for part in t: if part is String and (part.begins_with("회복 중") or part.begins_with("쉬는 동안에도")) and part not in out: out.append(part)
+			out.reverse();return " · ".join(out)
 		var label: String = said.call();check(m.ads.offers.has("rest"), "바로 회복 단추가 없다");check(label.begins_with("회복 중 4:") and label.trim_prefix("회복 중 4:").substr(2) == look[3], "광고 단추가 있을 때의 쉬는 글 %s" % label)
 		m.ads.used = {"rest": 3};m.ads.offers = {};m.text_items = [];m.ui_commands = [];e.draw(m, 660);label = said.call();m.ads.used = {};check(m.ads.offers.is_empty() and label.begins_with("회복 중 4:") and label.trim_prefix("회복 중 4:").substr(2) == look[3], "쉬는 글 %s" % label)
 	squad(e.data);e.data.completed = range(1, 24);e.data.unlocked = 24;e.data.rest_until = now + M.REST - 40.0;e.open(m, "explore");e.explore_tab = 0;e.selected_round = 24;m.text_items = [];m.ui_commands = [];e.draw(m, 660)

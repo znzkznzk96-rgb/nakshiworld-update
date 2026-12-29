@@ -54,11 +54,11 @@ func run():
  for height in [480,540,660]:
   m.text_items=[];b.list_scroll=0;b.draw_panel(m,height)
   check(b.list_view.size.y>=34 and b.rects.close.end.y<height,"list and close fit short viewport")
-  check(m.text_items.any(func(t):return t[2]==m.FISH_NAME[0]),"first stored species label visible")
+  check(m.text_items.any(func(t):return t[2]==m.FISH_NAME[59]),"newest stored species label visible")
   var wheel:=InputEventMouseButton.new();wheel.position=b.list_view.get_center()+Vector2(m.ox,0);wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN;wheel.pressed=true
   check(b.input_event(m,wheel) and b.list_scroll>0,"wheel scrolls stored catches")
   b.list_scroll=b.list_max;m.text_items=[];b.draw_panel(m,height)
-  check(m.text_items.any(func(t):return t[2]==m.FISH_NAME[59]),"last stored catch reachable")
+  check(m.text_items.any(func(t):return t[2]==m.FISH_NAME[0]),"oldest stored catch reachable")
   var touch:=InputEventScreenTouch.new();touch.index=0;touch.position=b.list_view.get_center()+Vector2(m.ox,0);touch.pressed=true;b.input_event(m,touch)
   var drag:=InputEventScreenDrag.new();drag.index=0;drag.position=touch.position+Vector2(0,50);drag.relative=Vector2(0,50);b.input_event(m,drag)
   touch.position=drag.position;touch.pressed=false;b.input_event(m,touch)

@@ -63,7 +63,7 @@ static func _wash(s: STAGE, g: int, T: float) -> void:
 		from += 360.0
 
 # ── 창: 풍경, 거품, 물고기
-static func view(m) -> String: return "win_room_%d" % maxi(0, m.environment.rooms.theme) if m.rooms.active else "win_%d_%d" % [int(m.S.sp) / 20, int(TIMES.phase(m.environment.hour()).to)]
+static func view(m) -> String: return "win_room_%d" % maxi(0, m.environment.rooms.theme) if m.rooms.active else "win_room_1" if m.erosion.inside(m) else "win_%d_%d" % [m.CATALOG.scenery(int(m.S.sp)), int(TIMES.phase(m.environment.hour()).to)]
 static func _window(m, show, s: STAGE, S: Dictionary, tier: int, g: int, box: Rect2, B: float) -> void:
 	var cut := 168.0 - box.size.y;var line := box.position.y + 70.0 - roundf(cut * 0.45)
 	s.glass.set_shader_parameter("hole", Vector3.ZERO);s.glass.set_shader_parameter("box", Vector4(box.position.x, box.position.y, box.end.x, box.end.y))

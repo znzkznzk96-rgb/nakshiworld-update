@@ -15,7 +15,7 @@ func run():
     check(c[1].position==c[1].position.round() and c[1].size==c[1].size.round(),'integer pixel placement')
  for t in [0.0,.4,1.6,3.0]:
   b.visual_time=t;var layout=b.surface_layout(m)
-  check(layout.bubble.size.x<=layout.robot.size.x and layout.bubble.size.y<=layout.robot.size.y,'bubble no larger than robot')
+  check(layout.bubble.size.x<=b.BUBBLE and layout.bubble.end.x<=270 and layout.bubble.size.y<=34,'bubble stays compact')
  b.owned=true;b.enabled=true;m.scene="fish";m.market_open=false;m.menu_open=false;m.settings_open=false
  for phase in ['idle','cast','wait','hook','pre','fight','catch']:
   m.S.phase=phase;m.ui_commands=[];m.text_items=[];b.draw_surface(m)

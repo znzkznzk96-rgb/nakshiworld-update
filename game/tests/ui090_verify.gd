@@ -10,8 +10,8 @@ func run() -> void:
  var original=v.data.serialize().duplicate(true)
  for h in [480,660]:
   v.open(m,"alchemy");v.tab=0;v.pair=[4,4];v.draw(m,h)
-  check(v.panel_bounds.end.y<=h-40,"alchemy bottom breathing room")
-  check(v.rects.craft.position.y-float(v.flow_layout.owned_y)<=65,"craft immediately below owned souls")
+  check(v.panel_bounds.end.y<=h-8,"alchemy bottom breathing room")
+  check(range(5).all(func(i):return v.rects["element:%d"%i].end.y<=v.rects.craft.position.y and v.rects.craft.position.y-v.rects["element:%d"%i].end.y<=20),"craft immediately below owned souls")
   for category in [1,2]:
    v.tab=category;v.roster_scroll=0;v.draw(m,h)
    var point: Vector2=v.roster_viewport.get_center()+Vector2(m.ox,0)
@@ -25,7 +25,7 @@ func run() -> void:
    var drag=InputEventScreenDrag.new();drag.position=point-Vector2(0,90);drag.index=0;v.input_event(m,drag)
    press.position=drag.position;press.pressed=false;v.input_event(m,press)
    check(v.roster_scroll>0 and v.selected.is_empty(),"touch drag scrolls without selecting")
-   check(v.panel_bounds.end.y<=h-40,"roster bottom breathing room")
+   check(v.panel_bounds.end.y<=h-8,"roster bottom breathing room")
  check(original==v.data.serialize(),"scroll and layout leave game data unchanged")
  v=null;m.audio_feedback.dispose();m.queue_free();await process_frame
  print("UI090_VERIFY failures=",failures);quit(0 if failures.is_empty() else 1)

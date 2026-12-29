@@ -15,7 +15,7 @@ const SEA := 111.0      # 무대 안의 수면 높이
 const TIP := Vector2(76, 4)      # 낚싯대 끝
 const TIER_INK := [Color("5f9a1e"), Color("d98a12"), Color("d8452f")]
 const SPEED := 0.62      # 배우기 쉽게 느리게 돌린다
-const KEYS := ["swim", "rest", "spike", "tired", "tell", "charge", "dive", "jump", "sulk", "circle", "thrash", "skim", "shake", "hop", "sand", "feint", "gather", "tug", "clone", "beat", "storm"]
+const KEYS := ["swim", "rest", "spike", "tired", "tell", "charge", "dive", "jump", "sulk", "circle", "thrash", "skim", "shake", "hop", "sand", "glitch", "feint", "gather", "tug", "clone", "beat", "storm"]
 # t 이름, sign 전조, act 손, gain 보상, anim 순서와 시간
 const DATA := {
 	"swim": {"t": "헤엄", "sign": "꼬리를 살랑이며 제자리에 떠 있어요.", "act": "꾹 눌러 감아요. 장력이 빨개지기 전에 잠깐 놓아요.", "gain": "거리가 꾸준히 줄어요.", "anim": [["swim", 3.0]]},
@@ -33,6 +33,7 @@ const DATA := {
 	"shake": {"t": "도리질", "sign": "머리를 좌우로 흔들어 바늘을 털려 해요.", "act": "화살표가 뜬 쪽 화면을 눌러 반대로 당겨요. 세 번!", "gain": "모두 맞추면 물고기가 멍해져요.", "anim": [["swim", 0.4], ["w_shake", 0.9], ["shake", 3.15], ["rest", 0.8]]},
 	"hop": {"t": "연속 점프", "sign": "수면 밑에서 통통 튀며 준비해요.", "act": "떼고 있다가 물에 닿을 때마다 탭! 세 번 튀어요.", "gain": "모두 맞추면 물고기가 멍해져요.", "anim": [["swim", 0.4], ["w_hop", 0.9], ["hop", 2.5], ["rest", 0.8]]},
 	"sand": {"t": "모래 연막", "sign": "꼬리로 바닥을 쓸며 가라앉아요.", "act": "모래 속에서 반짝일 때까지 기다렸다가 탭!", "gain": "빨리 찾아낼수록 높은 판정.", "anim": [["swim", 0.4], ["w_sand", 0.9], ["sand", 1.75], ["rest", 0.9]]},
+	"glitch": {"t": "오류", "sign": "몸이 뚝 굳어요. 3번 낚시터의 침식된 구역에만 있어요.", "act": "멈춘 동안 감고, 몸이 깨지며 튈 때 떼요.", "gain": "박자를 잘 맞추면 끝날 때 판정이 나와요.", "anim": [["swim", 0.4], ["w_glitch", 0.9], ["glitch", 2.8], ["rest", 0.8]]},
 	"feint": {"t": "속임 돌진", "sign": "움츠리지만 붉은색이 아니라 보라색이에요.", "act": "속지 말고 계속 감아요. 바로 뒤에 진짜가 올 수 있어요.", "gain": "끝까지 감으면 기세가 올라요.", "anim": [["swim", 0.6], ["feint", 0.9], ["tell", 0.8], ["run", 1.0], ["rest", 0.6]]},
 	"gather": {"t": "기 모으기", "sign": "웅크린 몸으로 물방울이 빨려 들어요.", "act": "꾹 감고 있다가 고리가 몸에 닿는 순간 떼요.", "gain": "딱 맞으면 힘이 헛나가 멍해져요.", "anim": [["swim", 0.4], ["w_gather", 0.9], ["gather", 2.65], ["rest", 0.8]]},
 	"tug": {"t": "힘겨루기", "sign": "머리를 돌려 줄을 팽팽하게 당겨요.", "act": "누르고 떼며 장력을 초록 칸 안에 붙들어요.", "gain": "초록 칸에 있는 동안 거리가 줄어요.", "anim": [["swim", 0.4], ["w_tug", 0.9], ["tug", 3.0], ["rest", 0.8]]},
@@ -49,6 +50,7 @@ const TIERS := {
 	"sulk": ["더 세게 버텨요. 여덟 번 감아야 뽑혀요.", "여덟 번 감는 사이에 발버둥 쳐요. 번개가 뜨면 떼요."],
 	"circle": ["더 빨리 돌아요. 다가올 때 감고 멀어질 때 떼요.", "빨라졌다 느려졌다 해요. 박자 말고 몸을 봐요."],
 	"thrash": ["더 잦게 뒤집어요. 뒤집을 때 떼요.", "박자가 들쭉날쭉해요. 글자를 보고 따라가요."],
+	"glitch": ["한 번 더 깨지고 사이가 짧아져요. 글자를 봐요.", "네 번 깨져요. 튀는 동안에는 꼭 떼요."],
 	"skim": ["끝에서 돌아 한 번 더 달려요. 두 번 다 떼요.", "세 번 달려요. 마지막에 멈출 때 감아요."],
 	"shake": ["네 번으로 늘고 더 빨라요.", "다섯 번이고 아주 빨라요."],
 	"hop": ["네 번 튀고 더 빨라요.", "다섯 번 튀는데 높이가 다 달라요. 과녁을 보고 탭!"],
@@ -98,6 +100,7 @@ static func anim(k: String, n: int = 1) -> Array:
 		"gather": return [["swim", 0.4], ["w_gather", 0.8], ["gather", 2.05]] + ([["rest", 0.8], ["swim", 0.3]] if n < 3 else []) + [["w_gather", 0.75], ["gather", 3.05], ["rest", 0.7]]
 		"beat": return [["swim", 0.4], ["beat", [3.75, 4.14][n - 2]], ["rest", 0.5]]
 		"storm": return [["swim", 0.4], ["storm", [4.35, 5.4][n - 2]], ["rest", 0.5]]
+		"glitch": return [["swim", 0.4], ["w_glitch", 0.8], ["glitch", [1.25 * 3, 1.1 * 4][n - 2]], ["rest", 0.8]]
 		"clone": return [["swim", 0.4], ["w_clone", 0.8], ["clone", [3.0, 3.6][n - 2]], ["rest", 0.6]]
 	return DATA[k].anim
 static func length(k: String, n: int = 1) -> float:
@@ -115,7 +118,7 @@ static func frame(k: String, elapsed: float, n: int = 1) -> Dictionary:
 static func state(f: Dictionary) -> Dictionary:
 	var beh: String = f.beh;var t: float = f.at;var n: int = f.get("tier", 1);var spin: float = [t, t * 1.28, t * 1.2 + 0.5 * (1.0 - cos(t * 2.4)) / 2.4][n - 1];var sway: float = [1.05, 0.95, 0.86][n - 1]
 	var s := {"tier": n, "hopAt": MOVES.hop_times(n), "gaEnd": f.span - 0.75, "shSpan": sway, "shN": 2 + n, "saSpan": 0.6, "tugSpan": f.span, "pumpN": 6 if n < 2 else 8, "jumpDuration": f.span, "mixT": 9.0, "stormStop": 0.0, "phase": "fight", "beh": beh, "bt": f.span - t, "warningDuration": f.span, "F": 0.2, "grade": 0, "star": 2, "tension": 45.0, "spike": 0.0, "spikeWarn": 0.0, "holdT": fposmod(t, 0.6), "circA": spin * 2.05, "thT": spin, "cloneT": t, "cloneReal": 1, "cloneSub": "run" if fposmod(t, 2.0) < 1.0 else "rest",
-		"hopT": t, "gaT": t, "tugT": t, "tugC": 55.0, "shI": int(t / sway), "shT": fposmod(t, sway), "shSide": [-1, 1, -1, -1, 1][mini(4, int(t / sway))], "saT": t, "saAt": 1.0, "saX": [26.0, -26.0, 4.0][f.get("index", 0) % 3], "skimDir": 1, "pumps": mini(6 if n < 2 else 8, int(t / 0.42) + 1 + (3 if n > 2 and f.get("index", 0) > 3 else 0)), "landUntil": 0.0, "jumpUsed": false, "jumpT": t, "stormDone": false, "stormG": clampf((t - 0.7) / 2.4, 0.0, 1.0), "mo": 6 if beh == "tired" else 2, "tutFish": true}
+		"glT": t, "hopT": t, "gaT": t, "tugT": t, "tugC": 55.0, "shI": int(t / sway), "shT": fposmod(t, sway), "shSide": [-1, 1, -1, -1, 1][mini(4, int(t / sway))], "saT": t, "saAt": 1.0, "saX": [26.0, -26.0, 4.0][f.get("index", 0) % 3], "skimDir": 1, "pumps": mini(6 if n < 2 else 8, int(t / 0.42) + 1 + (3 if n > 2 and f.get("index", 0) > 3 else 0)), "landUntil": 0.0, "jumpUsed": false, "jumpT": t, "stormDone": false, "stormG": clampf((t - 0.7) / 2.4, 0.0, 1.0), "mo": 6 if beh == "tired" else 2, "tutFish": true}
 	s.shDone = s.shT > 0.42;s.hitAt = -9.0
 	if beh == "clone":
 		for at in [[], [1.3], [1.1, 2.2]][n - 1]:
@@ -186,6 +189,7 @@ func place(s: Dictionary, f: Dictionary) -> Array:
 		"hop":
 			var u: float = clampf(t / s.hopAt[-1], 0.0, 1.0)
 			p = Vector2(88.0 + 84.0 * u, SEA + 7 - sin(MOVES.hop_step(s, t).y * PI) * 34.0);face = 1.0
+		"glitch": p += [Vector2.ZERO, Vector2(34, 16), Vector2(-26, 24), Vector2(20, -6), Vector2(-34, 8)][mini(4, int(t / MOVES.glitch_span(s)))] + (Vector2(sin(t * 90.0) * 5.0, 0) if MOVES.glitching(s) else Vector2.ZERO)
 		"clone": p += Vector2(38.0, 15.0) * (int(s.cloneReal) - 1) * minf(1.0, t / 0.3) * absf(clampf(float(s.mixT) / (MOVES.MIX * 0.5) - 1.0, -1.0, 1.0))
 		"sand": p += Vector2(s.saX * smoothstep(0.75, 1.0, t), 30.0)
 		"rest": if key == "rest": p.x += 0.0
@@ -248,6 +252,7 @@ func draw(m, elapsed_real: float) -> void:
 		_tag(m, Vector2(card.position.x + 12, y - 10), row[0], row[2])
 		var text: String = m._ui_wrap(row[1], 12, 188, 2);m._text(text, Vector2(card.position.x + 44, y + 1), 12, INK, false, 192)
 		y += 40.0 if text.contains("\n") else 28.0
+	if m.dia.on("reel") and key not in m.power.TAP_CARDS: m._text("전동릴은 반대예요. 떼면 감기고 누르면 멈춰요", Vector2(135, card.end.y - 25), 10, Color("b8421c"), true, 232)
 	m._text("탭하면 계속" if new else ("탭하면 목록으로" if tabs.size() < 2 else "숫자는 단계 · 다른 곳을 탭하면 목록으로"), Vector2(135, card.end.y - 12), 10, SOFT, true)
 static func _part(beh: String) -> String:
 	if beh in ["swim", "spike", "land"]: return ""
@@ -314,8 +319,9 @@ func draw_list(m) -> void:
 	var x := r.position.x + 12.0;var y := r.position.y + 51.0;m._text("만난 몸짓", Vector2(x + 1, y + 11), 11, INK, false, 80);var n := "%d / %d" % [seen, KEYS.size()];m._text(n, Vector2(x + 229 - m._text_w(n, 11), y + 11), 11, Color("a8641c") if seen == KEYS.size() else SOFT, false, 60)
 	preload("res://addons/reservoir/codex_ui.gd").gauge(m, Rect2(x, y + 16, 230, 6), float(seen) / KEYS.size());y += 27.0
 	var rects := {};var sp: int = 3;var pic: Texture2D = m.fish_tex[sp];var used := Rect2(m.fish_used[sp]);var long := 25.0;var size := Vector2(long, roundf(long * used.size.y / used.size.x))
+	var pitch := minf(53.0, floorf((r.end.y - 18.0 - y - 50.0) / 7.0))      # 여덟 줄이 목록 안에 다 들어가게
 	for i in KEYS.size():
-		var k: String = KEYS[i];var b := Rect2(x + (i % 3) * 78, y + (i / 3) * 53, 74, 50);var known: bool = k in m.TUT.seen
+		var k: String = KEYS[i];var b := Rect2(x + (i % 3) * 78, y + (i / 3) * pitch, 74, 50);var known: bool = k in m.TUT.seen
 		m._ui_rect(Rect2(b.position + Vector2(1, 2), b.size), Color(0.2, 0.12, 0.05, 0.22));m._ui_rect(b, Color("8a5a2c") if known else Color("b9a684"));m._ui_rect(b.grow(-1), Color("fffaea") if known else Color("e6d6b3"));m.ui_commands.append(["mark", b])
 		var win := Rect2(b.position + Vector2(3, 3), Vector2(68, 30));var sea: Array = [Color("a9dbe6"), Color("4f9fbc"), Color("2f7596"), Color("1f587a"), Color("17405e")] if known else [Color("cdbb95"), Color("c4b189"), Color("c4b189"), Color("bba77e"), Color("bba77e")]
 		for j in 5: m._ui_rect(Rect2(win.position + Vector2(0, j * 6), Vector2(68, 6)), sea[j])
@@ -339,7 +345,7 @@ func press_list(m, pos: Vector2) -> void:
 	for k in m.set_rects.book: if m.set_rects.book[k].has_point(pos): m.audio_feedback.sound(m, "ui_page", -9.0);m.open_card(k, "book");return
 	m.SETTINGS.press(m, pos)
 func _sign(k: String) -> Dictionary:
-	var shape: String = {"swim": "ring", "rest": "ring", "spike": "bolt", "tired": "burst", "tell": "right", "charge": "left", "dive": "down", "jump": "up", "sulk": "clamp", "circle": "cycle", "thrash": "zigzag", "skim": "wave", "shake": "zigzag", "hop": "wave", "sand": "disc", "feint": "right", "gather": "burst", "tug": "clamp", "clone": "clones", "beat": "disc", "storm": "burst"}[k]
+	var shape: String = {"swim": "ring", "rest": "ring", "spike": "bolt", "tired": "burst", "tell": "right", "charge": "left", "dive": "down", "jump": "up", "sulk": "clamp", "circle": "cycle", "thrash": "zigzag", "glitch": "disc", "skim": "wave", "shake": "zigzag", "hop": "wave", "sand": "disc", "feint": "right", "gather": "burst", "tug": "clamp", "clone": "clones", "beat": "disc", "storm": "burst"}[k]
 	for step in DATA[k].anim:
 		if _part(step[0]) == "전조" or step[0] in ["feint", "beat", "storm", "tired"]: return {"shape": shape, "color": MOTION.signal_color(state({"beh": step[0], "k": 0.5, "at": 0.1, "span": step[1]}))}
 	return {"shape": shape, "color": MOTION.LIME}

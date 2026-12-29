@@ -51,7 +51,6 @@ var roster_last := Vector2.ZERO
 var roster_dragged := false
 var roster_in_list := false
 var roster_native_until := 0
-var flow_layout := {}
 var panel_bounds := Rect2()
 var formation_ui = preload("res://addons/expedition/formation_ui.gd").new()
 var formation_uid:int=-1
@@ -151,29 +150,27 @@ func update(m,dt: float) -> void:
 		if big: m.audio_feedback.sound(m,"ex_win" if data.battle.status=="win" else "ex_break",-6.0,1.0 if data.battle.status=="win" else 0.75)
 	result_notice=maxf(0,result_notice-dt)
 	if not data.battle.is_empty() and not data.active() and not bool(data.battle.get("result_seen",false)):
-		if m.scene=="village" and m.V.shop=="" and opened=="" and not m.menu_open and not m.mailbox.opened and not m.quest_panel.opened and not m.pass_panel.opened and not m.cash_shop.opened and m.ads.playing.is_empty() and not m.guide.opened and not m.personal_dex.opened and not m.settings_open and not m.market_open and m.trans.is_empty():
+		if m.scene=="village" and m.V.shop=="" and opened=="" and not m.menu_open and not m.mailbox.opened and not m.quest_panel.opened and not m.pass_panel.opened and not m.cash_shop.opened and m.ads.playing.is_empty() and not m.guide.opened and not m.personal_dex.opened and not m.settings_open and not m.market_open and m.trans.is_empty() and not m.helper.won(m):
 			open(m,"explore");data.battle.result_seen=true;m._save_game()
 
-func panel(m,r: Rect2) -> void:
-	m._ui_style_box(m.hud_reference_style,r)
-	m._ui_rect(r.grow(-5),Color("f6e6c1"))
-
-func card(m,r:Rect2) -> void:
-	m._ui_style_box(m.sb_chip,r)
-	m._ui_rect(r.grow(-4),Color("b4d3c8"))
-	m._ui_rect(Rect2(r.position+Vector2(6,5),Vector2(r.size.x-12,2)),Color("d5e8d9"))
-	m._ui_rect(Rect2(r.position+Vector2(6,r.size.y-7),Vector2(r.size.x-12,2)),Color("86b3a9"))
-
+# ── 틀: 연성소(brew)와 탐험 관문(expo)의 옷을 입은 판·칸·단추. 그림은 automation/shop_art/quarters.py가 만든다
+const Art := preload("res://addons/reservoir/shop_restyle.gd")
+const Quarters := preload("res://addons/expedition/quarters.gd")
+const INK := Color("382619")
+const CREAM := Color("fff0d1")
+func place() -> String: return "expo" if opened=="explore" else "brew"
+func panel(m,r: Rect2) -> void: Art.draw_art(m,"panel",r)
+func card(m,r:Rect2) -> void: Art.draw_art(m,"card",r)
+const TABS := ["tab:","explore_tab:","manage_filter:","role_filter:"]
 func button(m,key: String,r: Rect2,label: String,enabled: bool=true) -> void:
 	if key=="close":
 		var close:=Rect2(r.position,Vector2(22,23))
 		preload("res://addons/reservoir/close_control.gd").draw(m,close);rects[key]=close.grow(3);return
-	m._ui_style_box(m.sb_btn,r)
-	var selected:bool=(key.begins_with("manage_filter:") or key.begins_with("role_filter:")) and key.get_slice(":",1)==role_filter
-	selected=selected or (key.begins_with("tab:") and int(key.get_slice(":",1))==tab) or (key.begins_with("explore_tab:") and int(key.get_slice(":",1))==explore_tab)
-	m._ui_rect(r.grow(-4),Color("397d78") if selected else (Color("17565d") if enabled else Color("64736e")))
-	m._ui_rect(Rect2(r.position+Vector2(6,5),Vector2(r.size.x-12,2)),Color("82c7b9") if enabled else Color("89968d"))
-	m._text(label,r.get_center()+Vector2(0,3),9,Color("fff4d6") if enabled else Color("e0dfcc"),true,r.size.x-8)
+	var chosen:bool=(key.begins_with("manage_filter:") or key.begins_with("role_filter:")) and key.get_slice(":",1)==role_filter
+	chosen=chosen or (key.begins_with("tab:") and int(key.get_slice(":",1))==tab) or (key.begins_with("explore_tab:") and int(key.get_slice(":",1))==explore_tab) or (key=="merge_filter" and merge_only)
+	var flip:bool=key=="merge_filter" or TABS.any(func(t):return key.begins_with(t))
+	Art.draw_art(m,"button" if chosen else ("card" if flip or not enabled else "teal"),r)
+	m._text(label,r.get_center()+Vector2(0,4),10 if r.size.y>=22 else 9,CREAM if chosen or (enabled and not flip) else (Color("6b4a2a") if enabled else Color("9a8a74")),true,r.size.x-8)
 	rects[key]=r
 
 func fighter_star(f: Dictionary) -> int:
@@ -237,11 +234,9 @@ func atlas(texture: Texture2D,region: Rect2) -> AtlasTexture:
 	var a=AtlasTexture.new();a.atlas=texture;a.region=region;return a
 
 func primary(m,key: String,r: Rect2,label: String,enabled: bool=true) -> void:
-	m._ui_style_box(m.sb_btn,r)
-	m._ui_rect(r.grow(-4),Color("07515c") if enabled else Color("4c6261"))
-	m._ui_rect(Rect2(r.position+Vector2(6,5),Vector2(r.size.x-12,2)),Color("16a4ab"))
-	m._ui_rect(Rect2(r.position+Vector2(6,r.size.y-8),Vector2(r.size.x-12,3)),Color("07323b"))
-	m._text(label,r.get_center()+Vector2(0,4),11,Color("fff0d1"),true,r.size.x-16,true)
+	Art.draw_art(m,"button" if enabled else "card",r)
+	m._text(label,r.get_center()+Vector2(0,5),13 if r.size.y>=30 else 11,CREAM if enabled else Color("9a8a74"),true,r.size.x-16,enabled)
+	if enabled: m.desk.gleams.append(r)
 	rects[key]=r
 
 func room(m,r: Rect2,index: int) -> void:
@@ -344,37 +339,27 @@ func draw(m,h: float) -> void:
 	if opened=="": return
 	if opened=="explore" and explore_tab==0 and not data.battle.is_empty() and not data.active():
 		draw_expedition_result(m,h);return
-	# Hide underlying text as well as surfaces so world/shop labels cannot leak through.
-	m.text_items=m.text_items.filter(func(it): return it[1].y<m.top_y+65)
-	var y: float=m.top_y+69;var limit: float=h-m.bot_pad-44;var bottom: float=minf(limit,y+428)
-	flow_layout={}
-	if opened=="explore" and explore_tab==0 and data.active(): bottom=minf(limit,y+474)      # 전투 화면은 크게
-	if opened=="explore" and data.pending.is_empty() and (explore_tab==1 or data.battle.is_empty()): bottom=maxf(bottom,h-m.bot_pad-100)
-	if opened in ["alchemy","training","merge_confirm"]:
-		# 연성 계열 화면은 같은 크기로 두고, 아래 마을 버튼 줄 직전까지 내용을 키워 위쪽 쏠림을 없앤다
-		var lay: Dictionary=craft_geometry(y+72,h-m.bot_pad-100)
-		bottom=float(lay.craft_y)+46
-		if opened=="alchemy" and tab==0 and data.pending.is_empty() and effect_kind=="": flow_layout=lay
-	panel_bounds=Rect2(6,y,258,bottom-y)
-	panel(m,panel_bounds);rects={}
-	m._ui_style_box(m.hud_reference_style,Rect2(11,y+4,248,31))
-	m._ui_texture_rect(textures.explore if opened=="explore" else textures.alchemy,Rect2(17,y+8,25,22))
-	m._text("탐험" if opened=="explore" else "연성",Vector2(50,y+24),14,Color("fff0d1"),false,128)
-	if opened=="explore": button(m,"go_alchemy",Rect2(185,y+9,44,20),"연성")
-	else:
-		button(m,"go_explore",Rect2(185,y+9,44,20),"탐험")
-	button(m,"close",Rect2(233,y+8,22,23),"×")
-	if effect_kind!="": draw_upgrade_effect(m,y+37,bottom);return
-	if not data.pending.is_empty(): draw_pending(m,y+37,bottom);return
-	if opened=="management": management.detail(m)
-	elif bulk_confirm and opened=="alchemy" and tab==2: management.bulk_modal(m)
-	elif opened=="merge_confirm": draw_confirmation(m,y+37,bottom)
-	elif opened=="explore": draw_explore(m,y+37,bottom)
-	elif opened=="training": draw_training(m,y+37,bottom)
-	else: draw_alchemy(m,y+37,bottom)
+	var titles:={"explore":"탐험 관문","training":"병사 강화","merge_confirm":"병사 합성","management":"병사 관리"}
+	var r:Rect2=m.desk.panel_for(m,h,place(),titles.get(opened,"연성소"),tall_for(m,h))
+	panel_bounds=r;rects={"close":m.desk.close_rect}
+	var y:float=r.position.y+49;var bottom:float=r.end.y-9
+	Art.draw_art(m,"card",Rect2(r.end.x-82,r.position.y+13,46,23));m._text("연성소" if opened=="explore" else "탐험",Vector2(r.end.x-59,r.position.y+28),10,Color("6b4a2a"),true,44);rects["go_alchemy" if opened=="explore" else "go_explore"]=Rect2(r.end.x-82,r.position.y+13,46,23)
+	m.desk.at_tab(m,opened+str(explore_tab if opened=="explore" else tab),explore_tab if opened=="explore" else tab)
+	if effect_kind!="": draw_upgrade_effect(m,y,bottom)
+	elif not data.pending.is_empty(): draw_pending(m,y,bottom)
+	elif opened=="management": draw_alchemy(m,y,bottom);management.detail(m);management.lift(m)      # 창 뒤에는 보던 목록이 비친다
+	elif bulk_confirm and opened=="alchemy" and tab==2: draw_alchemy(m,y,bottom);management.bulk_modal(m);management.lift(m)
+	elif opened=="merge_confirm": draw_confirmation(m,y,bottom)
+	elif opened=="explore": draw_explore(m,y,bottom)
+	elif opened=="training": draw_training(m,y,bottom)
+	else: draw_alchemy(m,y,bottom)
+	m.desk.finish(m)
 	draw_start_notice(m,h)
 
-
+## 판의 높이: 위에 무대가 보이게 남기고, 작은 화면에서는 내용을 먼저 챙긴다
+func tall_for(m,h: float) -> float:
+	var room:float=h-m.top_y-81.0
+	return maxf(room-92.0,minf(room-24.0,466.0 if opened=="explore" else 430.0))
 
 func start_notice_rect(h: float) -> Rect2:
 	return Rect2(16,roundf((h-74)/2.0),238,74)
@@ -394,7 +379,6 @@ func draw_start_notice(m,h: float) -> void:
 func draw_explore(m,y: float,bottom: float) -> void:
 	for i in 2:
 		button(m,"explore_tab:%d"%i,Rect2(17+i*119,y,117,24),["탐사 노선","병사 배치"][i])
-		if explore_tab==i: management.select(m,Rect2(17+i*119,y,117,24))
 	y+=31
 	if explore_tab==1:
 		draw_formation(m,y,bottom);return
@@ -439,25 +423,11 @@ func draw_roster(m,y: float,bottom: float) -> void:
 	button(m,"remove_slot",Rect2(36,bottom-42,198,27),"이 편성 칸 비우기")
 	if data.soldiers.is_empty(): m._text("연성에서 병사를 먼저 만들어 주세요",Vector2(135,y+112),10,Color("6c553b"),true,223)
 
-func soul_row(m,y: float) -> void:
-	for i in 5:
-		var x: float=18+i*48
-		m._ui_texture_rect(textures[EFILES[i]],Rect2(x,y,23,23))
-		m._text(str(data.souls[i]),Vector2(x+29,y+17),9,Color("382619"),true,23)
-
-func craft_geometry(y: float,bottom: float) -> Dictionary:
-	var size: float=clampf((bottom-y-185)*.3,36,58)
-	var zone_h: float=clampf(bottom-y-173-size,76,170)
-	var zone_y: float=y+14+size+8
-	var owned_y: float=zone_y+zone_h+53
-	return {"size":size,"zone_h":zone_h,"zone_y":zone_y,"result_h":zone_h,"result_y":zone_y,"owned_y":owned_y,"craft_y":owned_y+52}
-
 func draw_alchemy(m,y: float,bottom: float) -> void:
 	for i in 3:
 		var r: Rect2=Rect2(17+i*79,y,77,25)
 		button(m,"tab:%d"%i,r,["어혼 연성","병사 합성","병사 관리"][i])
-		if tab==i:management.select(m,r)
-	y+=35
+	y+=31
 	if tab==0:
 		preload("res://addons/expedition/alchemy_ui.gd").draw(self,m,y,bottom)
 		return
@@ -468,15 +438,16 @@ func draw_pending(m,y: float,bottom: float) -> void:
 	if p.kind=="craft":
 		var u: Dictionary=data.unit(int(p.uid))
 		if u.is_empty(): return
-		management.result(m,u)
+		draw_alchemy(m,y,bottom);management.result(m,u);management.lift(m)
 	elif p.kind=="merge":
-		sprite(m,int(p.id),Rect2(94,y,82,69),0,1.0,look(p))
-		m._text("새 %d성 %s"%[p.star,data.catalog.soldiers[int(p.id)].name],Vector2(135,y+87),11,Color("382619"),true,230)
-		m._text("계승할 개체값 한 묶음을 고르세요",Vector2(135,y+112),10,Color("6c553b"),true,230)
+		var born:Dictionary={"uid":-1,"id":int(p.id),"star":int(p.star),"level":0,"awaken":0};var rows:float=bottom-3*47;var high:float=clampf(rows-24-y,100.0,210.0);var top:float=maxf(y,(y+rows-24-high)*0.5)
+		management.portrait(m,Rect2(17,top,236,high),born,"brew",false);var tag:=Rect2(37,top+8,196,21);Quarters.plate(m,tag);m._text("%d성 %s"%[p.star,data.catalog.soldiers[int(p.id)].name],tag.get_center()+Vector2(0,5),12,Color("ffe9a8"),true,190)
+		if int(p.star)==3:var grade:=Rect2(105,top+33,60,14);Quarters.plate(m,grade,[Color("7ab8ff"),Color("c08aff"),Color("ffcf3e")][int(p.get("rarity",0))]);m._text(["레어","유니크","전설"][int(p.get("rarity",0))],grade.get_center()+Vector2(0,4),9,Color("fff0d1"),true,56)
+		m._text("물려줄 능력을 하나 골라요",Vector2(135,rows-7),10,Color("4a3a68"),true,230)
 		for i in 3:
-			var iv: Array=p.ivs[i]
-			button(m,"inherit:%d"%i,Rect2(20,y+130+i*46,230,38),"%s  체+%d%% 공+%d%% 방+%d%%"%[["재료 A","재료 B","새 개체"][i],iv[0],iv[1],iv[2]])
-		m._text("종료해도 결과와 선택지는 그대로 보존돼요",Vector2(135,bottom-22),8,Color("6c553b"),true,232)
+			var iv: Array=p.ivs[i];var c:=Rect2(17,rows+i*47,236,43);Art.draw_art(m,"card",c);rects["inherit:%d"%i]=c
+			m._text(["첫째 재료","둘째 재료","새로 타고난 힘"][i],c.position+Vector2(10,14),9,Color("5a2c8a"),false,120)
+			for k in 3:symbol(m,["hp","attack","defense"][k],Rect2(c.position+Vector2(10+k*75,20),Vector2(15,15)));m._text("%s +%d%%"%[["체력","공격","방어"][k],iv[k]],c.position+Vector2(28+k*75,32),9,Color("382619"),false,56)
 
 func input_event(m,e: InputEvent) -> bool:
 	if (e is InputEventMouseButton or e is InputEventMouseMotion) and e.device==-1:
@@ -738,35 +709,35 @@ func press(m,pos: Vector2) -> void:
 	m._save_game()
 
 func draw_confirmation(m,y: float,bottom: float) -> void:
-	var q: Dictionary=data.merge_cost(int(selected[0]),int(selected[1]))
-	var compact:bool=bottom-y<340
-	m._text("두 병사가 소모됩니다",Vector2(135,y+15),12,Color("9b4329"),true,230)
-	for i in 2:
-		var u:Dictionary=data.unit(int(selected[i]))
-		sprite(m,int(u.id),Rect2(48+i*108,y+23,66,40 if compact else 61),0,1.0,look(u))
-		m._text(data.catalog.soldiers[int(u.id)].name,Vector2(81+i*108,y+(78 if compact else 103)),9,Color("382619"),true,104)
-	m._text("가능한 결과 · 각 동일 확률",Vector2(135,y+(99 if compact else 126)),9,Color("382619"),true,230)
-	var names:PackedStringArray=[]
-	for id in q.candidates:names.append(data.catalog.soldiers[int(id)].name)
-	var result_lines:PackedStringArray=m._ui_wrap(" / ".join(names),8,226,2).split("\n")
-	for i in result_lines.size():m._text(result_lines[i],Vector2(135,y+(113 if compact else 143)+i*12),8,Color("6c553b"),true,228)
-	if int(q.star)==3:m._text("3성 · 레어75% / 유니크20% / 전설5%",Vector2(135,y+(139 if compact else 174)),7,Color("6c553b"),true,228)
-	var lines:Array=[];var affordable:bool=m.gold>=int(q.gold)
+	var q: Dictionary=data.merge_cost(int(selected[0]),int(selected[1]));var picks:Array=q.candidates;var cell:float=59.5
+	var foot:float=bottom-76;var cards:float=foot-80;var stage_h:float=clampf(cards-(37.0 if int(q.star)==3 else 24.0)-y,84.0,190.0)
+	management.altar(m,Rect2(17,y,236,stage_h),selected,q)
+	m._text("이 중 하나가 같은 확률로 나와요",Vector2(135,y+stage_h+17),10,Color("4a3a68"),true,230)
+	if int(q.star)==3:m._text("등급은 레어 75% · 유니크 20% · 전설 5%",Vector2(135,y+stage_h+30),9,Color("7a6a92"),true,230)
+	for i in picks.size():
+		var spec:Dictionary=data.catalog.soldiers[int(picks[i])];var r:=Rect2(135-picks.size()*cell*0.5+i*cell+1.5,cards,cell-3,72)
+		Art.draw_art(m,"equipment",r);Quarters.stand(self,m,int(picks[i]),1,Vector2(r.get_center().x,r.end.y-15),42.0,false);m._ui_texture_rect(textures["role_"+str(spec.role)],Rect2(r.position+Vector2(3,3),Vector2(9,9)))
+		var fi:int=m._font_idx(7);m.text_items.append(management.SoldierCard.FitText.item(m.fonts[fi],m.FONT_PX[fi],m.FONT_SC[fi],str(spec.name),r.get_center().x,r.end.y-5,r.size.x-5,Color("493421")))
+	var affordable:bool=m.gold>=int(q.gold);var bill:Array=[]
 	for i in 5:
-		var need:int=int(q.souls[i]);var have:int=int(data.souls[i])
-		if need<=0:continue
-		var missing:int=maxi(0,need-have);affordable=affordable and missing==0
-		lines.append(["%s 어혼  필요 %d · 보유 %d%s"%[data.ELEMENTS[i],need,have," · 부족 %d"%missing if missing>0 else " · 충족"],missing>0])
-	var gold_missing:int=maxi(0,int(q.gold)-m.gold)
-	lines.append(["비늘  필요 %d · 보유 %d%s"%[q.gold,m.gold," · 부족 %d"%gold_missing if gold_missing>0 else " · 충족"],gold_missing>0])
-	var cost_y:float=bottom-86-lines.size()*17
-	for i in lines.size():m._text(lines[i][0],Vector2(135,cost_y+i*17),9,Color("a04332") if lines[i][1] else Color("39715c"),true,228)
-	var reason:String="재료가 부족해요" if not affordable else "재료가 준비됐어요"
-	if data.active():affordable=false;reason="탐험 중에는 합성할 수 없어요"
-	elif data.unit(int(selected[0])).get("locked",false) or data.unit(int(selected[1])).get("locked",false):affordable=false;reason="재료 병사의 잠금을 해제해 주세요"
-	m._text(reason,Vector2(135,bottom-76),8,Color("a04332") if not affordable else Color("39715c"),true,230)
-	button(m,"merge_cancel",Rect2(20,bottom-60,109,29),"돌아가기")
-	button(m,"merge_confirm",Rect2(139,bottom-60,109,29),"소모하고 합성" if affordable else "재료 부족",affordable)
+		var need:int=int(q.souls[i]);if need<=0:continue
+		affordable=affordable and int(data.souls[i])>=need;bill.append([textures[EFILES[i]],data.ELEMENTS[i]+" 어혼",need,int(data.souls[i])])
+	if int(q.gold)>0:bill.append([m.icons["coin_s"],"비늘",int(q.gold),m.gold])
+	draw_bill(m,Rect2(17,foot,236,34),bill)
+	var reason:String="합성하기" if affordable else "재료가 부족해요"
+	if data.active():affordable=false;reason="탐험 중에는 못 해요"
+	elif data.unit(int(selected[0])).get("locked",false) or data.unit(int(selected[1])).get("locked",false):affordable=false;reason="잠금을 먼저 풀어 주세요"
+	button(m,"merge_cancel",Rect2(17,bottom-34,66,34),"돌아가기")
+	primary(m,"merge_confirm",Rect2(87,bottom-34,166,34),reason,affordable)
+
+## 드는 재료 표: 그림, 필요한 만큼, 가진 만큼. 모자란 칸은 붉다
+func draw_bill(m,r: Rect2,list: Array) -> void:
+	var w:float=(r.size.x-(list.size()-1)*4.0)/list.size()
+	for i in list.size():
+		var c:=Rect2(r.position.x+i*(w+4),r.position.y,w,r.size.y);var short:bool=int(list[i][3])<int(list[i][2]);Art.draw_art(m,"equipment",c);if short:m._ui_rect(c.grow(-3),Color(0.86,0.24,0.18,0.16))
+		var t:Texture2D=list[i][0];var z:float=minf(18.0/t.get_width(),18.0/t.get_height());var size:Vector2=t.get_size()*z;m._ui_texture_rect(t,Rect2((c.position+Vector2(14,c.size.y*0.5)-size*0.5).round(),size))
+		m._text("%s %s"%[list[i][1],short_num(int(list[i][2]))],c.position+Vector2(27,14),9,Color("a8332a") if short else Color("382619"),false,w-29)
+		m._text("%s 부족"%short_num(int(list[i][2])-int(list[i][3])) if short else "보유 "+short_num(int(list[i][3])),c.position+Vector2(27,26),8,Color("a8332a") if short else Color("7a6a52"),false,w-29)
 
 func lock_icon(m,key: String,r: Rect2,locked: bool) -> void:
 	var c: Vector2=r.position+Vector2(6,5)
@@ -798,11 +769,6 @@ func symbol(m,kind: String,box: Rect2) -> void:
 	for yy in 9:
 		for xx in 9:
 			if pattern[yy][xx]=="1": m._ui_rect(Rect2(start+Vector2(xx,yy)*px,Vector2.ONE*px),Color(ROLE_COLORS[kind]))
-func role_badge(m,role: String,r: Rect2) -> void:
-	m._ui_rect(r,Color(ROLE_COLORS[role],0.12))
-	symbol(m,role,Rect2(r.position,Vector2(r.size.y,r.size.y)))
-	m._text(ROLES[role],r.position+Vector2(r.size.y+2,r.size.y/2+3),8,Color(ROLE_COLORS[role]),false,r.size.x-r.size.y-3)
-	role_badges.append({"role":role,"rect":r})
 ## 강화가 안 될 때 무엇이 모자란지 알려 주는 문구(탐험 중 / 비늘 / 어혼)
 func train_lack(m) -> String:
 	if data.active(): return "탐험 중에는 강화할 수 없어요"
@@ -819,56 +785,38 @@ func draw_training(m,y: float,bottom: float) -> void:
 	var u: Dictionary=data.unit(training_uid)
 	if u.is_empty(): return
 	training_rows=[];role_badges=[]
-	var spec: Dictionary=data.catalog.soldiers[int(u.id)]
 	var st: Dictionary=data.stats(u);var cost: Dictionary=data.training_cost(training_uid)
-	var acost: Dictionary=data.awaken_cost(training_uid) if cost.is_empty() else {}
+	var acost: Dictionary=data.awaken_cost(training_uid) if cost.is_empty() else {};var done:bool=cost.is_empty() and acost.is_empty()
 	var next: Dictionary=u.duplicate(true);next.level=mini(3,int(u.get("level",0))+1)
 	if not acost.is_empty(): next.awaken=int(acost.next)
 	var ns: Dictionary=data.stats(next)
-	var spacious: bool=bottom-y>440
-	var hero_h: float=76 if spacious else 55
-	var hero:=Rect2(18,y+2,234,hero_h)
-	m._ui_style_box(m.sb_chip,hero)
-	sprite(m,int(u.id),Rect2(hero.position+Vector2(7,2),Vector2(62,hero_h-4)),int(m.ui_clock*7)%frame_count(int(u.id),look(u)),1.0,look(u),true)
-	m._text(spec.name,hero.position+Vector2(76,18),11,Color("382619"),false,150)
-	role_badge(m,str(spec.role),Rect2(hero.position+Vector2(76,25),Vector2(58,19)))
-	m._text("★".repeat(int(u.star))+" +%d"%int(u.get("level",0))+((" 초월" if int(u.get("awaken",0))==3 else " 각%d"%int(u.get("awaken",0))) if int(u.get("awaken",0))>0 else ""),hero.position+Vector2(140,38),9,Color("8b611e"),false,88)
-	var step_y: float=hero.end.y+6
-	for i in 4:
-		var r:=Rect2(27+i*59,step_y,39,23)
-		m._ui_style_box(m.sb_chip,r)
-		if i==int(next.level): m._ui_rect(r.grow(-3),Color("edd18c"))
-		m._text("+%d"%i,r.get_center()+Vector2(0,3),10,Color("382619"),true,34)
-		if i<3: m._text("→",Vector2(r.end.x+9,step_y+15),9,Color("96703b"),true,14)
-	m._text("다음 강화" if not cost.is_empty() else (("초월 가능" if int(acost.next)==3 else "각성 가능") if not acost.is_empty() else "강화 완료"),Vector2(46+int(next.level)*59,step_y+34),8,Color("8b611e"),true,54)
-	var row_y: float=step_y+40
-	var pitch: float=56 if spacious else 39
+	var foot:float=bottom-34;var bill_y:float=foot-42;var row_y:float=bill_y-3*31-3;var step_y:float=row_y-27
+	management.portrait(m,Rect2(17,maxf(y,step_y-6-190),236,minf(step_y-6-y,190.0)),u,"brew",true)
+	# 성장 단계: 지나온 자리는 금빛, 다음 자리는 숨 쉰다
+	var names:Array=["+0","+1","+2","+3"]+(["각1","각2","초월"] if int(u.star)==3 else []);var here:int=int(u.get("level",0))+int(u.get("awaken",0));var gap:float=236.0/names.size()
+	for i in names.size():
+		var c:=Vector2(17+gap*(i+0.5),step_y+10);if i>0:m._ui_rect(Rect2(c.x-gap+15,c.y-2,gap-30,4),Color("2a1c3c"));m._ui_rect(Rect2(c.x-gap+15,c.y-1,gap-30,2),Color("ffc53a") if i<=here else Color("6a5a88"))
+		var box:=Rect2(c-Vector2(14,9),Vector2(28,18));if i==here+1:m._ui_rect(box.grow(2),Color(1.0,0.84,0.36,0.35+0.35*sin(m.ui_clock*4.0)))
+		Quarters.plate(m,box,Color("ffd23e") if i<=here else Color("8a78b0"),Color("7a4a10") if i==here else (Color("4a3010") if i<here else Color("2a1c3c")));m._text(names[i],box.get_center()+Vector2(0,3),8,Color("fff0c0") if i<=here else Color("c8bcf0"),true,28)
+	var most:float=1.0;for key in ["hp","atk","def"]:most=maxf(most,float(ns[key]))
 	for i in 3:
-		var key: String=["hp","atk","def"][i]
-		var r:=Rect2(18,row_y+i*pitch,234,pitch-3)
-		m._ui_style_box(m.sb_chip,r)
-		symbol(m,["hp","attack","defense"][i],Rect2(r.position+Vector2(5,6),Vector2(23,23)))
-		m._text(["체력","공격","방어"][i],r.position+Vector2(34,14),10,Color("382619"),false,48)
-		m._text(["생존력 증가","주는 피해 증가","받는 피해 감소"][i],r.position+Vector2(34,29),8,Color("796044"),false,88)
-		m._text("%d → %d"%[st[key],ns[key]],r.position+Vector2(126,15),9,Color("382619"),false,102)
-		m._text("+%d"%(int(ns[key])-int(st[key])),r.position+Vector2(185,30),10,Color("347747"),false,44)
-		training_rows.append({"rect":r,"key":key,"current":st[key],"next":ns[key],"delta":int(ns[key])-int(st[key])})
-	var cost_y: float=row_y+3*pitch+2
+		var key: String=["hp","atk","def"][i];var r:=Rect2(17,row_y+i*31,236,28);var up:int=int(ns[key])-int(st[key]);Art.draw_art(m,"equipment",r);symbol(m,["hp","attack","defense"][i],Rect2(r.position+Vector2(7,5),Vector2(18,18)))
+		m._text(["체력","공격","방어"][i],r.position+Vector2(31,13),9,Color("382619"),false,40)
+		var text:String=str(st[key]) if done or up==0 else "%d → %d"%[st[key],ns[key]];m._text(text,Vector2(r.position.x+68,r.position.y+13),10,Color("382619"),false,110)
+		if up>0:m._text("+%d"%up,Vector2(r.end.x-8-m._text_w("+%d"%up,11),r.position.y+14),11,Color("2f8a4a"),false,60)
+		var bar:=Rect2(r.position.x+31,r.end.y-9,196,4);var full:float=float(st[key])/maxf(1.0,float(ns[key]));m._ui_rect(bar.grow(1),Color("2a1c14"));m._ui_rect(bar,Color("5a4a3a"));m._ui_rect(Rect2(bar.position,Vector2(bar.size.x*full,4)),[Color("d8503c"),Color("e0a030"),Color("4a90d8")][i]);if up>0:m._ui_rect(Rect2(bar.position.x+bar.size.x*full,bar.position.y,bar.size.x*(1.0-full),4),Color("7af0a0").lerp(Color("2f8a4a"),0.5+0.5*sin(m.ui_clock*4.0)))
+		training_rows.append({"rect":r,"key":key,"current":st[key],"next":ns[key],"delta":up})
+	button(m,"training_back",Rect2(17,foot,60,34),"목록")
+	var go:=Rect2(81,foot,172,34)
 	if not cost.is_empty():
-		m._ui_texture_rect(textures[EFILES[int(cost.element)]],Rect2(27,cost_y,17,17))
-		var lacking: bool=m.gold<int(cost.gold) or int(data.souls[int(cost.element)])<int(cost.souls)
-		m._text("%s 어혼 %d개 · %d비늘"%[data.ELEMENTS[int(cost.element)],cost.souls,cost.gold],Vector2(149,cost_y+13),9,Color("b03a2e") if lacking else Color("513b29"),true,198)
-		button(m,"train",Rect2(22,cost_y+23,226,30),"+%d 강화하기"%int(next.level),not data.active() and not lacking)
+		draw_bill(m,Rect2(17,bill_y,236,34),[[textures[EFILES[int(cost.element)]],data.ELEMENTS[int(cost.element)]+" 어혼",int(cost.souls),int(data.souls[int(cost.element)])],[m.icons["coin_s"],"비늘",int(cost.gold),m.gold]])
+		primary(m,"train",go,"탐험 중에는 못 해요" if data.active() else "+%d 강화하기"%int(next.level),not data.active() and m.gold>=int(cost.gold) and int(data.souls[int(cost.element)])>=int(cost.souls))
 	elif not acost.is_empty():
-		var alack: bool=m.gold<int(acost.gold) or m.pearl<int(acost.pearls) or m.owner_souls<int(acost.owner)
-		m._text("진주 %d개 · %d비늘"%[int(acost.pearls),int(acost.gold)]+(" · 주인의 혼 %d/%d"%[m.owner_souls,int(acost.owner)] if int(acost.owner)>0 else ""),Vector2(135,cost_y+13),9,Color("b03a2e") if alack else Color("513b29"),true,198)
-		button(m,"awaken",Rect2(22,cost_y+23,226,30),("초월 (능력치 ×%s)"%str(data.AWAKEN_MULT[3]) if int(acost.next)==3 else "각성 %d단계 (능력치 ×%s)"%[int(acost.next),str(data.AWAKEN_MULT[int(acost.next)])]),not data.active() and not alack)
-	else: m._text("최대 초월 완료" if int(u.star)==3 else "최대 +3 강화 완료",Vector2(135,cost_y+15),12,Color("aa7620"),true,226)
-	var info_y: float=cost_y+(60 if not (cost.is_empty() and acost.is_empty()) else 25)
-	m._text("확정 성공 · 최대 +3",Vector2(135,info_y+8),9,Color("8b611e"),true,226)
-	m._text("강화하면 세 능력치가 함께 상승합니다.",Vector2(135,info_y+23),8,Color("6c553b"),true,230)
-	if spacious: m._text("초록색 +수치는 다음 강화의 증가량입니다.",Vector2(135,info_y+38),8,Color("6c553b"),true,230)
-	button(m,"training_back",Rect2(22,minf(bottom-29,info_y+(48 if spacious else 33)),226,25),"병사 보관함으로")
+		var bill:Array=[[m.icons["pearl_s"],"진주",int(acost.pearls),m.pearl],[m.icons["coin_s"],"비늘",int(acost.gold),m.gold]];if int(acost.owner)>0:bill.append([textures[EFILES[4]],"주인의 혼",int(acost.owner),m.owner_souls])
+		draw_bill(m,Rect2(17,bill_y,236,34),bill)
+		primary(m,"awaken",go,"탐험 중에는 못 해요" if data.active() else ("초월 · 능력치 ×%s"%str(data.AWAKEN_MULT[3]) if int(acost.next)==3 else "각성 %d단계 · 능력치 ×%s"%[int(acost.next),str(data.AWAKEN_MULT[int(acost.next)])]),not data.active() and m.gold>=int(acost.gold) and m.pearl>=int(acost.pearls) and m.owner_souls>=int(acost.owner))
+	else:
+		m._text("이 병사는 끝까지 키웠어요" if int(u.star)==3 else "같은 별 +3 병사와 합성하면 별이 올라가요",Vector2(135,bill_y+21),10,Color("5a4a78"),true,232);button(m,"training_done",go,"강화 끝",false)
 
 func draw_result_notice(_m) -> void:
 	# Completion uses the same reserved strip as progress, never a second overlay.
@@ -960,27 +908,24 @@ func health_bar(m,r: Rect2,hp: float,maximum: float,previous: float,color: Color
 func draw_upgrade_effect(m,y: float,bottom: float) -> void:
 	var u: Dictionary=data.unit(effect_uid)
 	if u.is_empty(): effect_kind="";return
-	var box:=Rect2(71,y+maxf(4,(bottom-y-190)/2),128,128)
-	m._ui_style_box(m.sb_chip,box.grow(5))
-	m._ui_rect(box,Color("092f38"))
-	var alpha: float=clampf((effect_time-1.0)/0.4,0,1) if effect_kind=="alchemy" else 1.0
-	sprite(m,int(u.id),Rect2(box.position+Vector2(22,37),Vector2(84,70)),int(m.ui_clock*7),alpha,look(u),true)
-	var fi: int=mini(9,int(effect_time/0.11)) if effect_kind=="alchemy" else mini(12,int(effect_time/0.09))
-	var fade: float=1-alpha if effect_kind=="alchemy" else 1-clampf((effect_time-1.17)/0.35,0,1)
-	if effect_kind=="alchemy" and effect_time<0.77:
-		# Selected elements remain exact; use the generated convergence pulse afterwards.
-		var t: float=clampf(effect_time/0.77,0,1)
+	var brew:bool=effect_kind=="alchemy";var r:=Rect2(17,y,236,minf(bottom-y,400.0));Quarters.stage(m,"brew",r)
+	var feet:=Vector2(135,r.end.y-r.size.y*0.30);var box:=Rect2(feet-Vector2(64,106),Vector2(128,128));var t:float=effect_time
+	Quarters.circle(m,"gold" if t>0.7 else "brew",feet+Vector2(0,3),1.0,clampf(t*3.0,0.3,1.0),24.0 if t<1.4 else 9.0);Quarters.plinth(m,"brew",feet)
+	var alpha: float=clampf((t-1.0)/0.4,0,1) if brew else 1.0;Quarters.glow(m,feet-Vector2(0,42),190.0,Color(1.0,0.85,0.5,0.55*clampf(t-0.5,0.0,1.0)))
+	Quarters.stand(self,m,int(u.id),look(u),feet+Vector2(0,1),92.0,true,Color(1,1,1,alpha))
+	if brew and t<0.77:
+		var k: float=clampf(t/0.77,0,1);var ctr:Vector2=box.get_center()
 		for i in 2:
-			var angle: float=PI*i+t*PI*1.5
-			var center: Vector2=box.get_center()+Vector2(cos(angle),sin(angle))*(36*(1-t))
-			m._ui_texture_rect(textures[EFILES[int(effect_pair[i])]],Rect2((center-Vector2(16,16)).round(),Vector2(32,32)))
-	elif effect_kind=="alchemy":
-		_alchemy_burst(m,box)
-	else: m._ui_texture_rect_region(textures["fx_"+effect_kind],box,Rect2(fi*128,0,128,128),Color(1,1,1,fade))
-	var label: String="어혼이 하나로 모이고 있어요" if effect_kind=="alchemy" else "병사의 힘이 깨어납니다"
-	if effect_time>1.4: label="연성 완료!" if effect_kind=="alchemy" else "강화 완료! +%d"%int(u.level)
-	m._text(label,Vector2(135,box.end.y+22),12,Color("855c26"),true,232)
-	if effect_time>1.4: m._text(data.catalog.soldiers[int(u.id)].name,Vector2(135,box.end.y+42),10,Color("382619"),true,230)
+			for j in 6:      # 어혼 둘이 꼬리를 끌며 한 점으로 감겨 든다
+				var k2:float=maxf(0.0,k-j*0.04);var angle: float=PI*i+k2*k2*TAU*1.5;var at:Vector2=ctr+Vector2(cos(angle)*82.0,sin(angle)*46.0)*(1.0-k2*k2);if j>0:m._ui_rect(Rect2((at-Vector2.ONE*(4-j*0.5)).round(),Vector2.ONE*(8.0-j)),Color(ECOLORS[int(effect_pair[i])],0.5-j*0.08))
+				else:Quarters.glow(m,at,58.0,Color(ECOLORS[int(effect_pair[i])],0.6));m._ui_texture_rect(textures[EFILES[int(effect_pair[i])]],Rect2((at-Vector2(18,18)).round(),Vector2(36,36)))
+	elif brew: _alchemy_burst(m,box)
+	else: m._ui_texture_rect_region(textures["fx_"+effect_kind],box,Rect2(mini(12,int(t/0.09))*128,0,128,128),Color(1,1,1,1-clampf((t-1.17)/0.35,0,1)))
+	if t>0.75: Quarters.sparks(m,Rect2(r.position+Vector2(20,24),r.size-Vector2(40,60)),[Color("ffe08a"),Color("c8a8ff"),Color.WHITE],26)
+	var label: String="어혼이 하나로 모이고 있어요" if brew else "병사의 힘이 깨어나요"
+	if t>1.4: label="연성 완료!" if brew else ("강화 완료! +%d"%int(u.level) if int(u.get("awaken",0))==0 else ("초월 완료!" if int(u.awaken)==3 else "각성 %d단계 완료!"%int(u.awaken)))
+	var tag:=Rect2(37,r.position.y+10,196,22);Quarters.plate(m,tag);m._text(label,tag.get_center()+Vector2(0,5),13,Color("ffe9a8"),true,190)
+	if t>1.4: var name_tag:=Rect2(65,r.end.y-24,140,17);Quarters.plate(m,name_tag);m._text(data.catalog.soldiers[int(u.id)].name,name_tag.get_center()+Vector2(0,4),10,Color("fff0d1"),true,134)
 
 func _disc(m,c: Vector2,r: float,col: Color) -> void:
 	var rr: int=int(r)
@@ -994,7 +939,7 @@ func _spark(m,p: Vector2,size: float,col: Color) -> void:
 	m._ui_rect(Rect2(q-Vector2(.5,size),Vector2(1.5,size*2)),col)
 	m._ui_rect(Rect2(q-Vector2(1,1),Vector2(3,3)),Color(1,1,1,col.a))
 
-# 연성 완료: 섬광 · 회전 빛줄기 · 별 고리 · 폭죽. 색은 실제로 고른 두 어혼 색.
+# 연성 완료: 섬광 · 퍼지는 고리 · 별 고리 · 폭죽. 색은 실제로 고른 두 어혼 색.
 func _alchemy_burst(m,box: Rect2) -> void:
 	var c0: Color=ECOLORS[int(effect_pair[0])];var c1: Color=ECOLORS[int(effect_pair[1])];var mix: Color=c0.lerp(c1,.5)
 	var ctr: Vector2=box.get_center()
@@ -1013,15 +958,12 @@ func _alchemy_burst(m,box: Rect2) -> void:
 		_disc(m,ctr,16+t*70,Color(mix.r,mix.g,mix.b,f*.22))
 		_disc(m,ctr,10+t*46,Color(mix.r,mix.g,mix.b,f*.32))
 		_disc(m,ctr,6+t*20,Color(1,1,1,clampf(1.0-t/0.45,0,1)*.9))
-	# 회전 빛줄기
-	if t<1.4:
-		for j in 12:
-			var ang: float=j*TAU/12.0+t*1.6
-			var col: Color=c0 if j%2==0 else c1
-			for k in 7:
-				var dist: float=12+k*8+t*26
-				if dist>62: break
-				m._ui_rect(Rect2((ctr+Vector2(cos(ang),sin(ang))*dist).round()-Vector2(1,1),Vector2(3,3) if k%2==0 else Vector2(2,2)),Color(col.r,col.g,col.b,clampf(1.0-t/1.4,0,1)*(1.0-k*.1)))
+	# 바닥을 따라 퍼지는 고리
+	for j in 2:
+		var k: float=t/0.8-j*0.35
+		if k<=0 or k>=1: continue
+		for i in 40:
+			var a: float=i*TAU/40.0;m._ui_rect(Rect2((ctr+Vector2(cos(a)*(18+80*k),44+sin(a)*(7+26*k))).round(),Vector2(3,2)),Color((c0 if i%2==0 else c1).lightened(.3),1.0-k))
 	# 별 고리
 	if t>0.15 and t<1.9:
 		for j in 8:
@@ -1100,14 +1042,18 @@ func draw_expedition_result(m,h: float) -> void:
 	rects={}
 	m._ui_rect(Rect2(-m.ox,m.top_y+66,270+2*m.ox,h-m.top_y-66),Color(.04,.06,.07,.65))
 	m.text_items=m.text_items.filter(func(it): return it[1].y<m.top_y+65)
+	if m.desk.shop!="expo": m.desk.enter(m,"expo");m.desk.opened.erase("result")
+	m.desk.used=true;m.desk.wear(m)      # 결과창도 관문의 옷을 입고 튀어나온다
 	panel(m,Rect2(16,y,238,292+more))
-	m._ui_style_box(m.hud_reference_style,Rect2(21,y+5,228,31))
-	m._text(c.heading,Vector2(135,y+26),16,Color("ffe4a2") if c.win else Color("ffc3a2"),true,214)
+	Art.draw_art(m,"header",Rect2(24,y+7,222,31));m._outline_text(c.heading,Vector2(135,y+28),Color("ffe9a8") if c.win else Color("ffc3a2"),Color("1a0e08"),1.2)
 	m._text(c.stage,Vector2(135,y+53),10,Color("6c553b"),true,216)
-	room(m,Rect2(26,y+65,218,75),int(b.round)-1)
-	for i in b.fighters.size(): sprite(m,int(b.fighters[i].id),Rect2(34+i*65,y+77,64,61),0,1.0 if c.win else .72,fighter_star(b.fighters[i]))
+	var hall:=Rect2(26,y+61,218,84);m._ui_rect(hall.grow(2),Color("1a0f0a"));m._ui_rect(hall.grow(1),Color("c79a4a") if c.win else Color("7a5a4a"));room(m,hall,int(b.round)-1);m._ui_rect(hall,Color(0.04,0.03,0.08,0.18 if c.win else 0.55))
+	for i in b.fighters.size():
+		var foot:=Vector2(66+i*69,hall.end.y-15);if c.win:Quarters.glow(m,foot-Vector2(0,24),84.0,Color(1.0,0.84,0.45,0.42))
+		Quarters.plinth(m,"expo",foot,0.78);Quarters.stand(self,m,int(b.fighters[i].id),fighter_star(b.fighters[i]),foot+Vector2(0,1-(absf(sin(m.ui_clock*5.0+i))*4.0 if c.win else 0.0)),48.0,false,Color.WHITE if c.win else Color(0.58,0.56,0.66))
+	if c.win:Quarters.sparks(m,hall.grow(-8),[Color("ffe08a"),Color("fff6d8"),Color("8ff0dc")],22)
 	m._text(c.message,Vector2(135,y+160),11,Color("8c6421") if c.win else Color("8c4935"),true,216)
-	m._ui_rect(Rect2(31,y+171,208,54),Color("e8d4a8"))
+	Art.draw_art(m,"card",Rect2(26,y+170,218,56))
 	m._text("획득 보상" if c.win else "탐험 기록",Vector2(135,y+185),9,Color("725636"),true,196)
 	if c.win and int(b.get("reward_revision",0))>=1: _reward_line(m,b,y+203)
 	else: m._text(c.record,Vector2(135,y+203),11,Color("382619"),true,200)
@@ -1118,6 +1064,7 @@ func draw_expedition_result(m,h: float) -> void:
 		y+=more
 	primary(m,"claim",Rect2(30,y+239,210,30),"보상 받기" if c.win else "병사 배치")
 	m._text("보상 수령 후 편성으로" if c.win else "병사는 사라지지 않아요",Vector2(135,y+282),8,Color("796044"),true,210)
+	m.desk.bare(m,"result")
 
 ## 결과 카드에 놓을 광고: 깬 방을 다시 돌아 이겼으면 보상 2배, 졌으면 힘을 올려 다시 도전
 func second_kind(m,b: Dictionary) -> String:

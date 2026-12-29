@@ -1035,12 +1035,84 @@ func who_17() -> void:
 	check(D.start(22, now), "방을 다시 돈다");D.finish(true);await village_wait();var g: int = m.gold;var pearl: int = m.pearl;var gain := [int(D.battle.reward), int(D.battle.pearl_reward)];await ad("exwin", "보상 두 배");await shot("탐험_두배");check(int(D.battle.reward) == gain[0] * 2, "보상이 두 배로 바뀐다 %s" % D.battle.reward)
 	await tap(m.expedition.rects.claim.get_center());await sec(.6);check(m.gold >= g + gain[0] * 2 and m.pearl == pearl + gain[1] * 2, "두 배를 받는다 비늘 +%d 진주 +%d" % [m.gold - g, m.pearl - pearl]);same("탐험 두 배");await village()
 	D.recovery_until = 0;D.rest_until = 0;check(D.start(25, now), "새 방에 도전한다");var atk: int = D.battle.fighters[0].atk;D.finish(false);await village_wait();await ad("exlose", "힘을 올려 다시 도전");check(D.battle.get("status", "") == "running" and int(D.battle.fighters[0].atk) == roundi(atk * 1.1), "힘 10%% 세게 다시 떠난다 %d → %d" % [atk, D.battle.fighters[0].atk]);await sec(1.0);await shot("다시도전");D.battle = {};same("다시 도전");await village()
-	await to_fish();m.pond_stock = 60.0;m.bag = [];m.weather.fixed = {};m.weather.live = true;m.weather.more = {"spot": m.active_region, "until": m.weather.now() + 30.0};await sec(.4);await ad("event", "이벤트 더");check(m.weather.left(m.active_region, m.weather.now()) > 60.0, "이벤트가 이어진다 %.0f초" % m.weather.left(m.active_region, m.weather.now()));m.weather.fixed = {"sky": 0, "event": false};m.weather.live = false
+	await to_fish();while m.weather.event_in(m.active_region, m.weather.now()) < 90.0: OS.delay_msec(500)      # 진짜 시간표의 이벤트가 벌어지는 중이면 지나가기를 기다린다
+	m.pond_stock = 60.0;m.bag = [];m.weather.fixed = {};m.weather.live = true;m.weather.more = {"spot": m.active_region, "until": m.weather.now() + 30.0};await sec(.4);await ad("event", "이벤트 더");check(m.weather.left(m.active_region, m.weather.now()) > 60.0, "이벤트가 이어진다 %.0f초" % m.weather.left(m.active_region, m.weather.now()));m.weather.fixed = {"sky": 0, "event": false};m.weather.live = false
 	var R = m.rooms;m.active_region = 5;R.active = true;R.floor_now = 7;R.safe = 5;R.lights = 1;R.gauge = 62.0;m._layout();m.S = {"phase": "idle"};await fr(6);m.start_wait();m.S.star = 2;m.S.grade = 1;m.start_fight();await fr(4)
 	for i in 2400:
 		if m.S.phase != "fight": break
 		await fr(1)
 	check(m.S.phase == "fail" and R.next == "end", "마지막 불이 꺼진다");await ad("lamp", "등불 하나로 잇기");check(R.lights == 1 and R.floor_now == 7 and roundi(R.gauge) == 62 and m.S.phase == "idle" and not R.opened, "같은 층에서 이어 간다 불 %d, %d층, 문 %d%%" % [R.lights, R.floor_now, roundi(R.gauge)]);await sec(.6);await shot("노란문_뒤");same("노란 문")
+## 18: 다이아 장비를 손가락만으로. 가게 가방, 두 번째 낚싯대, 전동릴
+func reel_fight(lag: float) -> void:      # 전동릴: 놓으라고 할 때 누르고, 감으라고 할 때 뗀다. 톡톡 치는 몸짓은 보통 손
+	var P := Vector2(135, VH() * .62);var past := [];var t := 0.0;var see: Dictionary = {};var easy := false
+	while m.S.get("phase", "") == "fight":
+		var c: Dictionary = m.S.duplicate();c.at = t;past.append(c)
+		while past.size() > 1 and float(past[1].at) <= t - lag: see = past.pop_front()
+		if see.is_empty(): see = past[0]
+		if float(see.tension) > 78: easy = true
+		elif float(see.tension) < 45: easy = false
+		var h: String = m.moves.want(see);var stop := h == "rel" or (easy and h != "hold")
+		if not m.power.flips(m):
+			var hit_now: bool = (h == "mash" and fmod(t, .2) < 1.0 / 30) or (m.S.landUntil > 0 and m.clock <= m.S.landUntil and not m.S.jumpUsed and m.clock > m.S.landUntil - .3);stop = false
+			if h == "pump": stop = fmod(t, .55) < .25
+			if hit_now:
+				if finger: touch(P, false);await fr(1);t += 1.0 / 30
+				touch(P, true);await fr(1);touch(P, false);t += 1.0 / 30
+		if stop != finger: touch(P, stop)
+		await fr(1);t += 1.0 / 30
+	if finger: touch(P, false);await fr(1)
+func who_18() -> void:
+	await village();m.TUT.done = true;m.TUT.erase("tour");m.TUT.seen = m.BOOK_KEYS.duplicate();m.TUT.hints = m.tour.HINT_ORDER.duplicate();m.tour.walk = "";m.dia.lab = 4000;m.dia.own = {};m.dia.off = [];m.dia.n = 0
+	var C = m.cash_shop;await poke(C.button, "상점 단추");await sec(1.0);await tap(C.rects.tabs[1].get_center());await sec(.6);check(C.tab == 1, "다이아 장비 칸");await shot("장비칸")
+	for k in ["rod", "bag", "ice", "sonar", "reel"]:
+		for i in 14:
+			if C.rects.gear.has(k) and C.rects.gear[k].size.y > 20: break
+			await swipe(mid(.72), mid(.60));await sec(1.8)      # 목록이 멎은 뒤에 누른다. 미끄러지는 동안의 첫 누름은 목록만 세운다
+		await tap(C.rects.gear.get(k, Rect2()).get_center());await sec(.5);check(C.ask != "", "사기 전에 묻는다 " + k);await tap(C.rects.get("yes", Rect2()).get_center());await sec(.7);check(m.dia.on(k), "샀다 " + k);await sec(1.2)
+	await shot("다산뒤");check(m.dia.total() == 500, "3,500개를 냈다. 남은 다이아 %d" % m.dia.total());same("장비 사기");await back();await sec(.6);await to_fish();m.rod2.left = 999.0;await sec(.4)
+	# 가게 가방
+	m.pond_stock = 30.0;m.bag = []
+	for i in 5: m.bag.append({"sp": i, "star": 0, "grade": 0, "len": 20.0, "w": 100.0, "price": 500 + i, "lf": 1.0, "shoulder": false})
+	await fr(4);check(on_screen(m.pack.button), "가방 단추가 화면 안");await shot("낚시터");await tap(m.pack.button.get_center());await sec(.7);check(m.pack.opened and m.S.phase == "idle", "가방을 눌러도 낚싯대는 던져지지 않는다");await shot("가방판")
+	for i in m.pack.cells.size(): check(on_screen(m.pack.cells[i]), "가게 칸 %d 화면 안" % i)
+	await back();await sec(.5);check(not m.pack.opened and m.scene == "fish", "뒤로가기로 판만 닫힌다");await tap(m.pack.button.get_center());await sec(.7);await tap(m.pack.cells[0].get_center());await sec(1.2);check(m.V.shop == "work", "어시장이 열린다 " + str(m.V.shop));await shot("어시장")
+	var g: int = m.gold
+	for row in m.V.rects.get("rows", []):
+		if str(row[1]) == "sellall": await tap(row[0].get_center());break
+	await sec(1.2);check(m.bag.is_empty() and m.gold >= g + 2510, "낚시터에서 다 팔았다 +%d" % (m.gold - g));await shot("판뒤");await back();await sec(1.6)
+	if m.scene != "fish": await back();await sec(1.6)
+	check(m.scene == "fish" and str(m.S.get("phase", "")) == "idle", "가게를 닫으면 낚시터로 돌아온다 %s %s" % [m.scene, m.S.get("phase", "")]);await shot("돌아옴")
+	# 두 번째 낚싯대: 던져 놓고 기다리는 동안 옆 대를 건진다
+	for sp in 11:
+		if not m.DEX.has(m.fish_key(m.active_region * 20 + sp)): m.DEX[m.fish_key(m.active_region * 20 + sp)] = [0]
+	await tap(mid())
+	for i in 200:
+		if m.S.phase == "wait": break
+		await fr(1)
+	m.S.biteAt = m.clock + 60.0;m.S.realUntil = m.S.biteAt + 2.0;m.S.fakes = [];m.rod2.left = 0.0;await sec(1.0);check(not m.rod2.fish.is_empty(), "방울이 울린다");await shot("방울")
+	var had: int = m.bag.size();check(on_screen(m.rod2.area(m)), "옆 대가 화면 안");await tap(m.rod2.area(m).get_center());await sec(.6)
+	check(m.bag.size() == had + 1 and m.S.phase == "wait", "옆 대의 물고기만 건진다 %d → %d, 내 줄은 %s" % [had, m.bag.size(), m.S.phase]);await shot("건짐");await sec(1.0);same("옆 대")
+	# 전동릴
+	m.S.biteAt = m.clock + .4;m.S.realUntil = m.S.biteAt + 1.5;var won := 0;var lost := 0
+	for n in 8:
+		m.rod2.left = 999.0;m.pond_stock = 30.0;m.progression.owner_gauge[m.active_region] = 0.0;var on: bool = await hook_one()
+		if not on: check(false, "못 걸었다");break
+		if n == 0:      # 손을 떼고 있으면 감기고, 누르면 선다. 누른 채 앱을 내렸다 와도 손가락이 눌린 채로 남지 않는다
+			for i in 200:
+				if m.power.flips(m): break
+				await fr(1)
+			await fr(6);check(not finger and (m.holding or not m.power.flips(m)), "손을 떼도 감긴다");touch(mid(.62), true);await fr(3);check(not m.holding or not m.power.flips(m), "누르면 멈춘다");await shot("누름");touch(mid(.62), false);await fr(3);check(m.holding or not m.power.flips(m), "떼면 다시 감긴다")
+			touch(mid(.62), true);await fr(2);root.propagate_notification(NOTIFICATION_APPLICATION_PAUSED);await fr(2);touch(mid(.62), false);await fr(2);root.propagate_notification(NOTIFICATION_APPLICATION_RESUMED);await fr(4);check(not m.power.finger, "앱을 내렸다 와도 손가락이 눌린 채 남지 않는다");await shot("전동릴")
+		await reel_fight(.28)
+		if m.S.phase == "fail": lost += 1
+		else: won += 1
+		for i in 900:
+			if str(m.S.phase) in ["result", "fail", "idle"]: break
+			await fr(1)
+		if m.S.phase == "result": await sec(2.4);await tap(m.ui_rects.get("keep", Rect2()).get_center());await fr(10)
+		if m.bag_weight() > m.bag_cap() * .8: m.bag = []
+	say("전동릴로 낚음 %d 놓침 %d" % [won, lost]);check(won >= 6, "여덟 번 가운데 여섯 번 넘게 낚는다")
+	await village();same("마지막")
 ## 마을에서 탐험 결과가 뜰 때까지
 func village_wait() -> void:
 	for i in 200:

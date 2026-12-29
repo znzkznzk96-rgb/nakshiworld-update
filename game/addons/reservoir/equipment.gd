@@ -46,7 +46,7 @@ func item(m, key: String) -> Dictionary:
 	if kind == "rod" and n >= 0 and n < 6 and n in rods:
 		return {"key": key, "name": m.V.ROD_NAME[n], "icon": m.V.rods[n], "price": m.V.ROD_COST[n] / 2, "equipped": rod_equipped and m.rod_lv == n, "desc": "강화 +%d" % int(m.rod_enh[n])}
 	if kind == "bag" and n >= 0 and n < m.BAG_CAP.size() and n in bags:
-		return {"key": key, "name": m.BAG_NAME[n], "icon": m.V.tool_icons[preload("res://addons/reservoir/equipment_art.gd").container_name(n)], "price": m.BAG_PRICE[n] / 2, "equipped": m.bag_lv == n, "desc": "보관 %s" % m._wtxt(m.BAG_CAP[n])}
+		return {"key": key, "name": m.BAG_NAME[n], "icon": m.V.tool_icons[preload("res://addons/reservoir/equipment_art.gd").container_name(n)], "price": m.BAG_PRICE[n] / 2, "equipped": m.bag_lv == n, "desc": "보관 %s" % m._wtxt(m.cap_of(n))}
 	if kind == "part" and bits[1] in m.parts_owned:
 		return m.region_shop.part_data(m,bits[1])
 	return {}
@@ -84,7 +84,7 @@ func equip(m, key: String, on: bool, persist: bool=true) -> bool:
 		"bag":
 			var target := n if on else 0
 			if not on and m.bag_lv != n: return false
-			if m.bag_weight() > float(m.BAG_CAP[target]):
+			if m.bag_weight() > float(m.cap_of(target)):
 				notice = "보관통의 물고기를 먼저 비워 주세요";notice_at = m.ui_clock
 				return false
 			m.bag_lv = target

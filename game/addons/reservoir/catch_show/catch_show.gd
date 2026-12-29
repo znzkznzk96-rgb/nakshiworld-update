@@ -27,9 +27,9 @@ const ALWAYS := ["land", "drops", "pop", "ripple", "twinkle", "dust", "tape", "r
 const BY_GRADE := [[], ["lap"], ["grow"], ["column", "plume"], ["lap", "aurora"]]
 const BY_OWNER := [["fall", "mist", "cloud", "bolt"], ["fall"], ["shard"], ["cloud", "bolt"], ["halo", "halo_big"], ["hole"]]
 func warm(m) -> void:
-	var g := int(m.S.grade);var sp := int(m.S.sp);STAGE.warm(ALWAYS + BY_GRADE[g] + ["board_%d" % g, "card_%d" % g, CARD.view(m)] + (BY_OWNER[sp / 20] if sp % 20 == 19 else []))
+	var g := int(m.S.grade);var sp := int(m.S.sp);STAGE.warm(ALWAYS + BY_GRADE[g] + ["board_%d" % g, "card_%d" % g, CARD.view(m)] + (BY_OWNER[m.CATALOG.scenery(sp)] if sp % 20 == 19 else []))
 	ready(m);stage.prime(m)
-	if g == 4 or sp == 59: outline(m, sp)      # 별자리와 유리 조각이 따라갈 윤곽
+	if g == 4 or m.CATALOG.base(sp) == 59: outline(m, sp)      # 별자리와 유리 조각이 따라갈 윤곽
 ## 한 번만 울리는 때. t가 0을 넘는 순간 참이다
 func cue(key: String, t: float) -> bool:
 	if mute or t < 0.0 or heard.has(key): return false
