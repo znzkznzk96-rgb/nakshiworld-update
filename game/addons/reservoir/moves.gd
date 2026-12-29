@@ -124,7 +124,7 @@ func choose(m) -> String:
 	var book: Dictionary = vocabulary(clampi(int(m.active_region), 0, 5), int(m.S.sp), int(m.S.star));var total := 0.0
 	for key in [m.S.get("lastMove2", ""), m.S.get("lastMove", "")]:      # 같은 몸짓이 연달아 나오지 않게
 		if book.size() > 2: book.erase(key)
-	if m.erosion.here(m) > 0 and "glitch" not in [m.S.get("lastMove2", ""), m.S.get("lastMove", "")]: book["glitch"] = 4.0 * m.erosion.here(m)      # 오류 구역에서 두 배 자주
+	if m.tiles.here(m) > 0 and "glitch" not in [m.S.get("lastMove2", ""), m.S.get("lastMove", "")]: book["glitch"] = 4.0 * m.tiles.here(m)      # 오류 구역에서 두 배 자주
 	for key in book: total += book[key]
 	var roll: float = randf() * total
 	for key in book:
@@ -150,7 +150,7 @@ func begin(m, key: String, linked := false) -> void:      # linked: 앞 몸짓�
 	var s: Dictionary = m.S
 	if not linked:
 		s.tier = 1 if s.get("tutFish", false) or s.get("tut", false) else (int(s.labTier) if s.has("labTier") else tier_of(key, clampi(int(m.active_region), 0, 5), int(s.grade), int(s.star)))
-		if key == "glitch" and not s.has("labTier") and m.erosion.inside(m): s.tier = mini(3, int(s.tier) + 1)
+		if key == "glitch" and not s.has("labTier") and m.tiles.deep(m): s.tier = mini(3, int(s.tier) + 1)
 		s.combo = links(key, int(s.tier));_meet(m, key, int(s.tier))
 	s.fakeRest = false;s.move = key;s.spikeWarn = 0.0;s.linked = linked
 	if key != s.get("lastMove", ""): s.lastMove2 = s.get("lastMove", "")

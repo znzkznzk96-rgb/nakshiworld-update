@@ -5,6 +5,7 @@ uniform vec2 lamp = vec2(40.0, 190.0);
 uniform vec2 aim = vec2(176.0, 330.0);
 uniform vec2 view_size = vec2(270.0, 660.0);
 uniform float flicker = 1.0;
+uniform float depth_dark = 0.74; // 해구는 옅다
 varying vec2 lp;
 void vertex() { lp = VERTEX; }
 float hash(vec2 q) {
@@ -15,7 +16,7 @@ float hash(vec2 q) {
 void fragment() {
 	vec2 p = lp;
 	float depth = p.y - water_y;
-	float base = smoothstep(0.0, 38.0, depth) * 0.74;
+	float base = smoothstep(0.0, 38.0, depth) * depth_dark;
 	vec2 d = normalize(aim - lamp);
 	vec2 v = p - lamp;
 	float along = max(dot(v, d), 0.0);

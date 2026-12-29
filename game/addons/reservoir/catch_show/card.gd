@@ -14,6 +14,8 @@ const SOFT := ["7a5a38", "4a6a92", "745a94", "95592a", "9fc4ee"]      # 작은 �
 const TOP := 70.0
 const STAR_AT := 0.42
 
+## 해구의 거대 물고기는 작은 개체도 창을 꽉 채운다
+static func grand(m, tier: int) -> int: return maxi(tier, 4) if int(m.S.sp) >= 180 else tier
 static func fit(size: Vector2, tier: int) -> float: return clampf(minf(roundf(LONG[tier] / size.x), roundf(HIGH[tier] / size.y)), 1.0, 24.0)
 ## 카드가 놓일 자리와 줄인 길이 [위, 창에서 줄인 칸, 글판에서 줄인 칸(받은 것이 많으면 -로 늘린다)]
 static func place(show, m) -> Array:
@@ -63,7 +65,7 @@ static func _wash(s: STAGE, g: int, T: float) -> void:
 		from += 360.0
 
 # ── 창: 풍경, 거품, 물고기
-static func view(m) -> String: return "win_room_%d" % maxi(0, m.environment.rooms.theme) if m.rooms.active else "win_room_1" if m.erosion.inside(m) else "win_%d_%d" % [m.CATALOG.scenery(int(m.S.sp)), int(TIMES.phase(m.environment.hour()).to)]
+static func view(m) -> String: return "win_room_%d" % maxi(0, m.environment.rooms.theme) if m.rooms.active else "win_room_1" if m.erosion.inside(m) else ["", "win_dark", "win_trench"][m.CATALOG.zone(int(m.S.sp))] if int(m.S.sp) >= 160 else "win_%d_%d" % [m.CATALOG.scenery(int(m.S.sp)), int(TIMES.phase(m.environment.hour()).to)]
 static func _window(m, show, s: STAGE, S: Dictionary, tier: int, g: int, box: Rect2, B: float) -> void:
 	var cut := 168.0 - box.size.y;var line := box.position.y + 70.0 - roundf(cut * 0.45)
 	s.glass.set_shader_parameter("hole", Vector3.ZERO);s.glass.set_shader_parameter("box", Vector4(box.position.x, box.position.y, box.end.x, box.end.y))
@@ -72,7 +74,7 @@ static func _window(m, show, s: STAGE, S: Dictionary, tier: int, g: int, box: Re
 		var speed := 22.0 + 20.0 * M.noise(i + 2.0);var way := box.end.y + 8.0 - line;var q := fposmod(B * speed + M.noise(i) * way, way);var p := Vector2(box.position.x + 14 + 272 * M.noise(i * 1.9), box.end.y + 6 - q) + Vector2(roundf(sin(B * 2.2 + i) * 2.0), 0)
 		s.pic(s.GLASS, "pop" if i % 5 == 0 else "drops", 0 if i % 5 == 0 else i % 3 + 1, p, Color(0.80, 1.05, 1.25, 0.70))
 	if show.gone: return
-	var sp := int(S.sp);var size: Vector2 = s.size_of(m, sp);var k := fit(size, tier);var rig = show.swim
+	var sp := int(S.sp);var size: Vector2 = s.size_of(m, sp);var k := fit(size, grand(m, tier));var rig = show.swim
 	var lap := fmod(B + 2.6, 5.2);var back := smoothstep(0.0, 1.0, lap / 4.4);var rush := smoothstep(0.0, 1.0, (lap - 4.4) / 0.8)      # 물살에 천천히 밀리다가 꼬리를 세게 쳐서 앞으로 나온다
 	var drift := (1.0 - 2.0 * back + 2.0 * rush) * (15.0 if tier < 5 else 7.0);var sway := sin(B * 1.7) * 3.0 + sin(B * 2.9) * 1.2;var dart := exp(-pow((lap - 4.75) / 0.34, 2.0))
 	rig.step(show.dt, {"head": cos(B * 1.7) * 0.07 + 0.02, "rate": 8.0, "face": 1.0, "turn": 9.0, "coil": 0.0, "snap": 150.0, "damp": 15.0, "neck": 0.0, "wave": 0.17 + 0.22 * dart, "beat": 1.25 + 2.6 * dart, "reach": 0.85, "flick": 0.46 + 0.5 * dart, "lag": 0.15})
@@ -139,7 +141,7 @@ static func _pillar(m, show, s: STAGE, S: Dictionary, T: float, cy: float) -> vo
 	for i in 24:      # 떠오르는 금빛 물방울
 		var life := 1.6 + M.noise(i + 3.0);var q := fposmod(T + M.noise(i) * life, life) / life;s.drop(s.WET_BACK, i % 3, Vector2(8 + 344 * M.noise(i * 1.7) + sin(T * 2.0 + i) * 4.0, s.tall * (0.95 - 0.8 * q)), 3, sin(q * PI) * minf(1.0, T * 3.0))
 	if T < 1.30:
-		var sp := int(S.sp);var size: Vector2 = s.size_of(m, sp);var k := fit(size, mini(m.tier_of(S.lf), 4));var u := clampf((T - 0.26) / 0.70, 0.0, 1.0);var land := clampf((T - 0.96) / 0.30, 0.0, 1.0)
+		var sp := int(S.sp);var size: Vector2 = s.size_of(m, sp);var k := fit(size, grand(m, mini(m.tier_of(S.lf), 4)));var u := clampf((T - 0.26) / 0.70, 0.0, 1.0);var land := clampf((T - 0.96) / 0.30, 0.0, 1.0)
 		if u > 0.0 and land < 1.0:
 			var top := cy + 128.0;var at := Vector2(180, lerpf(head + 90.0, top, sin(u * PI * 0.5)) + 40.0 * land)
 			show.swim.step(show.dt, {"head": -1.05 * (1.0 - u) - 0.15, "rate": 12.0, "face": 1.0, "turn": 6.0, "coil": 1.25 * sin(T * 8.5) * (1.0 - u * 0.5), "snap": 260.0, "damp": 18.0, "neck": 0.0, "wave": 0.12, "beat": 1.2, "reach": 0.8, "flick": 0.35, "lag": 0.10})

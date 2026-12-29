@@ -15,10 +15,10 @@ var last_length := 0.0
 func mouth_uv(m, sp: int, seconds: float) -> Vector2:
 	var rift: bool = m.rift_art.has_species(sp)
 	var frame: int = m.rift_art.frame_index(sp, seconds) if rift else 0
-	var key := "%d:%d" % [sp, frame]
+	var key := "%d:%d" % [sp + (1000 if rift and m.rift_art.huge == sp else 0), frame]
 	if anchor_cache.has(key): return anchor_cache[key]
 	var texture: Texture2D = m.rift_art.texture(sp) if rift else m.fish_silhouette(sp)
-	if image_sp != sp:
+	if image_sp != sp or image.get_size() != Vector2i(texture.get_size()):
 		image = texture.get_image();image_sp = sp
 	var source: Rect2i = Rect2i(m.rift_art.source_rect(sp, seconds)) if rift else m.fish_used[sp]
 	var left: bool = rift or m._fish_texture_u(sp, 0.0) < m._fish_texture_u(sp, 1.0)

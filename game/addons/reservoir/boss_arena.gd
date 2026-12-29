@@ -40,6 +40,8 @@ func scenery(which: int, a: float, r: float, t: float, w: float, v: Vector2) -> 
 		6: _erosion(a, r, t, w, v)
 		7: _error(a, r, t, w, v)
 		8: _rooms(a, r, t, w, v)
+		9: _blackout(a, r, t, w, v)
+		10: _trench(a, r, t, w, v)
 func _clouds(y: float, speed: float, t: float, v: Vector2, ink: Color, k := 1.0) -> void:
 	for row in 2:
 		var tex := sheet("bank_%d" % row);var wide := tex.get_width() * 0.75 * k;var x := -fposmod(t * speed * (1.0 + row * 0.6) + row * 130.0, wide)
@@ -154,6 +156,29 @@ func _window(p: Vector2, s: Vector2, word: String, a: float, full: bool) -> void
 	if not full: return
 	box(Rect2(p.x + s.x - 9.0, p.y + 2.5, 6.0, 6.0), Color(0.92, 0.92, 0.95, a));box(Rect2(p.x + s.x * 0.5 - 13.0, p.y + s.y - 9.5, 26.0, 7.0), Color(0.58, 0.60, 0.66, a))
 	var font: Font = show_ref.game.fonts[0];draw_set_transform(p + Vector2(s.x * 0.5, 21.0), 0.0, Vector2.ONE * 0.25);var wide := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x;draw_string(font, Vector2(-wide * 0.5, 0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(0.08, 0.08, 0.12, a));draw_set_transform(Vector2.ZERO)
+
+## 정전 구역: 주인의 숨결마다 빛 고리가 번지고, 온 물에 불빛이 떠오른다
+func _blackout(a: float, r: float, t: float, w: float, v: Vector2) -> void:
+	if back: return
+	var inks := [Color("62f5b4"), Color("7fe4ff"), Color("ffd257"), Color("ff6ac0")]
+	for i in 46 + int(r) * 26:
+		var q := fposmod(t * 0.06 * (0.5 + noise(i)) * (1.0 + 0.5 * r) + noise(i * 1.7), 1.0);var p := Vector2(v.x * noise(i * 4.3) + sin(t * 0.8 + i) * 9.0, lerpf(v.y, w + 4.0, q));var ink: Color = inks[i % 4];var s: float = [0.75, 1.5, 2.25][i % 3];var on := a * sin(q * PI) * (0.55 + 0.45 * sin(t * 3.0 + i * 1.9))
+		bit(p - Vector2(s, s), s * 3.0, Color(ink, on * 0.20));bit(p, s, Color(ink, on))
+	var hub: Vector2 = show_ref.fish_at(show_ref.game);var n := 44
+	for i in 3 + int(r):      # 물결처럼 번지는 빛 고리
+		var q := fposmod(t * 0.42 + i / float(3 + int(r)), 1.0)
+		for j in n: var g := TAU * j / n;var p := hub + Vector2(cos(g) * 190.0, sin(g) * 150.0) * q;if p.y > w + 3.0: bit(p, 1.5, Color(0.55, 1.0, 0.88, a * 0.55 * (1.0 - q)))
+
+## 해구: 절벽이 떨리며 돌이 쏟아지고, 벽 곳곳이 눈을 뜬다
+func _trench(a: float, r: float, t: float, w: float, v: Vector2) -> void:
+	if back: return
+	for i in 26 + int(r) * 16:
+		var q := fposmod(t * (0.16 + 0.14 * noise(i)) * (1.0 + 0.35 * r) + noise(i * 1.3), 1.0);var side := i % 2 == 0;var s: float = [1.5, 3.0, 4.5, 6.75][i % 4];var p := Vector2((40.0 if side else v.x - 40.0) + (noise(i * 2.9) - 0.5) * 74.0 + (18.0 if side else -18.0) * q, lerpf(w - 10.0, v.y + 10.0, q * q))
+		box(Rect2(p, Vector2(s, s)), Color(Color("1c4a56").lerp(Color("4c8a92"), noise(i * 5.0)), a * 0.95));box(Rect2(p, Vector2(s, 0.75)), Color(0.65, 0.95, 0.95, a * 0.6))
+	for i in 5 + int(r) * 3:
+		var beat := t / (3.0 + 2.0 * noise(i)) + noise(i * 2.0);var k := floorf(beat);var u := beat - k;var open := clampf(minf(u * 7.0, (0.85 - u) * 7.0), 0.0, 1.0);if open <= 0.0: continue
+		var at := Vector2(18.0 + 34.0 * noise(i * 3.3 + k) if i % 2 else v.x - 18.0 - 34.0 * noise(i * 3.3 + k), lerpf(w + 40.0, v.y - 90.0, noise(i * 5.9 + k)));draw_texture_rect_region(EYES, Rect2(((at - Vector2(30.0, 17.0)) * 4.0).round() * 0.25, Vector2(60.0, 33.0)), show_ref.eye_cell(open, Vector2(80, 44)), Color(1, 1, 1, a))
+const EYES := preload("res://art/deep/eye_s.png")
 
 ## 백룸: 불이 깜빡일 때마다 누군가 가까워진다
 func _rooms(a: float, r: float, t: float, w: float, v: Vector2) -> void:

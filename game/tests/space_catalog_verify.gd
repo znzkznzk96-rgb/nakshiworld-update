@@ -6,7 +6,7 @@ func _initialize():call_deferred("run")
 func run():
 	var m=load("res://main.gd").new();m.SET.music=0;m.SET.sfx=0;m.development_preview=true;root.add_child(m);await process_frame;m.set_process(false)
 	var art=m.rift_art;var p=m.progression
-	check(m.FISH_NAME.size()==160 and m.FISH_LEN.size()==160 and m.fish_tex.size()==160,"120 catalog entries and textures")
+	check(m.FISH_NAME.size()==200 and m.FISH_LEN.size()==200 and m.fish_tex.size()==200,"120 catalog entries and textures")
 	check(m.CATALOG.by_star(5,0).size()==8 and m.CATALOG.by_star(5,1).size()==6 and m.CATALOG.by_star(5,2).size()==3 and m.CATALOG.by_star(5,3).size()==2 and m.CATALOG.by_star(5,4)==[119],"8/6/3/2/1 stars")
 	check(m.FISH_NAME[100]=="금성흰동가리" and m.FISH_NAME[119]=="블랙홀백상아리" and m.FISH_NAME[113]=="수성곰치" and m.FISH_NAME[117]=="오로라고래상어","approved names and order")
 	for sp in range(100,120):

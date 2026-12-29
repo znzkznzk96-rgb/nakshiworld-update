@@ -4,14 +4,18 @@ extends RefCounted
 #   나오는 별은 침식이 ★2부터, 오류가 ★3부터다. 원래 별은 star0에 남기고 무게·진주·비늘조각은 그걸로 셈한다.
 #   침식도: 그 구역에서 낚을 때마다 차고, 네 칸으로 나뉜 한 칸마다 새 물고기 5종이 섞여 나온다. 가득 차면 문지기가 온다.
 const CATALOG = preload("res://addons/reservoir/regional_catalog.gd")
-const HOME := 2
-const NAMES := ["타일 바다", "침식 지대", "오류 구역"]
-const FIRST := [40, 120, 140]
-const NEED := [200.0, 300.0, 480.0]      # 침식도가 가득 차는 마릿수
-const FORCE := [1.0, 1.18, 0.95]         # 물고기 힘. 오류는 모두 ★3 이상이라 별에서 이미 세진다
+# 아래 여덟 가지만 바꾸면 다른 낚시터의 구역이 된다(5번 낚시터는 abyss.gd).
+var HOME := 2
+var NAMES := ["타일 바다", "침식 지대", "오류 구역"]
+var FIRST := [40, 120, 140]
+var NEED := [200.0, 300.0, 480.0]      # 게이지가 가득 차는 마릿수
+var FORCE := [1.0, 1.18, 0.95]         # 물고기 힘. 오류는 모두 ★3 이상이라 별에서 이미 세진다
 const ORDER := [0, 1, 2, 8, 14, 3, 4, 9, 10, 15, 5, 6, 11, 12, 16, 7, 13, 17, 18]      # 다섯 종씩 풀리는 차례. 주인(19)은 주인 게이지로 온다
-const GATE := [57, 138]                  # 문지기: 유리타일돌돔, 침식 배수구 대왕장어
-const REWARD := [0, 40, 80]              # 20종을 다 모으면 받는 진주
+var GATE := [57, 138]                  # 문지기: 유리타일돌돔, 침식 배수구 대왕장어
+var REWARD := [0, 40, 80]              # 20종을 다 모으면 받는 진주
+var WORDS := {"gate": ["침식 지대가", "오류 구역이"], "level": "침식도", "best": "오류! ★4", "ink": Color("8ff0dc"), "title": "타일 바다의 구역", "halt": "침식", "tabs": ["타일", "침식", "오류"],
+	"tint": [Color("62c2e8"), Color("7fe0cc"), Color("e6cc70")], "what": ["원래의 타일 바다예요", "★2부터 나와요 · 값 1.5배", "★3부터 나와요 · 값 2배"],
+	"note": ["", "낚싯대 강화 +3 권장", "강화 +5 권장 · 로봇 멈춤"], "lock": ["", "유리타일돌돔이 문을 지켜요", "침식 대왕장어가 문을 지켜요"]}
 var opened := 0        # 열린 가장 깊은 구역
 var zone := 0          # 지금 있는 구역
 var visited := 0       # 들어가 본 가장 깊은 구역
@@ -32,7 +36,8 @@ static func _at(d: Dictionary, key: String, i: int, other): var a = d.get(key, [
 
 func at(m) -> bool: return m.active_region == HOME and not m.rooms.active
 func here(m) -> int: return zone if at(m) else 0
-func inside(m) -> bool: return here(m) == 2      # 백룸 수영장 방 안
+func deep(m) -> bool: return here(m) == 2        # 마지막 구역. 포획 로봇이 멈춘다
+func inside(m) -> bool: return deep(m)           # 백룸 수영장 방 안(화면 틀이 백룸으로 바뀐다)
 func part(z: int) -> float: return clampf(gauge[z] / NEED[z], 0.0, 1.0)
 func owner_sp(m) -> int: return FIRST[here(m)] + 19
 ## 지금 나올 수 있는 물고기(그 구역 번호). star는 원래 별
@@ -48,14 +53,14 @@ func gate_ready(m) -> bool: return at(m) and zone == opened and zone < 2 and gau
 func hook(m) -> void:
 	var s: Dictionary = m.S;s.gate = true;s.sp = GATE[zone];s.star = 3;s.star0 = 3;s.grade = mini(int(s.grade), 3);s.erase("guest")
 	s.lf = m.roll_lf(int(s.sp));s.size = 0 if s.lf < 0.9 else (1 if s.lf < 1.15 else (2 if s.lf < 1.35 else 3));m.holding = false;m.buzz([160, 80, 160]);m.audio_feedback.sound(m, "tension", -4)
-	m.show_tip("", "문지기가 물었어요! 잡으면 %s 열려요" % ("침식 지대가" if zone == 0 else "오류 구역이"))
+	m.show_tip("", "문지기가 물었어요! 잡으면 %s 열려요" % WORDS.gate[zone])
 ## 잡았을 때 한 번. 저장은 부르는 쪽이 한다
 func caught(m) -> void:
 	if not at(m) or m.S.get("owner", false) or m.S.get("guest", false) or m.S.get("tutFish", false) or m.lab.active: return
 	if m.S.get("gate", false):
-		opened = mini(2, zone + 1);m.extra("star", "%s 문이 열렸어요!" % NAMES[opened], Color("8ff0dc"));ui.opened_at = m.ui_clock;return
+		opened = mini(2, zone + 1);m.extra("star", "%s 문이 열렸어요!" % NAMES[opened], WORDS.ink);ui.opened_at = m.ui_clock;return
 	gauge[zone] = minf(NEED[zone], gauge[zone] + 1.0);var now := mini(3, int(part(zone) * 4.0))
-	if zone > 0 and now > step[zone]: step[zone] = now;m.extra("star", "침식도 %d단계 · 새 물고기 %d종" % [now + 1, 5 if now < 3 else 4], Color("8ff0dc"))
+	if zone > 0 and now > step[zone]: step[zone] = now;m.extra("star", "%s %d단계 · 새 물고기 %d종" % [WORDS.level, now + 1, 5 if now < 3 else 4], WORDS.ink)
 	reward(m)
 func lost(m) -> void:
 	if m.S.get("gate", false): gauge[zone] = NEED[zone] * 0.9

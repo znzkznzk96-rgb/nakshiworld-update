@@ -25,7 +25,7 @@ static var volumes := PackedByteArray()
 static var plain_index := PackedInt32Array()
 
 ## 원본 그림이 왼쪽을 보는 종. 오징어는 뾰족한 몸통이 앞으로 간다
-static func faces_left(sp: int) -> bool: return (sp == 22 or sp >= 40) != (sp in [64, 93])
+static func faces_left(sp: int) -> bool: return (sp == 22 or sp >= 40) != (SWIM.CATALOG.base(sp) in [64, 93])
 
 static func table(kind: int, cuts: int) -> Array:
 	var key := kind * 100 + cuts

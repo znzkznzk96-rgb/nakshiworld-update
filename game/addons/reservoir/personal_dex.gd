@@ -109,7 +109,7 @@ func best(m, sp: int, kind: String) -> Dictionary:
 	return f
 func open(m) -> void:
 	photo.close()
-	opened=true;region=clampi(m.active_region,0,5) if m.erosion.here(m)==0 else 5+m.erosion.here(m);category="fish";selected=-1;trophy=0;scroll=0;role_filter="all";soldier_star=1;cancel_pointer();glide.stop();looked={};rects={};list_view=Rect2()      # 여는 손가락이 지난번 자리에 남은 칸을 누르지 않게
+	opened=true;region=clampi(m.active_region,0,5) if m.erosion.here(m)==0 else int(m.erosion.FIRST[m.erosion.here(m)])/20;category="fish";selected=-1;trophy=0;scroll=0;role_filter="all";soldier_star=1;cancel_pointer();glide.stop();looked={};rects={};list_view=Rect2()      # 여는 손가락이 지난번 자리에 남은 칸을 누르지 않게
 	if seen==null: seen=records.keys()
 	m.menu_open=false;m.holding=false
 func value(m, f: Dictionary, kind: String) -> String:
@@ -159,7 +159,7 @@ func draw(m,h: float) -> void:
 	last_t=m.ui_clock
 ## 액자 속 풍경: 물고기는 그 낚시터, 병사는 탐험 방
 func _view(m) -> Texture2D:
-	if not soldier_mode(): return codex_tex("banner%d"%(2 if region>5 else region))
+	if not soldier_mode(): return codex_tex("banner%d"%(CATALOG.scenery(region*20)))
 	var key:="room_view%d"%soldier_star
 	if not record_icons.has(key):
 		var pic: Texture2D=m.expedition.textures.get("room%d"%[2,13,24][soldier_star-1],null);if pic==null: return codex_tex("banner0")

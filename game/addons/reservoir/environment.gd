@@ -134,7 +134,7 @@ func shelter(pen,at: Vector2,tone: Color) -> void:
 	if scene_visible and active_region<skies.size():skies[active_region].umbrella(pen,at,tone)
 
 func layout(m) -> void:
-	active_region=ROOMS if m.rooms.active or m.erosion.inside(m) else m.active_region;m.erosion.layout(m);bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
+	active_region=ROOMS if m.rooms.active or m.erosion.inside(m) else m.active_region;m.tiles.layout(m);m.abyss.layout(m);bottom=m.uw_bot;extra=m.oy;canvas_height=m.get_viewport_rect().size.y
 	valley.layout(m);tile.layout(m);rift.layout(m);office.layout(m);space.layout(m);rooms.layout(m)
 	if m.get_viewport() is SubViewport: m.get_viewport().transparent_bg=true
 	var view: Vector2=m.get_viewport_rect().size
@@ -156,6 +156,7 @@ func source_rect(source: Rect2) -> Rect2:
 
 func night_strength() -> float:
 	var h:=hour()
+	if game!=null and game.abyss.here(game)>0: return 1.0
 	if game!=null and active_region==4 and game.weather.show>0.0: return maxf(game.weather.show,_night(h))   # 정전이면 낮에도 랜턴이 켜진다
 	return _night(h)
 static func _night(h: float) -> float:
@@ -181,7 +182,7 @@ func color_clouds(mat: ShaderMaterial,lit: Array,shade: Array) -> void:
 	mat.set_shader_parameter("lit",Times.pick(hour(),lit));mat.set_shader_parameter("shade",Times.pick(hour(),shade))
 
 func update(dt: float) -> void:
-	game.erosion.update(game);valley.update(dt);rift.update(dt);office.update(dt);space.update(dt);rooms.update(dt);elapsed+=dt;day_seconds+=dt
+	game.tiles.update(game);game.abyss.update(game);valley.update(dt);rift.update(dt);office.update(dt);space.update(dt);rooms.update(dt);elapsed+=dt;day_seconds+=dt
 	var h:float=hour()
 	valley.update_atmosphere(night_strength(),h);tile.update(dt,h)
 	for ss in [sea_surface,tile.sea_surface,rift.sea_surface]:
@@ -192,8 +193,9 @@ func update(dt: float) -> void:
 		var ground=valley if active_region==1 else tile
 		ground.night_glow.update_play(game,ground.map_rect)
 	secrets[ROOMS].room=maxi(rooms.theme,0)
-	for i in secrets.size():secrets[i].update(dt,h,scene_visible and i==active_region)
-	for i in shows.size():shows[i].update_show(dt,h,scene_visible and i==active_region,secrets[i].now!="");skies[i].update_sky(dt,h,scene_visible and i==active_region)
+	var bare: bool=game.abyss.here(game)>0      # 정전 구역과 해구는 제 연출(abyss_life.gd)만 쓴다
+	for i in secrets.size():secrets[i].update(dt,h,scene_visible and i==active_region and not bare)
+	for i in shows.size():shows[i].update_show(dt,h,scene_visible and i==active_region and not bare,secrets[i].now!="");skies[i].update_sky(dt,h,scene_visible and i==active_region and not bare)
 	valley.layers.underwater_light.update_light(elapsed,h)
 	tile.light.update_light(elapsed,h)
 	if not scene_visible or active_region!=0: return

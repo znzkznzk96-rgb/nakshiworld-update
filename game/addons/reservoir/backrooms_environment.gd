@@ -72,7 +72,7 @@ func dispose()->void:
 func update(dt:float)->void:
 	if not active or game==null:return
 	var broken:bool=not game.rooms.active      # 3번 낚시터의 오류 구역: 수영장 방을 같이 쓴다
-	var view:Dictionary=game.rooms.shown() if not broken else {"floor":7,"gauge":game.erosion.part(2)*100.0}
+	var view:Dictionary=game.rooms.shown() if not broken else {"floor":7,"gauge":game.tiles.part(2)*100.0}
 	set_theme(theme_of(int(view.floor)));time+=dt
 	blink.frame=int(time/0.55)%2
 	glow=lerpf(glow,float(view.gauge)/100.0,1.0-exp(-dt*4.0))
