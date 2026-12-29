@@ -10,6 +10,7 @@
   - 잘라 그린 목록은 늘 맨 위에 그려진다. 그래서 창은 `management.dim` 다음에 그리고 `management.lift`로 한 겹 올린다.
   - 병사를 놓을 때는 `Quarters.fit`: 선 모습의 크기와 발끝을 기준으로 놓아 팔을 휘둘러도 커졌다 작아졌다 하지 않는다.
   - 노선의 카드는 화면이 낮으면(카드 27 미만) 이름만, 정보판은 `brief`로 줄인다. 480 높이와 넓은 화면을 찍어 확인했다.
+  - 09:00 "어혼주머니 공개할때 도 애니메이션 기존꺼 갈아엎고 공개 해붜": `pouch_inventory.gd`를 새로 짰다. 때는 KICKS·HUSH·BURST, 날아가는 어혼은 `_plan`(최대 16마리, 나머지는 몫으로 묶는다)과 `_fly`. 그림은 `automation/shop_art/pouch.py`. 0.5초 뒤부터 누르면 넘긴다. 예전 `art/effects/pouch_open.png`는 쓰지 않지만 설치 파일에 들어 있어 그대로 둔다.
 - **2.47 주인 대결(2026-12-29 06:29·07:04)**: `boss_show.gd`(등장·체력바·분노), `boss_arena.gd`(아홉 싸움터), `boss_stage.gdshader`, 그림은 `automation/boss_art/make.py`. 겨루기 계산에는 손대지 않았다(같은 씨앗으로 켜고 끈 결과가 같다). 커밋 9387e547, 전체 검증 52400255652 통과.
 - **2.47 작업(2026-12-28 밤, 공개 전, work/diamond-247)**. 19:09·19:24 다이아 장비 다섯 가지, 19:43 광고 제거 한 달·평생, 20:09 "12명테스트 돌려주고 너무 빨리끝나는 문제에대해서 밸런스조절하자", 20:10 "실제 사람이 힌다고 햇을때로 돌려주셈".
   - 다이아(`cash/diamond.gd`, 저장 `dia`·`rod2`): 일일 다 깨면 5, 주간 20. 실험실에서 받은 것(`lab`)과 그것으로 산 것은 따로 적는다. 장비는 한 번 사면 계속: `second_rod.gd`(75초마다 방울, 도감에 있는 ★2 이하·유니크까지, 어장 한 마리를 쓴다), `shop_bag.gd`, `power_reel.gd`(손을 떼면 감고 누르면 멈춤, 톡톡 치는 몸짓은 전과 같음), `finder.gd`, 보관통 2배는 `main.cap_of`. 그림 `automation/shop_art/gear.py`, 소리 `bell_sound.py`, 시험 `tests/diamond_verify.gd`.

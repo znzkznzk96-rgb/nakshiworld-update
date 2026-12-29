@@ -25,7 +25,7 @@ func run() -> void:
 	check(bag.open_count(m,1) and d.pouches==6 and d.souls.reduce(func(a,b):return a+b,0)==1,"single open awards exactly once")
 	check(not bag.open_count(m,1) and d.pouches==6,"double tap cannot consume again during or after animation")
 	bag.draw(m);check(bag.rects.is_empty(),"animation has no active controls")
-	m.ui_clock+=2;bag.draw(m);bag.press(m,bag.rects.confirm.get_center())
+	bag.press(m,Vector2(135,300));check(bag.busy(m),"a tap right after opening is ignored");m.ui_clock+=1;bag.press(m,Vector2(135,300));check(bag.opened and not bag.busy(m) and d.pouches==6,"later tap skips to the result");bag.draw(m);bag.press(m,bag.rects.confirm.get_center())
 	check(not bag.opened,"result confirmation closes")
 	bag.open(m);check(bag.open_count(m,0) and d.pouches==0 and d.souls.reduce(func(a,b):return a+b,0)==7,"all open preserves one soul per pouch")
 	var saved: Dictionary=d.serialize().duplicate(true);d.restore({});m._load_game();check(d.serialize()==saved,"pouch and souls survive reload during animation")
