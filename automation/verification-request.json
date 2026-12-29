@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_before_request": "98b816d9181fd2910711acdff1f4e18d51c055c1",
-  "reason": "정전 구역과 해구",
-  "requested_at": "2026-12-29T03:31:34.859637+00:00"
+  "source_before_request": "d0b1779ba74b4fc43d6519c8e85bca6f7fc78a16",
+  "reason": "가이드와 묶음 검사 고침",
+  "requested_at": "2026-12-29T03:53:14.721726+00:00"
 }
