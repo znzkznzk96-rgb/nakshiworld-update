@@ -68,4 +68,6 @@ func _go() -> void:
 		for i in 3:m.aqua[i]={"sp":[176,198,168][i],"star":1,"star0":0,"grade":0,"len":30.0,"w":50.0,"price":900}
 		m.bag=[];for sp in [160,165,172,180,185,192]:m.bag.append({"sp":sp,"star":2,"star0":0,"grade":0,"len":30.0,"w":50.0,"price":m.fish_price(sp,1,0,1.0),"shoulder":false})
 		m._switch_scene("village");m.trans={};m.market_open=true;await fr(60);await shot("market");m.market_open=false;m.V.shop="";m.V.open_shop(m,"aqua");await fr(60);await shot("aqua")
+	if on("guide"):
+		m.guide.opened=true;m.guide.tab=2;m.guide.change_screen("topics");await fr(50);await shot("guide");m.guide.topic=5;m.guide.change_screen("article");await fr(50);await shot("guide2");m.guide.scroll=m.guide.maximum();await fr(20);await shot("guide3")
 	print("끝");quit()
