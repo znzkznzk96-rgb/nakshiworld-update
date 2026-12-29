@@ -25,7 +25,7 @@ static func configure(m) -> void:
   var g0:float=maxf(1.0,r0*rod_power(0)/(rod_power(m.rod_lv)*(1.0+GAP_ENH*m.forge_lv)))
   m.S.tensionMul*=pow(g0,GAP_STRENGTH[0]);m.S.slackMul=pow(g0,GAP_STRENGTH[0]);return
  var region:float=REGION_RESISTANCE[area]*m.erosion.FORCE[m.erosion.here(m)]
- var species:float=pow(maxf(.5,float(m.FISH_LEN[m.S.sp])/float(m.FISH_LEN[area*20])),.04)
+ var species:float=pow(maxf(.5,float(m.FISH_LEN[m.CATALOG.base(int(m.S.sp))])/float(m.FISH_LEN[area*20])),.04)
  var individual:float=pow(float(m.S.lf),.45)
  var rank:float=STAR_FACTOR[clampi(int(m.S.star),0,4)]+.04*int(m.S.grade)
  var resistance:float=region*species*individual*rank

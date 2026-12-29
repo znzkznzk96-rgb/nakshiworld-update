@@ -104,7 +104,7 @@ func drop(layer: int, r: int, at: Vector2, row := 0, a := 1.0) -> void: pic(laye
 # ── 살아 움직이는 물고기. 자리는 등뼈의 6번 마디(코에서 43%), k는 그림 한 점이 차지하는 폰 픽셀 수
 static func skin(m, sp: int, clock: float) -> Array:
 	var big: bool = m.rift_art.has_species(sp)
-	return [m.rift_art.texture(sp) if big else m.fish_tex[sp], m.rift_art.source_rect(sp, clock) if big else Rect2(m.fish_used[sp])]
+	return [m.rift_art.texture(sp, false) if big else m.fish_tex[sp], m.rift_art.source_rect(sp, clock, false) if big else Rect2(m.fish_used[sp])]
 static func size_of(m, sp: int) -> Vector2: return skin(m, sp, 0.0)[1].size
 func mesh(m, sp: int, rig, at: Vector2, k: float, clock: float, ink := Color.WHITE) -> Array:
 	var look := skin(m, sp, clock);var t: Texture2D = look[0];var src: Rect2 = look[1];var full := Vector2(t.get_size());var back := BODY.faces_left(sp);var us: Array = []

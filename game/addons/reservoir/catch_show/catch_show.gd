@@ -90,7 +90,7 @@ func _choices(m, y: float) -> void:
 ## 넣기·메기·놓아주기를 고른 순간. 카드가 내려가고 물고기가 제 갈 길로 간다
 func after(m, kind: String) -> void:
 	if m.S.get("phase", "") != "result" or swimmer.is_empty(): return
-	past = {"kind": kind, "S": m.S, "since": m.ui_clock, "card": m.result_t, "at": swim_at, "k": CARD.fit(STAGE.size_of(m, int(m.S.sp)), m.tier_of(m.S.lf)), "face": 1.0 if swim.yaw < PI * 0.5 else -1.0};heard = {"card": true};last = -1.0
+	past = {"kind": kind, "S": m.S, "since": m.ui_clock, "card": m.result_t, "at": swim_at, "k": CARD.fit(STAGE.size_of(m, int(m.S.sp)), CARD.grand(m, m.tier_of(m.S.lf))), "face": 1.0 if swim.yaw < PI * 0.5 else -1.0};heard = {"card": true};last = -1.0
 func draw_after(m) -> void:
 	if past.is_empty(): return
 	var t: float = m.ui_clock - float(past.since)

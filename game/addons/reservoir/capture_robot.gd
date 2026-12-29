@@ -59,7 +59,7 @@ var notice := ""
 func serialize() -> Dictionary:
 	return {"owned":owned,"enabled":enabled,"speed":speed,"capacity":capacity,"precision":precision,"detector":detector,"rv":2,"escrow":escrow,"progress":progress,"job":job.duplicate(true),"fish":fish.duplicate(true)}
 func valid_fish(f: Variant) -> bool:
-	return f is Dictionary and int(f.get("sp",-1)) in range(160) and int(f.get("star",-1)) in range(4) and int(f.get("grade",-1)) in range(4) and is_finite(float(f.get("w",0))) and float(f.get("w",0))>0
+	return f is Dictionary and int(f.get("sp",-1)) in range(200) and int(f.get("star",-1)) in range(4) and int(f.get("grade",-1)) in range(4) and is_finite(float(f.get("w",0))) and float(f.get("w",0))>0
 func restore(d: Dictionary) -> void:
 	owned=bool(d.get("owned",false));enabled=owned and bool(d.get("enabled",false))
 	speed=clampi(int(d.get("speed",0)),0,RATES.size()-1);capacity=clampi(int(d.get("capacity",0)),0,CAPS.size()-1);precision=clampi(int(d.get("precision",0)),0,PREC_COST.size())
@@ -113,7 +113,7 @@ func checkpoint(m,before: Dictionary,stock_before: float) -> bool:
 func update(m,dt: float) -> void:
 	visual_time+=dt
 	flash=maxf(0,flash-dt)
-	if not owned or not enabled or fish.size()>=CAPS[capacity] or m.erosion.inside(m): return
+	if not owned or not enabled or fish.size()>=CAPS[capacity] or m.erosion.deep(m): return
 	var before:=serialize();var stock_before: float=m.pond_stock
 	since_save+=dt
 	if job.is_empty():
@@ -312,7 +312,7 @@ func draw_shop(m,r: Rect2,y: float) -> void:
 	for key in rects: m.V.rects.rows.append([rects[key],"robot:"+key])
 ## 지금 하는 일: error 침식으로 멈춤, off 꺼짐, full 보관함 가득, got 방금 잡음, wait 어장이 비어 기다림, work 잡는 중
 func state(m) -> String:
-	if m.erosion.inside(m): return "error"
+	if m.erosion.deep(m): return "error"
 	if not enabled: return "off"
 	if flash>0 and not got.is_empty(): return "got"
 	if fish.size()>=CAPS[capacity]: return "full"
@@ -323,7 +323,7 @@ func left_sec(m) -> float:
 ## 한눈에 읽는 글: [무엇을 하는지, 덧붙이는 말, 글자색]
 func words(m) -> Array:
 	match state(m):
-		"error": return ["침식으로 인한 가동 불가","다른 구역에선 움직여요",Color("b3322a")]
+		"error": return [m.erosion.WORDS.halt+"으로 인한 가동 불가","다른 구역에선 움직여요",Color("b3322a")]
 		"off": return ["쉬는 중","켜면 물고기를 잡아요",Color("68533d")]
 		"full": return ["보관함이 가득 찼어요","모두 받으면 다시 잡아요",Color("b4501c")]
 		"got": return ["%s 잡았어요!"%m.FISH_NAME[int(got.sp)],"%s비늘짜리"%money(int(got.price))+(" ×%d"%got_n if got_n>1 else ""),Color("1f7a43")]
@@ -344,7 +344,7 @@ const BUBBLE := 122.0
 ## 낚시 화면의 말풍선: [물고기 이름이나 상태, 덧붙이는 말, 그릴 물고기]
 func short(m) -> Array:
 	match state(m):
-		"error": return ["침식으로 인한","가동 불가",{}]
+		"error": return [m.erosion.WORDS.halt+"으로 인한","가동 불가",{}]
 		"off": return ["로봇 쉬는 중","눌러서 켜기",{}]
 		"full": return ["보관함 가득!","눌러서 받기",{}]
 		"got": return [m.FISH_NAME[m.CATALOG.base(int(got.sp))],"잡았다!"+(" ×%d"%got_n if got_n>1 else ""),got]
@@ -365,6 +365,8 @@ static func money(n: int) -> String: return preload("res://addons/reservoir/mark
 func done_part() -> float: return progress*RATES[speed]/3600.0
 ## 침식된 로봇: 꺼진 몸이 가로줄로 어긋나고 자홍·청록 잔상이 튄다
 func draw_broken(m,r: Rect2) -> void:
+	if m.abyss.at(m):      # 수압: 납작하게 눌린 채 불이 꺼져 있다
+		var press:=roundf(r.size.y*.14);m._ui_texture_rect_region(ART,Rect2(r.position.x-3,r.position.y+press,r.size.x+6,r.size.y-press),Rect2(0,0,160,80),Color(.38,.46,.62));return
 	var beat:=int(visual_time*7.0);var n:=8;var tall:=r.size.y/n
 	for i in n:
 		var push:=0.0

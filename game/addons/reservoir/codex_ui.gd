@@ -60,17 +60,18 @@ static func fish_page(d, m, r: Rect2) -> void:
 	for sp in ids: if d.known(m, sp): count += 1
 	var y: float = r.position.y + 83.0
 	for area in 6:      # 낚시터 고르기
-		var t := Rect2(r.position.x + 12 + roundf(area * 39.4), y, 34, 27);var on: bool = area == (2 if d.region > 5 else d.region)
+		var t := Rect2(r.position.x + 12 + roundf(area * 39.4), y, 34, 27);var on: bool = area == m.CATALOG.scenery(d.region * 20)
 		if on: t.position.y -= 1.0;m._ui_rect(Rect2(t.position + Vector2(-2, t.size.y + 3), Vector2(t.size.x + 4, 2)), Color(0, 0, 0, 0.22))
 		m._ui_rect(t.grow(2), Color("3a2412"));m._ui_rect(t.grow(1), Color("ffd76a") if on else Color("a07a48"));var pic: Texture2D = d.codex_tex("spot%d" % area)
 		if pic != null: m._ui_texture_rect(pic, t, false, Color.WHITE if on else Color(0.66, 0.64, 0.62, 1))
 		if d.fresh_in(m, area) > 0 and not on: m.desk.dot(m, Vector2(t.end.x, t.position.y))
 		d.rects.regions.append(t.grow(2))
 	y += 35.0;d.rects.zones = []
-	if d.region in [2, 6, 7] and m.erosion.opened > 0:
+	var home: int = m.CATALOG.scenery(d.region * 20);var e = m.zones(home)
+	if home == e.HOME and e.opened > 0:
 		for z in 3:
-			var chip := Rect2(r.position.x + 12 + z * 51, y - 1, 49, 17);var mine: int = [2, 6, 7][z];if z > m.erosion.opened: continue
-			Art.draw_art(m, "button" if d.region == mine else "card", chip);m._text(["타일", "침식", "오류"][z], chip.get_center() + Vector2(0, 4), 10, CREAM if d.region == mine else Color("6e5c49"), true, 46);d.rects.zones.append([chip, mine])
+			var chip := Rect2(r.position.x + 12 + z * 51, y - 1, 49, 17);var mine: int = e.FIRST[z] / 20;if z > e.opened: continue
+			Art.draw_art(m, "button" if d.region == mine else "card", chip);m._text(e.WORDS.tabs[z], chip.get_center() + Vector2(0, 4), 10, CREAM if d.region == mine else Color("6e5c49"), true, 46);d.rects.zones.append([chip, mine])
 			if d.region != mine and d.fresh_in(m, mine) > 0: m.desk.dot(m, Vector2(chip.end.x, chip.position.y))
 	else: m._text(SPOT[mini(5, d.region)], Vector2(r.position.x + 12, y + 12), 12, INK, false, 140)
 	var full: bool = not ids.is_empty() and count == ids.size()
@@ -162,7 +163,7 @@ static func fish_detail(d, m, r: Rect2) -> void:
 	var y := tank.end.y + 5.0;var plate := Rect2(r.position.x + 12, y, 230, 42);Art.draw_art(m, "teal", plate)
 	var f: Array = fit_name(m, m.FISH_NAME[sp] if known else "아직 만나지 못한 물고기", 14, 140);m._text(f[0], plate.position + Vector2(12, 19), f[1], CREAM, false, 150)
 	var stars := "";for i in 5: stars += "★" if i < star else "☆"
-	m._text(stars, plate.position + Vector2(12, 34), 10, Color("ffe08a"), false, 70);m._text(d.REGIONS[sp / 20] if sp < 120 else m.erosion.NAMES[sp / 20 - 5], plate.position + Vector2(17 + m._text_w(stars, 10), 34), 10, Color("cfeee4"), false, 110)
+	m._text(stars, plate.position + Vector2(12, 34), 10, Color("ffe08a"), false, 70);m._text(d.REGIONS[sp / 20] if sp < 120 else m.zones(m.CATALOG.scenery(sp)).NAMES[m.CATALOG.zone(sp)], plate.position + Vector2(17 + m._text_w(stars, 10), 34), 10, Color("cfeee4"), false, 110)
 	var total := 0;for n in m.fish_counts(sp): total += int(n)
 	m._text("잡은 수", Vector2(plate.end.x - 12 - m._text_w("잡은 수", 9), plate.position.y + 16), 9, Color("cfeee4"), false, 50);var tt := "%d마리" % total;m._text(tt, Vector2(plate.end.x - 12 - m._text_w(tt, 12), plate.position.y + 33), 12, CREAM, false, 80)
 	y += 48.0;m._text("나의 최고 기록", Vector2(r.position.x + 13, y + 11), 11, INK, false, 120);var tip := "누르면 기록 사진";m._text(tip, Vector2(r.end.x - 13 - m._text_w(tip, 9), y + 11), 9, MUTED, false, 110);d.rects.record_header = Rect2(r.position.x + 12, y - 2, 230, 18);y += 17.0

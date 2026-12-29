@@ -57,7 +57,7 @@ func ending(m) -> float:
 	return 0.0 if fposmod(at - spot * GAP, TURN) < SHOW + 20.0 else -1.0
 func stretch():
 	var was := more;var at := now();more = {"spot": spot, "until": at + left(spot, at) + SHOW};return func(): more = was
-func active(m) -> bool: return (live or not fixed.is_empty()) and not m.tour.active(m) and m.scene == "fish" and m.TUT.get("done", false) and not m.rooms.active and not m.erosion.inside(m) and not m.lab.active and not m.title_open
+func active(m) -> bool: return (live or not fixed.is_empty()) and not m.tour.active(m) and m.scene == "fish" and m.TUT.get("done", false) and not m.rooms.active and not m.erosion.inside(m) and m.abyss.here(m) == 0 and not m.lab.active and not m.title_open
 func update(m, dt: float) -> void:
 	var here: int = clampi(int(m.active_region), 0, 5);var on := active(m);var at := now();var was_sky := sky;var was_event := event
 	sky = int(fixed.get("sky", sky_at(here, at))) if on else CLEAR;event = bool(fixed.get("event", left(here, at) > 0.0)) if on else false

@@ -263,7 +263,11 @@ var creak_t: = 0.0
 var runbuzz_t: = 0.0
 var REC: = {}
 var rift_art = preload("res://addons/reservoir/rift_art.gd").new()
-var erosion = preload("res://addons/reservoir/erosion.gd").new()      # 3번 낚시터의 침식 구역
+var tiles = preload("res://addons/reservoir/erosion.gd").new()      # 3번 낚시터의 침식 구역
+var abyss = preload("res://addons/reservoir/abyss.gd").new()      # 5번 낚시터의 정전 구역과 해구
+var erosion: get = _zones_here      # 지금 낚시터의 구역
+func _zones_here(): return zones(active_region)
+func zones(area: int): return abyss if area == 4 else tiles
 var bite_preview = preload("res://addons/reservoir/bite_preview.gd").new()
 var rift_actor_bob:=0.0
 var active_region := 0
@@ -440,7 +444,7 @@ func _ready() -> void :
 	tex_round = load("res://art/ui/round_btn.png")
 	for n in ["village", "bag", "book", "gear"]: icons["m_" + n] = load("res://art/icons/m_%s.png" % n)
 	icons["scale"] = load("res://art/icons/scale.png")
-	await environment.setup(self);erosion.setup(self)
+	await environment.setup(self);tiles.setup(self);abyss.setup(self)
 	if cooperative_boot:await get_tree().process_frame
 	bag_disp = bag_weight()
 	for n in ["gear_s", "knob", "close"]:
@@ -728,7 +732,8 @@ func hook_tap() -> void :
 		S.size = 0 if S.lf < 0.9 else (1 if S.lf < 1.15 else (2 if S.lf < 1.35 else 3))
 		holding = false;buzz([160,80,160]);audio_feedback.sound(self,"tension",-4)
 	elif S.judge != "MISS" and TUT.done and erosion.gate_ready(self): erosion.hook(self)
-	if S.judge != "MISS" and int(S.get("star", 0)) == 3 and (S.get("gate", false) or erosion.inside(self)): erosion.ui.tear(self, "문지기!" if S.get("gate", false) else "오류! ★4")
+	if S.judge != "MISS" and int(S.get("star", 0)) == 3 and (S.get("gate", false) or erosion.deep(self)): erosion.ui.tear(self, "문지기!" if S.get("gate", false) else erosion.WORDS.best)
+	if S.judge != "MISS" and abyss.trench(self): abyss.lurch(self)
 	S.len = FISH_LEN[S.sp] * S.lf
 	S.phase = "pre";S.t = 0.0;S.encounter_at = clock;msg = ""
 	visibility_flash = 0.9 if S.judge != "MISS" else 0.0
@@ -1672,8 +1677,9 @@ func _office_small_length(sp: int, scale: float) -> float:
 	var base: float = clampf((6.0+3.0*sqrt(float(FISH_LEN[sp])))*scale,18.0,120.0)
 	return minf(150.0,base*1.5*(1.0+0.35*smoothstep(50.0,180.0,float(FISH_LEN[sp]))))
 func _fish_display_length(star: int, scale: float, preview: bool, sp: int = -1) -> float:
-	if sp >= 80 and sp < 120 and not preview:
-		var tier: int = CATALOG.star_of(sp)
+	if sp >= 180 and not preview: return rift_art.source_rect(sp, 0.0).size.x * 0.5   # 거대 물고기는 그림 한 점이 화면 한 점이다
+	if CATALOG.base(sp) >= 80 and sp >= 80 and not preview:
+		var tier: int = CATALOG.star_of(CATALOG.base(sp))
 		if tier >= 2: return OFFICE_STAR_PX[tier]*clampf(0.85+0.3*((scale/2.2-0.8)/0.4),0.85,1.0)
 		return _office_small_length(sp,scale)
 	if sp >= 0 and sp < FISH_LEN.size():
@@ -1700,7 +1706,7 @@ func _draw_bite_shadow(t: float, lx: float, dip: float) -> void :
 	var biting: bool = S.phase != "wait" or clock >= S.biteAt
 	if not biting:
 		var c: Array = _bite_circle(clock)
-		if c[2] <= 0: return
+		if c[2] <= 0 and not abyss.trench(self): return
 		var p: Vector2 = c[0]
 		var face: float = c[1]
 		var contact := 0.0
@@ -1710,6 +1716,7 @@ func _draw_bite_shadow(t: float, lx: float, dip: float) -> void :
 				var b: = sin(PI * (clock - (f - 0.12)) / w)
 				face = 1.0 if p.x < lx else -1.0
 				contact = maxf(contact, b)
+		if abyss.here(self) > 0 and abyss.bite(self, p, face, c[2], 0.0): return
 		bite_preview.draw(self, p, t, face, 0.42 + 0.4 * c[2], {}, t / 1000.0 * TAU * 1.2, target, contact)
 		return
 
@@ -1721,6 +1728,7 @@ func _draw_bite_shadow(t: float, lx: float, dip: float) -> void :
 	var p2: Vector2 = (c0[0] as Vector2).lerp(hold, e)
 	var tilt: = -1.1 * e
 	var pose: = {"freq": 3.0, "amp": 0.08, "curl": 0.0, "tilt": tilt + sin(t / 50.0) * 0.025 * e, "stretch": 1.0, "tailAmp": 1.4}
+	if abyss.here(self) > 0 and abyss.bite(self, p2, face2, 1.0, e): return
 	bite_preview.draw(self, p2, t, face2, 0.8, pose, t / 1000.0 * TAU * 3.0, mouth, e)
 
 func _draw_hookbar() -> void :
@@ -2076,6 +2084,9 @@ func _rigged_fish(c: Vector2, length: float, sp: int, pose: Dictionary, grade: i
 	var bones: Dictionary = rig.bones(c, length, half);rig.phase -= shift
 	var quads: Array = rig.strips(bones, us, from.position.y / body.get_height(), from.end.y / body.get_height());var mesh: Array = rig.mesh(bones, quads, pose.get("tint", Color.WHITE), 0.0 if ui_demo else oy)
 	fish_mouth = (bones.pts[0] as Vector2).lerp(bones.pts[1], 0.35)
+	if sp == rift_art.huge or CATALOG.region(sp) == 8:   # 거대 물고기는 코끝과 입이 멀고, 야광 물고기는 둘레에 빛이 있다. 그림에서 입 자리를 찾아 줄을 맨다
+		var lip: Vector2 = bite_preview.mouth_uv(self, sp, float(pose.get("swim", 0.0))) * Vector2(body.get_size()) - from.position;var along: float = clampf(lip.x / from.size.x, 0.0, 0.4) * rig.N;var k: int = int(along)
+		fish_mouth = (bones.pts[k] as Vector2).lerp(bones.pts[k + 1], along - k) + (bones.ups[k] as Vector2) * (1.0 if bones.back[k] >= 0.0 else -1.0) * (1.0 - 2.0 * lip.y / from.size.y)
 	aura = {"quads": quads, "pts": bones.pts, "L": length, "g": grade, "tex": shade, "face": face, "c": bones.pts[5], "hw": half, "behavior": beh}
 	rig.shape = {"mesh": mesh, "sp": sp, "tail": bones.pts[rig.N], "L": length, "hw": half, "up": 0.0, "down": 0.0}
 	for q in quads:
@@ -2321,7 +2332,7 @@ func _fight_fish_scale(length_factor: float) -> float:
 
 func _fight_body_length(sp: int, length_factor: float, star: int = 0) -> float:
 	var base: float = _fish_display_length(star, _fight_fish_scale(length_factor), false, sp)
-	if sp < 0 or sp >= FISH_LEN.size() or (sp >= 80 and sp < 120): return base
+	if sp < 0 or sp >= FISH_LEN.size() or (sp >= 80 and CATALOG.scenery(sp) >= 4): return base
 	var actual_cm: float = float(FISH_LEN[sp]) * length_factor
 	var grown: float = minf(156.0, base + minf(72.0, maxf(0.0, actual_cm - 20.0) * 0.8))
 	if sp >= 20 and sp < 40:   # 계곡은 낮은 단계라 원본 몸통 폭 +5~20%까지만(큰 어종일수록 상한 높음)
@@ -2348,8 +2359,8 @@ func _draw_landing(t: float, tip: Vector2) -> void :
 # Current playable reservoir. Locked future grounds have no invented limits.
 const RESERVOIR_MAX_CM := 150.0
 func species_max_cm(sp: int) -> float:
-	if sp >= 60 and sp < 120: return float(FISH_LEN[sp])*1.65
-	if sp >= 20 and sp < 60 or sp >= 120: return float(CATALOG.VALLEY_MAX[sp%20])
+	if sp >= 60 and CATALOG.scenery(sp) >= 3: return float(FISH_LEN[sp])*1.65
+	if sp >= 20: return float(CATALOG.VALLEY_MAX[sp%20])
 	return minf(RESERVOIR_MAX_CM, FISH_LEN[clampi(sp, 0, FISH_LEN.size()-1)] * 1.65)
 func measurement_tick(value: float) -> String:
 	return str(int(value)) if is_equal_approx(value, roundf(value)) else "%.1f" % value
@@ -2800,7 +2811,7 @@ func _draw_title(_t: float, h: float) -> void :
 const SAVE_VER: = 1
 func _save_game() -> bool:
 	if not progress_loaded or resetting or development_preview: return false
-	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":rooms.saved_region(self),"backrooms":rooms.serialize(),"erosion":erosion.serialize(),"season":season.serialize(),"ads":ads.serialize(),"dia":dia.serialize(),"rod2":rod2.serialize(),"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "bag_v": 2, "parts": parts_owned, "tips": tips_seen,
+	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":rooms.saved_region(self),"backrooms":rooms.serialize(),"erosion":tiles.serialize(),"abyss":abyss.serialize(),"season":season.serialize(),"ads":ads.serialize(),"dia":dia.serialize(),"rod2":rod2.serialize(),"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "bag_v": 2, "parts": parts_owned, "tips": tips_seen,
 		"town_zoom": V.zoom, "boat_lv": boat_lv, "town_lv": town_lv, "forge_lv": forge_lv, "rod_lv": rod_lv, "rod_owned": rod_owned, "rod_enh": rod_enh, "protection_tickets": protection_tickets, "forge_pending": forge_pending, "forge_seen": forge_seen, 
 		"capture_robot":capture_robot.serialize(),"facility_rev":FACILITIES.REV,"pond_overflow":pond_overflow,"pond_base":pond_base,"pond_cap_lv": pond_cap_lv, "pond_regen_lv": pond_regen_lv, "pond_stock": pond_stock,
 		"expedition": expedition.data.serialize(), "bait": bait, "souls": souls, "owner_souls": owner_souls, "aqua_lv": aqua_lv, "aqua": aqua.map(_aqua_out), "aqua_idle": {"rate": aqua_rate(), "seconds": AQUARIUM_OFFLINE_HOURS*3600}, "dex": DEX, "personal_dex": personal_dex.serialize(), "catch_counts": catch_counts, "catch_legacy": catch_legacy, "world_time": environment.day_seconds, "time": Time.get_unix_time_from_system()})
@@ -2809,11 +2820,11 @@ func _save_game() -> bool:
 	elif ok: save_warning=false
 	return ok
 
-## 홈 화면 위젯은 120번까지만 안다. 수족관의 침식 물고기는 원래 번호와 구역으로 나눠 적어 위젯에 원래 모습이라도 보이게 한다
+## 홈 화면 위젯은 120번까지만 안다. 수족관의 구역 물고기는 원래 번호와 구역으로 나눠 적어 위젯에 원래 모습이라도 보이게 한다
 func _aqua_out(f): return f if f == null or int(f.get("sp", 0)) < 120 else f.merged({"sp": CATALOG.base(int(f.sp)), "zone": int(f.sp) / 20 - 5}, true)
 func _aqua_in(f):
 	if not f is Dictionary or not f.has("zone"): return f
-	var g: Dictionary = f.duplicate();g.sp = 100 + 20 * clampi(int(f.zone), 1, 2) + int(f.sp) % 20;g.erase("zone");return g
+	var g: Dictionary = f.duplicate();g.sp = 100 + 20 * clampi(int(f.zone), 1, 4) + int(f.sp) % 20;g.erase("zone");return g
 func aqua_can_add(f: Dictionary) -> bool:
 	var sp:int=int(f.get("sp",-1))
 	return sp<0 or sp%20!=19   # 주인 물고기는 수족관에 전시할 수 없다(대신 판매가를 높게 쳐준다)
@@ -2877,7 +2888,7 @@ func _load_game() -> void :
 	progression.restore(d.get("regional_progress", {}))
 	progression.recover_unlock_evidence(region_shop.unlocked)
 	buyback.restore(d.get("buyback",{}))
-	rooms.restore(d.get("backrooms", {}));erosion.restore(d.get("erosion", {}), region_shop.is_unlocked(3))
+	rooms.restore(d.get("backrooms", {}));tiles.restore(d.get("erosion", {}), region_shop.is_unlocked(3));abyss.restore(d.get("abyss", {}), region_shop.is_unlocked(5))
 	active_region = clampi(int(d.get("active_region",0)),0,5)
 	if active_region not in progression.available_regions or not region_shop.is_unlocked(active_region): active_region = 0
 	bag = d.get("bag", []);parts_owned = d.get("parts", []);tips_seen = d.get("tips", [])

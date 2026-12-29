@@ -3,7 +3,7 @@ render_mode unshaded;
 // 주인전 배경. 뒤에 그려진 낚시터를 읽어 밝기는 그대로 두고 색과 모양만 싸움터로 바꾼다. 물고기·글씨·게이지는 이 위에 그려지므로 손대지 않는다.
 // 도트 한 칸(0.75)마다 계산하고 열두 단계로 끊어 배경과 같은 결을 지킨다
 uniform sampler2D scene : hint_screen_texture, repeat_disable, filter_nearest;
-uniform int mode = 0;            // 0 저수지 1 계곡 2 타일 바다 3 균열 해역 4 심해 5 우주 6 침식 지대 7 오류 구역 8 백룸
+uniform int mode = 0;            // 0 저수지 1 계곡 2 타일 바다 3 균열 해역 4 심해 5 우주 6 침식 지대 7 오류 구역 8 백룸 9 정전 구역 10 해구
 uniform vec2 size = vec2(270.0, 660.0);
 uniform float water = 336.0;
 uniform vec2 center = vec2(135.0, 400.0);      // 싸움터가 번져 나가고 걷히는 자리
@@ -48,6 +48,7 @@ void fragment() {
 			if (!wet) { v = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * v;q = hub + v * (1.0 - min(0.95, pull * pull * 0.55)); }
 			else { q.x += sin(p.y * 0.09 - time * 2.6) * (1.2 + rage); }
 		}
+		if (mode == 10) { q += normalize(p - boss + 0.01) * sin(length(p - boss) * 0.085 - time * 4.2) * (1.6 + rage) * (wet ? 1.0 : 0.4); }      // 짓누르는 물결
 		if (mode == 6) {
 			vec2 t = floor(p / 21.0);float beat = floor(time * 1.3 + rnd(t) * 5.0);float n = rnd(t + beat * 0.37);
 			if (n < 0.16 + 0.09 * rage && !(p.x < size.x * 0.46 && p.y > water - 110.0 && p.y < water)) {
@@ -78,18 +79,18 @@ void fragment() {
 			float s = sin(p.y * 0.19 + sin(p.x * 0.035 + time * (mode == 3 ? 4.0 : 1.4)) * 2.4 - time * (mode == 5 ? 1.6 : 3.4));
 			if (wet && s > 0.955 - 0.02 * rage && rnd(vec2(floor(p.x / 26.0) + floor(time * 3.0), floor(p.y / 12.0))) > 0.52) { c = mix(c, a2, 0.42); }
 		}
-		if (mode == 4) {      // 불이 나갔다. 비상등과 주인의 등불만 남는다
+		if (mode == 4 || mode == 9) {      // 불이 나갔다. 비상등과 주인의 등불만 남는다
 			float alarm = pow(max(0.0, sin(time * (2.4 + rage))), 2.0);float near = length((p - boss) * vec2(1.0, 1.15));
 			float glow = pow(max(0.0, 1.0 - near / (128.0 + 14.0 * sin(time * 3.0))), 1.3);float seat = wet ? 0.0 : pow(max(0.0, 1.0 - length(p - vec2(62.0, water - 78.0)) / 92.0), 1.2);
 			float light = floor(clamp(max(glow, seat), 0.0, 1.0) * 9.0 + d) / 9.0;
-			c = c * (0.16 + 1.25 * light) + vec3(0.20, 0.30, 0.08) * glow * 0.5;
-			if (!wet) { c += vec3(0.62, 0.05, 0.04) * floor(alarm * (0.35 + 0.65 * l) * 6.0 + d) / 6.0; }
+			c = c * (0.16 + 1.25 * light) + (mode == 9 ? rim * 0.34 : vec3(0.20, 0.30, 0.08)) * glow * 0.5;
+			if (!wet) { c += (mode == 9 ? vec3(0.02, 0.10, 0.08) : vec3(0.62, 0.05, 0.04)) * floor(alarm * (0.35 + 0.65 * l) * 6.0 + d) / 6.0; }
 		}
 		if (mode == 7) { c *= 0.86 + 0.14 * step(1.0, mod(cell.y, 3.0));if (rnd(floor(p / vec2(33.0, 15.0)) + floor(time * 2.2)) < 0.035 + 0.03 * rage) { c = 1.0 - c; } }
 		if (mode == 8) { c *= lamp; }
 		vec2 e = abs(p / size - 0.5) * 2.0;float v = max(pow(e.x, 3.0) * 0.62, pow(e.y, 4.0) * 0.9);
 		c *= 1.0 - floor(clamp(v, 0.0, 1.0) * 7.0 + d) / 7.0 * (0.58 + 0.12 * rage);
-		if (wet && mode != 4) { c *= 1.0 - 0.34 * smoothstep(water, size.y, p.y); }
+		if (wet && mode != 4 && mode != 9) { c *= 1.0 - 0.34 * smoothstep(water, size.y, p.y); }
 		if (inside < 6.0 || healed > -5.0) { c = mix(c, rim, 0.85); }
 	}
 	float hit = flash.a * (wet && flash.a < 0.3 ? 0.25 : 1.0);      // 번개는 하늘만 밝힌다. 물속 싸움을 가리지 않는다

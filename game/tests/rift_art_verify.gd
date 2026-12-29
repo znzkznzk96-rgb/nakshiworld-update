@@ -7,7 +7,7 @@ func run():
 	var m=load("res://main.gd").new();m.development_preview=true;m.SET.sfx=0;m.SET.music=0;root.add_child(m);await process_frame;m.set_process(false)
 	var art=m.rift_art;art.setup()
 	check(art.catalog.size()==60,"rift, deep office and space sea twenty species each")
-	check(m.FISH_NAME.size()==160 and m.FISH_LEN.size()==160,"space sea entry and eroded fish make 160 catalog entries")
+	check(m.FISH_NAME.size()==200 and m.FISH_LEN.size()==200,"space sea entry and eroded fish make 200 catalog entries")
 	check(m.progression.available_regions==[0,1,2,3,4,5],"all six regions available")
 	var old=m.S.duplicate(true);var frames:=0
 	for sp in range(60,80):

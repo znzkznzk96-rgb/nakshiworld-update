@@ -5,9 +5,9 @@ const ARENA := preload("res://addons/reservoir/boss_arena.gd")
 const ROOMS := 8
 const BURST := 1.42      # 등장을 시작한 뒤 싸움터가 터져 나오는 때
 const STEPS := [34.0, 67.0]      # 분노가 시작되는 끌어온 거리(되돌아가도 분노는 풀리지 않는다)
-const PLACE := ["동네 저수지", "거꾸로 폭포 계곡", "타일 바다", "균열 해역", "심해", "우주 바다", "침식 지대", "오류 구역"]
-const LINE := ["용오름이 호수를 집어삼킨다", "붉은 달 아래 폭포가 피로 물든다", "바다가 차올라 신전을 삼킨다", "하늘이 갈라지고 눈이 열린다", "모든 불이 꺼졌다", "별과 바다가 함께 빨려 든다", "풍경이 조각나 떨어진다", "이 구역은 응답하지 않습니다", "불이 꺼질 때마다 가까워진다"]
-const FURY := [["용이 깨어난다", "호수가 하늘로 솟는다"], ["안개 속에서 무언가 본다", "폭포가 거꾸로 울부짖는다"], ["모자이크가 깨어난다", "신전이 무너진다"], ["촉수가 배를 감싼다", "번개가 바다를 찢는다"], ["눈들이 떠오른다", "어둠이 숨을 쉰다"], ["중력이 뒤틀린다", "블랙홀이 커진다"], ["조각이 쏟아진다", "세계가 무너진다"], ["오류가 번진다", "복구할 수 없습니다"], ["한 명이 아니다", "모두 이쪽을 본다"]]
+const PLACE := ["동네 저수지", "거꾸로 폭포 계곡", "타일 바다", "균열 해역", "심해", "우주 바다", "침식 지대", "오류 구역", "백룸", "정전 구역", "해구"]
+const LINE := ["용오름이 호수를 집어삼킨다", "붉은 달 아래 폭포가 피로 물든다", "바다가 차올라 신전을 삼킨다", "하늘이 갈라지고 눈이 열린다", "모든 불이 꺼졌다", "별과 바다가 함께 빨려 든다", "풍경이 조각나 떨어진다", "이 구역은 응답하지 않습니다", "불이 꺼질 때마다 가까워진다", "어둠이 통째로 눈을 뜬다", "벽인 줄 알았던 것이 깨어난다"]
+const FURY := [["용이 깨어난다", "호수가 하늘로 솟는다"], ["안개 속에서 무언가 본다", "폭포가 거꾸로 울부짖는다"], ["모자이크가 깨어난다", "신전이 무너진다"], ["촉수가 배를 감싼다", "번개가 바다를 찢는다"], ["눈들이 떠오른다", "어둠이 숨을 쉰다"], ["중력이 뒤틀린다", "블랙홀이 커진다"], ["조각이 쏟아진다", "세계가 무너진다"], ["오류가 번진다", "복구할 수 없습니다"], ["한 명이 아니다", "모두 이쪽을 본다"], ["빛이 번져 나간다", "어둠이 타오른다"], ["절벽이 무너진다", "바다가 짓누른다"]]
 # [공기 어두움·중간·밝음, 물 어두움·중간·밝음, 테두리(주인의 색), 낚시꾼에게 닿는 빛, 물들이는 세기]
 const TONE := [
 	["0a1222", "3c5478", "c4dcf0", "04101e", "145078", "7ad8ff", "7ce4ff", "9cb6da", 0.80],
@@ -18,9 +18,11 @@ const TONE := [
 	["08030e", "5c2a58", "ffc890", "050210", "38206c", "d89cff", "ffb070", "e0a8c0", 0.72],
 	["021014", "2a7c80", "d8fff4", "021216", "186068", "a4f4e8", "c8fff6", "94d8d4", 0.86],
 	["120818", "7c3c70", "ffe67c", "0a0616", "58306c", "ff70b8", "ff4fa8", "e8b0d0", 0.60],
-	["0a0804", "6c5a20", "ffeaa0", "060503", "3c3818", "d8c468", "ffd860", "c8b070", 0.70]]
-const COIL := ["water", "blood", "glass", "volt", "lamp", "plasma", "tile", "glitch", "gloom"]      # 몸을 감는 것
-const CRY := [["thunder", 0.80], ["cs_pillar", 0.78], ["cs_glass", 0.72], ["thunder", 1.0], ["cs_lamp", 0.72], ["cs_hole", 0.80], ["cs_crack", 0.72], ["cs_crack", 1.25], ["cs_lamp", 0.78]]
+	["0a0804", "6c5a20", "ffeaa0", "060503", "3c3818", "d8c468", "ffd860", "c8b070", 0.70],
+	["03050c", "123a50", "9affea", "01030a", "0c3048", "7cffd8", "8cffe0", "8fb8d8", 0.60],
+	["02090e", "1c4c58", "b8f0e8", "01060c", "0c3a4c", "6cd0d8", "ffc05a", "88b4c0", 0.66]]
+const COIL := ["water", "blood", "glass", "volt", "lamp", "plasma", "tile", "glitch", "gloom", "lamp", "gloom"]      # 몸을 감는 것
+const CRY := [["thunder", 0.80], ["cs_pillar", 0.78], ["cs_glass", 0.72], ["thunder", 1.0], ["cs_lamp", 0.72], ["cs_hole", 0.80], ["cs_crack", 0.72], ["cs_crack", 1.25], ["cs_lamp", 0.78], ["cs_lamp", 0.62], ["thunder", 0.55]]
 var game
 var layer: Node      # 배경 바로 위에 얹는 판
 var glass: ColorRect
@@ -48,7 +50,7 @@ static func noise(n: float) -> float: return ARENA.noise(n)
 static func out(k: float) -> float: return 1.0 - pow(1.0 - clampf(k, 0.0, 1.0), 3.0)
 
 # ── 언제, 어디
-static func arena_of(m) -> int: return ROOMS if m.rooms.active else ([0, 6, 7][m.erosion.here(m)] if m.erosion.here(m) > 0 else clampi(int(m.active_region), 0, 5))
+static func arena_of(m) -> int: return ROOMS if m.rooms.active else ([[0, 6, 7], [0, 9, 10]][int(m.active_region == 4)][m.erosion.here(m)] if m.erosion.here(m) > 0 else clampi(int(m.active_region), 0, 5))
 static func is_boss(m) -> bool: return m.scene == "fish" and not m.title_open and m.S.get("owner", false) and str(m.S.get("judge", "GREAT")) != "MISS"
 ## 등장하거나 겨루는 동안. 체력바가 가방·보관통 자리를 쓴다
 func fighting(m) -> bool: return is_boss(m) and m.S.phase in ["pre", "fight"]
@@ -155,7 +157,9 @@ func entrance(m) -> void:
 	if which < 0 or not intro(m): return
 	var t: float = m.S.t;var view: Vector2 = m.get_viewport_rect().size;var w: float = m.WATER + m.oy
 	var sp := int(game.S.sp);var rim := Color(TONE[which][6])
-	if t > 0.30 and t < BURST + 0.05:
+	if which == 9 and t < BURST + 0.3: _eyes(m, clampf((t - 0.15) / 0.5, 0.0, 1.0))      # 정전 구역: 어둠 속에서 눈부터 켜진다
+	if which == 10 and t < BURST + 0.2: _wall_eye(m, t)
+	elif t > 0.30 and t < BURST + 0.05 and which != 9:
 		var u := clampf((t - 0.30) / (BURST - 0.30), 0.0, 1.0);var at := Vector2(lerpf(view.x - m.ox + 190.0, -210.0 - m.ox, u), w + 142.0 - 26.0 * sin(u * PI))
 		_body(m, sp, at, 350.0, t, Color(0.05, 0.07, 0.12, 0.90) if which != 4 else Color(0.16, 0.20, 0.10, 0.95), Vector2(w + 3.0, view.y), 0.09);_body(m, sp, at + Vector2(0, -1.5), 350.0, t, Color(rim, 0.16 if which != 4 else 0.30), Vector2(w + 3.0, view.y), 0.09)
 	if t >= BURST:
@@ -180,6 +184,14 @@ func _body(m, sp: int, at: Vector2, long: float, t: float, ink: Color, clip: Vec
 		if a1 < a0: r = Rect2(r.position + Vector2(0, 0), Vector2(-r.size.x, r.size.y))
 		m._ui_texture_rect_region(tex, r, s, ink)
 
+## 해구: 절벽인 줄 알았던 곳이 갈라지며 눈을 뜬다. 눈 한 짝이 화면 폭만 하다
+func _wall_eye(m, t: float) -> void:
+	var on := clampf((t - 0.25) / 0.55, 0.0, 1.0);var at := Vector2(138.0, m.WATER + m.oy + 128.0) + Vector2(sin(t * 47.0), cos(t * 39.0)) * 1.5 * (1.0 - on);var left := 1.0 - clampf((t - BURST) / 0.2, 0.0, 1.0)
+	for i in 14: var n := noise(i * 2.3);var q := fposmod(t * (0.7 + 0.5 * n) + n, 1.0);m._ui_rect(Rect2((at + Vector2((noise(i) - 0.5) * 250.0, -50.0 + q * 210.0)).round(), Vector2.ONE * (1.0 + i % 3)), Color(0.55, 0.72, 0.72, 0.7 * (1.0 - q) * left))      # 벽에서 떨어지는 돌
+	m._ui_texture_rect_region(EYE, Rect2((at - Vector2(160, 90)).round(), Vector2(320, 176)), eye_cell(1.0 if on >= 1.0 else on * 0.99, Vector2(320, 176)), Color(1, 1, 1, left))
+const EYE := preload("res://art/deep/eye.png")
+static func eye_cell(open: float, size: Vector2) -> Rect2: var i := clampi(int(open * 5.99), 0, 5);return Rect2(Vector2(i % 2, i / 2) * size, size)
+
 # ── 겨루는 물고기 둘레(물고기보다 뒤)
 func aura(m, at: Vector2, long: float, a: float) -> void:
 	var rim := Color(TONE[which][6]);var beat := 0.5 + 0.5 * sin(clock * (3.0 + heat * 1.6));var r := long * (0.62 + 0.05 * beat + 0.05 * heat)
@@ -191,7 +203,7 @@ func aura(m, at: Vector2, long: float, a: float) -> void:
 func under(m, at: Vector2, long: float) -> void:
 	if which < 0 or not fighting(m): return
 	var p := at + Vector2(0, m.oy)
-	if which in [4, 8]: _eyes(m, clampf((age - 0.3) / 0.5, 0.0, 1.0))
+	if which in [4, 8, 9]: _eyes(m, clampf((age - 0.3) / 0.5, 0.0, 1.0))
 	var a := clampf(age / 0.4, 0.0, 1.0);aura(m, p, long, a);_coil(m, p, long, "back", a)
 	if burst < 0.62: _shock(m, p, burst / 0.62, 1.0)      # 분노: 물결 고리가 터진다
 func _shock(m, p: Vector2, u: float, k: float) -> void:
@@ -210,7 +222,7 @@ func _eyes(m, a: float) -> void:
 		var beat := clock / (3.4 + 2.0 * noise(i)) + noise(i * 2.0);var k := floorf(beat);var u := beat - k;var open := clampf(minf(u * 9.0, (0.86 - u) * 9.0), 0.0, 1.0)
 		if open <= 0.0: continue
 		var from: Rect2 = ARENA.cell_of("gaze", int(open * 11.0));var size: Vector2 = from.size * [0.5, 0.75, 0.75, 1.0][int(noise(i * 7.0) * 3.99)];var at := Vector2(lerpf(4.0, 266.0 - size.x, noise(i * 3.3 + k * 1.7)), lerpf(m.WATER + m.oy + 40.0, low - 80.0, noise(i * 5.9 + k)))
-		m._ui_texture_rect_region(ARENA.sheet("gaze"), Rect2(at.round(), size), from, Color(1, 1, 1, a * 0.95) if which == 4 else Color(1.0, 0.72, 0.42, a * 0.95))
+		m._ui_texture_rect_region(ARENA.sheet("gaze"), Rect2(at.round(), size), from, Color(1, 1, 1, a * 0.95) if which == 4 else Color(0.55, 1.0, 0.88, a * 0.95) if which == 9 else Color(1.0, 0.72, 0.42, a * 0.95))
 
 # ── 화면 틀과 글씨
 ## 분노 글이 떠 있는 동안 그 아래 끝. 겨루기 글은 이보다 위로 올라가지 않는다
