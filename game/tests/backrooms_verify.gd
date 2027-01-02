@@ -84,5 +84,19 @@ func run() -> void:
 	m._switch_scene("village");check(not r.active and m.active_region == 2, "마을로 나가면 원래 낚시터")
 	m.active_region = 5;m.S = {"sp": 100, "star": 0, "grade": 0, "lf": 1.0};m.start_fight();var d: float = m.S.reelMul
 	r.stats.pull = 40;m.S = {"sp": 100, "star": 0, "grade": 0, "lf": 1.0};m.start_fight();check(is_equal_approx(d, m.S.reelMul) and r.hook_mul() == 1.0, "능력치는 백룸 안에서만")
+	# 실험실 체험: 약한 낚싯대로도 은하 +10 세기, 기록과 저장은 그대로
+	r.floor_now = 12;r.safe = 10;r.best = 11;r.lights = 2;r.gauge = 48.0
+	var real: Dictionary = r.serialize();var dex1: String = str(m.DEX);var rec1: String = str(m.REC);var n1: String = str(m.catch_counts);var own1: String = str(m.personal_dex.records);var pass1: String = str(m.season.serialize())
+	m.rod_lv = 5;m.forge_lv = 10;r.active = true;r.restore({});m.S = base.duplicate();m.start_fight();var want: Array = [m.S.reelMul, m.S.tensionMul, m.S.slackMul];r.active = false;r.restore(real)
+	m.rod_lv = 0;m.forge_lv = 0;m.active_region = 2;m.scene = "fish";m.S = {"phase": "fight"};m.trans = {};m.settings_open = true;m.set_view = "lab";m.ui_commands = [];m.text_items = []
+	r.try_out(m);check(r.trial and r.active and r.floor_now == 1 and r.lights == 3 and r.stats.pull == 0 and not m.trans.is_empty(), "체험은 1층부터");finish_trans(m)
+	check(r.serialize() == real and r.saved_region(m) == 2, "체험 중에 저장해도 진짜 기록이 남는다")
+	m.S = base.duplicate();m.start_fight();var lent: Array = [m.S.reelMul, m.S.tensionMul, m.S.slackMul]
+	for i in 3: check(is_equal_approx(want[i], lent[i]), "은하 +10을 빌린 세기 %d" % i)
+	fight_result(m, true, 3, 4);check(r.best == 1 and r.floor_now == 2, "체험 안에서는 내려간다");finish_trans(m)
+	r.opened = true;m.gold = 900000000000;r.ui.draw_panel(m, r);r.ui.press_panel(m, r, r.ui.rects.pull.get_center());check(r.stats.pull == 0 and m.gold == 900000000000 and r.notice != "", "체험에서는 비늘을 쓰지 않는다");r.close()
+	m.capture_robot.owned = true;m.capture_robot.enabled = true;m.capture_robot.fish = [];m.capture_robot.job = {};m.pond_stock = 5.0;m.capture_robot.update(m, 5.0);check(m.capture_robot.job.is_empty() and m.pond_stock == 5.0, "체험 중에는 로봇이 쉰다")
+	m._switch_scene("village");check(not r.trial and not r.active and m.active_region == 2 and r.serialize() == real and m.rod_lv == 0, "마치면 모두 원래대로")
+	check(str(m.DEX) == dex1 and str(m.REC) == rec1 and str(m.catch_counts) == n1 and str(m.personal_dex.records) == own1 and str(m.season.serialize()) == pass1, "도감·기록·패스 점수는 그대로")
 	print("BACKROOMS failures=", failures)
 	m.audio_feedback.dispose();m.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)

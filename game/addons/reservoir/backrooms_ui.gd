@@ -63,7 +63,7 @@ func draw_panel(m, rooms) -> void:
 	var r := panel_rect(m);var x := r.position.x;var y := r.position.y
 	m.text_items = m.text_items.filter(func(it): return not r.grow(4).has_point(it[1]))   # 뒤 글씨가 창 위로 비치지 않게
 	ART.panel(m, r)
-	ART.header(m, Rect2(x + 10, y + 9, 208, 28));m._text("노란 문", Vector2(x + 114, y + 28), 14, CREAM, true, 180)
+	ART.header(m, Rect2(x + 10, y + 9, 208, 28));m._text("노란 문 체험" if rooms.trial else "노란 문", Vector2(x + 114, y + 28), 14, CREAM, true, 180)
 	rects.close = Rect2(r.end.x - 32, y + 11, 22, 23);CLOSE.draw(m, rects.close)
 	var card := Rect2(x + 12, y + 45, 230, 74);ART.draw_art(m, "teal", card)
 	m._text("백룸", card.position + Vector2(14, 20), 10, Color("a8e3dc"))
@@ -83,7 +83,7 @@ func draw_panel(m, rooms) -> void:
 		var now := effect(rooms, k, lv)
 		m._text("%s %s" % [WHAT[k], now if rooms.maxed(k) else "%s→%s" % [now, effect(rooms, k, lv + 1)]], row.position + Vector2(43, 34), 8, Color("08646b"), false, 114)
 		var b := Rect2(row.end.x - 70, row.position.y + 6, 64, 33);rects[k] = b
-		var can: bool = not rooms.maxed(k) and m.gold >= rooms.price(k)
+		var can: bool = not rooms.trial and not rooms.maxed(k) and m.gold >= rooms.price(k)
 		ART.button(m, b, "", can)
 		m._text("완료" if rooms.maxed(k) else m.spots.price_text(rooms.price(k)), b.get_center() + Vector2(0, 4), 11, CREAM if can else Color("8a7b67"), true, 58)
 	var go := Rect2(x + 37, r.end.y - 46, 180, 34);rects.go = go
@@ -96,6 +96,7 @@ func press_panel(m, rooms, p: Vector2) -> void:
 		return
 	for k in rooms.STATS:
 		if not rects[k].has_point(p): continue
-		if rooms.buy(m, k): rooms.notice = "";m.play("catch", -6.0);m.buzz(30)
+		if rooms.trial: rooms.notice = "체험에서는 능력치를 올릴 수 없어요"
+		elif rooms.buy(m, k): rooms.notice = "";m.play("catch", -6.0);m.buzz(30)
 		elif not rooms.maxed(k) and m.gold < rooms.price(k): rooms.notice = "비늘이 %s 모자라요" % m.spots.price_text(ceili((rooms.price(k) - m.gold) / 1000000.0) * 1000000)
 		return

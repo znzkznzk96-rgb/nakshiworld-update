@@ -1114,6 +1114,7 @@ func sfx_update(dt: float) -> void :
 
 func start_catch() -> void :
 	var first_capture: bool=not S.get("capture_logged",false)
+	var keep: bool=not rooms.trial   # 백룸 체험에서 낚은 것은 기록하지 않는다
 	S.extras = S.get("extras", [])   # 받은 것은 결과 카드에 하나씩 놓인다. 알림으로 띄우면 재는 동안 가려져 볼 수 없다
 	if first_capture and not S.get("tutFish",false) and not S.get("owner",false) and int(S.star)<4:
 		if int(S.grade)<4 and randf()<pet_fx("upgrade"): S.grade=int(S.grade)+1;extra("star", "별의 사도 · 등급 UP!", Color("ffe066"))
@@ -1126,14 +1127,15 @@ func start_catch() -> void :
 		S.capture_logged = true
 		var name: String = fish_key(int(S.sp))
 		var counts: Array = catch_counts.get(name, [0, 0, 0, 0, 0])
-		counts[int(S.grade)] += 1;catch_counts[name] = counts
-		if not S.get("tutFish", false) and not lab.active: season.on_catch()
+		if keep: counts[int(S.grade)] += 1;catch_counts[name] = counts
+		if keep and not S.get("tutFish", false) and not lab.active: season.on_catch()
 	var prev: float = REC.get(fish_key(int(S.sp)), 0.0)
 	S.prevRec = prev;S.newRec = S.len > prev
 	var seen: Array = DEX.get(fish_key(int(S.sp)), [])
-	catch_show.begin(self);catch_show.first = first_capture and seen.is_empty()
-	if not S.grade in seen: seen.append(S.grade)
-	DEX[fish_key(int(S.sp))] = seen
+	catch_show.begin(self);catch_show.first = keep and first_capture and seen.is_empty()
+	if keep:
+		if not S.grade in seen: seen.append(S.grade)
+		DEX[fish_key(int(S.sp))] = seen
 	S.weight = W_BASE[S.get("star0", S.star)] * pow(S.lf, 3) * W_GRADE[S.grade]
 	if first_capture: erosion.caught(self)
 	if first_capture and not rooms.active:   # 백룸에서는 진주와 어혼이 나오지 않는다
@@ -1148,8 +1150,8 @@ func start_catch() -> void :
 	if first_capture and S.get("guest", false): pearl += 2;extra("pearl_s", "균열을 넘어온 물고기 +2", Color("e0c0ff"))
 	if first_capture and weather.scale_bonus() > 0.0 and not S.get("owner", false):
 		var blessing: int = roundi(fish_price(int(S.sp), int(S.star), int(S.grade), float(S.lf)) * weather.scale_bonus());gold += blessing;extra("coin_s", "신전의 축복 +%s" % preload("res://addons/reservoir/market_ui.gd").short(blessing), Color("ffe08a"))
-	if first_capture: personal_dex.observe(int(S.sp),int(S.grade),float(S.len),float(S.weight),Time.get_date_string_from_system())
-	if S.newRec:
+	if keep and first_capture: personal_dex.observe(int(S.sp),int(S.grade),float(S.len),float(S.weight),Time.get_date_string_from_system())
+	if keep and S.newRec:
 		REC[fish_key(int(S.sp))] = S.len;_save_rec()
 	S.phase = "catch";S.t = 0.0
 	S.netEnd = 16 * 0.13 + 0.6

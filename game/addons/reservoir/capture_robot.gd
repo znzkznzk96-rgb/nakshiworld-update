@@ -113,7 +113,7 @@ func checkpoint(m,before: Dictionary,stock_before: float) -> bool:
 func update(m,dt: float) -> void:
 	visual_time+=dt
 	flash=maxf(0,flash-dt)
-	if not owned or not enabled or fish.size()>=CAPS[capacity] or m.erosion.deep(m): return
+	if not owned or not enabled or fish.size()>=CAPS[capacity] or m.erosion.deep(m) or m.rooms.trial: return
 	var before:=serialize();var stock_before: float=m.pond_stock
 	since_save+=dt
 	if job.is_empty():

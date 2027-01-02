@@ -26,8 +26,11 @@ var home_region := 0
 var held := {}               # 결과를 보여 주는 동안 화면에 남겨 둘 값
 var next := ""               # 결과를 넘긴 뒤 할 일: "down"(다음 층) 또는 "end"(불이 다 꺼짐)
 var last_gain := 0
+var trial := false           # 실험실 체험: 은하 낚싯대 +10을 빌려 1층부터. 기록은 남기지 않는다
+var kept := {}               # 체험하는 동안 맡아 둔 진짜 기록
 
 func serialize() -> Dictionary:
+	if trial: return kept.duplicate(true)
 	return {"floor": floor_now, "safe": safe, "best": best, "lights": lights, "gauge": gauge, "stats": stats.duplicate()}
 func restore(d: Dictionary) -> void:
 	floor_now = maxi(1, int(d.get("floor", 1)));safe = maxi(0, int(d.get("safe", 0)));best = maxi(0, int(d.get("best", 0)))
@@ -56,6 +59,12 @@ func enter(m) -> void:
 	m.active_region = 5;m._layout();m.start_trans("fish")
 func leave(m) -> void:
 	active = false;opened = false;held = {};next = "";m.active_region = home_region;m._layout()
+	if trial: trial = false;restore(kept);kept = {}
+func try_out(m) -> void:
+	if active: leave(m)
+	kept = serialize();trial = true;restore({});m.S = {"phase": "idle"};enter(m)
+	if m.trans.is_empty(): m.trans = {"t": m.TR_CLOSE, "to": "fish", "done": false};m.holding = false   # 낚시터에서 누르면 바로 덮고 넘어간다
+	m.trans.tip = "은하 낚싯대 +10을 빌려 드려요"
 
 # ── 물고기 ──
 func boss_floor() -> bool: return floor_now % 5 == 0
@@ -76,10 +85,11 @@ func configure(m, difficulty) -> void:
 	var deep: float = pow(STEP, floor_now - 1)
 	var pull: float = resistance * deep / pow(STEP, int(stats.pull))
 	var hold: float = deep / pow(STEP, int(stats.line))
-	var power: float = difficulty.rod_power(m.rod_lv)
-	var enh: float = 1.0 + 0.06 * m.forge_lv
+	var power: float = difficulty.rod_power(5 if trial else m.rod_lv)
+	var forge: int = 10 if trial else m.forge_lv
+	var enh: float = 1.0 + 0.06 * forge
 	m.S.reelMul = power * enh / pull
-	var gap: float = maxf(1.0, resistance / region * difficulty.rod_power(5) / (power * (1.0 + difficulty.GAP_ENH * m.forge_lv)) * hold)
+	var gap: float = maxf(1.0, resistance / region * difficulty.rod_power(5) / (power * (1.0 + difficulty.GAP_ENH * forge)) * hold)
 	m.S.tensionMul = pow(region * hold, 0.32) / (pow(power, 0.9) * enh) * pow(gap, difficulty.GAP_STRENGTH[5]) * (1.0 - m.pet_fx("tension"))
 	m.S.slackMul = pow(gap, difficulty.GAP_STRENGTH[5])
 	m.S.progress_loss_factor = pow(pull, -0.75);m.S.progress_bonus_factor = minf(1.5, m.S.reelMul)

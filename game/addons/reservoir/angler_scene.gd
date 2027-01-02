@@ -100,7 +100,7 @@ func arm(m,p: Dictionary,xf: Transform2D) -> void:
 	segment(m,"fore",Vector2(76,94),Vector2(92,94),p.e,p.w,xf)
 	tex(m,"hand",xf*offset_xf(p.g)*Transform2D(p.a,Vector2.ZERO)*offset_xf(Vector2(-98,-94)))
 ## 만선 패스로 자라는 낚싯대를 들고 있으면 그 색을 쓴다
-static func skin_of(m) -> Array: return GROWN.SKIN[m.season.look()] if m.season.look()>=0 else SKINS[clampi(m.rod_lv,0,5)]
+static func skin_of(m) -> Array: return GROWN.SKIN[m.season.look()] if m.season.look()>=0 else SKINS[5 if m.rooms.trial else clampi(m.rod_lv,0,5)]
 func draw_rod(m,butt: Vector2,curve: PackedVector2Array,xf: Transform2D,skin: Array,tone: Color,far: bool) -> void:
 	# 화면 칸에 맞춰 찍는다. 가는 선으로 그으면 각도에 따라 겉선이 군데군데 사라져 대가 끊겨 보인다. far=멀리서 볼 때는 한 줄
 	var cells: Array[Vector2]=[];var path:=PackedVector2Array([butt]);path.append_array(curve)

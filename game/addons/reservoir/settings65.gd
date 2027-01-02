@@ -127,7 +127,8 @@ static func _lab(m,h: float) -> void:
 			"dia_off": m._ui_texture_rect_region(m.desk.sheet("gear_dia"),Rect2(c-Vector2(15,15-bob),Vector2(30,30)),Rect2(40*(int(m.ui_clock*0.7)%5),0,40,40))
 		var cut:int={"elements":5,"soldiers":6,"explore":5,"dia_off":6}.get(g.what,str(g.label).find(" +"));m._text(str(g.label).left(cut).strip_edges(),Vector2(b.position.x+42,c.y-2),11,INK,false,70);m._text(str(g.label).substr(cut).strip_edges(),Vector2(b.position.x+42,c.y+14),10,TEAL,false,70);m.set_rects.grants.append(b)
 	y+=pitch*4.0+4.0;_trial(m,x,y);y+=44+(32 if m.season.bought() else 0)
-	var lab:=Rect2(x,y,230,36);R.draw_art(m,"button",lab);picto(m,"pond",Rect2(lab.position+Vector2(8,6),Vector2(24,24)));m._text("테스트 낚시터로 가기",lab.get_center()+Vector2(8,4),12,CREAM,true,170);m.set_rects.lab=lab;m.desk.gleams.append(lab)
+	var lab:=Rect2(x,y,113,36);R.draw_art(m,"button",lab);picto(m,"pond",Rect2(lab.position+Vector2(7,6),Vector2(24,24)));m._text("시험 낚시터",lab.get_center()+Vector2(13,4),11,CREAM,true,80);m.set_rects.lab=lab
+	var door:=Rect2(x+117,y,113,36);R.draw_art(m,"button",door);m._ui_texture_rect(preload("res://art/bg/rooms_lamp_on.png"),Rect2(door.position+Vector2(11,7),Vector2(18,22)));m._text("백룸 체험",door.get_center()+Vector2(13,4),11,CREAM,true,80);m.set_rects.door=door;m.desk.gleams.append(door)
 static func grant(m,g: Dictionary) -> bool:
 	if m.development_preview or m.resetting: return false
 	var old_gold: int=m.gold;var old_pearl: int=m.pearl;var old_souls: int=m.souls;var old_el: Array=m.expedition.data.souls.duplicate();var old_exp: Dictionary=m.expedition.data.serialize().duplicate(true);var old_dia: Dictionary=m.dia.serialize()
@@ -198,7 +199,10 @@ static func press(m,pos: Vector2) -> void:
 				return
 		for key in ["try_on","try_up","try_again"]:
 			if m.set_rects.get(key,Rect2()).has_point(pos): trial_press(m,key);return
-		if m.set_rects.lab.has_point(pos): m.audio_feedback.sound(m,"click",-14);m.lab.open(m)
+		if m.set_rects.lab.has_point(pos):
+			if m.rooms.active: m.rooms.leave(m)
+			m.audio_feedback.sound(m,"click",-14);m.lab.open(m)
+		elif m.set_rects.door.has_point(pos): m.settings_open=false;m.set_view="main";m._save_set();m.rooms.try_out(m)
 		return
 	if m.set_view!="main": return
 	for key in ["slider","music_slider"]:
