@@ -7,6 +7,7 @@ var amount := 0.0
 static func strength(m) -> float:
 	if m.scene != "fish" or m.title_open or m.rooms.active or m.erosion.inside(m): return 0.0
 	if m.abyss.here(m) > 0: return 1.0
+	if m.epoch.here(m) > 0: return [0.0, 0.35, 0.6][m.epoch.here(m)]
 	var h: float = m.environment.hour();return maxf(maxf(smoothstep(17.2, 20.0, h), 1.0 - smoothstep(5.6, 7.0, h)), m.weather.show if int(m.active_region) == 4 else 0.0)      # 정전이면 낮에도 랜턴이 켜진다
 func sync(m) -> void:
 	amount = strength(m) if m.headlamp_light.enabled else 0.0

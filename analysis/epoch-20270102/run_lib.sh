@@ -1,0 +1,2 @@
+g(){ X=$(mktemp -d); XDG_DATA_HOME=$X timeout 1500 /home/claude/tools/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path /home/claude/p248 --script /tmp/ab/lib_ep.gd -- "{\"lag\":$1,\"miss\":$2,\"n\":${N:-60},\"f\":$3,\"out\":\"/tmp/ab/real_$1_$4.json\"${5:-}}" 2>&1 | grep "손 \|SCRIPT\|Parse"; rm -rf $X; }
+g 0.38 0.08 "[0,3,5]" a & g 0.52 0.13 "[0,3,5]" a & wait; g 0.30 0.05 "[0,3,5]" a & g 0.38 0.08 "[0,0,0]" b & wait

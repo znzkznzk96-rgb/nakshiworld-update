@@ -9,6 +9,7 @@ var catalog: Array=[]
 var atlases: Dictionary={}
 var shades: Dictionary={}
 var deep: Dictionary={}
+var era: Dictionary={}      # 태고의 바다 화석(200~219)과 멈춘 미래 기계(220~239)
 var huge:=-1      # 지금 큰 그림으로 그리는 거대 물고기(180~199). 낚시하는 동안만 켠다
 # 60..79 균열해협, 80..99 심해 사무실(art/office), 100..119 우주 바다(art/space). 사무실 종은 승인 프레임 수(8~16)가 종마다 달라 entry.frames만큼만 돈다.
 func setup() -> void:
@@ -17,9 +18,11 @@ func setup() -> void:
 	catalog.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://art/office/catalog.json")).species)
 	catalog.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://art/space/catalog.json")).species)
 	deep=JSON.parse_string(FileAccess.get_file_as_string("res://art/deep/fish.json"))
+	era=JSON.parse_string(FileAccess.get_file_as_string("res://art/era/fish.json"))
 func has_species(sp: int) -> bool:return sp>=60 and sp<120 or sp>=160
 func entry(sp: int,big: bool=true) -> Dictionary:
 	setup()
+	if sp>=200:return era["past" if sp<220 else "next"][sp%20]
 	if sp>=160:return deep["glow" if sp<180 else "big" if big and huge==sp else "small"][sp%20]
 	return catalog[sp-60]
 var titan: Texture2D      # 큰 그림은 한 번에 하나만 들고 있는다
@@ -28,6 +31,7 @@ func texture(sp: int,big: bool=true) -> Texture2D:
 	if big and sp==huge:
 		if titan_sp!=sp:shades.erase(titan_sp+1000);titan=load("res://art/deep/b%02d.png"%(sp-179));titan_sp=sp
 		return titan
+	if sp>=200 and not atlases.has(sp):atlases[sp]=load("res://art/era/%s_%02d.png"%["past" if sp<220 else "next",sp%20+1])
 	if sp>=160 and not atlases.has(sp):atlases[sp]=load("res://art/deep/%s%02d.png"%["g" if sp<180 else "s",sp%20+1])
 	if not atlases.has(sp):atlases[sp]=load(("res://art/rift/%02d.png"%(sp-59)) if sp<80 else ("res://art/office/%02d.png"%(sp-79)) if sp<100 else ("res://art/space/%02d.png"%(sp-99)))
 	return atlases[sp]

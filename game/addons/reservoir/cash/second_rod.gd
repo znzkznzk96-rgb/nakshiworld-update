@@ -22,7 +22,7 @@ func restore(d) -> void:
 	fish = {};left = EVERY
 	if not d is Dictionary: return
 	left = clampf(float(d.get("left", EVERY)), 0.0, EVERY * 1.3);var f = d.get("fish", {})
-	if f is Dictionary and int(f.get("sp", -1)) in range(200) and int(f.get("star", -1)) in range(TOP_STAR + 1) and int(f.get("grade", -1)) in range(TOP_GRADE + 1) and float(f.get("w", 0)) > 0.0: fish = f.duplicate(true)
+	if f is Dictionary and int(f.get("sp", -1)) in range(240) and int(f.get("star", -1)) in range(TOP_STAR + 1) and int(f.get("grade", -1)) in range(TOP_GRADE + 1) and float(f.get("w", 0)) > 0.0: fish = f.duplicate(true)
 func shown(m) -> bool: return m.dia.on("rod") and m.scene == "fish" and not m.rooms.active and not m.erosion.inside(m) and not m.lab.active and m.TUT.get("done", false) and not m.tour.active(m)
 static func known(m, sp: int) -> bool: return m.DEX.has(m.fish_key(sp)) or m.catch_counts.get(m.fish_key(sp), []).any(func(n): return int(n) > 0)
 func make(m) -> Dictionary:

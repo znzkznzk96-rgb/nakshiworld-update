@@ -15,7 +15,7 @@ const TOP := 70.0
 const STAR_AT := 0.42
 
 ## 해구의 거대 물고기는 작은 개체도 창을 꽉 채운다
-static func grand(m, tier: int) -> int: return maxi(tier, 4) if int(m.S.sp) >= 180 else tier
+static func grand(m, tier: int) -> int: return maxi(tier, 4) if m.CATALOG.region(int(m.S.sp)) == 9 else tier
 static func fit(size: Vector2, tier: int) -> float: return clampf(minf(roundf(LONG[tier] / size.x), roundf(HIGH[tier] / size.y)), 1.0, 24.0)
 ## 카드가 놓일 자리와 줄인 길이 [위, 창에서 줄인 칸, 글판에서 줄인 칸(받은 것이 많으면 -로 늘린다)]
 static func place(show, m) -> Array:
@@ -65,7 +65,8 @@ static func _wash(s: STAGE, g: int, T: float) -> void:
 		from += 360.0
 
 # ── 창: 풍경, 거품, 물고기
-static func view(m) -> String: return "win_room_%d" % maxi(0, m.environment.rooms.theme) if m.rooms.active else "win_room_1" if m.erosion.inside(m) else ["", "win_dark", "win_trench"][m.CATALOG.zone(int(m.S.sp))] if int(m.S.sp) >= 160 else "win_%d_%d" % [m.CATALOG.scenery(int(m.S.sp)), int(TIMES.phase(m.environment.hour()).to)]
+const WINDOWS := ["win_dark", "win_trench", "win_past", "win_next"]
+static func view(m) -> String: return "win_room_%d" % maxi(0, m.environment.rooms.theme) if m.rooms.active else "win_room_1" if m.erosion.inside(m) else WINDOWS[m.CATALOG.region(int(m.S.sp)) - 8] if int(m.S.sp) >= 160 else "win_%d_%d" % [m.CATALOG.scenery(int(m.S.sp)), int(TIMES.phase(m.environment.hour()).to)]
 static func _window(m, show, s: STAGE, S: Dictionary, tier: int, g: int, box: Rect2, B: float) -> void:
 	var cut := 168.0 - box.size.y;var line := box.position.y + 70.0 - roundf(cut * 0.45)
 	s.glass.set_shader_parameter("hole", Vector3.ZERO);s.glass.set_shader_parameter("box", Vector4(box.position.x, box.position.y, box.end.x, box.end.y))

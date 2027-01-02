@@ -5,9 +5,9 @@ const ARENA := preload("res://addons/reservoir/boss_arena.gd")
 const ROOMS := 8
 const BURST := 1.42      # 등장을 시작한 뒤 싸움터가 터져 나오는 때
 const STEPS := [34.0, 67.0]      # 분노가 시작되는 끌어온 거리(되돌아가도 분노는 풀리지 않는다)
-const PLACE := ["동네 저수지", "거꾸로 폭포 계곡", "타일 바다", "균열 해역", "심해", "우주 바다", "침식 지대", "오류 구역", "백룸", "정전 구역", "해구"]
-const LINE := ["용오름이 호수를 집어삼킨다", "붉은 달 아래 폭포가 피로 물든다", "바다가 차올라 신전을 삼킨다", "하늘이 갈라지고 눈이 열린다", "모든 불이 꺼졌다", "별과 바다가 함께 빨려 든다", "풍경이 조각나 떨어진다", "이 구역은 응답하지 않습니다", "불이 꺼질 때마다 가까워진다", "어둠이 통째로 눈을 뜬다", "벽인 줄 알았던 것이 깨어난다"]
-const FURY := [["용이 깨어난다", "호수가 하늘로 솟는다"], ["안개 속에서 무언가 본다", "폭포가 거꾸로 울부짖는다"], ["모자이크가 깨어난다", "신전이 무너진다"], ["촉수가 배를 감싼다", "번개가 바다를 찢는다"], ["눈들이 떠오른다", "어둠이 숨을 쉰다"], ["중력이 뒤틀린다", "블랙홀이 커진다"], ["조각이 쏟아진다", "세계가 무너진다"], ["오류가 번진다", "복구할 수 없습니다"], ["한 명이 아니다", "모두 이쪽을 본다"], ["빛이 번져 나간다", "어둠이 타오른다"], ["절벽이 무너진다", "바다가 짓누른다"]]
+const PLACE := ["동네 저수지", "거꾸로 폭포 계곡", "타일 바다", "균열 해역", "심해", "우주 바다", "침식 지대", "오류 구역", "백룸", "정전 구역", "해구", "태고의 바다", "멈춘 미래"]
+const LINE := ["용오름이 호수를 집어삼킨다", "붉은 달 아래 폭포가 피로 물든다", "바다가 차올라 신전을 삼킨다", "하늘이 갈라지고 눈이 열린다", "모든 불이 꺼졌다", "별과 바다가 함께 빨려 든다", "풍경이 조각나 떨어진다", "이 구역은 응답하지 않습니다", "불이 꺼질 때마다 가까워진다", "어둠이 통째로 눈을 뜬다", "벽인 줄 알았던 것이 깨어난다", "흩어진 뼈가 다시 모인다", "멈췄던 시계가 거꾸로 돈다"]
+const FURY := [["용이 깨어난다", "호수가 하늘로 솟는다"], ["안개 속에서 무언가 본다", "폭포가 거꾸로 울부짖는다"], ["모자이크가 깨어난다", "신전이 무너진다"], ["촉수가 배를 감싼다", "번개가 바다를 찢는다"], ["눈들이 떠오른다", "어둠이 숨을 쉰다"], ["중력이 뒤틀린다", "블랙홀이 커진다"], ["조각이 쏟아진다", "세계가 무너진다"], ["오류가 번진다", "복구할 수 없습니다"], ["한 명이 아니다", "모두 이쪽을 본다"], ["빛이 번져 나간다", "어둠이 타오른다"], ["절벽이 무너진다", "바다가 짓누른다"], ["화산이 포효한다", "하늘이 불타 떨어진다"], ["시간이 끊겨 흐른다", "모든 것이 멈춘다"]]
 # [공기 어두움·중간·밝음, 물 어두움·중간·밝음, 테두리(주인의 색), 낚시꾼에게 닿는 빛, 물들이는 세기]
 const TONE := [
 	["0a1222", "3c5478", "c4dcf0", "04101e", "145078", "7ad8ff", "7ce4ff", "9cb6da", 0.80],
@@ -20,9 +20,11 @@ const TONE := [
 	["120818", "7c3c70", "ffe67c", "0a0616", "58306c", "ff70b8", "ff4fa8", "e8b0d0", 0.60],
 	["0a0804", "6c5a20", "ffeaa0", "060503", "3c3818", "d8c468", "ffd860", "c8b070", 0.70],
 	["03050c", "123a50", "9affea", "01030a", "0c3048", "7cffd8", "8cffe0", "8fb8d8", 0.60],
-	["02090e", "1c4c58", "b8f0e8", "01060c", "0c3a4c", "6cd0d8", "ffc05a", "88b4c0", 0.66]]
-const COIL := ["water", "blood", "glass", "volt", "lamp", "plasma", "tile", "glitch", "gloom", "lamp", "gloom"]      # 몸을 감는 것
-const CRY := [["thunder", 0.80], ["cs_pillar", 0.78], ["cs_glass", 0.72], ["thunder", 1.0], ["cs_lamp", 0.72], ["cs_hole", 0.80], ["cs_crack", 0.72], ["cs_crack", 1.25], ["cs_lamp", 0.78], ["cs_lamp", 0.62], ["thunder", 0.55]]
+	["02090e", "1c4c58", "b8f0e8", "01060c", "0c3a4c", "6cd0d8", "ffc05a", "88b4c0", 0.66],
+	["12040a", "8c2c14", "ffc858", "0e0408", "64200f", "ff9a3c", "ff9a34", "ffa878", 0.72],
+	["04081c", "3c2c86", "ff9ad8", "03061a", "1c3c8c", "7ff0ff", "74ecff", "9cb4f4", 0.62]]
+const COIL := ["water", "blood", "glass", "volt", "lamp", "plasma", "tile", "glitch", "gloom", "lamp", "gloom", "plasma", "volt"]      # 몸을 감는 것
+const CRY := [["thunder", 0.80], ["cs_pillar", 0.78], ["cs_glass", 0.72], ["thunder", 1.0], ["cs_lamp", 0.72], ["cs_hole", 0.80], ["cs_crack", 0.72], ["cs_crack", 1.25], ["cs_lamp", 0.78], ["cs_lamp", 0.62], ["thunder", 0.55], ["thunder", 0.66], ["cs_crack", 0.90]]
 var game
 var layer: Node      # 배경 바로 위에 얹는 판
 var glass: ColorRect
@@ -50,7 +52,8 @@ static func noise(n: float) -> float: return ARENA.noise(n)
 static func out(k: float) -> float: return 1.0 - pow(1.0 - clampf(k, 0.0, 1.0), 3.0)
 
 # ── 언제, 어디
-static func arena_of(m) -> int: return ROOMS if m.rooms.active else ([[0, 6, 7], [0, 9, 10]][int(m.active_region == 4)][m.erosion.here(m)] if m.erosion.here(m) > 0 else clampi(int(m.active_region), 0, 5))
+static func arena_of(m) -> int: return ROOMS if m.rooms.active else (ZONE[int(m.active_region)][m.erosion.here(m)] if m.erosion.here(m) > 0 else clampi(int(m.active_region), 0, 5))
+const ZONE := {2: [2, 6, 7], 3: [3, 11, 12], 4: [4, 9, 10]}      # 낚시터의 구역마다 다른 싸움터
 static func is_boss(m) -> bool: return m.scene == "fish" and not m.title_open and m.S.get("owner", false) and str(m.S.get("judge", "GREAT")) != "MISS"
 ## 등장하거나 겨루는 동안. 체력바가 가방·보관통 자리를 쓴다
 func fighting(m) -> bool: return is_boss(m) and m.S.phase in ["pre", "fight"]
@@ -160,7 +163,8 @@ func entrance(m) -> void:
 	if which == 9 and t < BURST + 0.3: _eyes(m, clampf((t - 0.15) / 0.5, 0.0, 1.0))      # 정전 구역: 어둠 속에서 눈부터 켜진다
 	if which == 10 and t < BURST + 0.2: _wall_eye(m, t)
 	elif t > 0.30 and t < BURST + 0.05 and which != 9:
-		var u := clampf((t - 0.30) / (BURST - 0.30), 0.0, 1.0);var at := Vector2(lerpf(view.x - m.ox + 190.0, -210.0 - m.ox, u), w + 142.0 - 26.0 * sin(u * PI))
+		var u := clampf((t - 0.30) / (BURST - 0.30), 0.0, 1.0);if which == 12: u = (floorf(u * 6.0) + smoothstep(0.55, 1.0, fposmod(u * 6.0, 1.0))) / 6.0      # 멈춘 미래: 끊겨서 다가온다
+		var at := Vector2(lerpf(view.x - m.ox + 190.0, -210.0 - m.ox, u), w + 142.0 - 26.0 * sin(u * PI))
 		_body(m, sp, at, 350.0, t, Color(0.05, 0.07, 0.12, 0.90) if which != 4 else Color(0.16, 0.20, 0.10, 0.95), Vector2(w + 3.0, view.y), 0.09);_body(m, sp, at + Vector2(0, -1.5), 350.0, t, Color(rim, 0.16 if which != 4 else 0.30), Vector2(w + 3.0, view.y), 0.09)
 	if t >= BURST:
 		var q := t - BURST;var rise := out(q / 0.34);var stay := smoothstep(0.95, 1.55, q);var to := Vector2(230.0, w + 200.0)
@@ -168,8 +172,10 @@ func entrance(m) -> void:
 		var long: float = lerpf(236.0, game._fight_body_length(sp, float(game.S.lf), 4) * [1.18, 1.50, 1.18, 0.93, 1.2, 1.2][region(game)], stay)
 		aura(m, at, long, 1.0)
 		if q < 0.60: _shock(m, at, q / 0.60, 1.45)
-		_coil(m, at, long, "back", 1.0);_body(m, sp, at, long, t, Color.WHITE, Vector2(-INF, INF), 0.05);_coil(m, at, long, "front", 1.0)
-func _body(m, sp: int, at: Vector2, long: float, t: float, ink: Color, clip: Vector2, wave: float) -> void:
+		_coil(m, at, long, "back", 1.0)
+		if which == 12 and q < 1.0: for i in [4, 3, 2, 1]: _body(m, sp, at + Vector2(-34.0 * i, 8.0 * i) * (1.0 - smoothstep(0.35, 1.0, q)), long, t - i * 0.12, Color(0.45, 0.90, 1.0, 0.16 * (1.0 - q)), Vector2(-INF, INF), 0.05)      # 지나온 시간의 잔상
+		_body(m, sp, at, long, t, Color.WHITE, Vector2(-INF, INF), 0.05, 150.0 * pow(1.0 - clampf(q / 0.62, 0.0, 1.0), 2.0) if which == 11 else 0.0);_coil(m, at, long, "front", 1.0)
+func _body(m, sp: int, at: Vector2, long: float, t: float, ink: Color, clip: Vector2, wave: float, apart := 0.0) -> void:      # apart: 태고의 주인은 흩어진 뼈가 모여 몸이 된다
 	var tex: Texture2D;var from: Rect2;var big: bool = game.rift_art.has_species(sp);var n := 18
 	if big: tex = game.rift_art.texture(sp);from = game.rift_art.source_rect(sp, t)
 	else: tex = game.fish_tex[sp];from = Rect2(game.fish_used[sp])
@@ -179,6 +185,7 @@ func _body(m, sp: int, at: Vector2, long: float, t: float, ink: Color, clip: Vec
 		if big: a0 = from.position.x + from.size.x * u0;a1 = from.position.x + from.size.x * u1
 		else: a0 = game._fish_texture_u(sp, u0) * tex.get_width();a1 = game._fish_texture_u(sp, u1) * tex.get_width()
 		var lift := sin(t * 5.0 - u0 * 4.2) * long * wave * pow(u0, 1.3);var r := Rect2(at.x - long * 0.5 + long * u0, at.y - tall * 0.5 + lift, long / n + 0.26, tall);var s := Rect2(minf(a0, a1), from.position.y, absf(a1 - a0), from.size.y)
+		if apart > 0.5: r.position += Vector2(noise(i * 2.7) - 0.5, noise(i * 4.9) - 0.5) * 2.0 * apart
 		if r.position.y < clip.x: var cut := clip.x - r.position.y;if cut >= tall: continue
 		if r.position.y < clip.x: var cut := clip.x - r.position.y;s.position.y += from.size.y * cut / tall;s.size.y *= 1.0 - cut / tall;r.position.y = clip.x;r.size.y = tall - cut
 		if a1 < a0: r = Rect2(r.position + Vector2(0, 0), Vector2(-r.size.x, r.size.y))

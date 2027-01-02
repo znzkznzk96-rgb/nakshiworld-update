@@ -59,7 +59,7 @@ var notice := ""
 func serialize() -> Dictionary:
 	return {"owned":owned,"enabled":enabled,"speed":speed,"capacity":capacity,"precision":precision,"detector":detector,"rv":2,"escrow":escrow,"progress":progress,"job":job.duplicate(true),"fish":fish.duplicate(true)}
 func valid_fish(f: Variant) -> bool:
-	return f is Dictionary and int(f.get("sp",-1)) in range(200) and int(f.get("star",-1)) in range(4) and int(f.get("grade",-1)) in range(4) and is_finite(float(f.get("w",0))) and float(f.get("w",0))>0
+	return f is Dictionary and int(f.get("sp",-1)) in range(240) and int(f.get("star",-1)) in range(4) and int(f.get("grade",-1)) in range(4) and is_finite(float(f.get("w",0))) and float(f.get("w",0))>0
 func restore(d: Dictionary) -> void:
 	owned=bool(d.get("owned",false));enabled=owned and bool(d.get("enabled",false))
 	speed=clampi(int(d.get("speed",0)),0,RATES.size()-1);capacity=clampi(int(d.get("capacity",0)),0,CAPS.size()-1);precision=clampi(int(d.get("precision",0)),0,PREC_COST.size())
@@ -367,6 +367,8 @@ func done_part() -> float: return progress*RATES[speed]/3600.0
 func draw_broken(m,r: Rect2) -> void:
 	if m.abyss.at(m):      # 수압: 납작하게 눌린 채 불이 꺼져 있다
 		var press:=roundf(r.size.y*.14);m._ui_texture_rect_region(ART,Rect2(r.position.x-3,r.position.y+press,r.size.x+6,r.size.y-press),Rect2(0,0,160,80),Color(.38,.46,.62));return
+	if m.epoch.at(m):      # 시간 멈춤: 일하던 모습 그대로 굳어 있다
+		m._ui_texture_rect_region(ART,r,Rect2(0,0,160,80),Color(.58,.74,.92));return
 	var beat:=int(visual_time*7.0);var n:=8;var tall:=r.size.y/n
 	for i in n:
 		var push:=0.0

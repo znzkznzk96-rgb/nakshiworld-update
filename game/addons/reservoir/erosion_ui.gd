@@ -75,6 +75,10 @@ func _window(m, e, win: Rect2, z: int, open: bool) -> void:
 		if z > 0 and open: m._ui_texture_rect_region(e.pic(["", "dark", "trench"][z]), win, Rect2([0, 150, 206][z], [0, 250, 205][z], 200, 246))
 		if not open: m._text("?", win.get_center() + Vector2(0, 9), 26, Color(1, 1, 1, 0.7), true)
 		return
+	if e.HOME == 3:
+		if z > 0 and open: m._ui_texture_rect_region(e.pic(["", "past", "next"][z]), win, Rect2([0, 168, 196][z], [0, 218, 78][z], 160 if z == 1 else 164, 197 if z == 1 else 201))
+		if not open: m._text("?", win.get_center() + Vector2(0, 9), 26, Color(1, 1, 1, 0.7), true)
+		return
 	var room: Texture2D = e.veil.texture
 	if z == 2 and open: m._ui_texture_rect_region(room, win, Rect2(300, 560, 470, 577));return
 	if z == 1 and open:

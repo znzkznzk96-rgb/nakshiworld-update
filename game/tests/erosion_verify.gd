@@ -18,7 +18,7 @@ func run() -> void:
 	print("EROSION_VERIFY failures=", failures);quit(0 if failures.is_empty() else 1)
 
 func _species() -> void:
-	var C = m.CATALOG;check(C.NAMES.size() == 200 and C.MEANS.size() == 200 and m.fish_tex.size() == 200, "물고기 200종");check(m.FISH_ECONOMY.BASE.size() == 10, "값 열 줄")
+	var C = m.CATALOG;check(C.NAMES.size() == 240 and C.MEANS.size() == 240 and m.fish_tex.size() == 240, "물고기 240종");check(m.FISH_ECONOMY.BASE.size() == 12, "값 열두 줄")
 	for sp in range(120, 160):
 		check(C.NAMES[sp].ends_with(C.NAMES[C.base(sp)]) and C.base(sp) >= 40 and C.base(sp) < 60, "이름과 원래 물고기 %d" % sp)
 		check(C.star_of(sp) >= sp / 20 - 5, "가장 낮은 별 %d" % sp);var a: Vector2i = m.fish_used[sp].size;var b: Vector2i = m.fish_used[C.base(sp)].size;check(a.x >= b.x * 0.9 and a.x <= b.x * 1.35, "몸 크기가 원래와 비슷하다 %d" % sp)

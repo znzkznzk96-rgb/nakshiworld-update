@@ -25,6 +25,7 @@ var back:Node2D   # 하늘과 섬 사이(별·구름·균열)
 var redraw_clock:=0.0
 var layers:Dictionary={}
 var game:Node2D
+var epoch   # 태고의 바다·멈춘 미래(epoch.gd)
 func setup(m)->void:
 	game=m
 	root=Node2D.new();root.name="RiftBackground";root.z_index=-20;root.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
@@ -76,14 +77,14 @@ func update(dt:float)->void:
 	vein.modulate.a=.5+.5*sin(elapsed*.9)
 	light.update_light(elapsed,12)
 	if light.shader_material!=null:
-		light.shader_material.set_shader_parameter("light_tint",Times.pick(hour,[Color(.86,.72,1),Color(.80,.76,1),Color(1,.52,.62),Color(.60,.42,1)]))
+		light.shader_material.set_shader_parameter("light_tint",epoch.GLEAM[epoch.shown] if epoch!=null and epoch.shown>0 else Times.pick(hour,[Color(.86,.72,1),Color(.80,.76,1),Color(1,.52,.62),Color(.60,.42,1)]))
 		light.shader_material.set_shader_parameter("light_intensity",.40)
 	redraw_clock+=dt
 	if dt>0 and redraw_clock<1.0/30:return
 	redraw_clock=0
 	for n in layers.values():n.queue_redraw()
 func update_atmosphere(h:float)->void:
-	hour=h;Times.apply(sky,h);Times.apply(land,h);Times.apply(weed,h);Times.apply(vein,h);Times.apply(boat,h)
+	hour=h;Times.apply(sky,h);Times.apply(land,h);Times.apply(weed,h);Times.apply(vein,h);Times.apply(boat,h if epoch==null or epoch.shown==0 else epoch.HOUR[epoch.shown])
 func tint()->Color:return Times.pick(hour,[Color(1.0,.92,.98),Color(1.12,1.10,1.12),Color(1.0,.78,.80),Color(.74,.72,1.0)])
 func set_visible(value:bool)->void:
 	if is_instance_valid(root):root.visible=value

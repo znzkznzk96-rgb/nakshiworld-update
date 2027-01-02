@@ -42,6 +42,8 @@ func scenery(which: int, a: float, r: float, t: float, w: float, v: Vector2) -> 
 		8: _rooms(a, r, t, w, v)
 		9: _blackout(a, r, t, w, v)
 		10: _trench(a, r, t, w, v)
+		11: _primal(a, r, t, w, v)
+		12: _halted(a, r, t, w, v)
 func _clouds(y: float, speed: float, t: float, v: Vector2, ink: Color, k := 1.0) -> void:
 	for row in 2:
 		var tex := sheet("bank_%d" % row);var wide := tex.get_width() * 0.75 * k;var x := -fposmod(t * speed * (1.0 + row * 0.6) + row * 130.0, wide)
@@ -185,3 +187,50 @@ func _rooms(a: float, r: float, t: float, w: float, v: Vector2) -> void:
 	if back: return
 	var near := fposmod(floorf(t / 2.4), 4.0)
 	for i in 1 + int(r) * 2: var x: float = [186.0, 142.0, 240.0, 212.0, 164.0][i];pic("figure_1", 0, Vector2(x + (near - 1.5) * 4.0, w - 58.0 + (near + i % 3) * 13.0), Color(1, 1, 1, a), 0.9 + 0.32 * near + 0.2 * (i % 2), i % 2 == 1, true)
+
+## 태고의 바다: 불덩이가 쏟아지고 화산이 뿜는다. 물속에서는 거대한 갈비뼈가 양쪽에서 조여 든다
+func _primal(a: float, r: float, t: float, w: float, v: Vector2) -> void:
+	if back: return
+	var epoch = show_ref.game.epoch;var at: Vector2 = epoch.life.position + epoch.life.CRATER * epoch.life.scale.x
+	for i in 40 + int(r) * 18:      # 용암 분수
+		var q := fposmod(t * (0.55 + 0.25 * noise(i)) + noise(i * 1.7), 1.0) * 1.9;var n := noise(i * 2.3) - 0.5;var p := at + Vector2(n * 110.0 * q, -(118.0 + 60.0 * noise(i * 3.1) + 22.0 * r) * q + 96.0 * q * q);if p.y > w - 54.0: continue
+		var s: float = [1.5, 2.25, 3.0][i % 3];bit(p, s, Color(1.0, 0.80 - 0.18 * q, 0.34 - 0.10 * q, a * clampf(1.9 - q, 0.0, 1.0)))
+	for i in 5 + int(r) * 3:      # 떨어지는 불덩이
+		var beat := t / (1.7 + 1.3 * noise(i)) + noise(i * 2.9);var k := floorf(beat);var q := (beat - k) * 1.5;if q > 1.25: continue
+		var hit := Vector2(v.x * noise(i * 5.3 + k * 1.9), w - 6.0);var p := hit + Vector2(150.0, -330.0) * (1.0 - minf(q, 1.0))
+		if q < 1.0:
+			for j in 15: bit(p + Vector2(150.0, -330.0) * 0.016 * j + Vector2(noise(j + k) - 0.5, noise(j * 2.0 + k) - 0.5) * j * 0.8, maxf(0.75, 5.25 - j * 0.34), Color(1.0, 0.94 - 0.055 * j, 0.62 - 0.045 * j, a * (1.0 - j / 15.0)))
+		else:
+			var u := (q - 1.0) / 0.25;for j in 16: var g := PI + PI * (j + 0.5) / 16.0;bit(hit + Vector2(cos(g) * 30.0, sin(g) * 34.0) * u, 2.25, Color(1.0, 0.80, 0.42, a * (1.0 - u)))
+			for j in 20: bit(hit + Vector2((j - 9.5) * 3.4 * u, 0), 1.5, Color(1.0, 0.92, 0.70, a * (1.0 - u)))
+	for i in 46 + int(r) * 24:      # 물속에서 피어오르는 불씨
+		var q := fposmod(t * 0.10 * (0.5 + noise(i)) * (1.0 + 0.4 * r) + noise(i * 1.7), 1.0);var p := Vector2(v.x * noise(i * 4.3) + sin(t * 1.1 + i) * 8.0, lerpf(v.y, w + 5.0, q));bit(p, [0.75, 1.5, 2.25][i % 3], Color(1.0, 0.70 - 0.25 * q, 0.28, a * sin(q * PI)))
+	var squeeze := 9.0 * sin(t * 1.3) + 11.0 * r
+	for i in 3:      # 조여 드는 갈비뼈
+		var y0 := w + 84.0 + i * 98.0
+		for side in [0, 1]:
+			for j in 34:
+				var u := j / 33.0;var x := -10.0 + (62.0 + squeeze * (0.6 + 0.4 * sin(t * 0.9 + i))) * sin(u * PI * 0.60);var p := Vector2(x if side == 0 else v.x - x, y0 + 54.0 - 104.0 * u + 24.0 * u * u);var s := lerpf(8.25, 2.25, pow(u, 1.2))
+				box(Rect2(p - Vector2(s, s) * 0.5 - Vector2(0.75, 0.75), Vector2(s + 1.5, s + 1.5)), Color(0.10, 0.03, 0.05, a))
+			for j in 34:
+				var u := j / 33.0;var x := -10.0 + (62.0 + squeeze * (0.6 + 0.4 * sin(t * 0.9 + i))) * sin(u * PI * 0.60);var p := Vector2(x if side == 0 else v.x - x, y0 + 54.0 - 104.0 * u + 24.0 * u * u);var s := lerpf(8.25, 2.25, pow(u, 1.2))
+				box(Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s)), Color(Color("7c5238").lerp(Color("c89a6c"), 0.35 + 0.4 * u), a));box(Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s * 0.42)), Color(Color("f4dcb0"), a * 0.92))
+
+## 멈춘 미래: 주인 둘레로 커다란 시계가 돌다 멈추기를 되풀이하고, 비와 번개도 그 박자에 묶인다
+func _halted(a: float, r: float, t: float, w: float, v: Vector2) -> void:
+	if back: return
+	var rate := 0.9 + 0.5 * r;var n := floorf(t * rate);var q := clampf(fposmod(t * rate, 1.0) / 0.32, 0.0, 1.0);var step := n + q * q * (3.0 - 2.0 * q);var go := 1.0 - absf(q * 2.0 - 1.0) if q < 1.0 else 0.0
+	var hub: Vector2 = show_ref.fish_at(show_ref.game);var long := 118.0;var cy := Color(0.50, 0.93, 1.0);var pk := Color(1.0, 0.46, 0.78)
+	for i in 60:      # 눈금
+		var g := TAU * i / 60.0;var big := i % 5 == 0
+		for j in (7 if big else 3): var p := hub + Vector2(sin(g), -cos(g)) * (long - j * 1.6);if p.y > w + 3.0: bit(p, 2.25 if big else 1.5, Color(cy if big else cy.darkened(0.25), a * (0.80 if big else 0.5)))
+	for ring: float in [long + 6.0, long * 0.62]:
+		for i in 150: var g := TAU * i / 150.0;var p := hub + Vector2(sin(g), -cos(g)) * ring;if p.y > w + 3.0 and i % 15 != int(fposmod(step, 15.0)): bit(p, 0.75, Color(cy, a * 0.55))
+	for h in [[TAU / 12.0, 0.92, 1.5, pk], [TAU / 60.0 * 3.0, 0.58, 2.25, Color(0.92, 1.0, 1.0)]]:      # 바늘. 거꾸로 돈다
+		var g: float = -step * h[0] - 0.5;for j in int(long * h[1] / 1.5): var p := hub + Vector2(sin(g), -cos(g)) * j * 1.5;if p.y > w + 3.0: bit(p, h[2], Color(h[3], a * 0.72))
+	for i in 90 + int(r) * 40:      # 박자마다 한 칸씩 떨어지는 비
+		var fall := 46.0 + 30.0 * noise(i * 1.3);var y := fposmod(noise(i * 2.9) * (w + 30.0) + step * fall, w + 30.0) - 20.0;var x := fposmod(noise(i * 4.7) * (v.x + 30.0) - step * fall * 0.2, v.x + 30.0) - 15.0;var tall := 3.0 + 15.0 * go;if y > w - 3.0: continue
+		box(Rect2(x, y - tall, 0.75, tall), Color(0.66, 0.90, 1.0, a * 0.55));if go == 0.0: bit(Vector2(x, y), 1.5, Color(0.92, 1.0, 1.0, a * 0.8))
+	for i in 2 + int(r): pic("bolt", int(n * 1.7 + i * 2.0) % 5, Vector2(v.x * (0.20 + 0.60 * noise(n + i * 3.1)), w * 0.36), Color(0.72, 0.94, 1.0, a * (0.34 + 0.66 * go)), 1.0, noise(n * 2.0 + i) > 0.5)
+	for i in 30 + int(r) * 16:      # 부서진 시간 조각
+		var k := step * 0.045 * (0.6 + noise(i)) + noise(i * 1.7);var u := k - floorf(k);var p := Vector2(v.x * noise(i * 4.3), lerpf(v.y, w + 5.0, u));var s: float = [1.5, 2.25, 3.0][i % 3];box(Rect2(p, Vector2(s, s)), Color((cy if i % 2 else pk), a * 0.8 * sin(u * PI)));box(Rect2(p, Vector2(s, 0.75)), Color(1, 1, 1, a * 0.7 * sin(u * PI)))

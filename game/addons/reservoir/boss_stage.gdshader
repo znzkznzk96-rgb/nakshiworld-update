@@ -3,7 +3,7 @@ render_mode unshaded;
 // 주인전 배경. 뒤에 그려진 낚시터를 읽어 밝기는 그대로 두고 색과 모양만 싸움터로 바꾼다. 물고기·글씨·게이지는 이 위에 그려지므로 손대지 않는다.
 // 도트 한 칸(0.75)마다 계산하고 열두 단계로 끊어 배경과 같은 결을 지킨다
 uniform sampler2D scene : hint_screen_texture, repeat_disable, filter_nearest;
-uniform int mode = 0;            // 0 저수지 1 계곡 2 타일 바다 3 균열 해역 4 심해 5 우주 6 침식 지대 7 오류 구역 8 백룸 9 정전 구역 10 해구
+uniform int mode = 0;            // 0 저수지 1 계곡 2 타일 바다 3 균열 해역 4 심해 5 우주 6 침식 지대 7 오류 구역 8 백룸 9 정전 구역 10 해구 11 태고의 바다 12 멈춘 미래
 uniform vec2 size = vec2(270.0, 660.0);
 uniform float water = 336.0;
 uniform vec2 center = vec2(135.0, 400.0);      // 싸움터가 번져 나가고 걷히는 자리
@@ -49,6 +49,8 @@ void fragment() {
 			else { q.x += sin(p.y * 0.09 - time * 2.6) * (1.2 + rage); }
 		}
 		if (mode == 10) { q += normalize(p - boss + 0.01) * sin(length(p - boss) * 0.085 - time * 4.2) * (1.6 + rage) * (wet ? 1.0 : 0.4); }      // 짓누르는 물결
+		if (mode == 11) { q.x += sin(p.y * 0.21 - time * 6.0) * (0.9 + 0.5 * rage) * (wet ? 0.7 : 1.0); }      // 열기에 일렁인다
+		if (mode == 12) { float beat = fract(time * (0.9 + 0.5 * rage));float band = floor(p.y / 13.5);if (beat < 0.22) { q.x += (rnd(vec2(band, floor(time * 22.0))) - 0.5) * (9.0 + 7.0 * rage); } }      // 시간이 튈 때마다 층이 어긋난다
 		if (mode == 6) {
 			vec2 t = floor(p / 21.0);float beat = floor(time * 1.3 + rnd(t) * 5.0);float n = rnd(t + beat * 0.37);
 			if (n < 0.16 + 0.09 * rage && !(p.x < size.x * 0.46 && p.y > water - 110.0 && p.y < water)) {
@@ -88,6 +90,14 @@ void fragment() {
 		}
 		if (mode == 7) { c *= 0.86 + 0.14 * step(1.0, mod(cell.y, 3.0));if (rnd(floor(p / vec2(33.0, 15.0)) + floor(time * 2.2)) < 0.035 + 0.03 * rage) { c = 1.0 - c; } }
 		if (mode == 8) { c *= lamp; }
+		if (mode == 11) {      // 바닥에서 용암 빛이 올라오고 주인 둘레가 달아오른다
+			float low = smoothstep(size.y - 190.0, size.y, p.y) * (0.62 + 0.20 * sin(time * 2.1));float near = pow(max(0.0, 1.0 - length((p - boss) * vec2(1.0, 1.2)) / 130.0), 1.4);
+			c += vec3(0.62, 0.20, 0.03) * floor(clamp(low + (wet ? near * 0.55 : 0.0), 0.0, 1.0) * 7.0 + d) / 7.0;
+		}
+		if (mode == 12) {      // 박자 사이사이 멈춘 동안은 색이 빠지고, 시계 테두리 안만 살아 있다
+			float beat = fract(time * (0.9 + 0.5 * rage));float hold = smoothstep(0.30, 0.42, beat) * (1.0 - smoothstep(0.90, 1.0, beat));float outside = smoothstep(120.0, 126.0, length(p - boss));
+			c = mix(c, vec3(dot(c, vec3(0.30, 0.55, 0.15))) * vec3(0.86, 0.96, 1.14), floor(hold * outside * (0.62 + 0.14 * rage) * 7.0 + d) / 7.0);
+		}
 		vec2 e = abs(p / size - 0.5) * 2.0;float v = max(pow(e.x, 3.0) * 0.62, pow(e.y, 4.0) * 0.9);
 		c *= 1.0 - floor(clamp(v, 0.0, 1.0) * 7.0 + d) / 7.0 * (0.58 + 0.12 * rage);
 		if (wet && mode != 4 && mode != 9) { c *= 1.0 - 0.34 * smoothstep(water, size.y, p.y); }

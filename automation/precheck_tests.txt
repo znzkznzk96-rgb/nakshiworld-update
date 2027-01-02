@@ -138,4 +138,5 @@ cat_helper_verify
 diamond_verify
 erosion_verify
 abyss_verify
+epoch_verify
 boss_show_verify

@@ -28,7 +28,7 @@ static func noise(n: float) -> float: return fposmod(sin(n * 127.1 + 11.7) * 437
 
 static func draw(m, show, s: STAGE, T: float) -> void:
 	var S: Dictionary = m.S;var sp := int(S.sp);var tier: int = m.tier_of(S.lf);var g := int(S.grade);var row: int = [0, 1, 2, 3, 4][g]
-	var size: Vector2 = s.size_of(m, sp);var k := fit(size, maxi(tier, 4) if sp >= 180 else tier);var fish_l := size.x * k / 3.0;var fish_h := size.y * k / 3.0
+	var size: Vector2 = s.size_of(m, sp);var k := fit(size, maxi(tier, 4) if m.CATALOG.region(sp) == 9 else tier);var fish_l := size.x * k / 3.0;var fish_h := size.y * k / 3.0
 	var area: Rect2 = show.area(m);var by := area.position.y + 46.0 + maxf(0.0, area.size.y - 350.0) * 0.34
 	by = roundf(clampf(area.position.y + fish_h - 134.0, by, maxf(by, area.end.y - 330.0)))      # 등이 높은 물고기는 판을 내려서 위 표시줄에 가리지 않게
 	var into := pop(T / 0.20);var slide := roundf((1.0 - into) * (s.tall - by) * 0.75)

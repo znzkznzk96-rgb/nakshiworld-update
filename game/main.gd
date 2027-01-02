@@ -265,9 +265,10 @@ var REC: = {}
 var rift_art = preload("res://addons/reservoir/rift_art.gd").new()
 var tiles = preload("res://addons/reservoir/erosion.gd").new()      # 3번 낚시터의 침식 구역
 var abyss = preload("res://addons/reservoir/abyss.gd").new()      # 5번 낚시터의 정전 구역과 해구
+var epoch = preload("res://addons/reservoir/epoch.gd").new()      # 4번 낚시터의 태고의 바다와 멈춘 미래
 var erosion: get = _zones_here      # 지금 낚시터의 구역
 func _zones_here(): return zones(active_region)
-func zones(area: int): return abyss if area == 4 else tiles
+func zones(area: int): return abyss if area == 4 else epoch if area == 3 else tiles
 var bite_preview = preload("res://addons/reservoir/bite_preview.gd").new()
 var rift_actor_bob:=0.0
 var active_region := 0
@@ -444,7 +445,7 @@ func _ready() -> void :
 	tex_round = load("res://art/ui/round_btn.png")
 	for n in ["village", "bag", "book", "gear"]: icons["m_" + n] = load("res://art/icons/m_%s.png" % n)
 	icons["scale"] = load("res://art/icons/scale.png")
-	await environment.setup(self);tiles.setup(self);abyss.setup(self)
+	await environment.setup(self);tiles.setup(self);abyss.setup(self);epoch.setup(self)
 	if cooperative_boot:await get_tree().process_frame
 	bag_disp = bag_weight()
 	for n in ["gear_s", "knob", "close"]:
@@ -734,6 +735,7 @@ func hook_tap() -> void :
 	elif S.judge != "MISS" and TUT.done and erosion.gate_ready(self): erosion.hook(self)
 	if S.judge != "MISS" and int(S.get("star", 0)) == 3 and (S.get("gate", false) or erosion.deep(self)): erosion.ui.tear(self, "문지기!" if S.get("gate", false) else erosion.WORDS.best)
 	if S.judge != "MISS" and abyss.trench(self): abyss.lurch(self)
+	if S.judge != "MISS" and epoch.here(self) > 0: epoch.strike(self)
 	S.len = FISH_LEN[S.sp] * S.lf
 	S.phase = "pre";S.t = 0.0;S.encounter_at = clock;msg = ""
 	visibility_flash = 0.9 if S.judge != "MISS" else 0.0
@@ -1679,8 +1681,8 @@ func _office_small_length(sp: int, scale: float) -> float:
 	var base: float = clampf((6.0+3.0*sqrt(float(FISH_LEN[sp])))*scale,18.0,120.0)
 	return minf(150.0,base*1.5*(1.0+0.35*smoothstep(50.0,180.0,float(FISH_LEN[sp]))))
 func _fish_display_length(star: int, scale: float, preview: bool, sp: int = -1) -> float:
-	if sp >= 180 and not preview: return rift_art.source_rect(sp, 0.0).size.x * 0.5   # 거대 물고기는 그림 한 점이 화면 한 점이다
-	if CATALOG.base(sp) >= 80 and sp >= 80 and not preview:
+	if CATALOG.region(sp) == 9 and not preview: return rift_art.source_rect(sp, 0.0).size.x * 0.5   # 거대 물고기는 그림 한 점이 화면 한 점이다
+	if CATALOG.scenery(sp) >= 4 and sp >= 80 and not preview:
 		var tier: int = CATALOG.star_of(CATALOG.base(sp))
 		if tier >= 2: return OFFICE_STAR_PX[tier]*clampf(0.85+0.3*((scale/2.2-0.8)/0.4),0.85,1.0)
 		return _office_small_length(sp,scale)
@@ -2813,7 +2815,7 @@ func _draw_title(_t: float, h: float) -> void :
 const SAVE_VER: = 1
 func _save_game() -> bool:
 	if not progress_loaded or resetting or development_preview: return false
-	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":rooms.saved_region(self),"backrooms":rooms.serialize(),"erosion":tiles.serialize(),"abyss":abyss.serialize(),"season":season.serialize(),"ads":ads.serialize(),"dia":dia.serialize(),"rod2":rod2.serialize(),"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "bag_v": 2, "parts": parts_owned, "tips": tips_seen,
+	var ok: bool = preload("res://addons/reservoir/save_store.gd").write("user://save.json", {"testing_grants":testing_grants.duplicate(),"buyback":buyback.serialize(),"regional_progress":progression.serialize(),"active_region":rooms.saved_region(self),"backrooms":rooms.serialize(),"erosion":tiles.serialize(),"abyss":abyss.serialize(),"epoch":epoch.serialize(),"season":season.serialize(),"ads":ads.serialize(),"dia":dia.serialize(),"rod2":rod2.serialize(),"region_shop": region_shop.serialize(), "equipment": equipment.serialize(), "mail_read": mailbox.read_ids, "mail_deleted": mailbox.deleted_ids, "quests": quest_panel.quests.serialize(), "v": SAVE_VER, "gold": gold, "pearl": pearl, "pet_hut": pet_hut, "bag": bag_items(), "bag_lv": bag_lv, "bag_v": 2, "parts": parts_owned, "tips": tips_seen,
 		"town_zoom": V.zoom, "boat_lv": boat_lv, "town_lv": town_lv, "forge_lv": forge_lv, "rod_lv": rod_lv, "rod_owned": rod_owned, "rod_enh": rod_enh, "protection_tickets": protection_tickets, "forge_pending": forge_pending, "forge_seen": forge_seen, 
 		"capture_robot":capture_robot.serialize(),"facility_rev":FACILITIES.REV,"pond_overflow":pond_overflow,"pond_base":pond_base,"pond_cap_lv": pond_cap_lv, "pond_regen_lv": pond_regen_lv, "pond_stock": pond_stock,
 		"expedition": expedition.data.serialize(), "bait": bait, "souls": souls, "owner_souls": owner_souls, "aqua_lv": aqua_lv, "aqua": aqua.map(_aqua_out), "aqua_idle": {"rate": aqua_rate(), "seconds": AQUARIUM_OFFLINE_HOURS*3600}, "dex": DEX, "personal_dex": personal_dex.serialize(), "catch_counts": catch_counts, "catch_legacy": catch_legacy, "world_time": environment.day_seconds, "time": Time.get_unix_time_from_system()})
@@ -2826,7 +2828,7 @@ func _save_game() -> bool:
 func _aqua_out(f): return f if f == null or int(f.get("sp", 0)) < 120 else f.merged({"sp": CATALOG.base(int(f.sp)), "zone": int(f.sp) / 20 - 5}, true)
 func _aqua_in(f):
 	if not f is Dictionary or not f.has("zone"): return f
-	var g: Dictionary = f.duplicate();g.sp = 100 + 20 * clampi(int(f.zone), 1, 4) + int(f.sp) % 20;g.erase("zone");return g
+	var g: Dictionary = f.duplicate();g.sp = 100 + 20 * clampi(int(f.zone), 1, 6) + int(f.sp) % 20;g.erase("zone");return g
 func aqua_can_add(f: Dictionary) -> bool:
 	var sp:int=int(f.get("sp",-1))
 	return sp<0 or sp%20!=19   # 주인 물고기는 수족관에 전시할 수 없다(대신 판매가를 높게 쳐준다)
@@ -2890,7 +2892,7 @@ func _load_game() -> void :
 	progression.restore(d.get("regional_progress", {}))
 	progression.recover_unlock_evidence(region_shop.unlocked)
 	buyback.restore(d.get("buyback",{}))
-	rooms.restore(d.get("backrooms", {}));tiles.restore(d.get("erosion", {}), region_shop.is_unlocked(3));abyss.restore(d.get("abyss", {}), region_shop.is_unlocked(5))
+	rooms.restore(d.get("backrooms", {}));tiles.restore(d.get("erosion", {}), region_shop.is_unlocked(3));abyss.restore(d.get("abyss", {}), region_shop.is_unlocked(5));epoch.restore(d.get("epoch", {}), region_shop.is_unlocked(4))
 	active_region = clampi(int(d.get("active_region",0)),0,5)
 	if active_region not in progression.available_regions or not region_shop.is_unlocked(active_region): active_region = 0
 	bag = d.get("bag", []);parts_owned = d.get("parts", []);tips_seen = d.get("tips", [])

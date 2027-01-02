@@ -8,7 +8,7 @@ HIDE=((150,216,600,658,1.),)   # 뱃머리 뒤에 작은 균열의 비침이 삐
 RK=dict(alb='8078b8',dark='38306e',warm='b888b8',stain=.25)
 def crystal(g,x,y,w,h,z,lean=0.,pal='c',seed=0,fog=0.,glow=.0,line=.7):
     """육각 수정 기둥: 면마다 밝기가 다르고 속이 비친다"""
-    lo,mi,hi,wh=[C(q) for q in {'c':('1a4aa8','3aa0e0','8ceaff','e8ffff'),'p':('5a1c9a','a848dc','f090ff','fff0ff'),'v':('3a2a9a','6a5ce0','b0a8ff','f4f0ff')}[pal]];R=np.random.default_rng(seed);sh=h*R.uniform(.74,.84);a,b=-w*R.uniform(.18,.26),w*R.uniform(.16,.26);tip=R.uniform(-.14,.14)*w;P=lambda u,v:(x+u+lean*v,y-v);ax=np.array([lean,-1.]);ax/=np.hypot(*ax)
+    lo,mi,hi,wh=[C(q) for q in {'c':('1a4aa8','3aa0e0','8ceaff','e8ffff'),'p':('5a1c9a','a848dc','f090ff','fff0ff'),'v':('3a2a9a','6a5ce0','b0a8ff','f4f0ff'),'a':('7a2c06','e07a14','ffc448','fff4c8'),'e':('5a1408','b83a10','ff8a30','ffe0a0'),'n':('0a3a6a','1a90d0','60f0ff','f0ffff'),'m':('5a0a50','d02a98','ff80d0','fff0fc')}[pal]];R=np.random.default_rng(seed);sh=h*R.uniform(.74,.84);a,b=-w*R.uniform(.18,.26),w*R.uniform(.16,.26);tip=R.uniform(-.14,.14)*w;P=lambda u,v:(x+u+lean*v,y-v);ax=np.array([lean,-1.]);ax/=np.hypot(*ax)
     F=[([P(-w/2,0),P(a,0),P(a,sh*.97),P(-w/2,sh*.88)],(-.80,-.05,.58),.62),([P(a,0),P(b,0),P(b,sh),P(a,sh*.97)],(.05,-.05,1),.92),([P(b,0),P(w/2,0),P(w/2,sh*.90),P(b,sh)],(.82,-.05,.55),.50),([P(-w/2,sh*.88),P(a,sh*.97),P(tip,h)],(-.62,-.62,.5),.95),([P(a,sh*.97),P(b,sh),P(tip,h)],(.05,-.72,.7),1.15),([P(b,sh),P(w/2,sh*.90),P(tip,h)],(.70,-.50,.5),.78)]
     for i,(p,n,k) in enumerate(F):
         r=g.poly(p)
